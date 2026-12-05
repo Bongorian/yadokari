@@ -99,8 +99,11 @@ jobs:
   host-tests:
     needs: preflight
     runs-on: ubuntu-24.04-arm
-    # Observed maximum 52 min; ~1.5x headroom (D6).
-    timeout-minutes: 75
+    # Observed maximum 52 min at 1.1.0; the 1.2.0 suite exceeded
+    # 75 min on the CI runner with no failures (still progressing
+    # in the wavetable motion gate when the timeout cancelled it).
+    # ~1.5x headroom over that observation (D6).
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - name: Clone pinned Circle for the tool tests
