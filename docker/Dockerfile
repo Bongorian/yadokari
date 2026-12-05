@@ -9,7 +9,13 @@
 #   docker build -f docker/Dockerfile -t yadokari-dev .
 #   docker run --rm -it -v "$PWD":/src -w /src yadokari-dev bash
 #
-FROM ubuntu:24.04
+FROM ubuntu:24.04@sha256:73b999393d07f2bf65a40373778a44dc9a6d54ad7718d29247d8ff9413c4d6a8
+# The digest is the dated noble-20261110 base. The rolling 24.04 tag
+# drifted past the catalog lock (its preinstalled glibc is already
+# 2.39-0ubuntu8.12 while the lock and the snapshot below serve
+# 2.39-0ubuntu8.9), which made the snapshot's -dev packages
+# uninstallable without a downgrade. Keep the base at or before the
+# snapshot date; move both together when the lock is re-baselined.
 
 # Pin the apt universe to the dated snapshot.ubuntu.com snapshot
 # whose package versions match tools/content/catalog_environment
