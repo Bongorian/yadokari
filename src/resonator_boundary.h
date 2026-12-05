@@ -2,10 +2,8 @@
 #include "rings/resources.h"
 #include "stmlib/dsp/dsp.h"
 namespace groove {
-// The original 257-entry table has no interpolation neighbour at index256.
-// Only its formerly undefined upper endpoint changes; all lower values use
-// the original interpolation, including its operation order.
-inline float resonator_damping_lookup(float damping){
- return damping>=1.0f?rings::lut_4_decades[256]:stmlib::Interpolate(rings::lut_4_decades,damping,256.0f);
+// The modal stiffness and damping tables contain both inclusive endpoints.
+inline float resonator_table_lookup(const float* table, float value) {
+ return value >= 1.0f ? table[256] : stmlib::Interpolate(table, value, 256.0f);
 }
 }

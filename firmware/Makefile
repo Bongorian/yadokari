@@ -1,9 +1,9 @@
 include ../src/engine_sources.mk
 MSFA_OBJECTS := $(patsubst ../third_party/msfa/%.cc,msfa/%.o,$(wildcard ../third_party/msfa/*.cc))
 CIRCLEHOME ?= ../.deps/circle
-PL_SOURCES := ../third_party/mutable/clouds/dsp/correlator.cc ../third_party/mutable/clouds/dsp/granular_processor.cc ../third_party/mutable/clouds/dsp/mu_law.cc ../third_party/mutable/clouds/dsp/pvoc/frame_transformation.cc ../third_party/mutable/clouds/dsp/pvoc/phase_vocoder.cc ../third_party/mutable/clouds/dsp/pvoc/stft.cc ../third_party/mutable/clouds/resources.cc ../third_party/mutable/stmlib/dsp/atan.cc ../third_party/mutable/rings/dsp/part.cc ../third_party/mutable/rings/dsp/resonator.cc ../third_party/mutable/rings/dsp/string.cc ../third_party/mutable/rings/dsp/fm_voice.cc ../third_party/mutable/rings/resources.cc $(shell find ../third_party/mutable/plaits/dsp -name '*.cc') ../third_party/mutable/plaits/resources.cc ../third_party/mutable/stmlib/dsp/units.cc ../third_party/mutable/stmlib/utils/random.cc
+PL_SOURCES := ../third_party/mutable/clouds/dsp/correlator.cc ../third_party/mutable/clouds/dsp/granular_processor.cc ../third_party/mutable/clouds/dsp/mu_law.cc ../third_party/mutable/clouds/dsp/pvoc/frame_transformation.cc ../third_party/mutable/clouds/dsp/pvoc/phase_vocoder.cc ../third_party/mutable/clouds/dsp/pvoc/stft.cc ../third_party/mutable/clouds/resources.cc ../third_party/mutable/stmlib/dsp/atan.cc ../third_party/mutable/rings/dsp/part.cc ../third_party/mutable/rings/dsp/resonator.cc ../third_party/mutable/rings/dsp/string_core.cc ../third_party/mutable/rings/dsp/fm_voice.cc ../third_party/mutable/rings/resources.cc $(shell find ../third_party/mutable/plaits/dsp -name '*.cc') ../third_party/mutable/plaits/resources.cc ../third_party/mutable/stmlib/dsp/units.cc ../third_party/mutable/stmlib/utils/random.cc
 PL_OBJECTS := $(patsubst ../third_party/mutable/%.cc,plaits/%.o,$(PL_SOURCES))
-OBJS = granular_dsp.o daisy_phasor.o daisy_formantosc.o daisy_vosim.o file_transfer.o soundfont.o fm6_voice.o $(MSFA_OBJECTS) daisy_ladder.o wavetable_bank.o texture_dsp.o resonator_dsp.o update_runtime.o update_mono.o update_ed25519.o main.o kernel.o ui_probe.o mk3_usb.o mk3_audio.o mk3_midi.o project_storage.o $(addsuffix .o,$(ENGINE_NAMES)) daisy_adsr.o daisy_oscillator.o daisy_fm2.o daisy_svf.o daisy_wavefolder.o daisy_overdrive.o daisy_analogbassdrum.o daisy_analogsnaredrum.o daisy_hihat.o daisy_synthbassdrum.o daisy_synthsnaredrum.o $(PL_OBJECTS)
+OBJS = pffft.o pffft_common.o granular_dsp.o daisy_phasor.o daisy_formantosc.o daisy_vosim.o file_transfer.o soundfont.o fm6_voice.o $(MSFA_OBJECTS) daisy_ladder.o wavetable_bank.o texture_dsp.o resonator_dsp.o update_runtime.o update_mono.o update_ed25519.o main.o kernel.o ui_probe.o mk3_usb.o mk3_audio.o mk3_midi.o project_storage.o $(addsuffix .o,$(ENGINE_NAMES)) daisy_adsr.o daisy_oscillator.o daisy_fm2.o daisy_svf.o daisy_wavefolder.o daisy_overdrive.o daisy_analogbassdrum.o daisy_analogsnaredrum.o daisy_hihat.o daisy_synthbassdrum.o daisy_synthsnaredrum.o $(PL_OBJECTS)
 CFLAGS += -I$(CURDIR)/../src -I$(CURDIR)/../build/mutable-port -I$(CURDIR)/../third_party/monocypher -I$(CIRCLEHOME)/addon/fatfs -DGROOVE_PLAITS -DM_PI=3.14159265358979323846 -I$(CURDIR)/../src/freestanding -I$(CURDIR)/../third_party/mutable -I$(CURDIR)/../third_party/daisysp/Source -I$(CURDIR)/../third_party/daisysp/Source/Utility
 # The detailed per-sample ledger is an explicit diagnostic build, not the product path.
 DETAILED_RENDER_ATTRIBUTION ?= 0
@@ -83,7 +83,7 @@ plaits/clouds/dsp/correlator.o: ../build/mutable-port/correlator.cc
 	@mkdir -p $(dir $@)
 	$(CPP) $(CPPFLAGS) -MMD -MP -c $< -o $@
 
-../build/mutable-port/clouds/dsp/looping_sample_player.h: ../third_party/mutable/clouds/dsp/looping_sample_player.h ../tools/mutable/portable_loop.py
+../build/mutable-port/clouds/dsp/looping_sample_player.h: ../third_party/mutable/clouds/dsp/looping_sample_player.h ../tools/mutable/portable_loop.py ../third_party/mutable/clouds/dsp/granular_sample_player.h ../third_party/mutable/clouds/dsp/grain.h
 	python3 ../tools/mutable/portable_loop.py $< $@
 texture_dsp.o $(filter plaits/clouds/%,$(PL_OBJECTS)): ../build/mutable-port/clouds/dsp/looping_sample_player.h
 
@@ -113,12 +113,6 @@ msfa/%.o: ../third_party/msfa/%.cc
 	$(CPP) $(CPPFLAGS) -fwrapv -D__CONTROLLERS_H -I../src/msfa_adapter/msfa -MMD -MP -c -o $@ $<
 -include $(MSFA_OBJECTS:.o=.d)
 
-../build/mutable-port/rings/dsp/string.h ../build/mutable-port/rings/dsp/string.cc &: ../tools/mutable/cached_string.py ../third_party/mutable/rings/dsp/string.h ../third_party/mutable/rings/dsp/string.cc
-	python3 ../tools/mutable/cached_string.py ../third_party/mutable ../build/mutable-port
-resonator_dsp.o $(filter plaits/rings/%,$(PL_OBJECTS)): ../build/mutable-port/rings/dsp/string.h
-plaits/rings/dsp/string.o: ../build/mutable-port/rings/dsp/string.cc
-	$(CPP) $(CPPFLAGS) -MMD -MP -c $< -o $@
-
 ../build/mutable-port/stft.cc: ../tools/mutable/windowed_stft.py ../third_party/mutable/clouds/dsp/pvoc/stft.cc ../src/native_window.h
 	python3 ../tools/mutable/windowed_stft.py ../third_party/mutable $@
 plaits/clouds/dsp/pvoc/stft.o: ../build/mutable-port/stft.cc
@@ -139,3 +133,10 @@ granular_dsp.o: ../src/granular_dsp.cpp
 	python3 ../tools/mutable/bounded_resonator.py ../third_party/mutable $@
 plaits/rings/dsp/resonator.o: ../build/mutable-port/rings/dsp/resonator.cc ../src/resonator_boundary.h
 	$(CPP) $(CPPFLAGS) -MMD -MP -c $< -o $@
+
+
+pffft%.o: ../third_party/pffft/src/pffft%.c
+	$(CC) $(CFLAGS) -DNDEBUG -DPFFFT_COMMON_NO_DOUBLE -I../third_party/pffft/include/pffft -MMD -MP -c $< -o $@
+
+pffft.o: ../third_party/pffft/src/pffft.c
+	$(CC) $(CFLAGS) -DNDEBUG -DPFFFT_COMMON_NO_DOUBLE -I../third_party/pffft/include/pffft -MMD -MP -c $< -o $@

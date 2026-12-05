@@ -17,6 +17,7 @@ inline constexpr NativeCost kTextureCosts[]={
  {34,1133},{25,600},{27,1131},{23,600}};
 class NativeBudget {
  NativeCost held_[16]{};
+ unsigned average_=0,burst_=0;
 public:
  static constexpr unsigned average_limit=VoiceBudget::voice_us,burst_limit=1200;
  // Perf port (item 1, recalibrated form adopted 2026-11-15): the AVERAGE limit scales with the
@@ -29,9 +30,28 @@ public:
  // (v1027 stress cases 130/132: over500 188/94, max-us ~720), while
  // the unscaled limit matches the baseline's clean deadline record.
  static unsigned burst_limit_scaled(){return burst_limit;}
- bool admit(unsigned track,NativeCost cost){if(track>=16)return false;if(held_[track].average_us==cost.average_us && held_[track].burst_us==cost.burst_us)return true;unsigned average=cost.average_us,burst=cost.burst_us;for(unsigned t=0;t<16;++t)if(t!=track){average+=held_[t].average_us;burst+=held_[t].burst_us;}if(average>hardware::scaled(average_limit) || burst>burst_limit_scaled())return false;held_[track]=cost;return true;}
- void release(unsigned track){if(track<16)held_[track]={};}
- void clear(){for(auto& cost:held_)cost={};}
+ bool admit(unsigned track,NativeCost cost){
+  if(track>=16)return false;
+  const NativeCost previous=held_[track];
+  if(previous.average_us==cost.average_us && previous.burst_us==cost.burst_us)return true;
+  const unsigned average=average_-previous.average_us+cost.average_us;
+  const unsigned burst=burst_-previous.burst_us+cost.burst_us;
+  if(average>hardware::scaled(average_limit) || burst>burst_limit_scaled())return false;
+  held_[track]=cost;
+  average_=average;
+  burst_=burst;
+  return true;
+ }
+ void release(unsigned track){
+  if(track>=16)return;
+  average_-=held_[track].average_us;
+  burst_-=held_[track].burst_us;
+  held_[track]={};
+ }
+ void clear(){
+  for(auto& cost:held_)cost={};
+  average_=burst_=0;
+ }
  bool held(unsigned track)const{return track<16 && held_[track].average_us;}
  unsigned count()const{unsigned n=0;for(auto c:held_)n+=c.average_us!=0;return n;}
 };

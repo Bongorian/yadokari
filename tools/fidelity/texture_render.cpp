@@ -44,7 +44,12 @@ int main(int argc,char** argv){
     if(grid==1){p[4]=x;p[5]=x;p[3]=-12+24*x;}
     if(grid==2){p[6]=.3f+.7f*x;p[7]=x;p[8]=.7f*x;p[9]=.8f*x;}
     if(grid==3){p[10]=frame>=64000 && frame<112000;p[13]=frame%16000==0;p[14]=frame%32000<16000;}
+#ifdef GROOVE_ADAPTER
+    dsp->process(p,signal.data()+frame,out,false,true);
+    dsp->finish(out);
+#else
     dsp->process(p,signal.data()+frame,out);
+#endif
     for(unsigned i=0;i<32;++i){f[2*i]=out[i].l/32768.f;f[2*i+1]=out[i].r/32768.f;}
     if(fwrite(f,sizeof(float),64,output)!=64)return 8;
    }

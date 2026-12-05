@@ -380,14 +380,6 @@
       "parent_revision": 0
     },
     {
-      "master": "PRESETS/Game Boy Lead.mgxp",
-      "guid": "f0c330d12f1ff51f6380c7dd5976853f",
-      "revision": 2,
-      "origin": "Factory",
-      "parent_guid": "00000000000000000000000000000000",
-      "parent_revision": 0
-    },
-    {
       "master": "PRESETS/Genesis FM Bass.mgxp",
       "guid": "f08e0303d07e6fe3c9e038362a9a7dfc",
       "revision": 2,
@@ -924,14 +916,6 @@
       "parent_revision": 0
     },
     {
-      "master": "PRESETS/Chip Arp Lead.mgxp",
-      "guid": "d254471ab7a656ad82d5668a8968d950",
-      "revision": 2,
-      "origin": "Factory",
-      "parent_guid": "00000000000000000000000000000000",
-      "parent_revision": 0
-    },
-    {
       "master": "PRESETS/Granular Freeze Swell.mgxp",
       "guid": "8c01eb698b2058bcab55e01612aa85ed",
       "revision": 2,
@@ -1022,14 +1006,6 @@
     {
       "master": "PRESETS/Granular Formant Voice.mgxp",
       "guid": "c96e867d95145c7e8585e0840e7d6e35",
-      "revision": 2,
-      "origin": "Factory",
-      "parent_guid": "00000000000000000000000000000000",
-      "parent_revision": 0
-    },
-    {
-      "master": "PRESETS/Donk Stack.mgxp",
-      "guid": "0558b73fc4975787b4dfecf7a6259cc4",
       "revision": 2,
       "origin": "Factory",
       "parent_guid": "00000000000000000000000000000000",
@@ -1238,14 +1214,6 @@
     {
       "master": "PRESETS/Neuro Bass.mgxp",
       "guid": "1d75e6a1bbc6538ca47057dbfb6eab93",
-      "revision": 2,
-      "origin": "Factory",
-      "parent_guid": "00000000000000000000000000000000",
-      "parent_revision": 0
-    },
-    {
-      "master": "PRESETS/8bit PWM Bass.mgxp",
-      "guid": "1d325bd403ad501295eafc91e8620543",
       "revision": 2,
       "origin": "Factory",
       "parent_guid": "00000000000000000000000000000000",
@@ -1804,7 +1772,7 @@
       "source_key": 770,
       "name": "Techno 01",
       "guid": "f04255494c5400000000000000000302",
-      "revision": 1,
+      "revision": 2,
       "origin": "Factory"
     },
     {
@@ -1909,7 +1877,6 @@
       "PRESETS/Dub Chord Stab.mgxp",
       "PRESETS/Cinematic Sub Drop.mgxp",
       "PRESETS/Formant Lead.mgxp",
-      "PRESETS/Chip Arp Lead.mgxp",
       "PRESETS/Granular Freeze Swell.mgxp",
       "PRESETS/Karplus Pluck Lead.mgxp",
       "PRESETS/Alien Choir.mgxp",
@@ -1923,7 +1890,6 @@
       "PRESETS/Harmonic Keys.mgxp",
       "PRESETS/Wave Terrain Pad.mgxp",
       "PRESETS/Granular Formant Voice.mgxp",
-      "PRESETS/Donk Stack.mgxp",
       "PRESETS/Reese Wall.mgxp",
       "PRESETS/Screech Lead.mgxp",
       "PRESETS/Frozen Cathedral.mgxp",
@@ -1952,7 +1918,6 @@
       "PRESETS/FM Rubber Bass.mgxp",
       "PRESETS/Slap Bass.mgxp",
       "PRESETS/Neuro Bass.mgxp",
-      "PRESETS/8bit PWM Bass.mgxp",
       "PRESETS/House Piano Stab.mgxp",
       "PRESETS/Rave Stab.mgxp",
       "PRESETS/FM Tine EP.mgxp",

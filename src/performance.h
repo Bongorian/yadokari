@@ -91,6 +91,7 @@ public:
  bool confirm_talk(uint16_t id,float value,unsigned owner,unsigned vowel_slot=255);
  bool apply_parameter(uint16_t id,float value);
  VoiceRefusal layer_chimera_warning(unsigned* talk_slots=nullptr)const;
+ unsigned selected_chimera_model()const{return chimera_model(track_const(selected_).chimera);}
  unsigned selected_chimera_unison()const{return chimera_unison(track_const(selected_).chimera);}
  bool confirm_erase(UiErase action);
  const char* confirmation_heading()const;

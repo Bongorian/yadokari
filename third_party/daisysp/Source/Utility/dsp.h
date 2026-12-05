@@ -7,9 +7,9 @@
 #define PI_F 3.1415927410125732421875f
 #define TWOPI_F (2.0f * PI_F)
 namespace daisysp {
-// Bare-metal port: deterministic audio-owner RNG in place of libc rand().
+// Bare-metal port: the noise stream belongs to a generator instance.
 static constexpr float kRandFrac=1.0f/2147483647.0f;
-inline int DaisyDrumRandom(){static unsigned state=0x5a17b4e3u;state^=state<<13;state^=state>>17;state^=state<<5;return int(state&0x7fffffffu);}
+inline int DaisyDrumRandom(unsigned& state){state^=state<<13;state^=state>>17;state^=state<<5;return int(state&0x7fffffffu);}
 static constexpr float kOneTwelfth=1.0f/12.0f;
 inline void fonepole(float& out,float in,float coefficient){out+=(in-out)*coefficient;}
 inline float fclamp(float x,float lo,float hi) { return x<lo?lo:(x>hi?hi:x); }

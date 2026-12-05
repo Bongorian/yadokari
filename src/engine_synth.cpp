@@ -6,7 +6,6 @@
 #include "instrument_math.h"
 #include <math.h>
 namespace groove {
-static float sine_table(float phase){static float table[1025];static bool built=false;if(!built){for(unsigned i=0;i<=1024;++i)table[i]=sinf(6.283185307f*float(i)/1024);built=true;}float x=phase*(1024/6.283185307f);if(x<0)x=0;if(x>=1024)x=1023.9999f;unsigned i=unsigned(x);float frac=x-float(i);return table[i]+(table[i+1]-table[i])*frac;}
 bool Engine::plain_visual_parameters(unsigned t){
  if(track(t).mod_routes.count || project_->morph_enabled || gesture_overlay_.morph_active || gesture_overlay_.count || control_all_)return false;
  for(unsigned i=0;i<8;++i)if(project_->macros[i].active || gesture_overlay_.macro_active[i])return false;
@@ -23,16 +22,35 @@ void Engine::resolve_voice_bank(unsigned t,Instrument engine,const float* bases,
   if(have_bases && !(destinations&(uint32_t(1)<<i)))continue;
   unsigned offset=table.declarations[i].offset;values[offset]=resolve_target_value(*project_,state,t,engine_target(engine,i),bases[offset],r.active_locks,unsigned(r.automation_cell),control_all_,control_all_id_,control_all_delta_,r.automation_live,&gesture_overlay_,r.pattern,nullptr,&mod,routes).value;}
 }
-bool Engine::admit_native(unsigned t,Instrument engine,const float* values){
- if(!native_budget_.admit(t,engine_native_cost(engine,values))){native_retry_sample_[t]=sample_count_+48;layer_failure_[t]=uint8_t(LayerReason::Cost);__atomic_fetch_or(&native_refused_,1u<<t,__ATOMIC_RELEASE);return false;}
- for(unsigned i=0;i<(engine==Instrument::Texture?15u:8u);++i)native_values_[t][i]=values[i];
- layer_failure_[t]=0;__atomic_fetch_and(&native_refused_,~(1u<<t),__ATOMIC_RELEASE);__atomic_fetch_or(&native_active_,1u<<t,__ATOMIC_RELEASE);return true;
+void Engine::release_native(unsigned t){
+ const unsigned mask=1u<<t;
+ native_budget_.release(t);
+ native_retry_sample_[t]=0;
+ __atomic_fetch_and(&native_active_,~mask,__ATOMIC_RELEASE);
+ const unsigned refused=__atomic_fetch_and(&native_refused_,~mask,__ATOMIC_RELEASE);
+ if((refused&mask) && layer_failure_[t]==uint8_t(LayerReason::Cost))layer_failure_[t]=0;
 }
-void Engine::process_profiled_insert(TrackInsertSlot& effect,float& l,float& r,unsigned type,float a,float b,float wet,float ext_l,float ext_r,unsigned path){DspTimingScope timer(dsp_profile_,DspProfile::fx(path,type));effect.process(l,r,type,a,b,wet,ext_l,ext_r);}
+bool Engine::admit_native(unsigned t,Instrument engine,const float* values){
+ const unsigned mask=1u<<t;
+ const bool held=native_budget_.held(t);
+ const bool refused=(__atomic_load_n(&native_refused_,__ATOMIC_RELAXED)&mask)!=0;
+ if(!native_budget_.admit(t,engine_native_cost(engine,values))){
+  native_retry_sample_[t]=sample_count_+48;
+  layer_failure_[t]=uint8_t(LayerReason::Cost);
+  if(!refused)__atomic_fetch_or(&native_refused_,mask,__ATOMIC_RELEASE);
+  return false;
+ }
+ for(unsigned i=0;i<(engine==Instrument::Texture?15u:8u);++i)native_values_[t][i]=values[i];
+ layer_failure_[t]=0;
+ if(refused)__atomic_fetch_and(&native_refused_,~mask,__ATOMIC_RELEASE);
+ if(!held)__atomic_fetch_or(&native_active_,mask,__ATOMIC_RELEASE);
+ return true;
+}
+void Engine::process_profiled_insert(TrackInsertSlot& effect,float& l,float& r,unsigned type,float a,float b,float wet,float ext_l,float ext_r,unsigned path){auto insert_time=dsp_profile_.insert_time(path);DspTimingScope timer(dsp_profile_,DspProfile::fx(path,type));effect.process(l,r,type,a,b,wet,ext_l,ext_r);}
 // Keep the resident/paged Sampler path out of the 1120-byte general synth
 // frame. Both paths preserve the same control prelude and profiling boundary.
 inline __attribute__((always_inline)) void Engine::advance_legacy_voice(Voice& v){
- if(v.step_pitch.remaining){v.frequency=v.step_pitch.next(v.frequency);float hz=fminf(v.frequency,float(rate_)*.45f);v.saw.set_frequency(hz);}
+ if(v.step_pitch.remaining){v.frequency=v.step_pitch.next(v.frequency);float hz=fminf(v.frequency,float(rate_)*.45f);v.oscillator.saw_pitch(hz);}
  if(v.kit_pad>=16)for(unsigned p=0;p<5;++p)v.parameters[p]+=(v.targets[p]-v.parameters[p])*0.005f;
 }
 __attribute__((noinline)) void Engine::render_sampler_voice(Voice& v,float& l,float& rr){
@@ -130,8 +148,8 @@ __attribute__((noinline)) void Engine::render_non_sampler_voice(unsigned t,Voice
  if(v.instrument==unsigned(Instrument::Formant)){if(v.env<.00001f)return;if((sample_count_&63)==0){if(!v.sound_locked && track(t).instrument==Instrument::Formant)v.formant_base=track(t).formant;float values[9];resolve_voice_bank(t,Instrument::Formant,v.formant_base.values,values,v.route_override());v.formant.parameters(values);}l=rr=v.formant.next(v.frequency,!v.released);v.env=v.formant.active()?1:0;return;}
  if(v.instrument==unsigned(Instrument::Fm6)){
   if(v.env<=0)return;
-  if((sample_count_&63)==0){if(!v.sound_locked && track(t).instrument==Instrument::Fm6)v.fm6_base=track(t).fm6;float values[21];resolve_voice_bank(t,Instrument::Fm6,v.fm6_base.values,values,v.route_override());v.fm6.parameters(values);}
-  l=rr=v.fm6.next(v.frequency,!v.released);v.env=v.fm6.active()?1:0;return;
+  if((sample_count_&63)==0){if(!v.sound_locked && track(t).instrument==Instrument::Fm6)v.fm6_base=track(t).fm6;float values[21];resolve_voice_bank(t,Instrument::Fm6,v.fm6_base.values,values,v.route_override());v.oscillator.fm6.parameters(values);}
+  l=rr=v.oscillator.fm6.next(v.frequency,!v.released);v.env=v.oscillator.fm6.active()?1:0;return;
  }
  if(v.instrument==unsigned(Instrument::VirtualAnalog)){
   if(v.env<=0)return;
@@ -141,10 +159,10 @@ __attribute__((noinline)) void Engine::render_non_sampler_voice(unsigned t,Voice
     else{auto& r=runtime_[t];if(resolve_unlayered_engine(*project_,track(t),t,Instrument::VirtualAnalog,r.active_locks,r.automation_live,&gesture_overlay_,r.pattern,control_all_,control_all_id_,v.va_base.values,values)){__builtin_memcpy(cached.values,values,sizeof values);cached.sample=sample_count_;cached.generation=generation_;resolved=true;}}
    }
    if(!resolved)resolve_voice_bank(t,Instrument::VirtualAnalog,v.va_base.values,values,v.route_override());
-   v.va.parameters(values);if(parameter_clock)dsp_profile_.va_parameters(parameter_clock()-parameter_start);
+   v.oscillator.dual.parameters(values);if(parameter_clock)dsp_profile_.va_parameters(parameter_clock()-parameter_start);
   }
-  if(!(va_helper_ && va_job_sample_[voice_key]==sample_count_ && va_helper_->take(&v,sample_count_,va_job_[voice_key],v.va,v.frequency,!v.released,l)))l=v.va.next(v.frequency,!v.released);
-  rr=l;v.env=v.va.active()?__builtin_fmaxf(v.va.level(),.0001f):0;return;
+  if(!(va_helper_ && va_job_sample_[voice_key]==sample_count_ && va_helper_->take(&v,sample_count_,va_job_[voice_key],v.oscillator.dual,v.frequency,!v.released,l)))l=v.oscillator.dual.next(v.frequency,!v.released);
+  rr=l;v.env=v.oscillator.dual.active()?__builtin_fmaxf(v.oscillator.dual.level(),.0001f):0;return;
  }
  if(v.instrument==unsigned(Instrument::Wavetable)){
   if(v.env<=0)return;
@@ -198,8 +216,11 @@ __attribute__((noinline)) void Engine::render_non_sampler_voice(unsigned t,Voice
     v.texture_values[12]=resolve_target_value(*project_,track(t),t,632,bases[12],r.active_locks,unsigned(r.automation_cell),control_all_,control_all_id_,control_all_delta_,r.automation_live,&gesture_overlay_,r.pattern,nullptr,&mod,v.route_override()).value;
    }
   }
-  if(dsp.boundary()){if(!admit_native(t,Instrument::Texture,v.texture_values) && !native_budget_.held(t))return;for(unsigned i=0;i<15;++i)v.texture_values[i]=native_values_[t][i];}
-  unsigned source=unsigned(v.texture_values[12]);const auto& input=texture_previous_[source<=60?source:0];dsp.next(v.texture_values,input.l,input.r,l,rr);return;
+  if(dsp.boundary() && !admit_native(t,Instrument::Texture,v.texture_values)){
+   if(!native_budget_.held(t))return;
+   for(unsigned i=0;i<15;++i)v.texture_values[i]=native_values_[t][i];
+  }
+  unsigned source=unsigned(v.texture_values[12]);const auto& input=texture_buses_[texture_read_bank_][source<=60?source:0];dsp.next(v.texture_values,input.l,input.r,l,rr,bundle_helper_,sample_count_);return;
  }
  if(v.instrument==unsigned(Instrument::Resonator)){
   if(!native_budget_.held(t) && sample_count_<native_retry_sample_[t])return;
@@ -212,34 +233,29 @@ __attribute__((noinline)) void Engine::render_non_sampler_voice(unsigned t,Voice
     descriptor.bind(descriptor.parameters,values,descriptor.parameters.count,{nullptr,nullptr,nullptr,nullptr,v.resonator_values});
    }
   }
-  if(dsp.boundary()){if(!admit_native(t,Instrument::Resonator,v.resonator_values) && !native_budget_.held(t))return;for(unsigned i=0;i<8;++i)v.resonator_values[i]=native_values_[t][i];}
+  if(dsp.boundary() && !admit_native(t,Instrument::Resonator,v.resonator_values)){
+   if(!native_budget_.held(t))return;
+   for(unsigned i=0;i<8;++i)v.resonator_values[i]=native_values_[t][i];
+  }
   dsp.next(v.resonator_values,v.pitch_bend,l,rr);return;
  }
  advance_legacy_voice(v);
    if(v.instrument>=unsigned(Instrument::WaveSequence) && v.instrument<=unsigned(Instrument::SpectralFreeze) && v.env>=0.00001f){l=rr=(v.composite?v.leaf->creative:creative_[t]).next(v.instrument,v.frequency,float(rate_),float(bpm_),v.parameters,v.creative_state,samples_,v.sample_slot,v.released,feedback_input_)*v.a*v.env;v.env*=v.released?0.998f:0.999995f;}
    else if((v.instrument==unsigned(Instrument::DaisyAnalogDrums) || v.instrument==unsigned(Instrument::DaisySyntheticDrums)) && v.env>=0.00001f){l=rr=public_drums_[t].next(sample_count_)*0.4f*v.a*v.env;if(v.released)v.env*=0.998f;}
    else if(v.instrument==unsigned(Instrument::PlaitsMacro)){if(auto* dsp=plaits_dsp(t,v)){if(v.env>=0.00001f && !dsp->gated()){l=rr=dsp->next()*0.5f*v.env;if(v.released)v.env*=0.998f;}else{dsp->stop();v.env=0;}}}
-   else if(v.instrument==unsigned(Instrument::DaisySynth)) l=rr=v.daisy.process()*0.25f;
+   else if(v.instrument==unsigned(Instrument::DaisySynth)) l=rr=v.oscillator.daisy.process()*0.25f;
    else if((v.instrument==unsigned(Instrument::PolySaw) || v.instrument==unsigned(Instrument::FM) || v.instrument==unsigned(Instrument::Acid)) && v.env>=0.00001f) {
     float x=0;
-    if(v.instrument==unsigned(Instrument::PolySaw)) x=v.saw.process()*v.a;
-    else if(v.instrument==unsigned(Instrument::FM)) { v.fm.SetFrequency(v.frequency);v.fm.SetRatio(fm_ratio(v.parameters[0]));v.fm.SetIndex(fm_index(v.parameters[1])*0.7957747f*v.env);x=v.fm.Process()*v.a; }
+    if(v.instrument==unsigned(Instrument::PolySaw)) x=v.oscillator.saw.process()*v.a;
+    else if(v.instrument==unsigned(Instrument::FM)) { v.oscillator.fm2.SetFrequency(v.frequency);v.oscillator.fm2.SetRatio(fm_ratio(v.parameters[0]));v.oscillator.fm2.SetIndex(fm_index(v.parameters[1])*0.7957747f*v.env);x=v.oscillator.fm2.Process()*v.a; }
     else if(v.instrument==unsigned(Instrument::Acid)) {
-     float saw=v.saw.process(),pulse=saw>=0?1.0f:-1.0f;float input=(saw+(pulse-saw)*v.parameters[4])*v.a;
+     const float input=v.oscillator.acid.source.process(v.parameters[4])*v.a;
      float cutoff=acid_cutoff(v.parameters,v.acid_filter_env);
      if(v.step_accent)cutoff+=600+2500*v.acid_filter_env;
      v.acid_filter_env*=acid_filter_decay(v.parameters[3],v.step_accent,inverse_rate_);
-     float f=2*sine_table(3.14159265f*cutoff/(float(rate_)*2));if(f>0.7f)f=0.7f;float damping=acid_damping(v.parameters[1]);
-     for(unsigned oversample=0;oversample<2;++oversample){
-      v.acid_low+=f*v.acid_band;
-      const float high=input-v.acid_low-damping*v.acid_band;
-      v.acid_band+=f*high;
-      // A feedback limiter needs unity small-signal gain to preserve the pole damping.
-      v.acid_band/=1.0f+0.3f*__builtin_fabsf(v.acid_band);
-     }
-     x=v.acid_low;if(v.step_accent)x*=1.6f;
+     x=v.oscillator.acid.filter.process(input,cutoff,v.parameters[1],inverse_rate_);if(v.step_accent)x*=1.6f;
     }
-    float gain=v.instrument==unsigned(Instrument::Acid)?0.15f:0.035f;
+    float gain=v.instrument==unsigned(Instrument::Acid)?0.125f:0.035f;
     l=rr=x*v.env*gain;if(v.released)v.env*=0.99f;else if(!poly && v.instrument!=unsigned(Instrument::Acid))v.env*=0.9994f;
    }
 }
@@ -250,7 +266,7 @@ void Engine::publish_voice_visual(AudioVisualFrame& frame,unsigned t,Voice& v){
  case Instrument::Granular:if(granular_ && v.shared_slot<kSharedVoiceCapacity){auto& dsp=granular_[v.shared_slot];level=dsp.level();dsp.visual_envelope(frame.engine_envelope[t]);}else frame.voice_level_valid[t]=false;break;
  case Instrument::Additive:level=v.additive.level();v.additive.visual_envelope(frame.engine_envelope[t]);break;
  case Instrument::PhaseDist:level=v.phase_dist.level();v.phase_dist.visual_envelope(frame.engine_envelope[t]);break;
- case Instrument::VirtualAnalog:level=v.va.level();v.va.visual_envelope(frame.engine_envelope[t]);break;
+ case Instrument::VirtualAnalog:level=v.oscillator.dual.level();v.oscillator.dual.visual_envelope(frame.engine_envelope[t]);break;
  case Instrument::Wavetable:
   level=v.wavetable.level();
   v.wavetable.visual_envelope(frame.engine_envelope[t]);
@@ -312,6 +328,11 @@ static bool bundle_cross_check(Dsp& canonical,const Dsp& checkpoint,const Render
  return bundle_bits(scratch_x,probe_x) && bundle_bits(env,probe_env);
 }
 bool render_bundle_job(RenderBundleJob& job){
+ if(job.fir.direction!=TextureFirWork::Direction::None){
+  job.fir.render_to(job.fir.output);
+  __atomic_store_n(&job.progress,1u,__ATOMIC_RELEASE);
+  return false;
+ }
  const unsigned subs=(job.frames+RenderBundleJob::kSubFrames-1)/RenderBundleJob::kSubFrames;
  const unsigned sub=job.next_sub;
  if(sub>=subs)return false;
@@ -342,27 +363,52 @@ bool render_bundle_job(RenderBundleJob& job){
  __atomic_store_n(&job.progress,sub+1,__ATOMIC_RELEASE);
  return sub+1<subs;
 }
-void Engine::build_render_bundles(){
+void Engine::build_render_bundles(unsigned frames){
  if(!bundle_helper_ || bundle_helper_->disabled())return;
  if(!bundle_tracking_ready_){for(unsigned k=0;k<16+kPolyVoiceCapacity;++k)bundle_job_[k]=-1;bundle_tracking_ready_=true;}
- for(unsigned k=0;k<16+kPolyVoiceCapacity;++k){
+ constexpr unsigned keys=16+kPolyVoiceCapacity;
+ unsigned sounding_va=0;bool has_other=false;
+ for(unsigned k=0;k<keys;++k){
+  const auto& voice=k<16?voices_[k]:poly_voices_[k-16].voice;
+  if(voice.env>=.00001f && (k<16 || poly_voices_[k-16].owner<16)){
+   if(voice.instrument==unsigned(Instrument::VirtualAnalog))++sounding_va;
+   else has_other=true;
+  }
   int ji=bundle_job_[k];if(ji<0)continue;
   auto& job=bundle_helper_->at(unsigned(ji));
   if(sample_count_>=job.start_sample+job.frames)bundle_forget(k);
  }
+ // Stagger VA submissions. Additive submits immediately and spreads
+ // renewals by choosing a shorter first window below.
+ if(!sounding_va && !has_other)return;
+ const unsigned va_quota=frames==RenderBundleJob::kSubFrames?
+     (sounding_va+RenderBundleJob::kSubBlocks-1)/RenderBundleJob::kSubBlocks:keys;
+ unsigned published_va=0;
  auto try_build=[&](unsigned t,Voice& v,unsigned key){
   if(bundle_job_[key]>=0)return;
   const unsigned instrument=v.instrument;
   const bool va=instrument==unsigned(Instrument::VirtualAnalog);
+  if(va && published_va>=va_quota)return;
   if(instrument!=unsigned(Instrument::Additive) && instrument!=unsigned(Instrument::PhaseDist) &&
      instrument!=unsigned(Instrument::Formant) && instrument!=unsigned(Instrument::Wavetable) && !va)return;
   // VA renders the raw voice only; Layer gain/pan/detune and leaf FX stay on the
   // owner after the voice output, so Layer children (composite) may be bundled.
   // Asset slot views may be rebound by the canonical audio owner.
   if(instrument==unsigned(Instrument::Wavetable) && v.wavetable.custom_table())return;
-  if((!va && (v.composite || v.leaf)) || v.step_pitch.remaining || v.env<0.00001f)return;
+  // Every pooled voice has leaf storage, including ordinary held notes.
+  // The composite and kit flags identify voices using those sound contexts.
+  if((!va && (v.composite || v.kit_pad<16)) || v.step_pitch.remaining || v.env<0.00001f)return;
   auto& r=runtime_[t];const auto& state=track(t);
-  const uint64_t window_end=sample_count_+RenderBundleJob::kFrames;
+  unsigned span=RenderBundleJob::kFrames;
+  if(instrument==unsigned(Instrument::Additive) && frames==RenderBundleJob::kSubFrames){
+   // Each voice renews on its own quantum. The first job can be short,
+   // then has a full window at its regular phase even after a late worker.
+   constexpr unsigned period=RenderBundleJob::kSubBlocks;
+   const unsigned phase=unsigned((sample_count_/RenderBundleJob::kSubFrames)%period);
+   const unsigned distance=(key%period+period-phase)%period;
+   if(distance)span=distance*RenderBundleJob::kSubFrames;
+  }
+  const uint64_t window_end=sample_count_+span;
   // No control event for this voice may fall inside the window: a scheduled
   // gate end, a due step (locks/automation/retune), a pending retrigger or
   // a clip follow. Anything else is caught by the per-sample validation.
@@ -391,25 +437,31 @@ void Engine::build_render_bundles(){
   job->start_sample=sample_count_;job->automation_tick=r.automation_tick;
   job->generation=generation_;job->epoch=v.voice_epoch;job->instance=v.voice_instance;
   job->frequency=v.frequency;job->released=v.released;job->env0=v.env;job->env_live=v.env;
-  job->frames=RenderBundleJob::kFrames;job->param_count=0;job->refresh_count=0;
+  job->frames=span;job->param_count=0;job->refresh_count=0;
   const unsigned mask=(instrument==unsigned(Instrument::Wavetable) || va)?31u:63u;
-  for(unsigned off=0;off<RenderBundleJob::kFrames;++off)
-   if(((sample_count_+off)&mask)==0 && job->refresh_count<RenderBundleJob::kMaxRefresh)
-    job->refresh_offset[job->refresh_count++]=uint16_t(off);
+  static_assert(RenderBundleJob::kMaxRefresh >= (RenderBundleJob::kFrames+31)/32,"control refresh capacity");
+  for(unsigned off=unsigned(-sample_count_)&mask;off<span;off+=mask+1)
+   job->refresh_offset[job->refresh_count++]=uint16_t(off);
   switch(Instrument(instrument)){
    case Instrument::Additive: new (&job->live.additive) AdditiveVoice(v.additive);job->param_count=25;break;
    case Instrument::PhaseDist: new (&job->live.phase_dist) PhaseDistVoice(v.phase_dist);job->param_count=9;break;
    case Instrument::Formant: new (&job->live.formant) FormantVoice(v.formant);job->param_count=9;break;
    case Instrument::Wavetable: new (&job->live.wavetable) WavetableVoice(v.wavetable);job->param_count=kWavetableParameterCount;break;
-   case Instrument::VirtualAnalog: new (&job->live.virtual_analog) VirtualAnalogVoice(v.va);job->live.virtual_analog.detach_trigger_bank();job->param_count=uint8_t(kVirtualAnalogParameterCount);break;
+   case Instrument::VirtualAnalog: new (&job->live.virtual_analog) VirtualAnalogVoice(v.oscillator.dual);job->live.virtual_analog.detach_trigger_bank();job->param_count=uint8_t(kVirtualAnalogParameterCount);break;
    default:break;
   }
   bundle_helper_->publish(*job);
+  if(va && ++published_va==va_quota)bundle_next_key_=(key+1)%keys;
   bundle_job_[key]=int(bundle_helper_->index(*job));
   bundle_sub_from_job_[key]=false;bundle_prev_from_job_[key]=false;
  };
- for(unsigned t=0;t<16;++t)try_build(t,voices_[t],t);
- for(unsigned i=0;i<kPolyVoiceCapacity;++i){auto& p=poly_voices_[i];if(p.owner<16 && !p.pending)try_build(p.owner,p.voice,16+i);}
+ unsigned key=sounding_va?bundle_next_key_:0;
+ for(unsigned visited=0;visited<keys;++visited){
+  if(key<16)try_build(key,voices_[key],key);
+  else{auto& p=poly_voices_[key-16];if(p.owner<16 && !p.pending)try_build(p.owner,p.voice,key);}
+  if(++key==keys)key=0;
+  if(!has_other && published_va>=va_quota)break;
+ }
 }
 void Engine::bundle_forget(unsigned key){
  int ji=bundle_job_[key];if(ji<0)return;
@@ -437,7 +489,7 @@ bool Engine::bundle_take(unsigned t,Voice& v,unsigned voice_key,float& l,float& 
    case Instrument::PhaseDist: v.phase_dist=job.checkpoint[done].phase_dist;break;
    case Instrument::Formant: v.formant=job.checkpoint[done].formant;break;
    case Instrument::Wavetable: v.wavetable=job.checkpoint[done].wavetable;break;
-   case Instrument::VirtualAnalog: v.va.adopt(job.checkpoint[done].virtual_analog);break;
+   case Instrument::VirtualAnalog: v.oscillator.dual.adopt(job.checkpoint[done].virtual_analog);break;
    default:break;
   }
   ++bundle_adopted_subblocks_;slot->note_adopted(1,RenderBundleJob::kSubFrames);
@@ -463,7 +515,7 @@ bool Engine::bundle_take(unsigned t,Voice& v,unsigned voice_key,float& l,float& 
      case Instrument::PhaseDist: bundle_sample(v.phase_dist,params,job.frequency,!job.released,env);break;
      case Instrument::Formant: bundle_sample(v.formant,params,job.frequency,!job.released,env);break;
      case Instrument::Wavetable: bundle_sample(v.wavetable,params,job.frequency,!job.released,env);break;
-     case Instrument::VirtualAnalog: bundle_sample(v.va,params,job.frequency,!job.released,env);break;
+     case Instrument::VirtualAnalog: bundle_sample(v.oscillator.dual,params,job.frequency,!job.released,env);break;
      default:break;
     }
    }
@@ -482,7 +534,7 @@ bool Engine::bundle_take(unsigned t,Voice& v,unsigned voice_key,float& l,float& 
     case Instrument::PhaseDist: ok=bundle_cross_check(v.phase_dist,job.checkpoint[sub].phase_dist,job,offset);break;
     case Instrument::Formant: ok=bundle_cross_check(v.formant,job.checkpoint[sub].formant,job,offset);break;
     case Instrument::Wavetable: ok=bundle_cross_check(v.wavetable,job.checkpoint[sub].wavetable,job,offset);break;
-    case Instrument::VirtualAnalog: ok=bundle_cross_check(v.va,job.checkpoint[sub].virtual_analog,job,offset);break;
+    case Instrument::VirtualAnalog: ok=bundle_cross_check(v.oscillator.dual,job.checkpoint[sub].virtual_analog,job,offset);break;
     default:break;
    }
    slot->note_checked();
@@ -499,7 +551,7 @@ bool Engine::bundle_take(unsigned t,Voice& v,unsigned voice_key,float& l,float& 
    case Instrument::PhaseDist: v.phase_dist=job.checkpoint[last].phase_dist;break;
    case Instrument::Formant: v.formant=job.checkpoint[last].formant;break;
    case Instrument::Wavetable: v.wavetable=job.checkpoint[last].wavetable;break;
-   case Instrument::VirtualAnalog: v.va.adopt(job.checkpoint[last].virtual_analog);break;
+   case Instrument::VirtualAnalog: v.oscillator.dual.adopt(job.checkpoint[last].virtual_analog);break;
    default:break;
   }
   ++bundle_adopted_subblocks_;slot->note_adopted(1,RenderBundleJob::kSubFrames);

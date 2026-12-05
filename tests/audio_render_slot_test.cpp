@@ -7,7 +7,21 @@ static void render(void* context,float* main,float* cue,unsigned count){
  auto& counter=*static_cast<Counter*>(context);
  for(unsigned i=0;i<count;++i){float v=float(++counter.value);main[2*i]=v;main[2*i+1]=-v;cue[2*i]=v+1;cue[2*i+1]=-v-1;}
 }
+static void test_snapshot_reserve(){
+ using Slot=groove::AudioRenderSlot;
+ Slot slot;Counter counter;assert(slot.start(&counter,render));
+ while(slot.process_one()){}assert(slot.available()==Slot::target);
+ slot.snapshot_reserve(true);while(slot.process_one()){}assert(slot.available()==Slot::snapshot_target);
+ slot.snapshot_reserve(false);float main[48],cue[48];unsigned expected=0;
+ for(unsigned b=0;b<120;++b){
+  slot.read(main,cue,24);
+  for(unsigned i=0;i<24;++i){float v=float(++expected);assert(main[2*i]==v && main[2*i+1]==-v);}
+  while(slot.process_one()){}
+ }
+ assert(!slot.missing() && slot.available()==Slot::target);
+}
 int main(){
+ test_snapshot_reserve();
  groove::AudioRenderSlot slot;Counter counter;assert(slot.start(&counter,render));
  std::thread producer([&]{while(!slot.stopped()){if(!slot.process_one())std::this_thread::yield();}});
  unsigned expected=1;float main[128],cue[128];

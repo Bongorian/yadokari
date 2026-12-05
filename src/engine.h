@@ -13,7 +13,7 @@
 #include "render_bundle_slot.h"
 #include <stdint.h>
 #include <stddef.h>
-#include "polyblep_saw.h"
+#include "oscillator_voice.h"
 #include "step_expression.h"
 #include "spsc_queue.h"
 #include "wav_sampler.h"
@@ -38,11 +38,13 @@
 #include "tempo_lfo.h"
 #include "generative.h"
 #include "midi_clock_estimator.h"
-#include "parameter_resolver.h"
+#include "strip_parameters.h"
+#include "mixer_smoothing.h"
 #include "visual_telemetry.h"
 #include "backends.h"
 #include "live_effects.h"
 namespace groove {
+class AudioRenderSlot;
 class BlockEdit;
 enum class ClockEventType : uint8_t { Start, Stop, Tick };
 struct ClockEvent { ClockEventType type; uint64_t sample; };
@@ -151,6 +153,15 @@ public:
  bool diagnostic_playing()const{return playing_;} // DSP consumer only
  // Diagnostic read by the DSP consumer only, never from a UI/task thread.
  void set_va_helper(VaSampleSlot* helper){va_helper_=helper;va_candidates_dirty_=true;} // before starting the DSP owner
+ void set_chimera_geometry_helper(ChimeraGeometryWorkerContext* helper){
+  chimera_geometry_helper_=helper;
+  for(unsigned i=0;i<chimera_slots_;++i)chimeras_[i].set_geometry_helper(helper);
+ }
+ void chimera_geometry_stats(unsigned& queued,unsigned& adopted)const{
+  queued=adopted=0;
+  if(chimera_geometry_helper_)yadokari_chimera_geometry_stats(chimera_geometry_helper_,&queued,&adopted);
+ }
+ void set_audio_render_slot(AudioRenderSlot* slot){audio_render_slot_=slot;} // before starting the DSP owner
  void set_bundle_helper(RenderBundleSlot* helper){bundle_helper_=helper;} // before starting the DSP owner
  BundleCounts bundle_counts()const{return bundle_helper_?bundle_helper_->counts():BundleCounts{};} // DSP owner only
  DspAssistCounts va_helper_counts()const{return va_helper_?va_helper_->counts():DspAssistCounts{};} // DSP owner only
@@ -288,6 +299,7 @@ private:
  void process_profiled_insert(TrackInsertSlot&,float&,float&,unsigned,float,float,float,float,float,unsigned);
  float group_gain_[8]={1,1,1,1,1,1,1,1};
  ControlOrigin effects_origin_[13]{},group_origin_[88]{},performance_fx_origin_[2]{};
+ TrackTalkGroups track_talk_;
  TrackInsertSlot group_inserts_[8][2];float group_fx_current_[8][11]{},group_fx_target_[8][11]{};
  struct LayerVoiceRuntime {CreativeVoice creative;TrackInsertSlot inserts[2];PresetFxSnapshot fx{};};
  LayerVoiceRuntime* leaf_runtime_=nullptr;
@@ -299,30 +311,46 @@ private:
   bool score_before_step=false;
   float last_l=0,last_r=0; // last mixed output, for the steal declick
   Voice* layer_peer=nullptr;bool composite=false;uint8_t layer_cost=0;WavetableLoad wt_reserved{};float layer_gain=1,layer_pan=0,layer_detune=0;
-  CreativeState creative_state{};
+  // The active instrument owns the captured patch until this slot is stolen.
+  // Texture also runs continuously without a note and keeps its own input state.
+  union {
+   CreativeState creative_state;
+   ResonatorState resonator_state;
+   AdditiveState additive_base;
+   PhaseDistState phase_dist_base;
+   FormantState formant_base;
+   GranularState granular_base;
+   ChimeraState chimera_base;
+   SoundFontState soundfont_base;
+   Fm6State fm6_base;
+   VirtualAnalogState va_base;
+   WavetableState wavetable_base;
+  };
+  Voice():creative_state{}{}
   StepPitchSlide step_pitch{};bool step_mono=false,step_accent=false,tie_pending=false;uint16_t step_sound=kNoPreset;
-  float a=0,env=0,frequency=261.6256f,pitch_bend=0,acid_low=0,acid_band=0;
+  float a=0,env=0,frequency=261.6256f,pitch_bend=0;
   float acid_filter_env=0;
-  TextureState texture_state{};float texture_values[15]{};ResonatorState resonator_state{};float resonator_values[8]{};
+  TextureState texture_state{};float texture_values[15]{};float resonator_values[8]{};
   SoundModRoutes locked_routes{};
   const SoundModRoutes* route_override()const{return sound_locked?&locked_routes:nullptr;}
   bool sound_locked=false; float base_parameters[5]={0.5f,0.5f,0.5f,0.5f,0.5f};
   float targets[5]={0.5f,0.5f,0.5f,0.5f,0.5f};float parameters[5]={0.5f,0.5f,0.5f,0.5f,0.5f};
-  AdditiveState additive_base{};AdditiveVoice additive;PhaseDistState phase_dist_base{};PhaseDistVoice phase_dist;FormantState formant_base{};FormantVoice formant;GranularState granular_base{};ChimeraState chimera_base{};SoundFontState soundfont_base{};SoundFontVoice soundfont;Fm6State fm6_base{};Fm6Voice fm6;
-  VirtualAnalogState va_base{};VirtualAnalogVoice va;
-  WavetableState wavetable_base{};WavetableVoice wavetable;WavetableUnison wt_unison;
-  PolyBlepSaw saw; WavView sample{}; WavVoice sampler; DaisySynth daisy; daisysp::Fm2 fm;
-  uint8_t instrument=unsigned(Instrument::Empty),channel=0,note=60,source_pattern=0,model=0,sample_slot=0,sample_root=60,choke_group=0;float sample_origin=0,sample_extent=1; SampleEdit base_sample_edit{};float sample_speed=1;uint32_t sampler_source_epoch=0;SampleMode sample_mode=SampleMode::OneShot;bool midi_note=false,capture_note=false,released=false,looping=false;uint8_t capture_channel=0,capture_pitch=60; uint8_t input_note=60,kit_pad=255,kit_watch_lane=255;float kit_mix_target[5]={0.8f,0,1,0,0};ParameterLock kit_mix_locks[kLocks]{};bool kit_mix_locked=false;KitVoiceMix kit_mix{};float kit_speed_bend=0,kit_speed_tuning=0,kit_speed_value=1;TrackInsertSlot kit_insert{};ParameterLock kit_fx_locks[kLocks]{};bool kit_fx_locked=false;float kit_insert_target[4]={0,0.5f,0.25f,1},kit_insert_current[3]={0.5f,0.25f,1};uint16_t received_channel=65535; uint64_t off_at=0;
+  AdditiveVoice additive;PhaseDistVoice phase_dist;FormantVoice formant;SoundFontVoice soundfont;
+  OscillatorVoice oscillator;
+  WavetableVoice wavetable;WavetableUnison wt_unison;
+  WavView sample{}; WavVoice sampler;
+  uint8_t instrument=unsigned(Instrument::Empty),channel=0,note=60,source_pattern=0,model=0,sample_slot=0,sample_root=60,choke_group=0;float sample_origin=0,sample_extent=1; float locked_sample_parameters[7]={1,0,1,2,4,0,8};float sample_speed=1;uint32_t sampler_source_epoch=0;SampleMode sample_mode=SampleMode::OneShot;bool midi_note=false,capture_note=false,released=false,looping=false;uint8_t capture_channel=0,capture_pitch=60; uint8_t input_note=60,kit_pad=255,kit_watch_lane=255;float kit_mix_target[5]={0.8f,0,1,0,0};uint8_t kit_hit_locks[9]{};KitVoiceMix kit_mix{};float kit_speed_bend=0,kit_speed_tuning=0,kit_speed_value=1;TrackInsertSlot kit_insert{};float kit_insert_target[4]={0,0.5f,0.25f,1},kit_insert_current[3]={0.5f,0.25f,1};uint16_t received_channel=65535; uint64_t off_at=0;
   uint32_t voice_epoch=0,voice_instance=0; // W2 bundle invalidation stamps (runtime only)
  };
+ static constexpr unsigned kReverbSmoother=kTrackParameters;
  struct TrackRuntime {
   DaisyTrackDrive drive;TrackInsertSlot insert[2];float insert_target[8]={0,0.5f,0.25f,1,0,0.5f,0.25f,1},insert_current[8]={0,0.5f,0.25f,1,0,0.5f,0.25f,1};float send_pre[2]{};
   uint8_t pattern=0; uint16_t position=0; bool playing=true,backward=false,automation_live=false; uint32_t cycle=0;bool follow_due=false;
   uint64_t automation_cell=0,automation_tick=0;uint16_t nrpn_sent[4]={65535,65535,65535,65535},nrpn_number[4]={65535,65535,65535,65535};uint8_t nrpn_channel=255,nrpn_type[4]={255,255,255,255};int16_t strip_pitch=0;float strip_mod=0,strip_mod_current=0;bool strip_pitch_active=false,strip_mod_active=false;uint16_t expression_bend=65535,expression_sent_bend=65535;uint8_t expression_sent_pressure=255,expression_channel=255;bool expression_held_bend=false,expression_held_pressure=false;uint8_t program_channel=255,program_sent=255,cc_channel=255,cc_sent[128]{};bool cc_held[128]{};uint64_t cc_hash=0;bool cc_primed=false,cc_dirty=true;uint64_t lane_triggers=0; StepState effective_step{}; int16_t accumulator_offset=0; bool accumulator_degrees=false;
   uint64_t period_q32=1,due=0;uint16_t timing_bpm=0;uint8_t timing_num=0,timing_den=0;uint32_t timing_tempo_q16=0;
   int64_t grid=0,last_grid=0;uint64_t last_period_q32=0,step_serial=0; uint32_t fraction=0;
-  float reverb_target=0,reverb_current=0;bool compressor_active=false;float compressor_target[7]={0.5f,4,10,120,0,0,0},compressor_current[7]={0.5f,4,10,120,0,0,0};
-  float target[kTrackParameters]={0.8f,0,1,0,0,0,0,1},current[kTrackParameters]={0.8f,0,1,0,0,0,0,1};
+  MixerSmoothing strip_smoothing;bool inserts_settled=false,compressor_active=false;float compressor_target[7]={0.5f,4,10,120,0,0,0},compressor_current[7]={0.5f,4,10,120,0,0,0};
+  float target[kTrackParameters+1]={0.8f,0,1,0,0,0,0,1,0},current[kTrackParameters+1]={0.8f,0,1,0,0,0,0,1,0};
   ParameterLock active_locks[kLocks]{};uint64_t step_fp=0;bool step_fp_valid=false;float crush_amount=-1,crush_steps=0;
   TempoLfo tempo_lfo{};
   bool pressure_from_pad=false;float last_velocity=0,pressure=0,pressure_target=0,pressure_depth=0,pressure_depth_target=0,filter_l=0,filter_r=0,lfo_phase=0,audible_gain=1; int16_t retrigger_note=60; uint8_t retriggers=0,retrigger_velocity=0,last_step=0;
@@ -331,6 +359,10 @@ private:
  TrackView& track(unsigned t) { return track_views_.at(runtime_[t].pattern,t); }
  TrackView& edit_track(const CommandState& c) { return track_views_.at(c.pattern<kPatterns?c.pattern:runtime_[c.track].pattern,c.track); }
  void command(const CommandState& c,const SoundState* sound=nullptr);
+ void prepare_poly_plaits(unsigned slot);
+ AudioRenderSlot* audio_render_slot_=nullptr;
+ uint32_t plaits_reset_seed_=0;
+ uint16_t plaits_reset_pending_=0;
  PlaitsVoice* plaits_dsp(unsigned track,Voice& voice);
  struct PolyVoice;
  unsigned module_route_=0,module_route_epoch_=0;bool multitimbral_=false;uint8_t module_bank_[16][16][2]{},module_reason_[16]{};uint16_t module_slot_[16]{};
@@ -378,6 +410,7 @@ private:
  void plan_kit_early(unsigned track);void plan_kit_early_pad(unsigned track,unsigned pad);void clear_kit_early(unsigned track);void retime_kit_early(unsigned track);
  bool note_off_main(unsigned track);bool note_off(unsigned track);bool release_poly(PolyVoice& voice,bool immediate=false);bool release_sequence(unsigned track);bool hold_for_slide(unsigned track,Voice& voice);bool slide_voice(unsigned track,unsigned velocity,int note,const StepState& step,ConstTrackView source,int accumulator,bool degrees);void trigger_step_chord(unsigned track,unsigned velocity,int note,const StepState& step,int accumulator,bool degrees);void trigger_step_arp(unsigned track,unsigned velocity,int note,const StepState& step,int accumulator,bool degrees,unsigned index);
  bool release_note(unsigned track,uint8_t note,uint16_t channel);void release_midi_channel(unsigned track,uint16_t channel,bool immediate);void clear_poly(unsigned track); bool admit_native(unsigned t,Instrument engine,const float* values);
+ void release_native(unsigned track);
  uint64_t native_retry_sample_[16]{};NativeBudget native_budget_;float native_values_[16][15]{};unsigned native_refused_=0,native_active_=0;
 bool plain_visual_parameters(unsigned track);
 void resolve_voice_bank(unsigned track,Instrument engine,const float* bases,float* values,const SoundModRoutes* routes=nullptr);
@@ -417,10 +450,11 @@ void resolve_voice_bank(unsigned track,Instrument engine,const float* bases,floa
   else __atomic_fetch_and(&wt_ready_mask_,~bit,__ATOMIC_RELEASE);
   if(sample.soundfont)__atomic_fetch_or(&soundfont_ready_mask_,bit,__ATOMIC_RELEASE);else __atomic_fetch_and(&soundfont_ready_mask_,~bit,__ATOMIC_RELEASE);if(sample.frames)__atomic_fetch_or(&sample_ready_mask_,bit,__ATOMIC_RELEASE);else __atomic_fetch_and(&sample_ready_mask_,~bit,__ATOMIC_RELEASE);}
 
+ void refresh_kit_targets(unsigned track,Voice& voice,const ConstTrackView& source,const ModRuntime& mod);
  void refresh_parameters(unsigned t,const StepState* step=nullptr);bool refresh_parameters_step(unsigned t,const StepState* step);
  void refresh_effects();
- void refresh_performance_fx(uint8_t layered);
- bool refresh_group_effects();
+ void refresh_performance_fx(const uint16_t* candidates);
+ void refresh_group_effects(uint16_t (&master_tracks)[13]);
  bool recording_position(unsigned track,unsigned velocity,unsigned& cell,uint16_t& timing,bool& use_previous,bool require_armed=true,bool quantized=true);
  // Stage 4 retrospective capture: the last two bars of played
  // notes/kit hits are always retained in this ring; CaptureRetro
@@ -489,7 +523,7 @@ void resolve_voice_bank(unsigned track,Instrument engine,const float* bases,floa
  uint32_t bpm_=120,random_=0x13579bdf,meta_random_=0x13579bdf; uint64_t event_seed_tick_[16]={};bool event_seed_tick_valid_[16]={};uint8_t event_seed_pitches_[16][16]{};uint8_t event_seed_counts_[16][16]{};uint8_t event_seed_entries_[16]={}; uint64_t clock_phase_=0,bar_phase_=0,sample_count_=0,count_phase_=0,song_phase_=0;uint16_t song_position_=0;uint32_t metro_ticks_=0,click_remaining_=0,click_length_=0;uint8_t count_beat_=0;bool counting_=false;float click_phase_=0,click_increment_=0; bool note_record_armed_=false;uint8_t note_record_track_=0;uint64_t (*record_erased_)[kSteps];SpscQueue<StepState,65>* erase_payload_;bool playing_=false,first_=false,fill_=false;
  struct RecordedHeld {uint64_t start=0,period=0;uint32_t id=0;uint8_t track=0,note=0;uint16_t channel=0;uint8_t pattern=0,step=0;uint32_t pattern_revision=0;};RecordedHeld recorded_held_[64]{};uint32_t recording_serial_=0,recording_take_=0;
  struct VaResolved {uint64_t sample=~uint64_t(0);unsigned generation=0;float values[kVirtualAnalogParameterCount]{};};VaResolved va_resolved_[16]{};
- bool insert_resources_ready_=true;float* modulation_storage_=nullptr;WavView samples_[kSampleAssets]{},staged_samples_[kSampleAssets]{},pattern_samples_[kSampleAssets]{};SampleMetadata pattern_sample_metadata_[kSampleAssets]{};bool pattern_assets_=false,staged_assets_=false; TrackRuntime runtime_[16]{}; Voice voices_[16]{}; uint8_t sample_zone_round_robin_[16]{}; GranularVoice* granular_=nullptr;TextureVoice* textures_=nullptr;bool textures_suspended_=false;TextureStereo texture_previous_[61]{},texture_next_[61]{};ResonatorVoice* resonators_=nullptr;PlaitsVoice* plaits_=nullptr;PlaitsVoice* poly_plaits_=nullptr; DaisyDrumBank* public_drums_=nullptr;
+ bool insert_resources_ready_=true;float* modulation_storage_=nullptr;WavView samples_[kSampleAssets]{},staged_samples_[kSampleAssets]{},pattern_samples_[kSampleAssets]{};SampleMetadata pattern_sample_metadata_[kSampleAssets]{};bool pattern_assets_=false,staged_assets_=false; TrackRuntime runtime_[16]{}; Voice voices_[16]{}; uint8_t sample_zone_round_robin_[16]{}; GranularVoice* granular_=nullptr;TextureVoice* textures_=nullptr;uint16_t staged_texture_mask_=0;bool textures_suspended_=false;TextureStereo texture_buses_[2][61]{};unsigned texture_read_bank_=0;ResonatorVoice* resonators_=nullptr;PlaitsVoice* plaits_=nullptr;PlaitsVoice* poly_plaits_=nullptr; DaisyDrumBank* public_drums_=nullptr;
  ParameterSnapshot morph_staging_[2][kTracks]{};uint8_t morph_stage_pending_[2]{};uint16_t control_refresh_mask_=0;uint8_t control_refresh_cursor_=0;uint64_t effects_refresh_due_=0;
  int8_t pending_pattern_[16]{}; int8_t pending_scene_=-1; bool chain_armed_=true; uint8_t chain_position_=0,chain_bars_=0; bool song_armed_=true,song_finished_=false; uint8_t song_section_=0; uint16_t song_bars_=0,song_section_bars_=1; int8_t song_transpose_=0; uint16_t song_mute_mask_=0; uint16_t pending_stop_=0,pending_midi_off_=0,panic_channels_=0,expression_resend_mask_=0;
  struct InputAudio {float l,r;};SpscQueue<InputAudio,4097> input_audio_;unsigned input_dropped_=0; float diagnostic_phase_=0,diagnostic_gain_=0.05f;unsigned diagnostic_remaining_=0;
@@ -519,6 +553,8 @@ void resolve_voice_bank(unsigned track,Instrument engine,const float* bases,floa
  bool gesture_recording_=false,gesture_playing_=false,gesture_replay_=false;uint64_t gesture_phase_=0;unsigned gesture_cursor_=0;float feedback_input_=0,follower_master_=0,follower_[16]{},follower_next_[16]{},follower_amount_[16]{};
  bool stutter_=false,control_all_=false; uint8_t stutter_subdivision_=4; uint16_t control_all_id_=3; float stutter_wet_=0,control_all_delta_=0;
  GroupRoutingCache group_routing_cache_;
+ uint8_t group_work_mask_=0;MixerSmoothing master_smoothing_;
+ void refresh_group_work_mask();
  struct LocalMidiNote {bool held=false;uint8_t channel=0,note=0;bool releasing=false;};LocalMidiNote local_midi_[16][kStepNotes]{};
  void release_local_midi(unsigned pad);void release_local();
  float input_gain_=1,input_gain_target_=1;uint8_t tuner_source_=0;float tuner_ring_[1024]{},tuner_sum_=0;unsigned tuner_write_=0,tuner_div_=0;float input_peaks_[2]{};
@@ -546,8 +582,10 @@ void resolve_voice_bank(unsigned track,Instrument engine,const float* bases,floa
  RenderAudit::EventCounts event_work_{}; // append: retain voice/runtime offsets
  bool va_candidates_dirty_=true; // DSP-only; live eligibility is still checked per sample
  RenderBundleSlot* bundle_helper_=nullptr;
- int bundle_job_[16+kPolyVoiceCapacity];bool bundle_sub_from_job_[16+kPolyVoiceCapacity]{};bool bundle_prev_from_job_[16+kPolyVoiceCapacity]{};bool bundle_tracking_ready_=false;uint64_t bundle_adopted_subblocks_=0;
+ int bundle_job_[16+kPolyVoiceCapacity];bool bundle_sub_from_job_[16+kPolyVoiceCapacity]{};bool bundle_prev_from_job_[16+kPolyVoiceCapacity]{};bool bundle_tracking_ready_=false;unsigned bundle_next_key_=0;uint64_t bundle_adopted_subblocks_=0;
+ ChimeraRestingShapes chimera_shapes_;
  ChimeraVoice* chimeras_=nullptr;
+ ChimeraGeometryWorkerContext* chimera_geometry_helper_=nullptr;
  unsigned chimera_slots_=0;
  ChimeraSpeechBanks chimera_speech_;
  bool prepare_chimera_sound(const ChimeraIpaText& text,const LayerState& layer,bool staging=false){
@@ -571,7 +609,8 @@ void resolve_voice_bank(unsigned track,Instrument engine,const float* bases,floa
  };
  StepAnticipation step_anticipation_[kTracks]{};
  unsigned step_anticipation_mask_=0;
+ StripMorphCache strip_morph_[kTracks];
  void prepare_va_candidates();void dispatch_va_samples();
- void build_render_bundles();bool bundle_take(unsigned track,Voice& voice,unsigned voice_key,float& l,float& r);void bundle_forget(unsigned voice_key);
+ void build_render_bundles(unsigned frames);bool bundle_take(unsigned track,Voice& voice,unsigned voice_key,float& l,float& r);void bundle_forget(unsigned voice_key);
 };
 }

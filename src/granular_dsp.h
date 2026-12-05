@@ -16,6 +16,6 @@ public:
  void process(const float* p,const TextureFrame* input,TextureFrame* output,bool strum=false);
  bool frozen()const;
 private:
- struct Impl;Impl* impl_=nullptr;uint32_t random_=1;bool freeze_=false,trigger_=false;
+ struct Impl;Impl* impl_=nullptr;bool freeze_=false,trigger_=false;
 };
 }

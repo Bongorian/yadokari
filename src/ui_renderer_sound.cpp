@@ -177,7 +177,7 @@ auto UiRenderer::chimera_picture(const Performance& perf) -> void{
    label(1,24,139,"WAITING FOR TRACT DATA",theme.secondary,Font::Small,400);return;
   }
   const auto& mix=frame.chimera_mix;
-  auto reason=chimera_refusal(perf.selected_chimera_unison(),mix.talk,frame.chimera_available);
+  auto reason=chimera_refusal(perf.selected_chimera_unison(),mix.talk,frame.chimera_available,1u<<perf.selected_chimera_model());
   // Layer leaves are protected from single-note voice stealing.
   if(reason==VoiceRefusal::None && mix.layer && mix.tracts>=chimera_capacity(mix.talk))reason=VoiceRefusal::Busy;
   if(reason!=VoiceRefusal::None){char text[64];voice_refusal_text(text,reason,mix.talk);label(1,24,139,text,theme.warn,Font::Small,430);return;}

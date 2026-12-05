@@ -21,6 +21,7 @@ extern "C" void GrooveStorageUiWait(){StorageUiWait::poll();}
 
 #include "../src/alloc_policy.h"
 #include "../src/sample_cache_promotion.h"
+#include "../src/hardware_profile.h"
 #include <circle/memory.h>
 #include "../src/session_files.h"
 #include "../src/benchmark_cleanup_policy.h"
@@ -174,11 +175,40 @@ bool CProjectStorage::random_bytes(uint8_t* out,unsigned count){CBcmRandomNumber
 bool CProjectStorage::revision(const char* name,groove::FileRevision& r){BOOT_STORAGE("stat",name);char path[208];FILINFO info;if(!Absolute(name,path,sizeof path) || f_stat(path,&info)!=FR_OK || (info.fattrib&AM_DIR))return false;r.size=info.fsize;r.identity=0;r.modified=info.fdate;r.detail=info.ftime;return true;}
 bool CProjectStorage::load(const char* name,groove::WavView& out){return load_impl(name,out,false);}
 bool CProjectStorage::load_twin(const char* name,groove::WavView& out){return load_impl(name,out,true);}
-bool CProjectStorage::load_impl(const char* name,groove::WavView& out,bool resident){if(m_SoundFontWorker && m_SoundFontWorker->busy())return false;if(groove::soundfont_file_header(*this,name)){SoundFontFiles input(*this);bool ok=m_SoundFonts.load(input,name,out);CloseSoundFontRead();return ok;}uint64_t bytes=size(name);if(bytes<44 || bytes>1024u*1024u*1024u)return false;for(unsigned i=m_Count;i>0;--i){auto& cached=m_Cache[i-1];if(!strcmp(cached.path,name) && ((!resident && cached.stream && cached.stream->current()) || (!cached.stream && groove::cached_file_matches(*this,name,cached.bytes,cached.length)))){out=cached.view;return true;}}if(m_Count==128)return false;auto& c=m_Cache[m_Count];if(!groove::copy_text(c.path,sizeof c.path,name))return false;if(!resident && bytes>8*1024*1024){if(m_Streams==64)return false;c.stream=groove::alloc_new<groove::SampleStream>(*this);if(!c.stream || !c.stream->open(name,c.view)){delete c.stream;c.stream=nullptr;return false;}++m_Streams;}else{if(m_Bytes+bytes>256*1024*1024)return false;c.bytes=groove::alloc_array<u8>(unsigned(bytes));unsigned got=0;bool ok=c.bytes && read(name,0,c.bytes,unsigned(bytes),got) && got==bytes && groove::parse_wav(c.bytes,unsigned(bytes),c.view);if(!ok){delete[] c.bytes;c.bytes=nullptr;return false;}
- // FatFs reads into DMA-safe low memory; publish the immutable sample from
- // high memory only after a complete copy and a second parse.
- c.high=groove::promote_sample_cache(c.bytes,unsigned(bytes),c.view,[](unsigned n)->void*{void* p=CMemorySystem::HeapTryAllocate(n,HEAP_CPU);return p?p:CMemorySystem::HeapTryAllocate(n,HEAP_HIGH);},[](u8* p){delete[] p;},[](u8* p){CMemorySystem::HeapFree(p);});
- m_Bytes+=unsigned(bytes);c.length=unsigned(bytes);}out=c.view;++m_Count;return true;}
+bool CProjectStorage::load_impl(const char* name,groove::WavView& out,bool resident){if(m_SoundFontWorker && m_SoundFontWorker->busy())return false;if(groove::soundfont_file_header(*this,name)){SoundFontFiles input(*this);bool ok=m_SoundFonts.load(input,name,out);CloseSoundFontRead();return ok;}uint64_t bytes=size(name);if(bytes<44 || bytes>1024u*1024u*1024u)return false;for(unsigned i=m_Count;i>0;--i){auto& cached=m_Cache[i-1];if(!strcmp(cached.path,name) && ((!resident && cached.stream && cached.stream->current()) || (!cached.stream && groove::cached_file_matches(*this,name,cached.bytes,cached.length)))){out=cached.view;return true;}}if(m_Count==128)return false;auto& c=m_Cache[m_Count];if(!groove::copy_text(c.path,sizeof c.path,name))return false;if(!resident && bytes>8*1024*1024){if(m_Streams==64)return false;c.stream=groove::alloc_new<groove::SampleStream>(*this);if(!c.stream || !c.stream->open(name,c.view)){delete c.stream;c.stream=nullptr;return false;}++m_Streams;}else if(!ReadResident(name,unsigned(bytes),c))return false;
+ out=c.view;++m_Count;return true;
+}
+static u8* AllocateCpuWav(unsigned bytes){
+ const size_t reserve=groove::hardware::pi4_large_arena()?groove::hardware::kWavHeapReserve:0;
+ if(!CMemorySystem::HeapCanAllocate(bytes,1,reserve,HEAP_CPU))return nullptr;
+ return static_cast<u8*>(CMemorySystem::HeapTryAllocate(bytes,HEAP_CPU));
+}
+bool CProjectStorage::ReadResident(const char* name,unsigned bytes,Cached& c){
+ if(!groove::hardware::resident_wav_fits(m_Bytes,bytes))return false;
+ c.bytes=groove::hardware::pi4_large_arena()?AllocateCpuWav(bytes):nullptr;
+ c.high=c.bytes!=nullptr;
+ if(!c.bytes){
+  if(m_Bytes+bytes>groove::hardware::kBaselineWavBytes)return false;
+  c.bytes=groove::alloc_array<u8>(bytes);
+ }
+ if(!c.bytes)return false;
+ // The CPU path reads through the existing DMA-safe 64 KiB bounce. Hold
+ // the FAT cursor across its chunks, leaving an existing caller session alone.
+ const bool own_session=c.high && !m_ReadOpen && begin_read_session(name);
+ unsigned got=0;
+ bool valid=read(name,0,c.bytes,bytes,got) && got==bytes && groove::parse_wav(c.bytes,bytes,c.view);
+ if(own_session)end_read_session();
+ if(!valid){
+  if(c.high)CMemorySystem::HeapFree(c.bytes);else delete[] c.bytes;
+  c.bytes=nullptr;c.high=false;return false;
+ }
+ if(!c.high){
+  c.high=groove::promote_sample_cache(c.bytes,bytes,c.view,[](unsigned n)->void*{
+   void* cpu=AllocateCpuWav(n);return cpu?cpu:CMemorySystem::HeapTryAllocate(n,HEAP_HIGH);
+  },[](u8* p){delete[] p;},[](u8* p){CMemorySystem::HeapFree(p);});
+ }
+ m_Bytes+=bytes;c.length=bytes;return true;
+}
 bool CProjectStorage::PendingRevisionCurrent(){groove::FileRevision now;return !m_PendingLoad.has_revision || (revision(m_PendingLoad.path,now) && groove::same_file_revision(m_PendingLoad.revision,now));}
 void CProjectStorage::cancel_incremental_load(){if(m_PendingLoad.phase==LoadPhase::SoundFont && m_SoundFontWorker)m_SoundFontWorker->cancel();if(m_ChunkedLoad)m_ChunkedLoad->clear();delete[] m_PendingLoad.low;if(m_PendingLoad.high)CMemorySystem::HeapFree(m_PendingLoad.high);m_PendingLoad=PendingLoad{};}
 bool CProjectStorage::begin_incremental_load(const char* name,uint32_t expected_crc){
@@ -187,11 +217,11 @@ bool CProjectStorage::begin_incremental_load(const char* name,uint32_t expected_
  m_PendingLoad.size=unsigned(bytes);m_PendingLoad.has_revision=revision(name,m_PendingLoad.revision);
  const u8* cached=nullptr;unsigned cached_size=0;for(unsigned i=m_Count;i>0;--i){auto& c=m_Cache[i-1];if(strcmp(c.path,name))continue;if(c.stream && bytes>8u*1024u*1024u && c.stream->current()){m_PendingLoad.view=c.view;m_PendingLoad.phase=LoadPhase::Ready;return true;}if(!c.stream && c.length==bytes){cached=c.bytes;cached_size=c.length;m_PendingLoad.cache_index=i-1;break;}}
  if(bytes>8*1024*1024){m_PendingLoad.phase=LoadPhase::Stream;return true;}
- if(!m_ChunkedLoad){m_ChunkedLoad=groove::alloc_new<groove::ChunkedSampleRead>(*this);}bool can_add=m_Count<128 && uint64_t(m_Bytes)+bytes<=256u*1024u*1024u;
+ if(!m_ChunkedLoad){m_ChunkedLoad=groove::alloc_new<groove::ChunkedSampleRead>(*this);}bool can_add=m_Count<128 && groove::hardware::resident_wav_fits(m_Bytes,bytes);
  if(!m_ChunkedLoad || !m_ChunkedLoad->start(name,cached,cached_size,can_add,expected_crc)){cancel_incremental_load();return false;}m_PendingLoad.phase=LoadPhase::Reading;return true;
 }
 groove::SampleLoadProgress CProjectStorage::FinishPendingLoad(groove::WavView& out){
- if(!PendingRevisionCurrent() || m_Count>=128 || uint64_t(m_Bytes)+m_PendingLoad.size>256u*1024u*1024u){cancel_incremental_load();return groove::SampleLoadProgress::Failed;}
+ if(!PendingRevisionCurrent() || m_Count>=128 || !groove::hardware::resident_wav_fits(m_Bytes,m_PendingLoad.size)){cancel_incremental_load();return groove::SampleLoadProgress::Failed;}
  auto& c=m_Cache[m_Count];if(!groove::copy_text(c.path,sizeof c.path,m_PendingLoad.path)){cancel_incremental_load();return groove::SampleLoadProgress::Failed;}c.bytes=m_PendingLoad.high?m_PendingLoad.high:m_PendingLoad.low;c.high=m_PendingLoad.high!=nullptr;c.length=m_PendingLoad.size;c.view=m_PendingLoad.view;
  if(m_PendingLoad.high){delete[] m_PendingLoad.low;m_PendingLoad.low=nullptr;m_PendingLoad.high=nullptr;}else m_PendingLoad.low=nullptr;
  m_Bytes+=c.length;++m_Count;out=c.view;cancel_incremental_load();return groove::SampleLoadProgress::Ready;
@@ -202,7 +232,9 @@ groove::SampleLoadProgress CProjectStorage::poll_incremental_load(groove::WavVie
  if(m_PendingLoad.phase==LoadPhase::Ready){if(!PendingRevisionCurrent()){cancel_incremental_load();return Progress::Failed;}out=m_PendingLoad.view;cancel_incremental_load();return Progress::Ready;}
  if(m_PendingLoad.phase==LoadPhase::Stream){bool ok=PendingRevisionCurrent() && load(m_PendingLoad.path,out);cancel_incremental_load();return ok?Progress::Ready:Progress::Failed;}
  if(m_PendingLoad.phase==LoadPhase::Reading){auto result=m_ChunkedLoad->service();if(result==groove::ChunkedSampleRead::Result::Working)return Progress::Working;if(result==groove::ChunkedSampleRead::Result::Matched){if(!PendingRevisionCurrent()){cancel_incremental_load();return Progress::Failed;}out=m_Cache[m_PendingLoad.cache_index].view;cancel_incremental_load();return Progress::Ready;}if(result!=groove::ChunkedSampleRead::Result::Loaded || !m_ChunkedLoad->take(m_PendingLoad.low,m_PendingLoad.size,m_PendingLoad.view)){cancel_incremental_load();return Progress::Failed;}
-  m_PendingLoad.high=static_cast<u8*>(CMemorySystem::HeapTryAllocate(m_PendingLoad.size,HEAP_CPU));if(!m_PendingLoad.high)m_PendingLoad.high=static_cast<u8*>(CMemorySystem::HeapTryAllocate(m_PendingLoad.size,HEAP_HIGH));if(!m_PendingLoad.high)return FinishPendingLoad(out);m_PendingLoad.offset=0;m_PendingLoad.phase=LoadPhase::Promote;return Progress::Working;
+  m_PendingLoad.high=AllocateCpuWav(m_PendingLoad.size);
+  if(!m_PendingLoad.high && m_Bytes+m_PendingLoad.size>groove::hardware::kBaselineWavBytes){cancel_incremental_load();return Progress::Failed;}
+  if(!m_PendingLoad.high)m_PendingLoad.high=static_cast<u8*>(CMemorySystem::HeapTryAllocate(m_PendingLoad.size,HEAP_HIGH));if(!m_PendingLoad.high)return FinishPendingLoad(out);m_PendingLoad.offset=0;m_PendingLoad.phase=LoadPhase::Promote;return Progress::Working;
  }
  unsigned left=m_PendingLoad.size-m_PendingLoad.offset,count=left>groove::kFileScanBufferBytes?groove::kFileScanBufferBytes:left;__builtin_memcpy(m_PendingLoad.high+m_PendingLoad.offset,m_PendingLoad.low+m_PendingLoad.offset,count);m_PendingLoad.offset+=count;if(m_PendingLoad.offset<m_PendingLoad.size)return Progress::Working;
  groove::WavView promoted{};if(groove::parse_wav(m_PendingLoad.high,m_PendingLoad.size,promoted))m_PendingLoad.view=promoted;else{CMemorySystem::HeapFree(m_PendingLoad.high);m_PendingLoad.high=nullptr;}return FinishPendingLoad(out);

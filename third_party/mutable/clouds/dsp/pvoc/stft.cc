@@ -32,6 +32,7 @@
 
 #include "clouds/dsp/pvoc/frame_transformation.h"
 #include "stmlib/dsp/dsp.h"
+#include "stmlib/utils/random.h"
 
 namespace clouds {
 
@@ -78,6 +79,7 @@ void STFT::Init(
 }
 
 void STFT::Reset() {
+  stage_ = Stage::Idle;
   buffer_ptr_ = 0;
   process_ptr_ = (2 * hop_size_) % buffer_size_;
   block_size_ = 0;
@@ -117,11 +119,31 @@ void STFT::Process(
   }
 }
 
-void STFT::Buffer() {
-  if (ready_ == done_) {
-    return;
+void STFT::BeginFrame() {
+  if (stage_ != Stage::Idle || ready_ == done_) return;
+  if (modifier_ && parameters_) {
+    frame_parameters_ = *parameters_;
+    frame_random_ = modifier_->ReserveRandom(frame_parameters_);
   }
-  
+  stage_ = Stage::Window;
+}
+
+// At 4096 samples, 4x overlap and at most 32 native input frames per
+// call, the analysis/synthesis rings provide 32 calls of slack. The
+// two channels together use ten. They share FFT scratch in channel order.
+bool STFT::AdvanceFrame() {
+  switch (stage_) {
+    case Stage::Idle: return false;
+    case Stage::Window: Window(); stage_ = Stage::Forward; break;
+    case Stage::Forward: Forward(); stage_ = Stage::Modify; break;
+    case Stage::Modify: Modify(); stage_ = Stage::Inverse; break;
+    case Stage::Inverse: Inverse(); stage_ = Stage::Overlap; break;
+    case Stage::Overlap: Overlap(); stage_ = Stage::Idle; break;
+  }
+  return true;
+}
+
+void STFT::Window() {
   // Copy block to FFT buffer and apply window.
   size_t source_ptr = process_ptr_;
   const float* w = window_;
@@ -133,7 +155,9 @@ void STFT::Buffer() {
     }
     w += window_stride_;
   }
-  
+}
+
+void STFT::Forward() {
   // Compute FFT. fft_in is lost.
 #ifdef USE_ARM_FFT
   arm_rfft_fast_f32(fft_, fft_in_, fft_out_, 0);
@@ -150,13 +174,19 @@ void STFT::Buffer() {
     fft_->Direct(fft_in_, fft_out_);
   }
 #endif  // USE_ARM_FFT
+}
+
+void STFT::Modify() {
   // Process in the frequency domain.
   if (modifier_ != NULL && parameters_ != NULL) {
-    modifier_->Process(*parameters_, &fft_out_[0], &ifft_in_[0]);
+    modifier_->UseFrameSeed(frame_random_);
+    modifier_->Process(frame_parameters_, fft_out_, ifft_in_);
   } else {
     copy(&fft_out_[0], &fft_out_[fft_size_], &ifft_in_[0]);
   }
-  
+}
+
+void STFT::Inverse() {
   // Compute IFFT. ifft_in is lost.
 #ifdef USE_ARM_FFT
   // Re-arrange data.
@@ -173,7 +203,9 @@ void STFT::Buffer() {
     fft_->Inverse(ifft_in_, ifft_out_);
   }
 #endif  // USE_ARM_FFT
-  
+}
+
+void STFT::Overlap() {
   size_t destination_ptr = process_ptr_;
 #ifdef USE_ARM_FFT
   float inverse_window_size = 1.0f / \
@@ -183,7 +215,7 @@ void STFT::Buffer() {
       float(fft_size_ * fft_size_ / hop_size_ >> 1);
 #endif  // USE_ARM_FFT
     
-  w = window_;
+  const float* w = window_;
   for (size_t i = 0; i < fft_size_; ++i) {
     float s = ifft_out_[i] * w[0] * inverse_window_size;
     

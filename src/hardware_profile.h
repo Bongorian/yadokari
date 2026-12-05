@@ -25,17 +25,12 @@ enum class Board:uint8_t { Unknown, Pi4B, Pi5 };
 struct HardwareProfile {
  Board board=Board::Unknown;
  unsigned ram_mb=0;                    // decoded installed RAM (0 = unknown)
- uint32_t cpu_heap_bytes=0;             // CPU-only arena capacity (RAM-driven)
+ uint64_t cpu_heap_bytes=0;             // CPU-only arena capacity (RAM-driven)
  unsigned budget_scale_permille=1000;   // voice/shared budget factor (board-driven)
  bool baseline=true;                    // guarantees are defined on this profile
 };
 
-// CPU-heap arena capacity for every supported (>= 4 GB) board. The Pi 4's
-// fixed window is capped at 960 MiB by the BCM2711 low-peripheral hole at
-// 0xFC000000, and the firmware's CPU-memory check (CCpuMemoryCheck) is
-// sized for exactly that span (15 x 64 MiB), so the capacity is held at
-// the baseline value on Pi 5 as well until on-device measurement justifies
-// a change; this constant is the one-line edit when it does.
+// Baseline CPU-only arena on the 4 GiB boards.
 constexpr uint32_t kCpuHeapBytes=960u*1024u*1024u;
 
 // RAM size codes (revision bits 20-22): 0=256MB, 1=512MB, 2=1GB, 3=2GB,
@@ -60,12 +55,7 @@ inline HardwareProfile decode(uint32_t revision){
  // PI5_PERF_PROFILE.md S9-S10. Pi 4 keeps 1000 (baseline definition).
  p.budget_scale_permille=1000;
  if(p.board==Board::Pi5)p.budget_scale_permille=kPi5BudgetScale;
- // RAM-scaled arena (perf port; verified on device 2026-11-15:
- // cpu_ram_mb=2048, heap headroom 1979 MB): Pi 5 / 8 GB carves 2 GiB;
- // the 4 GB floor and all Pi 4 profiles keep the 960 MiB baseline. The
- // real carve is decided in scripts/patch-circle-cpu-heap.py by the
- // same rule; this value is the reported profile and must agree.
- if(p.board==Board::Pi5&&p.ram_mb>=8192)p.cpu_heap_bytes=2048u*1024u*1024u;
+ if(p.ram_mb==8192)p.cpu_heap_bytes=(p.board==Board::Pi4B?5056ull:2048ull)*1024*1024;
  if(p.ram_mb<4096){
   // Below the supported minimum (Pi 4 with 4 GB or more): no arena.
   p.cpu_heap_bytes=0;
@@ -83,7 +73,10 @@ inline HardwareProfile decode(uint32_t revision){
 // set it -- the baseline profile applies, so every decision made without
 // a decoded board is identical to the pre-profile build.
 inline HardwareProfile active_profile=decode(0);
-inline void set_active_profile(const HardwareProfile& p){active_profile=p;}
+inline unsigned pi4_playable_chimera_models=0;
+inline void publish_pi4_chimera_models(unsigned mask){__atomic_store_n(&pi4_playable_chimera_models,mask,__ATOMIC_RELAXED);}
+inline unsigned pi4_chimera_models(){return __atomic_load_n(&pi4_playable_chimera_models,__ATOMIC_RELAXED);}
+inline void set_active_profile(const HardwareProfile& p){active_profile=p;publish_pi4_chimera_models(0);}
 
 // Budget-side scaling: budget * scale, integer-exact at the shipped
 // factor (1000 permille returns the input unchanged).
@@ -95,10 +88,24 @@ inline unsigned scaled(unsigned value){
 // effect in two A/B rounds (L3 identical to L2 on every stress case),
 // so they are deliberately NOT ported (decision B, 2026-11-15). Cost
 // unit prices stay common on all boards.
-// RAM-scaled SoundFont resident budget (perf port). Baseline
-// 512 MiB everywhere (the 4 GB floor is unchanged); Pi 5 / 8 GB gets
-// 1536 MiB so GB-class fonts stay resident instead of evicting.
+// On Pi 4/8 GB the large decoded SoundFont blocks share this CPU-only
+// arena with resident WAVs. The limit counts requested bytes before bucket rounding.
+inline bool pi4_large_arena(){
+ return active_profile.board==Board::Pi4B && active_profile.cpu_heap_bytes>=5056ull*1024*1024;
+}
+constexpr uint64_t kBaselineWavBytes=256ull*1024*1024;
+constexpr uint64_t kWavHeapReserve=256ull*1024*1024;
+inline uint64_t resident_wav_budget_bytes(){
+ return pi4_large_arena()?active_profile.cpu_heap_bytes-kWavHeapReserve:kBaselineWavBytes;
+}
+inline bool resident_wav_fits(uint64_t used,uint64_t request){
+ // Circle can reclaim these allocations out of order in its 512 MiB bucket.
+ constexpr uint64_t largest_bucket=512ull*1024*1024;
+ const uint64_t limit=resident_wav_budget_bytes();
+ return request<=largest_bucket && used<=limit && request<=limit-used;
+}
 inline size_t sf2_budget_bytes(){
+ if(pi4_large_arena())return size_t(2048)*1024*1024;
  return (active_profile.board==Board::Pi5&&active_profile.ram_mb>=8192)?size_t(1536)*1024*1024:size_t(512)*1024*1024;
 }
 // Slot counts additionally cap at the physical pool capacity.

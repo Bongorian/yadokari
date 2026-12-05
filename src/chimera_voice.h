@@ -1,13 +1,15 @@
 #pragma once
 #include "alloc_policy.h"
 #include "chimera_geometry.h"
+#include "chimera_geometry_worker.h"
 #include "chimera_state.h"
 #include "chimera_speech.h"
 #include <stdint.h>
 
 namespace groove {
 struct ChimeraDsp;
-extern "C" ChimeraDsp* yadokari_chimera_new(unsigned char* arena,size_t bytes,unsigned body,bool wait);
+extern "C" void yadokari_chimera_geometry_attach(ChimeraDsp*,ChimeraGeometryWorkerContext*);
+extern "C" ChimeraDsp* yadokari_chimera_prepare(unsigned char* arena,size_t bytes,unsigned body,size_t* used);
 extern "C" void yadokari_chimera_controls(ChimeraDsp*,float hz,float gate,const float* values,const float* detail,bool score);
 extern "C" unsigned yadokari_chimera_hit(ChimeraDsp*,unsigned note,float velocity);
 extern "C" unsigned yadokari_chimera_speak(ChimeraDsp*,const ChimeraPhrase*,float elapsed,bool timed);
@@ -16,12 +18,19 @@ extern "C" void yadokari_chimera_reset(ChimeraDsp*);
 extern "C" void yadokari_chimera_geometry(const ChimeraDsp*,ChimeraGeometry*);
 
 extern "C" bool yadokari_chimera_tongue(const ChimeraDsp*,float*);
+struct ChimeraRestingShapes {ChimeraGeometry models[7]{};bool ready=false;};
 class ChimeraVoice {
  static constexpr unsigned arena_size=512*1024;
  static constexpr unsigned release_frames=2400;
  unsigned char* arena_=nullptr;
+ // The Rust bump allocator puts every owned object and slice in arena_.
+ // These byte images may only be restored to this exact address, with no
+ // outstanding render call. Saved images are never interpreted as objects.
+ struct ModelImage {unsigned char* bytes=nullptr;size_t used=0;ChimeraDsp* model=nullptr;};
+ ModelImage initial_[7]{};
  ChimeraDsp* dsp_=nullptr;
- ChimeraGeometry resting_[7]{};
+ ChimeraGeometryWorkerContext* helper_=nullptr;
+ const ChimeraRestingShapes* resting_=nullptr;
  ChimeraState detail_{};
  unsigned body_=0;
  unsigned phase_=0,control_=0,tail_=0,model_fade_=0;
@@ -38,19 +47,31 @@ public:
  ChimeraVoice()=default;
  ChimeraVoice(const ChimeraVoice&)=delete;
  ChimeraVoice& operator=(const ChimeraVoice&)=delete;
- ~ChimeraVoice(){delete[] arena_;}
- void init(){
+ ~ChimeraVoice(){for(auto& image:initial_)delete[] image.bytes;delete[] arena_;}
+ void init(ChimeraRestingShapes& shapes){
+  if(arena_)return;
   arena_=alloc_uninitialized_bytes(arena_size);
   if(!arena_)return;
-  // Capture each resting shape, then leave the default male model in the arena.
+  resting_=&shapes;
   const unsigned models[]={1,2,3,4,5,6,0};
   for(unsigned body:models){
-   auto* model=yadokari_chimera_new(arena_,arena_size,body,true);
-   if(!model)return;
-   yadokari_chimera_geometry(model,&resting_[body]);
-   resting_[body].model=body;
-   if(body==0)dsp_=model;
+   auto& image=initial_[body];
+   image.model=yadokari_chimera_prepare(arena_,arena_size,body,&image.used);
+   if(!image.model || !image.used || image.used>arena_size)return;
+   image.bytes=alloc_uninitialized_bytes(image.used);
+   if(!image.bytes)return;
+   __builtin_memcpy(image.bytes,arena_,image.used);
+   if(!shapes.ready){
+    yadokari_chimera_geometry(image.model,&shapes.models[body]);
+    shapes.models[body].model=body;
+   }
   }
+  dsp_=initial_[0].model;
+  shapes.ready=true;
+ }
+ void set_geometry_helper(ChimeraGeometryWorkerContext* helper){
+  helper_=helper;
+  if(dsp_)yadokari_chimera_geometry_attach(dsp_,helper);
  }
  bool ready()const{return dsp_!=nullptr;}
  bool active()const{return active_;}
@@ -89,9 +110,12 @@ public:
   if(selected==body_){model_fade_=0;fading_to_=body_;return;}
   if(rendered_ && fading_to_!=selected){fading_to_=selected;model_fade_=48;return;}
   if(model_fade_)return;
-  auto* built=yadokari_chimera_new(arena_,arena_size,selected,false);
-  if(!built)return;
-  dsp_=built;body_=fading_to_=selected;rendered_=false;
+  const auto& image=initial_[selected];
+  if(!ready() || !image.bytes)return;
+  __builtin_memcpy(arena_,image.bytes,image.used);
+  dsp_=image.model;
+  if(helper_)yadokari_chimera_geometry_attach(dsp_,helper_);
+  body_=fading_to_=selected;rendered_=false;
   attack_=true;score_frames_=0;singing_=false;phase_=0;previous_=current_=0;
  }
  bool tongue(float* xy)const{return active_ && dsp_ && yadokari_chimera_tongue(dsp_,xy);}
@@ -141,7 +165,8 @@ public:
  }
  void geometry(ChimeraGeometry& out,unsigned body=0,bool live=true)const{
   if(live && active_){yadokari_chimera_geometry(dsp_,&out);out.model=body_;}
-  else out=resting_[body<7?body:0];
+  else if(resting_ && resting_->ready)out=resting_->models[body<7?body:0];
+  else out={};
  }
 };
 }

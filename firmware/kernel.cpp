@@ -53,6 +53,8 @@ extern "C" unsigned GrooveXHCIIsoEvents(unsigned kind,unsigned endpoint);
 #include <circle/util.h>
 #include <circle/alloc.h>
 #include <circle/cputhrottle.h>
+#include <circle/bcmpropertytags.h>
+#include "chimera_pi4_profile.h"
 static const char FromKernel[]="groove";
 static uint32_t AudioProfileClock(){return CTimer::GetClockTicks();}
 // The MIDI output pump's source: the engine's output queue, copied to the
@@ -181,6 +183,15 @@ public:
  void enter_update_mode()override{updater_.Enter(held_pads_);}
 };
 
+// Core 0 only. A present under-voltage, clock cap, throttle or soft temperature
+// limit invalidates the 1.8 GHz timing measurements. Past events do not.
+static bool Pi4AudioClockReady(unsigned& hz){
+ CBcmPropertyTags tags;TPropertyTagClockRate clock{};clock.nClockId=CLOCK_ID_ARM;
+ TPropertyTagSimple throttled{};
+ hz=tags.GetTag(PROPTAG_GET_CLOCK_RATE_MEASURED,&clock,sizeof clock,4)?clock.nRate:0;
+ return hz>=1780000000u &&
+        tags.GetTag(PROPTAG_GET_THROTTLED,&throttled,sizeof throttled,4) && !(throttled.nValue&15u);
+}
 __attribute__((noinline,optimize("Os"))) TShutdownMode CKernel::Run() {
  if(m_Display)m_Display->BootSplashVersion(GrooveFirmwareVersion());
  BootTrace("Run entered / CPU clock");
@@ -190,9 +201,19 @@ __attribute__((noinline,optimize("Os"))) TShutdownMode CKernel::Run() {
  m_Logger.Write(FromKernel,LogNotice,"CPU clock control dynamic %u min %u max %u",unsigned(cpu_throttle.IsDynamic()),cpu_throttle.GetMinClockRate(),cpu_throttle.GetMaxClockRate());
  // HardwareProfile: decode board + RAM once, before the engine exists;
  // every budget decision afterwards reads the active profile.
- groove::hardware::set_active_profile(groove::hardware::decode(CMachineInfo::Get()->GetRevisionRaw()));
- const auto& hw_profile=groove::hardware::active_profile;
- m_Logger.Write(FromKernel,LogNotice,"Hardware profile board %u ram %u MB cpu heap %u MB budget scale %u permille baseline %u",unsigned(hw_profile.board),hw_profile.ram_mb,hw_profile.cpu_heap_bytes/(1024*1024),hw_profile.budget_scale_permille,unsigned(hw_profile.baseline));
+ auto hw_profile=groove::hardware::decode(CMachineInfo::Get()->GetRevisionRaw());
+ hw_profile.cpu_heap_bytes=CMemorySystem::GetCpuMemSize();
+ groove::hardware::set_active_profile(hw_profile);
+ const bool clock_candidate=hw_profile.board==groove::hardware::Board::Pi4B && hw_profile.ram_mb==8192 &&
+  (CMachineInfo::Get()->GetRevisionRaw()&15u)==5 && cpu_throttle.GetMaxClockRate()==1800000000u;
+ unsigned measured_hz=0;
+ bool clock_ready=clock_candidate && Pi4AudioClockReady(measured_hz);
+ if(clock_candidate){
+  groove::hardware::publish_pi4_chimera_models(clock_ready?groove::kPi4ChimeraModels:0);
+  m_Logger.Write(FromKernel,LogNotice,"DSP clock %u Hz ready %u configured-limit-C %u",measured_hz,unsigned(clock_ready),m_Options.GetSoCMaxTemp());
+ }
+ unsigned next_clock_check=CTimer::GetClockTicks()+1000000u;
+ m_Logger.Write(FromKernel,LogNotice,"Hardware profile board %u ram %u MB cpu heap %u MB budget scale %u permille baseline %u",unsigned(hw_profile.board),hw_profile.ram_mb,unsigned(hw_profile.cpu_heap_bytes/(1024*1024)),hw_profile.budget_scale_permille,unsigned(hw_profile.baseline));
  m_Storage.SetWatchdog(&m_Watchdog);
  auto* engine=groove::alloc_cpu_new<groove::Engine>(48000);
  auto* project=groove::alloc_cpu_new<groove::ProjectState>();
@@ -262,7 +283,7 @@ __attribute__((noinline,optimize("Os"))) TShutdownMode CKernel::Run() {
  else m_Logger.Write(FromKernel,LogWarning,"Audio render worker unavailable; using USB callback");
  if(cores_started && display_worker->Probe() && display.UseWorker(&display_worker->Slot()))m_Logger.Write(FromKernel,LogNotice,"Display worker core 1 enabled");
  else m_Logger.Write(FromKernel,LogWarning,"Display worker initialization failed");
- if(cores_started && display_worker->ProbeAnalysis()){if(audio_worker_ready)engine->set_va_helper(&display_worker->VaSlot());engine->set_bundle_helper(&display_worker->BundleSlot());performance.set_visual_analysis_worker(&display_worker->VisualSlot());files.set_resident_analysis_worker(&display_worker->AnalysisSlot());files.set_project_save_worker(&display_worker->ProjectSaveSlot());files.set_project_load_worker(&display_worker->ProjectLoadSlot());m_Storage.SetSoundFontWorker(&display_worker->SoundFontSlot());m_Logger.Write(FromKernel,LogNotice,"Sample analysis and project encode worker core 2 enabled");m_Logger.Write(FromKernel,display_worker->ProjectLoadSlot().pooled()?LogNotice:LogWarning,"Project decode pooled %u",unsigned(display_worker->ProjectLoadSlot().pooled()));}
+ if(cores_started && display_worker->ProbeAnalysis()){if(audio_worker_ready){engine->set_audio_render_slot(&display_worker->AudioSlot());engine->set_va_helper(&display_worker->VaSlot());engine->set_chimera_geometry_helper(display_worker->ChimeraGeometry());}engine->set_bundle_helper(&display_worker->BundleSlot());performance.set_visual_analysis_worker(&display_worker->VisualSlot());files.set_resident_analysis_worker(&display_worker->AnalysisSlot());files.set_project_save_worker(&display_worker->ProjectSaveSlot());files.set_project_load_worker(&display_worker->ProjectLoadSlot());m_Storage.SetSoundFontWorker(&display_worker->SoundFontSlot());m_Logger.Write(FromKernel,LogNotice,"Sample analysis and project encode worker core 2 enabled");m_Logger.Write(FromKernel,display_worker->ProjectLoadSlot().pooled()?LogNotice:LogWarning,"Project decode pooled %u",unsigned(display_worker->ProjectLoadSlot().pooled()));}
  else m_Logger.Write(FromKernel,LogWarning,"Sample analysis worker unavailable; using main core");
 #endif
  auto* efficiency_panic_tap=groove::alloc_new<CDiagnosticPanicTap>(m_Serial,m_BootGadget);if(efficiency_panic_tap)m_Logger.SetNewTarget(efficiency_panic_tap);
@@ -290,6 +311,12 @@ __attribute__((noinline,optimize("Os"))) TShutdownMode CKernel::Run() {
   if(!cpu_monitor_failed && !cpu_throttle.Update()){
    cpu_monitor_failed=true;cpu_throttle.SetSpeed(CPUSpeedLow);
    m_Logger.Write(FromKernel,LogWarning,"CPU temperature control failed; requested low clock");
+  }
+  if(clock_candidate && int32_t(loop_us-next_clock_check)>=0){
+   next_clock_check=loop_us+1000000u;
+   const bool ready=!cpu_monitor_failed && Pi4AudioClockReady(measured_hz);
+   if(ready!=clock_ready){clock_ready=ready;m_Logger.Write(FromKernel,LogNotice,"DSP clock %u Hz ready %u",measured_hz,unsigned(ready));}
+   groove::hardware::publish_pi4_chimera_models(ready?groove::kPi4ChimeraModels:0);
   }
   // Endpoint repair can fail when the controller itself is wedged. Drain all
   // audio ownership before deleting USB functions; never re-enumerate from IRQ
@@ -451,7 +478,7 @@ __attribute__((noinline,optimize("Os"))) TShutdownMode CKernel::Run() {
    optimization_fluid_pending=false;
    bool ok=audio && audio->operational() && !files.recording_busy() && !updater->active() && !file_transfer->active() && !fx_stress_running && !native_running && !(dsp_probe && dsp_probe->busy()) && !audio_stress_preparing && !wave4_original && !preset_check.busy();
    if(ok && !dsp_probe)dsp_probe=groove::alloc_new<CDspProbe>();
-   if(ok){native_stop_requested=false;ok=dsp_probe && dsp_probe->start(*engine,*project,performance,files,audio,request==29?CDspProbe::Suite::Wavetable:request==21?CDspProbe::Suite::Stress:CDspProbe::Suite::Full);}
+   if(ok){native_stop_requested=false;ok=dsp_probe && dsp_probe->start(*engine,*project,performance,files,audio,request==31?CDspProbe::Suite::Peak:request==30?CDspProbe::Suite::Thermal:request==29?CDspProbe::Suite::Wavetable:request==21?CDspProbe::Suite::Stress:CDspProbe::Suite::Full);}
    m_Logger.Write(FromKernel,ok?LogNotice:LogWarning,"DSP request kind %u accepted %u",request,unsigned(ok));
   }
   if(updater->TakeClockStateRequest()){
@@ -740,6 +767,9 @@ __attribute__((noinline,optimize("Os"))) TShutdownMode CKernel::Run() {
    m_Logger.Write(FromKernel,LogNotice,"UI state mode %u playing %u modal %u update %u",unsigned(performance.mode()),unsigned(performance.playing()),unsigned(performance.modal_active()),unsigned(updater->active()));
    auto screen_stats=display.GetStats();m_Logger.Write(FromKernel,LogNotice,"Display submitted %u completed %u bytes %u max-usb-us %u max-reap-us %u max-draw-us %u draws %u max-loop-us %u worker %u/%u",screen_stats.submitted,screen_stats.completed,screen_stats.bytes,screen_stats.max_usb_us,screen_stats.max_reap_us,max_draw_us,draw_count,max_loop_us,screen_stats.worker_completed,screen_stats.worker_submitted);
    if(draw_timed_count)m_Logger.Write(FromKernel,LogNotice,"Display timing max-draw-minus-audio-us %u timed-draws %u",max_draw_minus_audio_us,draw_timed_count);
+#ifdef GROOVE_MULTICORE_DISPLAY
+   if(display_worker && cores_started)m_Logger.Write(FromKernel,LogNotice,"Render subblocks core1 %u core2 %u",display_worker->BundleSlot().worker_blocks(1),display_worker->BundleSlot().worker_blocks(0));
+#endif
    if(audio){auto w=audio->GetWorkerStats();m_Logger.Write(FromKernel,LogNotice,"Audio worker missing frames %u blocks %u avg-us %u max-us %u",audio->worker_missing(),w.blocks,w.blocks?unsigned(w.total_us/w.blocks):0,w.max_us);}
    if(audio) { auto stats=audio->GetStats(); m_Logger.Write(FromKernel,LogNotice,"Audio frames %u callbacks %u max-callback-us %u bad-chunks %u over125 %u over250 %u",unsigned(stats.frames),stats.callbacks,stats.max_us,stats.bad_chunks,stats.over_125us,stats.over_250us);auto gaps=audio->GetGapStats();m_Logger.Write(FromKernel,LogNotice,"Audio callback gaps max-us %u over500 %u over1000 %u",gaps.maximum,gaps.over500,gaps.over1000); }
   }

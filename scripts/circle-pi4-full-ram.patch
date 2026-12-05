@@ -1,0 +1,122 @@
+--- a/include/circle/memorymap64.h
++++ b/include/circle/memorymap64.h
+@@ -89,6 +89,9 @@
+ #if RASPPI == 4
+ #define MEM_CPU_HEAP_START 0xC0000000ULL
+ #define MEM_CPU_HEAP_END   0xFC000000ULL // exclusive, 960 MiB
++#define MEM_PI4_UPPER_START (4ULL * GIGABYTE)
++#define MEM_PI4_UPPER_END   (8ULL * GIGABYTE)
++#define MEM_PI4_CPU_END     (MEM_PI4_UPPER_END + MEM_CPU_HEAP_END - MEM_CPU_HEAP_START)
+ #elif RASPPI == 5
+ // BCM2712 places no peripheral hole inside DRAM, so instead of a fixed
+ // window the arena is the top MEM_CPU_HEAP_SIZE bytes of installed DRAM,
+--- a/lib/memory64.cpp
++++ b/lib/memory64.cpp
+@@ -87,8 +87,8 @@
+ 	const unsigned installedMB = CMachineInfo::GetRAMSizeEarly ();
+ 	if (installedMB == 8192)
+ 	{
+-		m_nCpuHeapStart = 4ULL * GIGABYTE;
+-		m_nMemSizeCpu = 2ULL * GIGABYTE;
++		m_nCpuHeapStart = MEM_PI4_UPPER_START;
++		m_nMemSizeCpu = MEM_PI4_CPU_END - m_nCpuHeapStart;
+ 	}
+ 	else if (installedMB >= 4096)
+ 	{
+@@ -155,7 +155,30 @@
+ #endif
+ #ifdef GROOVE_CPU_HEAP
+ #if RASPPI == 4
+-	if (m_nMemSizeCpu && m_nCpuHeapStart + m_nMemSizeCpu <= (u64) nRAMSize * MEGABYTE)
++	// The tail above VA 8 GiB maps the separate RAM bank below the peripheral hole.
++	bool full = nRAMSize == 8192 && m_nCpuHeapStart == MEM_PI4_UPPER_START;
++	if (full)
++	{
++		// Exercise distinct addresses in every 64 KiB page before exposing any
++		// of this heap. Cleaning to PoC makes aliasing visible across both banks.
++		const u64 salt = 0x9e3779b97f4a7c15ULL;
++		for (uintptr addr = m_nCpuHeapStart; addr < MEM_PI4_CPU_END; addr += PAGE_SIZE)
++		{
++			*(volatile u64 *) addr = addr ^ salt;
++			asm volatile ("dc civac, %0" :: "r" (addr) : "memory");
++		}
++		asm volatile ("dsb sy" ::: "memory");
++		for (uintptr end = MEM_PI4_CPU_END; end > m_nCpuHeapStart; end -= PAGE_SIZE)
++		{
++			uintptr addr = end - PAGE_SIZE;
++			if (*(volatile u64 *) addr != (addr ^ salt))
++			{
++				full = false;
++				break;
++			}
++		}
++	}
++	if (full || (m_nCpuHeapStart == MEM_CPU_HEAP_START && nRAMSize >= 4096 && m_nMemSizeCpu))
+ 	{
+ 		m_HeapCpu.Setup (m_nCpuHeapStart, m_nMemSizeCpu, 0);
+ 	}
+--- a/lib/translationtable64.cpp
++++ b/lib/translationtable64.cpp
+@@ -113,6 +113,9 @@
+ {
+ 	TARMV8MMU_LEVEL3_DESCRIPTOR *pTable = (TARMV8MMU_LEVEL3_DESCRIPTOR *) palloc ();
+ 	assert (pTable != 0);
++#if defined(GROOVE_CPU_HEAP) && RASPPI == 4
++	const bool full = CMemorySystem::IsCpuHeapPointer ((const void *) MEM_PI4_UPPER_END);
++#endif
+ 
+ 	for (unsigned nPage = 0; nPage < ARMV8MMU_TABLE_ENTRIES; nPage++)	// 8192 entries a 64KB
+ 	{
+@@ -126,7 +129,23 @@
+ 		pDesc->AF	     = 1;
+ 		pDesc->nG	     = 0;
+ 		pDesc->Reserved0_1   = 0;
+-		pDesc->OutputAddress = ARMV8MMUL3PAGEADDR (nBaseAddress);
++		uintptr physical = nBaseAddress;
++#if defined(GROOVE_CPU_HEAP) && RASPPI == 4
++		if (full)
++		{
++			// Leave one mapping per RAM page and invalidate padding in the last L2 table.
++			if ((nBaseAddress >= MEM_CPU_HEAP_START && nBaseAddress < MEM_CPU_HEAP_END)
++			 || (nBaseAddress >= MEM_PI4_CPU_END && nBaseAddress < 9ULL * GIGABYTE))
++			{
++				pDesc->Value11 = 0;
++				nBaseAddress += ARMV8MMU_LEVEL3_PAGE_SIZE;
++				continue;
++			}
++			if (nBaseAddress >= MEM_PI4_UPPER_END && nBaseAddress < MEM_PI4_CPU_END)
++				physical = MEM_CPU_HEAP_START + (nBaseAddress - MEM_PI4_UPPER_END);
++		}
++#endif
++		pDesc->OutputAddress = ARMV8MMUL3PAGEADDR (physical);
+ 		pDesc->Reserved0_2   = 0;
+ 		pDesc->Continous     = 0;
+ 		pDesc->PXN	     = 0;
+--- a/lib/heapallocator.cpp
++++ b/lib/heapallocator.cpp
+@@ -72,6 +72,7 @@
+ // GROOVE_FALLIBLE_HEAP
+ bool CHeapAllocator::CanAllocate (size_t nSize, unsigned nCount, size_t nHeadroom)
+ {
++	if (nSize > 0xFFFFFFFFULL) return false; // block header has a u32 length
+ 	m_SpinLock.Acquire ();
+ 	if (!m_pNext) { m_SpinLock.Release (); return false; }
+ 	for (THeapBlockBucket *p = m_Bucket; p->nSize; ++p)
+@@ -91,7 +92,7 @@
+ }
+ void *CHeapAllocator::DoAllocate (size_t nSize, bool bFallible)
+ {
+-	if (m_pNext == 0)
++	if (m_pNext == 0 || nSize > 0xFFFFFFFFULL)
+ 	{
+ 		return 0;
+ 	}
+@@ -128,7 +129,7 @@
+ 		pBlockHeader = (THeapBlockHeader *) m_pNext;
+ 
+ 		u8 *pNextBlock = m_pNext;
+-		pNextBlock += (sizeof (THeapBlockHeader) + nSize + HEAP_BLOCK_ALIGN-1) & ~HEAP_ALIGN_MASK;
++		pNextBlock += (sizeof (THeapBlockHeader) + nSize + HEAP_BLOCK_ALIGN-1) & ~size_t (HEAP_ALIGN_MASK);
+ 
+ 		if (   pNextBlock <= m_pNext			// may have wrapped
+ 		    || pNextBlock > m_pLimit-m_nReserve)

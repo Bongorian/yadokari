@@ -32,7 +32,7 @@ void SyntheticBassDrumAttackNoise::Init()
 
 float SyntheticBassDrumAttackNoise::Process()
 {
-    float sample = DaisyDrumRandom() * kRandFrac;
+    float sample = DaisyDrumRandom(noise_seed_) * kRandFrac;
     fonepole(lp_, sample, 0.05f);
     fonepole(hp_, lp_, 0.005f);
     return lp_ - hp_;
@@ -121,7 +121,7 @@ float SyntheticBassDrum::Process(bool trigger)
 
     sustain_gain_ = accent_ * decay_;
 
-    fonepole(phase_noise_, DaisyDrumRandom() * kRandFrac - 0.5f, 0.002f);
+    fonepole(phase_noise_, DaisyDrumRandom(noise_seed_) * kRandFrac - 0.5f, 0.002f);
 
     float mix = 0.0f;
 

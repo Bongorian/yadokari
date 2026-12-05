@@ -61,6 +61,7 @@ class SyntheticBassDrumClick
 class SyntheticBassDrumAttackNoise
 {
   public:
+    void SetNoiseSeed(unsigned seed) { noise_seed_ = seed ? seed : 1u; }
     SyntheticBassDrumAttackNoise() {}
     ~SyntheticBassDrumAttackNoise() {}
 
@@ -71,6 +72,7 @@ class SyntheticBassDrumAttackNoise
     float Process();
 
   private:
+    unsigned noise_seed_ = 0x5a17b4e3u;
     float lp_;
     float hp_;
 };
@@ -87,6 +89,7 @@ class SyntheticBassDrumAttackNoise
 class SyntheticBassDrum
 {
   public:
+    void SetNoiseSeed(unsigned seed) { noise_seed_ = seed ? seed : 1u; noise_.SetNoiseSeed(seed ^ 0x9e3779b9u); }
     SyntheticBassDrum() {}
     ~SyntheticBassDrum() {}
 
@@ -153,6 +156,7 @@ class SyntheticBassDrum
     void SetFmEnvelopeDecay(float fm_envelope_decay);
 
   private:
+    unsigned noise_seed_ = 0x5a17b4e3u;
     float sample_rate_;
 
     bool  trig_;

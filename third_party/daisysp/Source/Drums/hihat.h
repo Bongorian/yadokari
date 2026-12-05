@@ -117,6 +117,7 @@ template <typename MetallicNoiseSource = SquareNoise,
 class HiHat
 {
   public:
+    void SetNoiseSeed(unsigned seed) { noise_seed_ = seed ? seed : 1u; }
     HiHat() {}
     ~HiHat() {}
 
@@ -189,7 +190,7 @@ class HiHat
         if(noise_clock_ >= 1.0f)
         {
             noise_clock_ -= 1.0f;
-            noise_sample_ = DaisyDrumRandom() * kRandFrac - 0.5f;
+            noise_sample_ = DaisyDrumRandom(noise_seed_) * kRandFrac - 0.5f;
         }
         out += noisiness_ * (noise_sample_ - out);
 
@@ -255,6 +256,7 @@ class HiHat
 
 
   private:
+    unsigned noise_seed_ = 0x5a17b4e3u;
     float sample_rate_;
 
     float accent_, f0_, tone_, decay_, noisiness_;

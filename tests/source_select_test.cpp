@@ -66,7 +66,7 @@ int main() {
  assert(!perf.source_select());
  assert(track().instrument == Instrument::PolySaw);
  // The complete registry is public and contiguous again after removal.
- assert(instrument_count()==28);
+ assert(instrument_count()==27);
  assert(perf.toggle_source_select());
  bool seen[unsigned(Instrument::Unknown)]{};
  for(unsigned i=0;i<instrument_count();++i){

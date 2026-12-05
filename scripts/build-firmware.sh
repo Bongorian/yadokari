@@ -22,6 +22,18 @@ if [ "$(git -C "$circle" rev-parse HEAD)" != "$expected" ]; then
 fi
 python3 "$root/scripts/patch-circle-fallible-heap.py" "$circle"
 python3 "$root/scripts/patch-circle-cpu-heap.py" "$circle"
+arena_patch="$root/scripts/circle-pi4-8gb-cpu-heap.patch"
+full_patch="$root/scripts/circle-pi4-full-ram.patch"
+if ! git -C "$circle" apply --reverse --check "$full_patch" 2>/dev/null; then
+ if ! git -C "$circle" apply --reverse --check "$arena_patch" 2>/dev/null; then
+  git -C "$circle" apply "$arena_patch"
+ fi
+ git -C "$circle" apply "$full_patch"
+fi
+thermal_patch="$root/scripts/circle-pi4-thermal.patch"
+if ! git -C "$circle" apply --reverse --check "$thermal_patch" 2>/dev/null; then
+ git -C "$circle" apply "$thermal_patch"
+fi
 python3 "$root/scripts/patch-circle-storage-ui.py" "$circle"
 python3 "$root/scripts/patch-circle.py" "$circle"
 python3 "$root/scripts/patch-circle-audio.py" "$circle"
@@ -73,7 +85,7 @@ python3 "$root/scripts/patch-update-gadget.py" "$circle"
 python3 "$root/scripts/patch-circle-gadget-rx-cache.py" "$circle"
 python3 "$root/scripts/patch-circle-dhcp-retry.py" "$circle"
 python3 "$root/scripts/update-public-key.py"
-profile=$(printf "%s\n" "$circle"; cat "$circle/Config.mk" 2>/dev/null || true; cat "$circle/Config2.mk" 2>/dev/null || true; cat "$root/scripts/patch-circle-cpu-heap.py")
+profile=$(printf "%s\n" "$circle"; cat "$circle/Config.mk" 2>/dev/null || true; cat "$circle/Config2.mk" 2>/dev/null || true; cat "$root/scripts/patch-circle-cpu-heap.py" "$arena_patch" "$full_patch" "$thermal_patch")
 profile_hash=$(printf "%s" "$profile" | sha256sum | cut -d " " -f 1)
 stamp="$root/firmware/.circle-profile-stamp"
 circle_stamp="$circle/.groove-profile-stamp"

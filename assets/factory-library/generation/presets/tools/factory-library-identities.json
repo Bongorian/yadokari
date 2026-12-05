@@ -388,14 +388,6 @@
       "parent_revision": 0
     },
     {
-      "master": "PRESETS/Game Boy Lead.mgxp",
-      "guid": "f0c330d12f1ff51f6380c7dd5976853f",
-      "revision": 1,
-      "origin": "Factory",
-      "parent_guid": "00000000000000000000000000000000",
-      "parent_revision": 0
-    },
-    {
       "master": "PRESETS/Genesis FM Bass.mgxp",
       "guid": "f08e0303d07e6fe3c9e038362a9a7dfc",
       "revision": 1,

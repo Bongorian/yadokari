@@ -23,10 +23,17 @@ class AudioRenderSlot {
  using Render=void (*)(void*,float*,float*,unsigned);
  // 4 ms render-ahead absorbs the measured ~1.8 ms FX event burst plus
  // normal DSP/USB scheduling. Adds 2 ms versus the former 96-frame target.
- static constexpr unsigned capacity=256, target=192, block=24;
- static_assert(target+block<=capacity,"render-ahead must fit the fixed ring");
+ static constexpr unsigned capacity=512, target=192, block=24, snapshot_target=384;
+ static_assert(snapshot_target+block<=capacity,"render-ahead must fit the fixed ring");
+ // Producer requests a temporary lead while preparing a multi-TEXTURE bank.
+ // The render core owns the tail counter. The USB reader always consumes the
+ // same samples in order, and the normal lead returns by draining the queue.
+ void snapshot_reserve(bool active){
+  __atomic_store_n(&snapshot_,active,__ATOMIC_RELEASE);wake();
+ }
  bool start(void* context,Render render){
   if(!context || !render || __atomic_load_n(&state_,__ATOMIC_ACQUIRE)!=0)return false;
+  __atomic_store_n(&snapshot_,false,__ATOMIC_RELAXED);tail_=0;
   context_=context;render_=render;__atomic_store_n(&read_,0u,__ATOMIC_RELAXED);__atomic_store_n(&write_,0u,__ATOMIC_RELAXED);__atomic_store_n(&missing_,0u,__ATOMIC_RELAXED);__atomic_store_n(&state_,1u,__ATOMIC_RELEASE);wake();return true;
  }
  void request_stop(){__atomic_store_n(&state_,2u,__ATOMIC_RELEASE);wake();}
@@ -40,7 +47,11 @@ class AudioRenderSlot {
   if(state==2){__atomic_store_n(&state_,0u,__ATOMIC_RELEASE);wake();return true;}
   if(state!=1)return false;
   unsigned w=__atomic_load_n(&write_,__ATOMIC_RELAXED),r=__atomic_load_n(&read_,__ATOMIC_ACQUIRE);
-  if(w-r>target-block)return false;
+  const bool reserve=__atomic_load_n(&snapshot_,__ATOMIC_ACQUIRE);
+  if(reserve)tail_=64; // cover the producer's UI copy and the new graph's first 32 ms
+  const unsigned lead=tail_?snapshot_target:target;
+  if(w-r>lead-block)return false;
+  if(!reserve && tail_)--tail_;
   float main[block*2],cue[block*2];render_(context_,main,cue,block);
   for(unsigned i=0;i<block;++i){Frame& f=frames_[(w+i)%capacity];f={main[2*i],main[2*i+1],cue[2*i],cue[2*i+1]};}
   __atomic_store_n(&write_,w+block,__ATOMIC_RELEASE);return true;
@@ -59,6 +70,7 @@ class AudioRenderSlot {
 #endif
  }
  struct Frame{float l,r,cl,cr;};Frame frames_[capacity]{};
+ bool snapshot_=false;unsigned tail_=0;
  void* context_=nullptr;Render render_=nullptr;unsigned read_=0,write_=0,state_=0,missing_=0;
 };
 }

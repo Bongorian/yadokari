@@ -86,7 +86,11 @@ with tempfile.TemporaryDirectory() as temp:
     for index in range(3):
         for name in boot_files:
             put(index, name, args.boot_files / name)
-        for name, content in [('config.txt', config), ('tryboot.txt', config), ('cmdline.txt', cmdline)]:
+        slot_config = config
+        if args.board == 'pi4' and index in (1, 2):
+            # Let the boot firmware select the stock turbo clock for this revision.
+            slot_config += '\n[pi4]\narm_boost=1\n[all]\n'
+        for name, content in [('config.txt', slot_config), ('tryboot.txt', slot_config), ('cmdline.txt', cmdline)]:
             path = staging / name
             path.write_text(content)
             put(index, name, path)

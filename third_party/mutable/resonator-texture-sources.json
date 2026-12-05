@@ -59,7 +59,29 @@
     "rings/resources.h": "0bd2344f4acc9aa3e8f82ab6d20c1d54a1030d673c8ef04f5b1fa6884a249a7e",
     "stmlib/fft/shy_fft.h": "2f94838eb928ec6f042c816e5976b9635b142465d9100e45992f66a8d7bdff6c",
     "stmlib/dsp/atan.cc": "2bca8c181f004136a30ff24bcdc8f9b8a0765d513e9f0fd77e1dbbac8da718d1",
-    "clouds/drivers/debug_pin.h": "ce4bb1645135f4580283975568a3fb69a04daa3004f1e9f921b0869de989edd2"
+    "clouds/drivers/debug_pin.h": "ce4bb1645135f4580283975568a3fb69a04daa3004f1e9f921b0869de989edd2",
+    "stmlib/dsp/filter.h": "f4bbf97ac8dfdea255b8a37e179ba0286978c01a12ad8d3362eaa5862cf7c326"
   },
-  "clouds_revision": "2a468734bdd53bea0f25165bf34d92a4c571db13"
+  "clouds_revision": "2a468734bdd53bea0f25165bf34d92a4c571db13",
+  "local_adaptations": {
+    "clouds/dsp/correlator.h": "933b057c7da60dd7012cee0c06500aa4bb6e310a8925d66e0907eab467834dd8",
+    "clouds/dsp/pvoc/frame_transformation.cc": "6bb6802359cb84014cbecf263692db735381d4508f9d41a0d9116519cc4b7fe2",
+    "clouds/dsp/pvoc/frame_transformation.h": "323f4aaaf3a256996d55bed5168a8c9a6573053bfcca5aca0c7e39d2a4e11a72",
+    "clouds/dsp/pvoc/phase_vocoder.cc": "69588a94ab6c0627580112bdc63bd825a53b3de3ab74c9c5957682670f7dcfb0",
+    "clouds/dsp/pvoc/phase_vocoder.h": "ae74d4b54d0794469a4538a349ebd96925a943411f4611065c07d7b66f236a8d",
+    "clouds/dsp/pvoc/stft.cc": "bcfd3806e40194dd698f4b6702dc76af3c46295d5ceb54aaf6dcfc65d3e4734e",
+    "clouds/dsp/pvoc/stft.h": "471e4b3faa9433a0e210cc29c16320ede208b289a10c44bfa5648dfc300376cb",
+    "clouds/dsp/frame.h": "ab372fa7f090de1c32088cfd987c64193ac78c27f0f38341db55b9b69a4e8a57",
+    "clouds/dsp/granular_processor.cc": "4f7ebc84409e3d3c5cf01b74927b970670a223b36cfa38786b47e2e1ebd7cc6e",
+    "clouds/dsp/granular_processor.h": "f5ad909797e55ab3347075988316dc0018915a580bba319f9c6b22d334a2e146",
+    "clouds/dsp/granular_sample_player.h": "845e193db58a1ef2983314ea66b76ef943976bd4f2b79b0745a9f7f459501c59",
+    "clouds/dsp/audio_buffer.h": "65f47607b3bd7cbb74d2bd5fbdfbacd5829586b8c6655d924e798cec0a27ce6f",
+    "clouds/dsp/grain.h": "e862571abcb48e06efe9e8d22c8e7bc43fc0bc1e46d1fff684f840e0a49afc29",
+    "rings/dsp/part.h": "7dec6373889b690614c75a953f3ec8fbf2cf5c2dcc032bd2a8121544e86382ac",
+    "rings/dsp/part.cc": "c091d993a36ea222a0001e78449f32a3aba748034d338cdad31c697555cd5cb9",
+    "rings/dsp/plucker.h": "18959f32b6ae448a6ddbea591162815b5dddffedd4e3630226280980cf589522",
+    "rings/dsp/resonator.h": "21d162085bbd621cf623014ab1ecfbc1a58105e4a162d5f1d0935ea0519d8043",
+    "clouds/dsp/wsola_sample_player.h": "cf3ded8552a33ad2490670f7369d200e5f9ee92d07a4c79133a3bb7937576c36",
+    "stmlib/dsp/filter.h": "c81965766920a11630c5a53d174b46dc976d08b2a33c60b5540fdd0768475b9a"
+  }
 }

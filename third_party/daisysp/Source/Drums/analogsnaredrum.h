@@ -30,6 +30,7 @@ namespace daisysp
 class AnalogSnareDrum
 {
   public:
+    void SetNoiseSeed(unsigned seed) { noise_seed_ = seed ? seed : 1u; }
     AnalogSnareDrum() {}
     ~AnalogSnareDrum() {}
 
@@ -79,6 +80,7 @@ class AnalogSnareDrum
     void SetSnappy(float snappy);
 
   private:
+    unsigned noise_seed_ = 0x5a17b4e3u;
     float sample_rate_;
 
     float f0_, tone_, accent_, snappy_, decay_;

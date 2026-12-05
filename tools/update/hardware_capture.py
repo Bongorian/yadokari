@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import time
 
+from remote import decode_log_chunk
 from usb_remote import UsbLink
 
 
@@ -65,9 +66,7 @@ def main():
                 if payload == '-':
                     time.sleep(min(0.2, max(0, args.duration - (time.monotonic() - start))))
                 else:
-                    data = bytes.fromhex(payload)
-                    if len(data) > 64:
-                        raise ValueError('Oversized device log chunk')
+                    data = decode_log_chunk(payload)
                     logs.write(data)
                     logs.flush()
     finally:

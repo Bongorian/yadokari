@@ -2,12 +2,12 @@
 #include "benchmark_project.h"
 #include "future_factory_presets.h"
 namespace groove {
-inline constexpr unsigned kDspProbeRevision=6,kWave4ProbeRevision=5,kWavetableProbeRevision=7; // Appended Wavetable cases preserve earlier case IDs.
+inline constexpr unsigned kDspProbeRevision=7,kWave4ProbeRevision=7,kWavetableProbeRevision=8; // Compare revisions by condition and engine GUID, not case ordinal.
 struct DspCondition {
  enum Kind:unsigned {Idle,Leaf,Insert,Native,Voices,Layers,Chain,Extension,Saturate,Choir,Wavetable,WavetableUnison};
  Kind kind=Idle;Instrument engine=Instrument::Empty;unsigned variant=0,tracks=1,notes=1,second_inserts=0;
 };
-inline unsigned dsp_variants(Instrument i){return i==Instrument::PlaitsMacro?24:i==Instrument::Texture?16:i==Instrument::Resonator || i==Instrument::DaisyAnalogDrums || i==Instrument::DaisySyntheticDrums?3:1;}
+inline unsigned dsp_variants(Instrument i){return i==Instrument::PlaitsMacro?24:i==Instrument::Chimera?7:i==Instrument::Texture?16:i==Instrument::Resonator || i==Instrument::DaisyAnalogDrums || i==Instrument::DaisySyntheticDrums?3:1;}
 inline bool dsp_leaf(Instrument i){return i!=Instrument::ExternalMidi && i!=Instrument::DrumKit && i!=Instrument::Empty && i!=Instrument::Layer;}
 inline unsigned dsp_leaf_cases(){unsigned count=1;for(unsigned i=0;i<instrument_count();++i)if(dsp_leaf(Instrument(i)))count+=dsp_variants(Instrument(i));return count;}
 inline unsigned dsp_legacy_stress_start(){return dsp_leaf_cases()+kFxCount;}
@@ -99,6 +99,14 @@ inline void dsp_set_sound(TrackSettings& state,Instrument engine,unsigned varian
 }
 inline void make_dsp_probe_project(ProjectState& p,const DspCondition& c){
  if(c.kind==DspCondition::Chain)make_fx_stress_project(p);else{make_empty_project(p);for(unsigned t=0;t<16;++t){p.tracks[t].instrument=Instrument::Empty;p.clips[t].playing=false;for(auto& s:p.patterns[0].tracks[t].steps)s.enabled=false;}for(unsigned t=0;t<c.tracks && c.kind!=DspCondition::Idle;++t)dsp_set_sound(p.tracks[t],c.engine,c.variant);}
+ if(c.kind==DspCondition::Leaf && c.engine==Instrument::Chimera){
+  auto& values=p.tracks[0].chimera.values;
+  if(c.variant<3)values[ChimeraBody-kChimeraMacroCount]=float(c.variant);
+  else {
+   values[ChimeraProgram-kChimeraMacroCount]=ChimeraBestiary;
+   values[ChimeraSpecies-kChimeraMacroCount]=float(c.variant-3);
+  }
+ }
  if(c.kind==DspCondition::Extension){auto& t=p.tracks[0];t.level=.12f;t.plaits_model=0;
   if(c.engine==Instrument::Formant)t.formant.values[0]=float(c.variant);
   if(c.variant==3){auto& v=t.virtual_analog.values;v[18]=1;v[19]=.5f;v[20]=12;v[23]=2;v[25]=.5f;}

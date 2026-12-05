@@ -216,6 +216,14 @@ pub struct NoiseSource {
     pub level: f64,
 }
 
+#[derive(Clone, Copy, Default, Debug)]
+struct SeriesLoad {
+    l: f64,
+    r: f64,
+    forward: f64,
+    backward: f64,
+}
+
 #[derive(Clone, Debug)]
 pub struct AirwayNetwork {
     pub fs: f64,
@@ -271,6 +279,10 @@ pub struct AirwayNetwork {
     inv_a: Vec<f64>,
     /// per-sample half-section terms of each node, shared by its branches (same operations, in
     /// the same order, as computing them per branch): Δ/A, and S·Δ·√A/A²·visc factor
+    refresh_geometry: bool,
+    moving_nodes: Vec<usize>,
+    node_moves: Vec<bool>,
+    series_load: Vec<SeriesLoad>,
     half_l: Vec<f64>,
     half_r: Vec<f64>,
     sqrt_a: Vec<f64>,
@@ -383,6 +395,10 @@ impl AirwayNetwork {
             dx_step: Vec::new(),
             vol: Vec::new(),
             inv_a: Vec::new(),
+            refresh_geometry: true,
+            moving_nodes: Vec::new(),
+            node_moves: Vec::new(),
+            series_load: Vec::new(),
             half_l: Vec::new(),
             half_r: Vec::new(),
             sqrt_a: Vec::new(),
@@ -516,6 +532,10 @@ impl AirwayNetwork {
         self.dx_step = zf(n);
         self.vol = zf(n);
         self.inv_a = zf(n);
+        self.refresh_geometry = true;
+        self.moving_nodes = Vec::with_capacity(n);
+        self.node_moves = vec![false; n];
+        self.series_load = vec![SeriesLoad::default(); b];
         self.half_l = zf(n);
         self.half_r = zf(n);
         self.sqrt_a = zf(n);
@@ -687,6 +707,9 @@ impl AirwayNetwork {
 
     /// Jump the geometry to the current targets immediately (initialisation; no dV/dt transient).
     pub fn snap_to_targets(&mut self) {
+        self.refresh_geometry = true;
+        self.moving_nodes.clear();
+        self.node_moves.fill(false);
         for k in 0..self.n_nodes {
             self.area[k] = self.area_target[k];
             self.amin[k] = self.amin_target[k];
@@ -707,12 +730,16 @@ impl AirwayNetwork {
 
     /// Prepare per-sample linear ramps toward the targets over `samples` internal samples.
     pub fn begin_block(&mut self, samples: usize) {
+        self.refresh_geometry = true;
+        self.moving_nodes.clear();
         let inv = 1.0 / js_max(1.0, samples as f64);
         let mut max_p = 0.0;
         for k in 0..self.n_nodes {
             self.area_step[k] = (self.area_target[k] - self.area[k]) * inv;
             self.amin_step[k] = (self.amin_target[k] - self.amin[k]) * inv;
             self.dx_step[k] = (self.dx_target[k] - self.dx[k]) * inv;
+            self.node_moves[k] = self.area_step[k] != 0.0 || self.amin_step[k] != 0.0 || self.dx_step[k] != 0.0;
+            if self.node_moves[k] { self.moving_nodes.push(k); }
             if !self.fixed[k] {
                 let ap = self.p[k].abs();
                 if ap > max_p {
@@ -848,7 +875,13 @@ impl AirwayNetwork {
             let amin = &mut self.amin;
             let dx = &mut self.dx;
             let inj = &mut self.spill; // the per-node raw injection accumulator
-            for k in 0..n {
+            // Geometric loads depend only on area, minimum area and length.
+            // All cells are evaluated at the first internal sample. Stationary
+            // cells keep their coefficients for the remainder of the control ramp.
+            let first = self.refresh_geometry;
+            let count = if first { n } else { self.moving_nodes.len() };
+            for i in 0..count {
+                let k = if first { i } else { self.moving_nodes[i] };
                 let mut a = area[k] + self.area_step[k];
                 if a < 0.0 {
                     a = 0.0;
@@ -900,10 +933,10 @@ impl AirwayNetwork {
                     }
                 }
                 self.vol[k] = v;
-                self.inv_lsum[k] = 0.0;
-                self.flow_sum[k] = self.ext_flow[k];
-                self.ext_flow[k] = 0.0;
             }
+            self.inv_lsum.fill(0.0);
+            self.flow_sum.copy_from_slice(&self.ext_flow);
+            self.ext_flow.fill(0.0);
         }
         if vol_on {
             let c = self.vol_lp_coef;
@@ -965,27 +998,35 @@ impl AirwayNetwork {
                         branch_area[j] = a_eff;
                         continue;
                     }
-                    let ia = inv_a[a];
-                    let ib = inv_a[b];
-                    l = half_rho * (half_l[a] + half_l[b]);
-                    // viscous: R = S·l/A² · sqrt(ρμω/2) with S = perimeter of each half-section
-                    r = 0.5 * visc * (half_r[a] + half_r[b]);
-                    // Borda–Carnot: the jet leaving the narrowest point of the upstream node expands into
-                    // the downstream node (sub-section minima make short constrictions lossy as they should be)
-                    let ima = inv_amin[a];
-                    let imb = inv_amin[b];
-                    let ef = ima - ib; // a→b
-                    let eb = imb - ia; // b→a
-                    kf = if ef > 0.0 { half_rho * ef * ef } else { 0.0 };
-                    kb = if eb > 0.0 { half_rho * eb * eb } else { 0.0 };
-                    // small contraction (vena contracta) loss entering a narrower node
-                    let cf = imb - ia;
-                    let cb = ima - ib;
-                    if cf > 0.0 {
-                        kf += 0.1 * half_rho * cf * cf;
-                    }
-                    if cb > 0.0 {
-                        kb += 0.1 * half_rho * cb * cb;
+                    if !self.refresh_geometry && !self.node_moves[a] && !self.node_moves[b] {
+                        let cached = self.series_load[j];
+                        (l, r, kf, kb) = (cached.l, cached.r, cached.forward, cached.backward);
+                    } else {
+                        let ia = inv_a[a];
+                        let ib = inv_a[b];
+                        l = half_rho * (half_l[a] + half_l[b]);
+                        // viscous: R = S·l/A² · sqrt(ρμω/2) with S = perimeter of each half-section
+                        r = 0.5 * visc * (half_r[a] + half_r[b]);
+                        // Borda–Carnot: the jet leaving the narrowest point of the upstream node expands into
+                        // the downstream node (sub-section minima make short constrictions lossy as they should be)
+                        let ima = inv_amin[a];
+                        let imb = inv_amin[b];
+                        let ef = ima - ib; // a→b
+                        let eb = imb - ia; // b→a
+                        kf = if ef > 0.0 { half_rho * ef * ef } else { 0.0 };
+                        kb = if eb > 0.0 { half_rho * eb * eb } else { 0.0 };
+                        // small contraction (vena contracta) loss entering a narrower node
+                        let cf = imb - ia;
+                        let cb = ima - ib;
+                        if cf > 0.0 {
+                            kf += 0.1 * half_rho * cf * cf;
+                        }
+                        if cb > 0.0 {
+                            kb += 0.1 * half_rho * cb * cb;
+                        }
+                        if self.refresh_geometry {
+                            self.series_load[j] = SeriesLoad { l, r, forward: kf, backward: kb };
+                        }
                     }
                 } else {
                     port_area[j] += port_area_step[j];
@@ -1050,6 +1091,8 @@ impl AirwayNetwork {
                 }
             }
         }
+
+        self.refresh_geometry = false;
 
         // 4) walls (velocity at half step from p(n), displacement integrates)
         let mut wall_rad_sum = 0.0;

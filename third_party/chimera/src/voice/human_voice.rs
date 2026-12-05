@@ -363,6 +363,23 @@ impl HumanVoice {
         }
     }
 
+    pub fn predict_geometry(&self) {
+        let Some(worker) = self.airway.helper else { return };
+        if self.ctrl_counter <= 0 { return; }
+        let dt = self.ctrl_every as f64 / self.fs;
+        let mut next = self.artic.clone();
+        if self.score.size() == 0 {
+            next.step(dt, None, 1.0);
+        } else {
+            let mut blend = self.blend;
+            self.score.blend_all(self.score_time.unwrap_or(self.clock), &mut blend);
+            next.step(dt, Some(&blend), 0.05);
+        }
+        if next.x != self.artic.x {
+            worker.submit(self.airway.body, self.airway.tract.area_law, next.x);
+        }
+    }
+
     /// Control-rate update: articulator dynamics, geometry → areas, breath, pitch.
     fn control(&mut self) {
         let dt = self.ctrl_every as f64 / self.fs;

@@ -3,7 +3,22 @@
 #include "Control/adsr.h"
 #include <math.h>
 namespace groove {
-inline void additive_spectrum(const float* p,float* out,float motion=0){float sum=0;for(unsigned i=0;i<16;++i){float n=float(i+1),distance=(n-p[2]-motion*4)/p[3];float parity=i&1?fminf(1,2*p[1]):fminf(1,2*(1-p[1]));out[i]=p[9+i]*powf(n,-2*(1-p[0]))*expf(-.5f*distance*distance)*parity;sum+=out[i];}if(sum>0)for(unsigned i=0;i<16;++i)out[i]*=.95f/sum;}
+inline void additive_weights(const float* p,float* weights){
+ for(unsigned i=0;i<16;++i)weights[i]=p[9+i]*powf(float(i+1),-2*(1-p[0]));
+}
+inline void additive_shape(const float* p,const float* weights,float* out,float motion){
+ const float even=fminf(1,2*p[1]),odd=fminf(1,2*(1-p[1]));
+ float sum=0;
+ for(unsigned i=0;i<16;++i){
+  const float distance=(float(i+1)-p[2]-motion*4)/p[3];
+  out[i]=weights[i]*expf(-.5f*distance*distance)*(i&1?even:odd);
+  sum+=out[i];
+ }
+ if(sum>0)for(unsigned i=0;i<16;++i)out[i]*=.95f/sum;
+}
+inline void additive_spectrum(const float* p,float* out,float motion=0){
+ float weights[16];additive_weights(p,weights);additive_shape(p,weights,out,motion);
+}
 class SpectralEnvelope {
 protected:
  float visual_envelope_[4]{};daisysp::Adsr envelope_;float rate_=48000,velocity_=0,level_=0;bool active_=false;
@@ -15,16 +30,54 @@ public:
  float level()const{return level_;}
 };
 class AdditiveVoice:public SpectralEnvelope {
- daisysp::HarmonicOscillator<16> oscillator_{};float values_[25]{},amplitudes_[16]{},targets_[16]{},motion_=0;unsigned frame_=0;
+ daisysp::HarmonicOscillator<16> oscillator_{};
+ float values_[25]{},weights_[16]{},amplitudes_[16]{},targets_[16]{},motion_=0,increment_=0,frequency_=440;
+ unsigned frame_=0;
+ bool weights_dirty_=true,shape_dirty_=true,smoothing_=false;
+ void update_spectrum(float motion){
+  if(weights_dirty_){additive_weights(values_,weights_);weights_dirty_=false;}
+  additive_shape(values_,weights_,targets_,motion);
+  shape_dirty_=false;
+ }
 public:
  void spectrum(float* out)const{for(unsigned i=0;i<16;++i)out[i]=active_?amplitudes_[i]:0;}
  // The pinned numeric-only vendor object has an empty user constructor;
  // Init reads its prior frequency/index/recalc fields before setting them.
  AdditiveVoice(){__builtin_memset(static_cast<void*>(&oscillator_),0,sizeof oscillator_);}
- void init(unsigned rate){rate_=float(rate);oscillator_.Init(rate_);envelope_.Init(rate_);active_=false;}
- void parameters(const float* p){for(unsigned i=0;i<25;++i)values_[i]=p[i];envelope_parameters(p);}
- void trigger(float velocity,const float* p){init(unsigned(rate_));parameters(p);velocity_=velocity;motion_=0;frame_=0;additive_spectrum(values_,amplitudes_);oscillator_.SetAmplitudes(amplitudes_);active_=true;}
- float next(float hz,bool gate){if(!active_ || !envelope_next(gate))return 0;if((frame_++&63)==0)additive_spectrum(values_,targets_,sinf(motion_*6.2831853f)*values_[4]);for(unsigned i=0;i<16;++i)amplitudes_[i]+=(targets_[i]-amplitudes_[i])*.01f;oscillator_.SetAmplitudes(amplitudes_);oscillator_.SetFreq(fminf(hz,rate_*.45f));motion_+=.3f/rate_;if(motion_>=1)motion_-=1;return oscillator_.Process()*level_*velocity_*.4f;}
+ void init(unsigned rate){
+  rate_=float(rate);increment_=.3f/rate_;oscillator_.Init(rate_);frequency_=440;envelope_.Init(rate_);active_=false;
+ }
+ void parameters(const float* p){
+  weights_dirty_|=values_[0]!=p[0] || __builtin_memcmp(values_+9,p+9,16*sizeof(float))!=0;
+  shape_dirty_|=weights_dirty_ || __builtin_memcmp(values_+1,p+1,4*sizeof(float))!=0;
+  __builtin_memcpy(values_,p,sizeof values_);envelope_parameters(p);
+ }
+ void trigger(float velocity,const float* p){
+  init(unsigned(rate_));parameters(p);velocity_=velocity;motion_=0;frame_=0;
+  update_spectrum(0);__builtin_memcpy(amplitudes_,targets_,sizeof amplitudes_);
+  oscillator_.SetAmplitudes(amplitudes_);smoothing_=false;active_=true;
+ }
+ float next(float hz,bool gate){
+  if(!active_ || !envelope_next(gate))return 0;
+  if((frame_++&63)==0 && (shape_dirty_ || values_[4]!=0)){
+   update_spectrum(sinf(motion_*6.2831853f)*values_[4]);smoothing_=true;
+  }
+  if(smoothing_){
+   for(unsigned i=0;i<16;++i)amplitudes_[i]+=(targets_[i]-amplitudes_[i])*.01f;
+   oscillator_.SetAmplitudes(amplitudes_);
+   // Keep the inner loop vectorizable. Only a static target can stay at
+   // the floating-point fixed point after this control interval.
+   if(!(frame_&2047) && values_[4]==0){
+    smoothing_=false;
+    for(unsigned i=0;i<16;++i)
+     smoothing_|=amplitudes_[i]+(targets_[i]-amplitudes_[i])*.01f!=amplitudes_[i];
+   }
+  }
+  const float pitch=fminf(hz,rate_*.45f);
+  if(pitch!=frequency_){oscillator_.SetFreq(pitch);frequency_=pitch;}
+  motion_+=increment_;if(motion_>=1)motion_-=1;
+  return oscillator_.Process()*level_*velocity_*.4f;
+ }
 };
 inline float phase_distortion_map(float phase,unsigned wave,float distortion){float corner=.5f-.48f*distortion;float x=phase<corner?phase*.5f/corner:.5f+(phase-corner)*.5f/(1-corner);if(wave==1)x=phase<.5f?x:phase;else if(wave==2)x=phase<corner?phase/corner:1;else if(wave==3)x=phase<.5f?powf(phase*2,1+3*distortion)*.5f:1-powf((1-phase)*2,1+3*distortion)*.5f;return x;}
 class PhaseDistVoice:public SpectralEnvelope {

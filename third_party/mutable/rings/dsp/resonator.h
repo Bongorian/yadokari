@@ -80,6 +80,22 @@ class Resonator {
   
  private:
   int32_t ComputeFilters();
+  int32_t ActiveModes() {
+    if (resolution_ != cached_resolution_ || frequency_ != cached_frequency_
+        || structure_ != cached_structure_ || brightness_ != cached_brightness_
+        || damping_ != cached_damping_) {
+      cached_modes_ = ComputeFilters();
+      cached_resolution_ = resolution_;
+      cached_frequency_ = frequency_;
+      cached_structure_ = structure_;
+      cached_brightness_ = brightness_;
+      cached_damping_ = damping_;
+    }
+    return cached_modes_;
+  }
+  int32_t cached_resolution_, cached_modes_;
+  float cached_frequency_, cached_structure_, cached_brightness_, cached_damping_;
+
   float frequency_;
   float structure_;
   float brightness_;

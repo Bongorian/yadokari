@@ -30,14 +30,23 @@ inline void apply_mod_route(ParameterValue& result,ParameterTarget id,const Rout
  result.value=apply_layer(result.value,value,route.mode);
  result.sources|=provenance;
 }
-inline ParameterValue resolve_target_value(const ProjectState& project,const ConstTrackView& track,unsigned track_index,ParameterTarget id,float base,const ParameterLock* locks,unsigned automation_cell,bool control_all=false,ParameterTarget control_id=0,float control_delta=0,bool automation_running=true,const GestureOverlay* gesture=nullptr,unsigned pattern=255,const ParameterLock* pad_locks=nullptr,const ModRuntime* mod=nullptr,const SoundModRoutes* sound_routes=nullptr){
- ParameterValue result{base,0};if(unavailable_target(id) || !valid_target_address(id))return result;
+inline void apply_target_morph(ParameterValue& result,const ProjectState& project,const ConstTrackView& track,unsigned track_index,ParameterTarget id,const GestureOverlay* gesture){
+ if(!project.morph_enabled && !(gesture && gesture->morph_active))return;
  const bool local=engine_target(id);const unsigned index=local?target_local(id):morph_index(id);
  const bool opted=local || id<128 || id>=262 || (id<256 && (track.midi_cc_used[(id-128)/8]&(1u<<((id-128)%8)))) || (id>=256 && id<260 && track.nrpn[id-256].enabled) || (id>=260 && id<=261 && (track.expression_used&(1u<<(id-260))));
- if((project.morph_enabled || (gesture && gesture->morph_active)) && opted && (local || index<kCommonMorphParameters)){
+ if(opted && (local || index<kCommonMorphParameters)){
   unsigned owner=!local && morph_project_parameter(id)?0:track_index;const auto& a=project.morph_a[owner];const auto& b=project.morph_b[owner];
   if(!local || (a.engine==target_engine(id) && b.engine==target_engine(id))){result.value=interpolate_target(id,local?a.engine_values[index]:a.values[index],local?b.engine_values[index]:b.values[index],gesture && gesture->morph_active?gesture->morph:project.morph_position);result.sources|=FromMorph;}
  }
+}
+inline ParameterValue finish_target(ParameterValue result,ParameterTarget id,bool control_all,ParameterTarget control_id,float control_delta){
+ if(control_all && id==control_id){const auto* d=target_descriptor(id);result.value+=control_delta*(d->maximum-d->minimum);result.sources|=FromControlAll;}
+ result.value=clamp_target(id,result.value);return result;
+}
+inline ParameterValue resolve_target_value(const ProjectState& project,const ConstTrackView& track,unsigned track_index,ParameterTarget id,float base,const ParameterLock* locks,unsigned automation_cell,bool control_all=false,ParameterTarget control_id=0,float control_delta=0,bool automation_running=true,const GestureOverlay* gesture=nullptr,unsigned pattern=255,const ParameterLock* pad_locks=nullptr,const ModRuntime* mod=nullptr,const SoundModRoutes* sound_routes=nullptr){
+ ParameterValue result{base,0};if(unavailable_target(id) || !valid_target_address(id))return result;
+ const bool local=engine_target(id);
+ apply_target_morph(result,project,track,track_index,id,gesture);
  for(const auto& lane:track.automation)if(automation_running && lane.enabled && lane.parameter==id){result.value=apply_layer(result.value,lane.values[automation_cell%lane.length],lane.mode);result.sources|=FromAutomation;}
  if(gesture)for(unsigned i=0;i<gesture->count;++i){const auto& e=gesture->points[i];if(e.track==track_index && e.pattern==pattern && e.parameter==id){result.value=e.value;result.sources|=FromGesture;}}
  // Ordered SOUND rows establish the base, then project MACR rows apply their own modes.
@@ -54,8 +63,7 @@ inline ParameterValue resolve_target_value(const ProjectState& project,const Con
  }
  if(locks)for(unsigned i=0;i<kLocks;++i)if(locks[i].enabled && locks[i].id==id){result.value=locks[i].value;result.sources|=FromLock;}
  if(pad_locks)for(unsigned i=0;i<kLocks;++i)if(pad_locks[i].enabled && pad_locks[i].id==id){result.value=pad_locks[i].value;result.sources|=FromLock;}
- if(control_all && id==control_id){const auto* d=target_descriptor(id);result.value+=control_delta*(d->maximum-d->minimum);result.sources|=FromControlAll;}
- result.value=clamp_target(id,result.value);return result;
+ return finish_target(result,id,control_all,control_id,control_delta);
 }
 inline ParameterValue resolve_parameter(const ProjectState& project,const ConstTrackView& track,unsigned track_index,uint16_t id,const ParameterLock* locks,unsigned automation_cell,bool control_all=false,uint16_t control_id=0,float control_delta=0,const float* sound=nullptr,bool automation_running=true,const GestureOverlay* gesture=nullptr,unsigned pattern=255,const SampleEdit* sample_sound=nullptr,const ParameterLock* pad_locks=nullptr,const ModRuntime* mod=nullptr,const ResonatorState* resonator_sound=nullptr,const TextureState* texture_sound=nullptr,Instrument morph_engine=Instrument::Unknown){
  const float sample_values[]={sample_sound?sample_sound->speed:1,sample_sound?sample_sound->start:0,sample_sound?sample_sound->end:1,sample_sound?sample_sound->fade_ms:2,sample_sound?sample_sound->crossfade_ms:4,sample_sound?sample_sound->attack_ms:0,sample_sound?sample_sound->release_ms:8};

@@ -11,15 +11,19 @@ The project's `PlaitsVoice` wrapper now saves/restores stmlib RNG state around i
 
 ## Resonator and texture cores
 
-The `rings/dsp` and its resources are copied byte-for-byte from the eurorack
-revision above. `clouds/dsp` and its resources are copied byte-for-byte from
+The Rings DSP and its resources originate from the eurorack
+revision above. The Clouds sources and resources originate from
 `2a468734bdd53bea0f25165bf34d92a4c571db13`; the reason for this separate
 Clouds pin is recorded below. New stmlib FFT dependencies
 come from the exact submodule revision above. `resonator-texture-sources.json`
-records SHA-256 for every newly vendored file. All retain their MIT notices.
+records the upstream SHA-256 for every vendored file in `files`. The locally adapted sources listed in `local_adaptations` have separate local
+digests. The phase vocoder schedules windowing, forward FFT, frame transformation, inverse
+FFT and overlap-add within the original hop. The frame parameters and random
+stream are captured at the hop boundary. The stretch correlator checks four adjacent
+bit offsets per NEON vector and preserves the partial best match after each search quota. Independent fidelity builds fetch
+the original archive and compile its synchronous phase vocoder. All retain their MIT notices.
 No Parasites or other alternative firmware is used. Hardware drivers, flash UI
-and Easter egg selection are not included in the application. Original DSP source
-(including unused bonus implementations) is retained to avoid editing the core.
+and Easter egg selection are not included in the application. The other Clouds and Rings source files retain their imported contents.
 Native processing is 48 kHz / 24 frames for the resonator and 32 kHz / 32 frames
 for texture; texture's own low-fidelity path remains under upstream control.
 
@@ -62,7 +66,7 @@ these two header overlays alongside the fixed-point correction.
 
 Clouds is pinned separately to upstream `2a468734bdd53bea0f25165bf34d92a4c571db13`
 (2019-04-02), with the same explicitly pinned shared stmlib above. Every selected
-Clouds source/resource byte matches this upstream snapshot. Compared with the
+Clouds source/resource is pinned to this upstream snapshot before local adaptations. Compared with the
 previous 2023 snapshot, only `clouds/dsp/window.h` differs: upstream merge
 `d1d8839c1147d8bf70c6012cf491be64aee66aa1` combined two duplicate-assignment
 cleanups and removed both `done_ = false` statements from `Window::Start`.
@@ -77,10 +81,12 @@ checks require nonzero full-wet output in every mode/quality.
 
 ## Exact derived optimizations (F03)
 
-Original vendored Rings/Clouds files and hashes remain unchanged.
-`tools/mutable/cached_string.py` memoizes only String coefficients dependent on
-frequency, brightness and damping, with original arithmetic and interpolators.
-The paired generated header/source must be built together. A separately named
+The manifest records the original Rings/Clouds hashes.
+The instrument builds `rings/dsp/string_core.cc` and its header directly.
+The unmodified `string.cc` and `string.h` supply the independent string oracle.
+The audio port caches filter coefficients and advances control interpolators and
+the private RNG even before the first nonzero input. Empty delay lines need no
+audio reads or writes until excitation. The string selects its unity-rate or sub-rate loop once per block. A fresh plucker outputs silence until its first trigger. In MIDI-only string mode the external excitation filter is skipped while both of its integrators are zero. Input-driven voices and residual filter state use the normal filter. A separately named
 unmodified String is compared bit-for-bit for 20,000 blocks at varied controls.
 `portable_correlator.py` additionally replaces the integer SWAR bit count by
 `__builtin_popcount`, retaining candidate order, tie-breaking and search size.
@@ -88,3 +94,17 @@ unmodified String is compared bit-for-bit for 20,000 blocks at varied controls.
 `src/native_window.h`; each NEON lane performs the original int16-to-float and
 single multiplication. FFT and overlap-add are unchanged. No quality, buffer
 size, internal voice count or sample rate is reduced by these optimizations.
+
+The modal adapter bounds both 257-entry control tables at their upper endpoint and reuses the filter coefficients and active mode count while their five control inputs are stationary. Pickup and filter states continue to advance.
+
+The Rings Part supplies its own LCG to pluckers and strings. The local
+`stmlib/utils/random_stream.h` also supplies the Clouds grain and spectral
+processors. String dispersion advances a local copy of the owning stream once per physical update and commits it at the end of the block. Clouds grains at unity pitch use contiguous samples
+selected by the original interpolation method. For a uniform reference the
+stretch correlator computes the same scores using a sliding sign count. A spectral frame reserves its original draws at its hop. The
+32-frame native block can render granular overlap and finish diffusion, pitch shifting, filters, reverb
+and wet/dry output in two 16-frame ranges. Input, freeze, trigger, feedback
+and the interpolation increment are captured at the native boundary. Local
+source digests and pristine reference digests are tracked separately.
+
+Split STRETCH processing packs a prefix of the next WSOLA target in the preceding half-block. Both paths preserve the fixed-point phase and stereo interpolation. A sign word whose entire interpolation support has one sign is classified directly in the stored PCM.

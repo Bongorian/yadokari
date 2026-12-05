@@ -44,7 +44,7 @@
 #include "rings/dsp/performance_state.h"
 #include "rings/dsp/plucker.h"
 #include "rings/dsp/resonator.h"
-#include "rings/dsp/string.h"
+#include "rings/dsp/string_core.h"
 
 namespace rings {
 
@@ -69,6 +69,7 @@ class Part {
   ~Part() { }
   
   void Init(uint16_t* reverb_buffer);
+  void Seed(uint32_t seed) { random_.state = seed; }
   
   void Process(
       const PerformanceState& performance_state,
@@ -114,6 +115,8 @@ class Part {
       const Patch& patch,
       float frequency,
       float filter_cutoff,
+      bool filtered_input,
+      const float* input,
       size_t size);
   void RenderFMVoice(
       int32_t voice,
@@ -179,6 +182,7 @@ class Part {
   float out_buffer_[kMaxBlockSize];
   float aux_buffer_[kMaxBlockSize];
   
+  stmlib::RandomStream random_;
   Reverb reverb_;
   Limiter limiter_;
   

@@ -17,7 +17,7 @@ for filename, expression, endpoint, condition in [
     ('granular_sample_player.h', 'Interpolate(lut_grain_size, parameters.size, 256.0f)', 'lut_grain_size[256]', 'parameters.size >= 1.0f'),
 ]:
     raw=a.source.with_name(filename).read_bytes()
-    assert hashlib.sha256(raw).hexdigest()==manifest['files']['clouds/dsp/'+filename]
+    assert hashlib.sha256(raw).hexdigest()in (manifest['files']['clouds/dsp/'+filename], manifest['local_adaptations'].get('clouds/dsp/'+filename))
     old=expression.encode();assert raw.count(old)==1
     raw=raw.replace(old,('('+condition+' ? '+endpoint+' : '+expression+')').encode())
     output=a.output.with_name(filename)

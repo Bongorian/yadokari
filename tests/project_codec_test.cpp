@@ -152,6 +152,16 @@ int main() {
   assert(!groove::decode_project(rejected,*restored) && rejected.slices==1);
  }
  groove::ProjectCrc standard_crc;for(char c : "123456789")if(c)standard_crc.add(uint8_t(c));assert(standard_crc.value()==0xcbf43926u);
+ uint8_t sequence[67];
+ for(unsigned i=0;i<sizeof(sequence);++i)sequence[i]=uint8_t(i*53+7);
+ for(unsigned offset=0;offset<8;++offset){
+  for(unsigned length=0;length<60;++length){
+   groove::ProjectCrc batch,individual;
+   batch.add(sequence+offset,length);
+   for(unsigned n=0;n<length;++n)individual.add(sequence[offset+n]);
+   assert(batch.value()==individual.value());
+  }
+ }
  auto in=std::make_unique<groove::ProjectState>();in->midi_input_route[0]=16;in->muted_tracks=1;in->solo_tracks=2;groove::make_empty_project(*in);assert(in->midi_input_route[0]==15 && !in->muted_tracks && !in->solo_tracks); track_at(*in,4,7).arp_mode=3;track_at(*in,4,7).arp_rate=2;track_at(*in,4,7).arp_octaves=3;in->effects.compressor[0]=0.2f;in->effects.compressor[1]=8;in->effects.compressor[5]=0.7f;in->effects.compressor[6]=3;in->morph_b[2].values[groove::morph_index(71)]=11;track_at(*in,4,7).compressor[0]=0.12f;track_at(*in,4,7).compressor[5]=0.8f;in->morph_a[7].values[groove::morph_index(88)]=9;in->midi_input_route[1]=3;in->midi_input_route[5]=16;in->muted_tracks=0x0082;in->solo_tracks=0x0400;in->clips[7].pattern=4;in->tempo=137;in->ui.chord_shape=5;in->ui.chord_inversion=2;in->ui.arp_direction=2;in->ui.arp_octaves=3;in->ui.repeat_gate=55;in->ui.repeat_rate=6;in->ui.note_quantized=false;in->ui.note_replace=true;in->ui.metronome=true;in->ui.count_in=true;in->ui.click_main=true;track_at(*in,4,7).reverb_send=0.43f;in->morph_a[0].values[groove::morph_index(10)]=0.21f;in->effects.reverb_mix=0.7f;in->effects.reverb_decay=0.8f;in->effects.reverb_damp=0.3f;in->morph_a[0].values[groove::morph_index(67)]=0.6f; track_at(*in,4,7).steps[22].enabled=true; track_at(*in,4,7).steps[22].microtiming=-9; track_at(*in,4,7).steps[22].locks[1]={groove::engine_target(groove::Instrument::PlaitsMacro,1),0.375f,true}; in->scenes[2].pattern_for_track[7]=4;
  in->routing.groups[2].members=0x0081;in->routing.groups[2].gain=0.4f;in->routing.groups[2].output=2;in->assets[3].path[0]='x'; track_at(*in,4,7).sample_slot=3;track_at(*in,4,7).speed_num=3;track_at(*in,4,7).transpose=-12;track_at(*in,4,7).scale_mask=0x06bd;track_at(*in,4,7).scale_root=2;track_at(*in,4,7).steps[22].condition=groove::TrigCondition::Cycle;track_at(*in,4,7).steps[22].cycle_every=3;track_at(*in,4,7).steps[22].cycle_phase=2;track_at(*in,4,7).steps[22].locks[2]={149,64,true};track_at(*in,4,7).steps[22].chord[0]=64;track_at(*in,4,7).steps[22].chord[1]=67;in->chain.bars=2;in->morph_enabled=true;in->morph_b[7].values[2]=0.1f;
  auto advanced=track_at(*in,4,7);advanced.accumulator.pitch=-3;advanced.accumulator.mode=groove::AccumulatorMode::Bounce;advanced.accumulator.velocity=4;advanced.accumulator.scale_degrees=true;advanced.groove.preset=4;advanced.groove.amount=70;advanced.groove.timing[3]=-24;advanced.lanes_enabled=true;advanced.lanes[2].duration[3]=4;in->chain.mode=groove::FollowMode::NoRepeat;in->chain.probability=75;

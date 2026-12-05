@@ -86,19 +86,19 @@ class Grain {
   }
   
   template<bool use_lut_for_envelope, GrainQuality quality>
-  inline void RenderEnvelope(float* destination, size_t size) {
+  inline size_t RenderEnvelope(float* destination, size_t size) {
     const float increment = envelope_phase_increment_;
     const float smoothness = envelope_smoothness_;
     const float slope = envelope_slope_;
 
+    float* const first = destination;
     float phase = envelope_phase_;
     while (size--) {
       float gain = phase;
       gain = gain >= 1.0f ? 2.0f - gain : gain;
       if (use_lut_for_envelope) {
         if (quality == GRAIN_QUALITY_HIGH) {
-          float window = 0.0f;
-          window = stmlib::Interpolate(lut_window, gain, 4096.0f);
+          const float window = stmlib::Interpolate(lut_window, gain, 4096.0f);
           gain += smoothness * (window - gain);
         }
       } else {
@@ -109,12 +109,13 @@ class Grain {
       }
       phase += increment;
       if (phase >= 2.0f) {
-        *destination = -1.0f;
+        active_ = false;
         break;
       }
       *destination++ = gain;
     }
     envelope_phase_ = phase;
+    return size_t(destination - first);
   }
   
   template<int32_t num_channels, GrainQuality quality, Resolution resolution>
@@ -129,47 +130,56 @@ class Grain {
     // Rendering is done on 32-sample long blocks. The pre-delay allows grains
     // to start at arbitrary samples within a block, rather than at block
     // boundaries.
-    while (pre_delay_ && size) {
-      destination += 2;
-      --size;
-      --pre_delay_;
-    }
-    
-    // Pre-render the envelope in one pass.
-    if (envelope_smoothness_ == 0.0f) {
-      RenderEnvelope<false, quality>(envelope, size);
-    } else {
-      RenderEnvelope<true, quality>(envelope, size);
-    }
-    
-    const int32_t phase_increment = phase_increment_;
-    const int32_t first_sample = first_sample_;
-    const float gain_l = gain_l_;
-    const float gain_r = gain_r_;
-    int32_t phase = phase_;
-    while (size--) {
-      int32_t sample_index = first_sample + (phase >> 16);
-      
-      float gain = *envelope++;
-      if (gain == -1.0f) {
-        active_ = false;
-        break;
-      }
+    const size_t skipped = std::min(size_t(pre_delay_), size);
+    pre_delay_ -= int32_t(skipped);
+    destination += 2 * skipped;
+    size -= skipped;
+    const size_t count = envelope_smoothness_ == 0.0f
+        ? RenderEnvelope<false, quality>(envelope, size)
+        : RenderEnvelope<true, quality>(envelope, size);
 
-      float l = buffer[0].template Read<InterpolationMethod(quality)>(
-          sample_index, phase & 65535) * gain;
+    auto mix = [&](float l, float r, float* out) {
       if (num_channels == 1) {
-        *destination++ += l * gain_l;
-        *destination++ += l * gain_r;
-      } else if (num_channels == 2) {
-        float r = buffer[1].template Read<InterpolationMethod(quality)>(
-            sample_index, phase & 65535) * gain;
-        *destination++ += l * gain_l + r * (1.0f - gain_r);
-        *destination++ += r * gain_r + l * (1.0f - gain_l);
+        out[0] += l * gain_l_;
+        out[1] += l * gain_r_;
+      } else {
+        out[0] += l * gain_l_ + r * (1.0f - gain_r_);
+        out[1] += r * gain_r_ + l * (1.0f - gain_l_);
       }
-      phase += phase_increment;
+    };
+    if (phase_increment_ == 65536) {
+      // A grain starts at phase zero and keeps its increment until it ends.
+      // At integer phase Hermite returns its second tap; linear/ZOH the first.
+      int32_t index = first_sample_ + (phase_ >> 16) + (quality == GRAIN_QUALITY_HIGH);
+      const int32_t ring = buffer[0].size();
+      if (index >= ring) index -= ring;
+      size_t remaining = count;
+      while (remaining) {
+        const size_t run = std::min(remaining, size_t(ring - index));
+        for (size_t i = 0; i < run; ++i) {
+          const float l = buffer[0].ReadStored(index + i) * envelope[i];
+          const float r = num_channels == 2 ? buffer[1].ReadStored(index + i) * envelope[i] : 0.0f;
+          mix(l, r, destination + 2 * i);
+        }
+        index = 0;
+        destination += 2 * run;
+        envelope += run;
+        remaining -= run;
+      }
+      phase_ += int32_t(count) * 65536;
+    } else {
+      int32_t phase = phase_;
+      for (size_t i = 0; i < count; ++i) {
+        const int32_t index = first_sample_ + (phase >> 16);
+        const auto read = [&](unsigned channel) {
+          return buffer[channel].template Read<InterpolationMethod(quality)>(
+              index, phase & 65535) * envelope[i];
+        };
+        mix(read(0), num_channels == 2 ? read(1) : 0.0f, destination + 2 * i);
+        phase += phase_increment_;
+      }
+      phase_ = phase;
     }
-    phase_ = phase;
   }
   
   inline bool active() { return active_; }

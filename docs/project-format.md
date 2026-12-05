@@ -260,7 +260,6 @@ enum value, so display order or enum order can change freely.
 | `mk3.ext-midi` | ExternalMidi |
 | `mk3.acid` | Acid |
 | `mk3.waveseq` | WaveSequence |
-| `mk3.chipclock` | ChipClock |
 | `mk3.tape-micro` | TapeMicrosound |
 | `mk3.westcoast` | WestCoast |
 | `mk3.spectral` | SpectralFreeze |

@@ -35,7 +35,7 @@
 
 #include "stmlib/dsp/atan.h"
 #include "stmlib/dsp/units.h"
-#include "stmlib/utils/random.h"
+#include "clouds/dsp/frame.h"
 
 #include "clouds/dsp/audio_buffer.h"
 #include "clouds/dsp/frame.h"
@@ -55,7 +55,8 @@ class GranularSamplePlayer {
   GranularSamplePlayer() { }
   ~GranularSamplePlayer() { }
   
-  void Init(int32_t num_channels, int32_t max_num_grains) {
+  void Init(int32_t num_channels, int32_t max_num_grains, RandomStream& random) {
+    random_ = &random;
     max_num_grains_ = max_num_grains;
     num_midfi_grains_ = 3 * max_num_grains / 4;
     gain_normalization_ = 1.0f;
@@ -71,7 +72,7 @@ class GranularSamplePlayer {
   void Play(
       const AudioBuffer<resolution>* buffer,
       const Parameters& parameters,
-      float* out, size_t size) {
+      float* out, size_t size, size_t first) {
     float overlap = parameters.granular.overlap;
     overlap = overlap * overlap * overlap;
     float target_num_grains = max_num_grains_ * overlap;
@@ -90,7 +91,7 @@ class GranularSamplePlayer {
     bool seed_trigger = parameters.trigger;
     for (size_t t = 0; t < size; ++t) {
       grain_rate_phasor_ += 1.0f;
-      bool seed_probabilistic = Random::GetFloat() < p
+      bool seed_probabilistic = random_->GetFloat() < p
           && target_num_grains > num_grains_;
       bool seed_deterministic = grain_rate_phasor_ >= space_between_grains;
       bool seed = seed_probabilistic || seed_deterministic || seed_trigger;
@@ -117,6 +118,26 @@ class GranularSamplePlayer {
       }
     }
     
+    // Compute normalization factor.
+    int32_t active_grains = max_num_grains_ - num_available_grains;
+    SLOPE(num_grains_, static_cast<float>(active_grains), 0.9f, 0.2f);
+
+    float gain_normalization = num_grains_ > 2.0f
+        ? fast_rsqrt_carmack(num_grains_ - 1.0f)
+        : 1.0f;
+    float window_gain = 1.0f + 2.0f * parameters.granular.window_shape;
+    CONSTRAIN(window_gain, 1.0f, 2.0f);
+    gain_normalization *= Crossfade(
+        1.0f, window_gain, parameters.granular.overlap);
+
+    block_gain_ = gain_normalization;
+    RenderRange(buffer, out, first);
+  }
+
+  // Scheduling uses the complete native block. Rendering the grains advances
+  // pre-delay, envelope and source phase by precisely the requested range.
+  template<Resolution resolution>
+  void RenderRange(const AudioBuffer<resolution>* buffer, float* out, size_t size) {
     // Overlap grains.
     std::fill(&out[0], &out[size * 2], 0.0f);
     float* e = envelope_buffer_;
@@ -143,27 +164,16 @@ class GranularSamplePlayer {
       }
     }
     
-    // Compute normalization factor.
-    int32_t active_grains = max_num_grains_ - num_available_grains;
-    SLOPE(num_grains_, static_cast<float>(active_grains), 0.9f, 0.2f);
-
-    float gain_normalization = num_grains_ > 2.0f
-        ? fast_rsqrt_carmack(num_grains_ - 1.0f)
-        : 1.0f;  
-    float window_gain = 1.0f + 2.0f * parameters.granular.window_shape;
-    CONSTRAIN(window_gain, 1.0f, 2.0f);
-    gain_normalization *= Crossfade(
-        1.0f, window_gain, parameters.granular.overlap);
-
     // Apply gain normalization.
     for (size_t t = 0; t < size; ++t) {
-      ONE_POLE(gain_normalization_, gain_normalization, 0.01f)
+      ONE_POLE(gain_normalization_, block_gain_, 0.01f)
       *out++ *= gain_normalization_;
       *out++ *= gain_normalization_;
     }
   }
   
  private:
+  RandomStream* random_;
   int32_t FillAvailableGrainsList() {
     int32_t num_available_grains = 0;
     for (int32_t i = 0; i < max_num_grains_; ++i) {
@@ -188,7 +198,7 @@ class GranularSamplePlayer {
     float grain_size = Interpolate(lut_grain_size, parameters.size, 256.0f);
     float pitch_ratio = SemitonesToRatio(pitch);
     float inv_pitch_ratio = SemitonesToRatio(-pitch);
-    float pan = 0.5f + parameters.stereo_spread * (Random::GetFloat() - 0.5f);
+    float pan = 0.5f + parameters.stereo_spread * (random_->GetFloat() - 0.5f);
     float gain_l, gain_r;
     if (num_channels_ == 1) {
       gain_l = Interpolate(lut_sin, pan, 256.0f);
@@ -240,7 +250,7 @@ class GranularSamplePlayer {
   int32_t num_channels_;
 
   float num_grains_;
-  float gain_normalization_;
+  float gain_normalization_, block_gain_;
   float grain_size_hint_;
   float grain_rate_phasor_;
   

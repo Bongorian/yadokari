@@ -102,9 +102,20 @@ story, kept current per release.
   the existing standalone voice. Enabling additional TALK on a held note can
   retire CHIMERA and its Layer siblings. With a sounding CHIMERA and four
   TALK carriers, a multi-track scene restart can exceed the 500 µs audio
-  worker deadline. The Pi 4 budget is derived from the
-  Pi 5 measurements and the board speed ratio of 2.984. It admits zero
-  CHIMERA tracts. Saved patches and TALK-only processing remain available.
+  worker deadline. Pi 4B revision 1.5 with 8 GB and the official 1.8 GHz clock
+  admits one BESTIARY / SONGBIRD tract with zero TALK slots. A clock or
+  power limit withdraws this reservation, including a sounding Layer.
+  Even a single SONGBIRD can occasionally exceed the 500 µs worker deadline.
+  Denser arrangements compete for the same block time. The other six bodies
+  exceed the deadline under live modulation or playback. Other Pi 4 profiles
+  offer editing and TALK-only processing.
+
+- Dense TEXTURE and multi-track RESONATOR projects can exceed the 500 µs
+  render deadline on Pi 4 even when each track has a DSP reservation.
+  A 16-track arrangement with eight drum kits, track and group inserts,
+  and automated sends can also take over 1 ms for a single block.
+  The USB render-ahead queue can absorb an isolated late block. A sustained
+  burst that drains the queue can interrupt the output.
 
 - WAVETABLE uses additional DSP when WARP AMT or PM AMT is nonzero.
   The legacy path costs 2 units per oscillator and the extended path costs 11.

@@ -5,15 +5,24 @@
 namespace groove {
 // Pi 5 DSPTEST, 24 frames: 385 us peak for a tract, 334 us for the
 // 16-carrier TALK workload. Price the entire slot, including a fading tail.
+// 48 kHz, 24-frame windows on the 1.8 GHz Pi 4B. A single TALK
+// reservation consumes the remaining headroom. Human bodies form one group
+// because BODY can be modulated on a held note.
+inline bool chimera_models_supported(unsigned models){
+ return hardware::active_profile.board!=hardware::Board::Pi4B || !(models&~hardware::pi4_chimera_models());
+}
 inline unsigned chimera_capacity(unsigned talk){
+ if(hardware::active_profile.board==hardware::Board::Pi4B)
+  return !talk && hardware::pi4_chimera_models()?1u:0u;
  const unsigned budget=VoiceBudget::deadline_us*hardware::active_profile.budget_scale_permille/hardware::kPi5BudgetScale;
  return budget>22*talk?(budget-22*talk)/400:0;
 }
-enum class VoiceRefusal:uint8_t {None,Board,Rate,Unison,Talk,Busy,NoVoice};
-inline VoiceRefusal chimera_refusal(unsigned requested,unsigned talk,bool ready){
+enum class VoiceRefusal:uint8_t {None,Board,Rate,Unison,Talk,Busy,NoVoice,Model};
+inline VoiceRefusal chimera_refusal(unsigned requested,unsigned talk,bool ready,unsigned models=0){
  if(!requested)return VoiceRefusal::None;
  if(!chimera_capacity(0))return VoiceRefusal::Board;
  if(!ready)return VoiceRefusal::Rate;
+ if(!chimera_models_supported(models))return VoiceRefusal::Model;
  if(requested>chimera_capacity(0))return VoiceRefusal::Unison;
  return requested>chimera_capacity(talk)?VoiceRefusal::Talk:VoiceRefusal::None;
 }
@@ -21,6 +30,7 @@ inline void voice_refusal_text(char (&out)[64],VoiceRefusal reason,unsigned talk
  const char* message="";
  switch(reason){
  case VoiceRefusal::Board:message="CHIMERA: BOARD LIMIT / 0 TRACTS";break;
+ case VoiceRefusal::Model:message="CHIMERA: MODEL EXCEEDS PI 4 LIMIT";break;
  case VoiceRefusal::Rate:message="CHIMERA: 48 KHZ ENGINE UNAVAILABLE";break;
  case VoiceRefusal::Unison:message="1 TRACT MAX / SET UNISON 1 OR SPLIT KEYS";break;
  case VoiceRefusal::Busy:message="CHIMERA TRACT IN USE";break;

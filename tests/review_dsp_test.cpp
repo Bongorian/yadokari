@@ -17,6 +17,33 @@ static void stretch(){
   assert(peak>.4f);
  }
 }
+// A scalar DFT checks the bin order, signs, Nyquist packing and unscaled
+// inverse independently of the backend used by the voice.
+static void spectral_kernel(){
+ constexpr unsigned n=256;
+ constexpr double tau=6.2831853071795864769;
+ alignas(64) float signal[n],bins[n],work[n];
+ uint32_t seed=7357;
+ for(unsigned i=0;i<n;++i){
+  seed=1664525u*seed+1013904223u;
+  signal[i]=float(seed>>16)/131072.f-.25f+(i%2?.1f:-.1f);
+  bins[i]=signal[i];
+ }
+ const auto& plan=SpectralFft256::prepared();assert(plan.ready());
+ plan.transform(bins,work,PFFFT_FORWARD);
+ for(unsigned k=0;k<=n/2;++k){
+  double real=0,imaginary=0;
+  for(unsigned i=0;i<n;++i){
+   const double phase=tau*i*k/n;
+   real+=signal[i]*std::cos(phase);imaginary-=signal[i]*std::sin(phase);
+  }
+  unsigned at=k==n/2?1:2*k;
+  assert(std::abs(bins[at]-real)<.00003);
+  if(k && k!=n/2)assert(std::abs(bins[at+1]-imaginary)<.00003);
+ }
+ plan.transform(bins,work,PFFFT_BACKWARD);
+ for(unsigned i=0;i<n;++i)assert(std::abs(bins[i]/n-signal[i])<.000001f);
+}
 static void creative(){
  // Real >8MiB PCM extent, represented alternately by resident memory and a
  // nonblocking reader. Every sample, including spectral frames, must agree.
@@ -35,8 +62,13 @@ static void creative(){
  switched->trigger(state,unsigned(Instrument::TapeMicrosound));expected->trigger(state,unsigned(Instrument::TapeMicrosound));for(unsigned i=0;i<8;++i)assert(switched->next(unsigned(Instrument::TapeMicrosound),220,48000,120,parameters,state,b,0,false,0)==expected->next(unsigned(Instrument::TapeMicrosound),220,48000,120,parameters,state,a,0,false,0));
  for(unsigned i=0;i<64;++i){a[i]=other.resident;b[i]=other.resident;b[i].data=nullptr;b[i].reader=&other;}
  switched->trigger(state,unsigned(Instrument::TapeMicrosound));expected->trigger(state,unsigned(Instrument::TapeMicrosound));
- for(unsigned i=0;i<2000;++i)assert(switched->next(unsigned(Instrument::TapeMicrosound),220,48000,120,parameters,state,b,0,false,0)==expected->next(unsigned(Instrument::TapeMicrosound),220,48000,120,parameters,state,a,0,false,0));
- assert(other.calls>=4096);
+ for(unsigned i=0;i<2000;++i){
+  unsigned before=other.calls;
+  assert(switched->next(unsigned(Instrument::TapeMicrosound),220,48000,120,parameters,state,b,0,false,0)==expected->next(unsigned(Instrument::TapeMicrosound),220,48000,120,parameters,state,a,0,false,0));
+  // At most two interpolated play heads and one fresh overdub cell.
+  assert(other.calls-before<=6);
+ }
+ assert(other.calls>0);
 }
 static void plaits_quantum(){
  auto a=std::make_unique<PlaitsVoice>(),b=std::make_unique<PlaitsVoice>();a->init();b->init();a->seed(42);b->seed(42);a->trigger(100,true);b->trigger(100,true);
@@ -44,4 +76,4 @@ static void plaits_quantum(){
  assert(a->set_parameter(0,.9f));for(unsigned i=0;i<7;++i)assert(a->next()==b->next());
  bool changed=false;for(unsigned i=0;i<120;++i)changed|=a->next()!=b->next();assert(changed);
 }
-int main(){stretch();creative();plaits_quantum();std::puts("R1/R2/R15: stretch consumed silence, resident/reader Creative equivalence/cache refresh and Plaits residual quantum passed");}
+int main(){stretch();spectral_kernel();creative();plaits_quantum();std::puts("R1/R2/R15: stretch consumed silence, resident/reader Creative equivalence/cache refresh and Plaits residual quantum passed");}

@@ -83,6 +83,9 @@ class GranularProcessor {
 
   void Process(ShortFrame* input, ShortFrame* output, size_t size);
   void Prepare();
+  void Seed(uint32_t seed) { random_.state = seed; }
+  void ProcessFirstHalf(ShortFrame* input, ShortFrame* output, size_t size);
+  void FinishSecondHalf(ShortFrame* input, ShortFrame* output, size_t size);
   
   inline Parameters* mutable_parameters() {
     return &parameters_;
@@ -158,8 +161,14 @@ class GranularProcessor {
         (low_fidelity_ ? kDownsamplingFactor : 1);
   }
      
+  RandomStream random_;
+  float mix_increment_;
+  bool tail_pending_;
+  void RenderBlock(ShortFrame* input, ShortFrame* output, size_t size, size_t first);
+  void FinishRange(ShortFrame* input, ShortFrame* output, size_t offset, size_t size);
   void ResetFilters();
-  void ProcessGranular(FloatFrame* input, FloatFrame* output, size_t size);
+  void ProcessGranular(FloatFrame* input, FloatFrame* output, size_t size, size_t first);
+  void FinishGrains(size_t offset, size_t size);
 
   PlaybackMode playback_mode_;
   PlaybackMode previous_playback_mode_;

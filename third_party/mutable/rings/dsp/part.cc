@@ -353,6 +353,8 @@ void Part::RenderStringVoice(
     const Patch& patch,
     float frequency,
     float filter_cutoff,
+    bool filtered_input,
+    const float* input,
     size_t size) {
   // Compute number of strings and frequency.
   int32_t num_strings = 1;
@@ -377,26 +379,30 @@ void Part::RenderStringVoice(
     frequencies[0] = frequency;
   }
 
-  if (voice == active_voice_) {
-    const float gain = 1.0f / Sqrt(static_cast<float>(num_strings) * 2.0f);
-    for (size_t i = 0; i < size; ++i) {
-      resonator_input_[i] *= gain;
+  // A MIDI-only string has no external input. A filter can still carry
+  // energy from a previous model or external block, so test its state too.
+  if (filtered_input) {
+    if (input) {
+      const float gain = 1.0f / Sqrt(static_cast<float>(num_strings) * 2.0f);
+      for (size_t i = 0; i < size; ++i) resonator_input_[i] = input[i] * gain;
+    } else {
+      fill(resonator_input_, resonator_input_ + size, 0.0f);
     }
+    excitation_filter_[voice].Process<FILTER_MODE_LOW_PASS>(
+        resonator_input_, resonator_input_, size);
   }
-
-  // Process external input.
-  excitation_filter_[voice].Process<FILTER_MODE_LOW_PASS>(
-      resonator_input_, resonator_input_, size);
-
-  // Add noise burst.
   if (performance_state.internal_exciter) {
     if (voice == active_voice_ && performance_state.strum) {
       plucker_[voice].Trigger(frequency, filter_cutoff * 8.0f, patch.position);
     }
-    plucker_[voice].Process(noise_burst_buffer_, size);
-    for (size_t i = 0; i < size; ++i) {
-      resonator_input_[i] += noise_burst_buffer_[i];
+    if (filtered_input) {
+      plucker_[voice].Process(noise_burst_buffer_, size, random_);
+      for (size_t i = 0; i < size; ++i) resonator_input_[i] += noise_burst_buffer_[i];
+    } else {
+      plucker_[voice].Process(resonator_input_, size, random_);
     }
+  } else if (!filtered_input) {
+    fill(resonator_input_, resonator_input_ + size, 0.0f);
   }
   dc_blocker_[voice].Process(resonator_input_, size);
   
@@ -443,9 +449,9 @@ void Part::RenderStringVoice(
     s.set_brightness(brightness);
     s.set_position(position);
     s.set_damping(damping + string_index * (0.95f - damping));
-    s.Process(input, out_buffer_, aux_buffer_, size);
+    s.Process(input, out_buffer_, aux_buffer_, size, random_);
     
-    if (string == 0) {
+    if (string == 0 && num_strings > 1) {
       // Was 0.1f, Ben Wilson -> 0.2f
       float gain = 0.2f / static_cast<float>(num_strings);
       for (size_t i = 0; i < size; ++i) {
@@ -470,8 +476,13 @@ void Part::Process(
 
   // Copy inputs to outputs when bypass mode is enabled.
   if (bypass_) {
-    copy(&in[0], &in[size], &out[0]);
-    copy(&in[0], &in[size], &aux[0]);
+    if (in) {
+      copy(in, in + size, out);
+      copy(in, in + size, aux);
+    } else {
+      fill(out, out + size, 0.0f);
+      fill(aux, aux + size, 0.0f);
+    }
     return;
   }
   
@@ -496,38 +507,38 @@ void Part::Process(
   fill(&out[0], &out[size], 0.0f);
   fill(&aux[0], &aux[size], 0.0f);
   for (int32_t voice = 0; voice < polyphony_; ++voice) {
-    // Compute MIDI note value, frequency, and cutoff frequency for excitation
-    // filter.
-    float cutoff = patch.brightness * (2.0f - patch.brightness);
-    float note = note_[voice] + performance_state.tonic + performance_state.fm;
-    float frequency = SemitonesToRatio(note - 69.0f) * a3;
-    float filter_cutoff_range = performance_state.internal_exciter
-      ? frequency * SemitonesToRatio((cutoff - 0.5f) * 96.0f)
-      : 0.4f * SemitonesToRatio((cutoff - 1.0f) * 108.0f);
-    float filter_cutoff = min(voice == active_voice_
-      ? filter_cutoff_range
-      : (10.0f / kSampleRate), 0.499f);
-    float filter_q = performance_state.internal_exciter ? 1.5f : 0.8f;
+    const float note = note_[voice] + performance_state.tonic + performance_state.fm;
+    const float frequency = SemitonesToRatio(note - 69.0f) * a3;
+    const bool active = voice == active_voice_;
+    const float* input = active ? in : nullptr;
+    const bool modal = model_ == RESONATOR_MODEL_MODAL;
+    const bool string = !modal && model_ != RESONATOR_MODEL_FM_VOICE;
+    const bool filter = modal || (string && (input || !excitation_filter_[voice].silent()));
+    const bool pluck = string && active && performance_state.internal_exciter && performance_state.strum;
+    float filter_cutoff = 10.0f / kSampleRate;
+    if (active && (filter || pluck)) {
+      const float cutoff = patch.brightness * (2.0f - patch.brightness);
+      const float range = performance_state.internal_exciter
+          ? frequency * SemitonesToRatio((cutoff - 0.5f) * 96.0f)
+          : 0.4f * SemitonesToRatio((cutoff - 1.0f) * 108.0f);
+      filter_cutoff = min(range, 0.499f);
+    }
+    if (filter) {
+      excitation_filter_[voice].set_f_q<FREQUENCY_DIRTY>(
+          filter_cutoff, performance_state.internal_exciter ? 1.5f : 0.8f);
+    }
+    if (model_ == RESONATOR_MODEL_MODAL || model_ == RESONATOR_MODEL_FM_VOICE) {
+      if (input) copy(input, input + size, resonator_input_);
+      else fill(resonator_input_, resonator_input_ + size, 0.0f);
+      if (model_ == RESONATOR_MODEL_MODAL) {
+        RenderModalVoice(voice, performance_state, patch, frequency, filter_cutoff, size);
+      } else {
+        RenderFMVoice(voice, performance_state, patch, frequency, filter_cutoff, size);
+      }
+    } else {
+      RenderStringVoice(voice, performance_state, patch, frequency, filter_cutoff, filter, input, size);
+    }
 
-    // Process input with excitation filter. Inactive voices receive silence.
-    excitation_filter_[voice].set_f_q<FREQUENCY_DIRTY>(filter_cutoff, filter_q);
-    if (voice == active_voice_) {
-      copy(&in[0], &in[size], &resonator_input_[0]);
-    } else {
-      fill(&resonator_input_[0], &resonator_input_[size], 0.0f);
-    }
-    
-    if (model_ == RESONATOR_MODEL_MODAL) {
-      RenderModalVoice(
-          voice, performance_state, patch, frequency, filter_cutoff, size);
-    } else if (model_ == RESONATOR_MODEL_FM_VOICE) {
-      RenderFMVoice(
-          voice, performance_state, patch, frequency, filter_cutoff, size);
-    } else {
-      RenderStringVoice(
-          voice, performance_state, patch, frequency, filter_cutoff, size);
-    }
-    
     if (polyphony_ == 1) {
       // Send the two sets of harmonics / pickups to individual outputs.
       for (size_t i = 0; i < size; ++i) {

@@ -142,7 +142,13 @@ template<size_t Count> unsigned moving_controls(unsigned motion,const unsigned (
 
  double worst=-300,maximum_linear=-300;
  unsigned cases=0,above_stock=0;
- for(unsigned rate:{44100u,48000u})for(unsigned mode=0;mode<4;++mode)
+ for(unsigned rate:{44100u,48000u}){
+  // Each trajectory owns its voice, PCM windows and FFT. The prepared bank
+  // is read-only. Keep each worker's sanitizer stack and memory bounded.
+#ifdef _OPENMP
+#pragma omp parallel for num_threads(4) private(linear,extended,neutral) reduction(+:cases,above_stock) reduction(max:worst,maximum_linear)
+#endif
+  for(unsigned mode=0;mode<4;++mode)
   for(unsigned carrier:carriers)for(unsigned movement=0;movement<3;++movement){
    // The second note uses 3:2 PM. Both the carrier and its modulator
    // complete an integer number of cycles over each analysis window.
@@ -187,6 +193,7 @@ template<size_t Count> unsigned moving_controls(unsigned motion,const unsigned (
    above_stock+=result.witness>stock.witness;
    worst=std::max(worst,result.witness);maximum_linear=std::max(maximum_linear,control.witness);++cases;
   }
+ }
  std::printf("%u moving cases: worst foldback witness %.2f dB, matched linear %.2f dB; %u above stock\n",cases,worst,maximum_linear,above_stock);
  return above_stock;
 }
@@ -205,14 +212,24 @@ static void extended_sweep(){
  uint32_t seed=1971;
  auto pick=[&](){seed=1664525u*seed+1013904223u;return seed>>5;};
  double worst=-300,neutral_margin=300,linear_margin=300;
- for(unsigned j=0;j<768;++j){
+ struct SweepCase {Setting setting;float position;unsigned bin;};
+ std::array<SweepCase,768> cases;
+ // Generate the original seeded sequence serially before distributing it.
+ for(unsigned j=0;j<cases.size();++j){
   Setting s{"sweep",pick()%4,float(int(pick()%201)-100)/100,float(1+pick()%8),float(pick()%101)/100};
   if(j%3==0)s.pm=0;
   if(j%5==0)s.warp=0;
   if(s.pm==0 && s.warp==0)s.warp=.37f;
   unsigned bin=3+2*(pick()%1810);
   float position=float(pick()%12700)/100;
-  auto r=measure(s,position,bin);
+  cases[j]={s,position,bin};
+ }
+#ifdef _OPENMP
+#pragma omp parallel for num_threads(4) reduction(max:worst) reduction(min:neutral_margin,linear_margin)
+#endif
+ for(unsigned j=0;j<cases.size();++j){
+  const auto& entry=cases[j];
+  auto r=measure(entry.setting,entry.position,entry.bin);
   worst=std::max(worst,r.advanced);
   neutral_margin=std::min(neutral_margin,r.neutral-r.advanced);
   linear_margin=std::min(linear_margin,r.linear-r.advanced);

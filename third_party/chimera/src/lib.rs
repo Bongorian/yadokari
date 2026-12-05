@@ -6,6 +6,7 @@ extern crate alloc;
 mod creatures;
 mod ipa;
 mod math;
+mod geometry_worker;
 mod physics;
 mod airway {
     pub mod decimator;
@@ -47,7 +48,7 @@ const REGIONS: usize = 16;
 const ANIMAL_TUBES: usize = 5;
 const ANIMAL_SECTIONS: usize = 16;
 
-// Construction is serialized. Each host owns its arena and releases it in one
+// Control-side construction is serialized. Each host owns its arena and releases it in one
 // operation. The live voice, including geometry updates, allocates nothing.
 struct ArenaAllocator;
 static BUILDING: AtomicBool = AtomicBool::new(false);
@@ -142,26 +143,57 @@ pub struct Geometry {
 }
 const _: () = assert!(core::mem::size_of::<Geometry>() == 2336);
 
+// Control-side only. The caller keeps the aligned arena alive until the
+// geometry worker and every attached audio voice have stopped.
 #[unsafe(no_mangle)]
-pub extern "C" fn yadokari_chimera_new(arena: *mut u8, bytes: usize, body: u32, wait: bool) -> *mut Dsp {
-    if arena.is_null() || bytes < ARENA_BYTES || body > 6 {
-        return ptr::null_mut();
-    }
+pub extern "C" fn yadokari_chimera_geometry_worker(arena: *mut u8, bytes: usize) -> *mut geometry_worker::GeometryWorker {
+    if arena.is_null() || bytes < ARENA_BYTES { return ptr::null_mut(); }
+    enter_arena(arena, bytes);
+    let worker = Box::into_raw(Box::new(geometry_worker::GeometryWorker::new()));
+    leave_arena();
+    worker
+}
+
+fn enter_arena(arena: *mut u8, bytes: usize) {
     while BUILDING.compare_exchange(false, true, Ordering::Acquire, Ordering::Relaxed).is_err() {
-        if !wait { return ptr::null_mut(); }
         core::hint::spin_loop();
     }
     USED.store(0, Ordering::Relaxed);
-    LIMIT.store(ARENA_BYTES, Ordering::Relaxed);
+    LIMIT.store(bytes, Ordering::Relaxed);
     BASE.store(arena as usize, Ordering::Relaxed);
+}
+fn leave_arena() {
+    BASE.store(0, Ordering::Relaxed);
+    BUILDING.store(false, Ordering::Release);
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn yadokari_chimera_geometry_attach(model: &mut Dsp, worker: Option<&'static geometry_worker::GeometryWorker>) {
+    if let Dsp::Human(human) = model { human.airway.helper = worker; }
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn yadokari_chimera_geometry_process(worker: &geometry_worker::GeometryWorker) -> bool { worker.process() }
+
+#[unsafe(no_mangle)]
+pub extern "C" fn yadokari_chimera_geometry_stats(worker: &geometry_worker::GeometryWorker, queued: &mut u32, adopted: &mut u32) {
+    (*queued, *adopted) = worker.stats();
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn yadokari_chimera_prepare(arena: *mut u8, bytes: usize, body: u32, used: &mut usize) -> *mut Dsp {
+    if arena.is_null() || bytes < ARENA_BYTES || body > 6 {
+        return ptr::null_mut();
+    }
+    enter_arena(arena, ARENA_BYTES);
     let voice = if let Some(model) = [BODY_MALE, BODY_FEMALE, BODY_CHILD].get(body as usize) {
         Dsp::Human(Box::new(HumanVoice::new(32000.0, *model, 2)))
     } else {
         Dsp::Creature(Box::new(CreatureVoice::new(body)))
     };
     let voice = Box::into_raw(Box::new(voice));
-    BASE.store(0, Ordering::Relaxed);
-    BUILDING.store(false, Ordering::Release);
+    *used = USED.load(Ordering::Relaxed);
+    leave_arena();
     voice
 }
 
@@ -214,6 +246,7 @@ pub extern "C" fn yadokari_chimera_controls(
     };
     voice.set_source(&source);
     voice.set_gate(f64::from(gate).clamp(0.0, 1.0));
+    voice.predict_geometry();
 }
 
 #[unsafe(no_mangle)]

@@ -553,6 +553,33 @@ impl Scratch {
 }
 
 impl HumanFrame {
+    // Both frames are reserved to the model maxima by with_capacity().
+    pub fn copy_prepared(&mut self, src: &Self) {
+        self.outer.clone_from(&src.outer);
+        self.inner.clone_from(&src.inner);
+        self.tongue.clone_from(&src.tongue);
+        self.velum.clone_from(&src.velum);
+        self.upper_lip.clone_from(&src.upper_lip);
+        self.lower_lip.clone_from(&src.lower_lip);
+        self.upper_teeth.clone_from(&src.upper_teeth);
+        self.lower_teeth.clone_from(&src.lower_teeth);
+        self.jaw_bone.clone_from(&src.jaw_bone);
+        self.epiglottis.clone_from(&src.epiglottis);
+        self.nasal_cavity.clone_from(&src.nasal_cavity);
+        self.grid.clone_from(&src.grid);
+        self.glottis = src.glottis;
+        self.length = src.length;
+        self.pharynx_length = src.pharynx_length;
+        self.teeth_s = src.teeth_s;
+        self.lip_s = src.lip_s;
+        self.velum_port = src.velum_port;
+        self.lip_area = src.lip_area;
+        self.tongue_center = src.tongue_center;
+        self.tongue_radius = src.tongue_radius;
+        self.tip = src.tip;
+        self.split_index = src.split_index;
+    }
+
     /// A frame with room for any posture's outlines (see [`HumanVocalTract::compute`]).
     pub fn with_capacity() -> HumanFrame {
         let pts = || Vec::with_capacity(POINTS);
@@ -1376,7 +1403,14 @@ fn project_on(pl: &Polyline, cum: &[f64], px: f64, py: f64) -> Projection {
             t
         };
         let (qx, qy) = (ax + ex * t, ay + ey * t);
-        let d = hypot(px - qx, py - qy);
+        let dx = px - qx;
+        let dy = py - qy;
+        // Each coordinate is a lower bound on the Euclidean distance.
+        // A point that cannot beat the current segment requires no hypot.
+        if dx.abs() >= best || dy.abs() >= best {
+            continue;
+        }
+        let d = hypot(dx, dy);
         if d < best {
             best = d;
             bs = cum[i] + t * sqrt(l2);

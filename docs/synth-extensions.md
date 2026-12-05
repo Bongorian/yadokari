@@ -38,7 +38,7 @@ K3 INCLUDE FX in SAVE PRESET AS / OVERWRITE PRESET starts OFF, and the state is 
 
 ID 20. SHIFT has 25 steps from -12 to +12. Only the common slot MIX controls dry/wet; B is blank. The kind limits for all tracks/groups/pads and the profile aggregation width are consolidated into the same kFxCount. Knob operation and display for the options are also obtained from the descriptors.
 
-The Daisy PitchShifter holds 16384×2 floats per channel. It is fixed-allocated for every slot, avoiding allocation and Init during render (about 256 KiB per slot, about 24 MiB for 96 slots). The window is 2048 samples, Fun 0. On slot reset, the past delay is not cleared: output stays dry until 2048 new samples have arrived, then connects to the shift over 256 samples, preventing leakage from the previous sound. The delay window is about 42.7 ms; transparent frequency conversion and zero latency are not guaranteed. The slots' embedded state (about 24 MiB in total) is reserved from the fallible heap at slot construction time; there is no allocation in render or reset, and if the reservation falls short, project load is rejected.
+Each stereo pitch processor writes one 16384-frame stereo history. Two read heads share that history and the stereo phase/gain computation. The 2048-sample window is about 42.7 ms at 48 kHz. Preserving the full history also preserves the interpolation at the write cursor. A reset returns dry audio for 2048 frames, then fades into shifted audio over 256 frames. The 160 track, pad, group and layer insert slots reserve 20 MiB of history in one fallible pool before rendering. Project staging checks the pool. Selection, automation and reset reuse the assigned slot.
 
 ## Displays
 

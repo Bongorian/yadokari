@@ -22,11 +22,14 @@ inline unsigned layer_talk_slots(const PresetFxSnapshot& fx){
   count+=!(fx.disabled&(1u<<slot)) && unsigned(fx.inserts[4*slot])==kTalkFx;
  return count;
 }
-inline unsigned layer_chimera_tracts(const LayerState& layer,unsigned mask,unsigned& talk){
+inline unsigned layer_chimera_tracts(const LayerState& layer,unsigned mask,unsigned& talk,unsigned* models=nullptr){
  unsigned tracts=0;
  for(unsigned i=0;i<layer.count;++i)if(mask&(1u<<i)){
   const auto& part=layer.parts[i];
-  if(part.sound.instrument==Instrument::Chimera)tracts+=chimera_unison(part.sound.chimera);
+  if(part.sound.instrument==Instrument::Chimera){
+   tracts+=chimera_unison(part.sound.chimera);
+   if(models)*models|=1u<<chimera_model(part.sound.chimera);
+  }
   talk+=layer_talk_slots(part.fx);
  }
  return tracts;

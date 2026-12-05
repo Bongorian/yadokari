@@ -30,7 +30,26 @@ static void render(Engine& e,unsigned frames=0,std::vector<float>* output=nullpt
 static void on(Engine& e,unsigned note,unsigned track=0,unsigned channel=0){Command c{CommandType::MidiInput,uint8_t(track),uint8_t(note),uint16_t(0x90|channel)};c.scalar=100;assert(e.submit(c));}
 static void off(Engine& e,unsigned note,unsigned track=0,unsigned channel=0){Command c{CommandType::MidiInput,uint8_t(track),uint8_t(note),uint16_t(0x80|channel)};c.scalar=0;assert(e.submit(c));}
 static double component(const std::vector<float>& audio,unsigned note){double re=0,im=0;unsigned count=unsigned(audio.size()/2);double f=440*std::pow(2.0,(double(note)-69)/12);for(unsigned i=0;i<count;++i){double w=0.5-0.5*std::cos(6.283185307*i/count),p=6.283185307*f*i/48000;re+=audio[2*i]*w*std::cos(p);im+=audio[2*i]*w*std::sin(p);}return std::sqrt(re*re+im*im)/count;}
+static void compare_reset_schedules(){
+ auto project=std::make_unique<ProjectState>();make_empty_project(*project);
+ auto& track=project->tracks[0];track.instrument=Instrument::PlaitsMacro;track.plaits_model=16;
+ auto immediate=std::make_unique<Engine>();auto prepared=std::make_unique<Engine>();
+ for(unsigned seed:{0x13579u,0x24680u}){
+  project->random_seed=seed;
+  for(auto* e:{immediate.get(),prepared.get()}){assert(e->stage_project(*project));render(*e);}
+  // Both timelines advance 384 silent frames. The large block prewarms
+  // one slot, while sixteen device quanta prewarm the entire pool.
+  render(*immediate,384);
+  for(unsigned q=0;q<16;++q)render(*prepared,24);
+  for(unsigned note:{48u,52u,55u,60u}){on(*immediate,note);on(*prepared,note);}
+  std::vector<float> first,second;render(*immediate,2400,&first);render(*prepared,2400,&second);
+  assert(immediate->plaits_note_count(0)>1 && first==second);
+  bool audible=false;for(float sample:first)audible|=std::abs(sample)>.00001f;assert(audible);
+ }
+ std::puts("Plaits snapshot: demand-initialized and prewarmed chords have identical PCM at two project seeds");
+}
 int main(){
+ compare_reset_schedules();
  auto p=std::make_unique<ProjectState>();make_empty_project(*p);p->tempo=120;
  for(auto& t:p->tracks){t.level=0.3f;t.instrument=Instrument::PlaitsMacro;t.plaits_model=8;t.engine_parameters[3]=float(16383)/16383.0f;}
  auto e=std::make_unique<Engine>();assert(e->stage_project(*p));render(*e);

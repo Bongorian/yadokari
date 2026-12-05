@@ -1,10 +1,13 @@
 #pragma once
+#if defined(__aarch64__)
+#include <arm_neon.h>
+#endif
 
 namespace groove {
 // Lossy oral waveguide. Section areas are squared inner-to-outer distances
 // sampled from the 16 sections of CHIMERA's male HumanAirway geometry.
 // The four corners are O, A, U, I. E is an intermediate front vowel.
-class TalkTract {
+class TalkShape {
  static constexpr unsigned sections=16;
  static constexpr float area[5][sections]={
   {2.007f,1.456f,1.071f,.346f,.352f,1.199f,1.552f,.657f,.926f,1.799f,5.495f,7.479f,6.948f,5.703f,3.290f,.171f},
@@ -13,12 +16,11 @@ class TalkTract {
   {2.072f,2.072f,7.648f,9.548f,9.670f,10.540f,8.881f,4.027f,2.230f,.843f,.065f,.035f,.035f,.035f,1.567f,.907f},
   {2.068f,2.028f,7.823f,8.887f,7.923f,9.053f,8.023f,4.027f,2.954f,2.129f,1.221f,.694f,.364f,.226f,2.552f,.865f}
  };
- float right_[sections]{},left_[sections]{},reflection_[sections-1]{};
+ bool initialized_=false;
  float x_=-1,y_=-1;
  unsigned phase_=0;
 public:
- void reset(){*this=TalkTract{};}
- float process(float excitation,float x,float y){
+ void update(float x,float y,float* reflection,unsigned stride){
   if(!phase_){
    if(x_<0){x_=x;y_=y;}
    const bool update=x!=x_ || y!=y_ || !initialized_;
@@ -31,14 +33,46 @@ public:
      float back=area[0][i]+y_*(area[2][i]-area[0][i]);
      float front=(y_<.5f?area[1][i]:area[3][i])*(1-front_mid)+area[4][i]*front_mid;
      float next=back+x_*(front-back);
-     if(i)reflection_[i-1]=(previous-next)/(previous+next);
+     if(i)reflection[(i-1)*stride]=(previous-next)/(previous+next);
      previous=next;
     }
     initialized_=true;
    }
   }
   phase_=(phase_+1)&31;
+ }
+};
+class TalkTract {
+ static constexpr unsigned sections=16;
+ TalkShape shape_;
+ float right_[sections]{},left_[sections]{},reflection_[sections]{};
+public:
+ void reset(){*this=TalkTract{};}
+ float process(float excitation,float x,float y){
+  shape_.update(x,y,reflection_,1);
   float forward=.25f*excitation+.70f*left_[0],out=right_[sections-1];
+#if defined(__aarch64__)
+  // Read the old waves before writing this sample. Four adjacent junctions
+  // are independent: only the shift of the transmitted wave crosses lanes.
+  const float last_left = left_[15];
+  for(unsigned i=0;i<12;i+=4){
+   const auto r=vld1q_f32(right_+i);
+   const auto l=vld1q_f32(left_+i+1);
+   const auto scatter=vmulq_f32(vld1q_f32(reflection_+i),vaddq_f32(r,l));
+   const auto transmitted=vmulq_n_f32(vsubq_f32(r,scatter),.989f);
+   vst1q_f32(left_+i,vmulq_n_f32(vaddq_f32(l,scatter),.989f));
+   vst1q_f32(right_+i,vextq_f32(vdupq_n_f32(forward),transmitted,3));
+   forward=vgetq_lane_f32(transmitted,3);
+  }
+  // The final three junctions share a padded, zero-reflection terminal lane.
+  const auto r=vld1q_f32(right_+12);
+  const auto l=vextq_f32(vld1q_f32(left_+12),vdupq_n_f32(last_left),1);
+  const auto scatter=vmulq_f32(vld1q_f32(reflection_+12),vaddq_f32(r,l));
+  const auto transmitted=vmulq_n_f32(vsubq_f32(r,scatter),.989f);
+  vst1q_f32(right_+12,vextq_f32(vdupq_n_f32(forward),transmitted,3));
+  vst1q_f32(left_+12,vmulq_n_f32(vaddq_f32(l,scatter),.989f));
+  left_[sections-1]=-.78f*out;
+#else
   for(unsigned i=0;i<sections-1;++i){
    float scatter=reflection_[i]*(right_[i]+left_[i+1]);
    float transmitted=.989f*(right_[i]-scatter);
@@ -46,9 +80,79 @@ public:
    right_[i]=forward;forward=transmitted;
   }
   right_[sections-1]=forward;left_[sections-1]=-.78f*out;
+#endif
   return out;
  }
+};
+
+// The current mouth output is already known before the wave travels to the
+// next section. Collect independent tracts during the track mix, then advance
+// them once before the next sample. Serial A/B inserts keep their signal order.
+class TalkGroup {
+ TalkShape shapes_[4];
+ alignas(16) float right_[16][4]{},left_[16][4]{},reflection_[15*4]{},forward_[4]{};
+ unsigned active_=0;
+public:
+ void reset(unsigned lane){
+  active_&=~(1u<<lane);shapes_[lane]={};
+  for(unsigned i=0;i<16;++i)right_[i][lane]=left_[i][lane]=0;
+ }
+ float collect(unsigned lane,float excitation,float x,float y){
+  shapes_[lane].update(x,y,reflection_+lane,4);
+  forward_[lane]=.25f*excitation+.70f*left_[0][lane];
+  active_|=1u<<lane;
+  return right_[15][lane];
+ }
+ void flush(){
+#if defined(__aarch64__)
+  if(active_){if(active_==15)advance<true>();else advance<false>();active_=0;return;}
+#endif
+  while(active_){
+   const unsigned lane=unsigned(__builtin_ctz(active_));active_&=active_-1;
+   float forward=forward_[lane],mouth=right_[15][lane];
+   for(unsigned i=0;i<15;++i){
+    float r=right_[i][lane],l=left_[i+1][lane];
+    float scatter=reflection_[4*i+lane]*(r+l);
+    right_[i][lane]=forward;forward=.989f*(r-scatter);
+    left_[i][lane]=.989f*(l+scatter);
+   }
+   right_[15][lane]=forward;left_[15][lane]=-.78f*mouth;
+  }
+ }
+#if defined(__aarch64__)
 private:
- bool initialized_=false;
+ template<bool full> void advance(){
+  const uint32x4_t bits={1,2,4,8};
+  const auto mask=vtstq_u32(vdupq_n_u32(active_),bits);
+  auto write=[&](float* where,float32x4_t value){
+   if constexpr(!full)value=vbslq_f32(mask,value,vld1q_f32(where));
+   vst1q_f32(where,value);
+  };
+  auto forward=vld1q_f32(forward_);
+  const auto mouth=vld1q_f32(right_[15]);
+  for(unsigned i=0;i<15;++i){
+   const auto r=vld1q_f32(right_[i]),l=vld1q_f32(left_[i+1]);
+   const auto scatter=vmulq_f32(vld1q_f32(reflection_+4*i),vaddq_f32(r,l));
+   write(right_[i],forward);
+   forward=vmulq_n_f32(vsubq_f32(r,scatter),.989f);
+   write(left_[i],vmulq_n_f32(vaddq_f32(l,scatter),.989f));
+  }
+  write(right_[15],forward);write(left_[15],vmulq_n_f32(mouth,-.78f));
+ }
+#endif
+};
+class TrackTalkGroups {
+ TalkGroup groups_[8];
+ unsigned pending_=0;
+public:
+ void reset(unsigned index){groups_[index/4].reset(index%4);}
+ float collect(unsigned index,float excitation,float x,float y){
+  unsigned group=index/4;pending_|=1u<<group;
+  return groups_[group].collect(index%4,excitation,x,y);
+ }
+ void flush(){
+  while(pending_){unsigned group=unsigned(__builtin_ctz(pending_));pending_&=pending_-1;groups_[group].flush();}
+ }
+ bool pending()const{return pending_!=0;}
 };
 }

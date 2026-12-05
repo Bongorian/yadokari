@@ -22,6 +22,8 @@ class FakeLink:
         self.logs += 1
         if self.logs == 1:
             raise TimeoutError('test gap')
+        if self.logs == 2:
+            return 'GBX1 LOG ' + bytes(range(240)).hex()
         return 'GBX1 LOG -'
     def close(self):
         pass
@@ -35,3 +37,11 @@ with tempfile.TemporaryDirectory() as directory:
     assert any(r.get('error') == 'ConnectionResetError' and r.get('command') == 'STATUS' for r in records)
     assert any(r.get('error') == 'TimeoutError' and r.get('command') == 'LOG' for r in records)
     assert any(r.get('response', '').startswith('GBX1 STATUS') for r in records)
+    assert (destination / 'circle.log').read_bytes() == bytes(range(240))
+
+try:
+    remote.decode_log_chunk(bytes(241).hex())
+except ValueError:
+    pass
+else:
+    raise AssertionError('Accepted an oversized firmware log reply')

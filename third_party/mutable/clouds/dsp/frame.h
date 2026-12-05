@@ -30,8 +30,11 @@
 #define CLOUDS_DSP_FRAME_H_
 
 #include "stmlib/stmlib.h"
+#include "stmlib/utils/random_stream.h"
 
 namespace clouds {
+
+using stmlib::RandomStream;
 
 const int32_t kMaxNumChannels = 2;
 const size_t kMaxBlockSize = 32;

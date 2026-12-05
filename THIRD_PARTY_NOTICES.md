@@ -95,3 +95,13 @@ VSCO-2-CE (CC0).
 - **OpenSSL** command-line tool — signs update packages on the
   maintainer's machine. No private key material is ever committed;
   see the "Update signing" section of the README.
+
+## PFFFT
+
+The Spectral Freeze real FFT uses the single-precision PFFFT sources at commit
+`d2015ec`. The source distribution includes the Pommier, Ayguen, Mambro and
+UCAR copyright and redistribution notices. [Upstream](https://github.com/marton78/pffft) · [License](third_party/pffft/LICENSE.txt)
+
+## Open303
+
+The ACID filter uses the TB-303 mode of Robin Schmidt’s TeeBeeFilter, adapted for a fixed two-times internal rate and single-precision processing. The upstream revision is 52f8614966cde2c1fd9d76369cf9d07e766262ed. [Upstream source](https://github.com/maddanio/open303/tree/52f8614966cde2c1fd9d76369cf9d07e766262ed) · [MIT license](third_party/open303/LICENSE)

@@ -25,7 +25,7 @@ struct AudioVisualFrame {
  bool texture_frozen[16]{};
  float limiter_main=0,limiter_cue=0;bool invalid_audio=false;float input_peak=0,cue_peak=0,sample_values[16][7]{};
  uint64_t sample=0;uint32_t generation=0,rate=48000;bool playing=false,performance_fx_pending=false;uint8_t performance_fx_mode=0;float performance_fx_amount=0;uint16_t song_position=0;float beat=0,bar_phase=0,master_peak=0,master_wave[64]{};
- float creative_second[16]{},gene_size[16]{},creative_position[16]{},chip_clock[16]{},chip_divider[16]{},spectrum[16][16]{};uint8_t lanes[16][6]{};
+ float creative_second[16]{},gene_size[16]{},creative_position[16]{},spectrum[16][16]{};uint8_t lanes[16][6]{};
  float gesture_phase=0,morph_position=0,macro_value[8]{};bool gesture_morph=false,macro_active[8]{};
  float effects[13]{},compressor_reduction=0,reverb_send[16]{},track_compressor[16][7]{},track_insert[16][8]{},track_compressor_reduction[16]{};uint8_t sources[16][8]{};
  uint16_t pitch_bend[16]{};uint8_t expression_pressure[16]{},expression_pattern[16]{};uint8_t lfo_synced[16]{},lfo_division[16]{};float pressure_depth[16]{};float peak[16]{},envelope[16]{},lfo_phase[16]{},sample_position[16]{};

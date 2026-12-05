@@ -1,6 +1,7 @@
 #pragma once
 #include <stdint.h>
 #include <string.h>
+#include "texture_fir.h"
 #include "spectral_voices.h"
 #include "formant_voice.h"
 #include "wavetable_voice.h"
@@ -42,6 +43,7 @@ struct RenderBundleJob {
  uint16_t refresh_offset[kMaxRefresh]{};
  float values[kMaxParams]{};
  // Written by the worker after publish (live state is its private copy).
+ TextureFirWork fir{};
  BundleVoiceState live{};
  BundleVoiceState checkpoint[kSubBlocks]{};
  float out[kFrames]{};float env[kFrames]{};
@@ -50,7 +52,7 @@ struct RenderBundleJob {
  unsigned state=0; // RenderBundleSlot::JobState, atomic
 };
 struct BundleCounts {
- uint64_t submitted=0,adopted_subblocks=0,adopted_samples=0,late=0,invalidated=0,replayed_samples=0,checked=0,mismatch=0;
+ uint64_t fir_adopted=0,fir_late=0,up_adopted=0,up_late=0,second_down_adopted=0,second_down_late=0,submitted=0,adopted_subblocks=0,adopted_samples=0,late=0,invalidated=0,replayed_samples=0,checked=0,mismatch=0;
 };
 // Worker entry point (engine_synth.cpp): renders one sub-block of the job
 // into out/env, checkpoints the private state, publishes progress.
@@ -61,24 +63,44 @@ public:
  static constexpr unsigned capacity=48; // 16 main voices + 32 poly voices
  using Render=bool(*)(RenderBundleJob&);
  enum JobState:unsigned {Empty,Building,Queued,Running,Complete,Dead};
+ explicit RenderBundleSlot(bool second_worker=false):workers_(second_worker?2u:1u){}
  void set_render(Render render){render_=render;}
- void worker_ready(){worker_fpcr_=fpcr();__atomic_store_n(&worker_ready_,1u,__ATOMIC_RELEASE);}
+ void worker_ready(unsigned lane=0){
+  if(lane>=workers_)return;
+  lanes_[lane].fpcr=fpcr();
+  __atomic_store_n(&lanes_[lane].ready,1u,__ATOMIC_RELEASE);
+ }
+ unsigned worker_blocks(unsigned lane)const{
+  return lane<workers_?__atomic_load_n(&lanes_[lane].blocks,__ATOMIC_RELAXED):0;
+ }
  bool disabled()const{return disabled_;}
  void disable(){disabled_=true;}
  RenderBundleJob* claim(){
-  if(disabled_ || !__atomic_load_n(&worker_ready_,__ATOMIC_ACQUIRE))return nullptr;
-  if(!fpcr_checked_){compatible_=fpcr()==worker_fpcr_;fpcr_checked_=true;}
-  if(!compatible_)return nullptr;
+  if(disabled_)return nullptr;
+  if(!fpcr_checked_){
+   const auto owner_fpcr=fpcr();
+   for(unsigned lane=0;lane<workers_;++lane){
+    if(!__atomic_load_n(&lanes_[lane].ready,__ATOMIC_ACQUIRE))return nullptr;
+    if(lanes_[lane].fpcr!=owner_fpcr){disable();return nullptr;}
+   }
+   fpcr_checked_=true;
+  }
   for(auto& job:jobs_){
    if(__atomic_load_n(&job.state,__ATOMIC_ACQUIRE)==Empty){
     __atomic_store_n(&job.state,unsigned(Building),__ATOMIC_RELEASE);
-    job.progress=0;job.next_sub=0;
+    job.progress=0;job.next_sub=0;job.fir.direction=TextureFirWork::Direction::None;
     return &job;
    }
   }
   return nullptr;
  }
- void publish(RenderBundleJob& job){++counts_.submitted;__atomic_store_n(&job.state,unsigned(Queued),__ATOMIC_RELEASE);wake();}
+ void publish(RenderBundleJob& job){
+  ++counts_.submitted;
+  __atomic_store_n(&job.state,unsigned(Queued),__ATOMIC_RELEASE);
+  const unsigned i=index(job);
+  __atomic_fetch_or(&lanes_[i % workers_].pending,uint64_t(1)<<i,__ATOMIC_RELEASE);
+  wake();
+ }
  // Retire a job the owner no longer tracks. Queued/running jobs go through
  // Dead so their storage is never rewritten under the worker; the worker
  // frees Dead jobs in process_one().
@@ -89,27 +111,54 @@ public:
    if(__atomic_compare_exchange_n(&job.state,&state,next,false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))return;
   }
  }
- bool process_one(){
-  if(!render_)return false;
-  for(auto& job:jobs_){
-   unsigned state=__atomic_load_n(&job.state,__ATOMIC_ACQUIRE);
-   if(state==Dead){__atomic_store_n(&job.state,unsigned(Empty),__ATOMIC_RELEASE);wake();return true;}
-   if(state!=Queued && state!=Running)continue;
-   if(state==Queued && !__atomic_compare_exchange_n(&job.state,&state,unsigned(Running),false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))continue;
-   bool more=render_(job);
-   unsigned now=Running;
-   if(more)now=__atomic_load_n(&job.state,__ATOMIC_ACQUIRE);
-   else __atomic_compare_exchange_n(&job.state,&now,unsigned(Complete),false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE);
-   if(now==Dead)__atomic_store_n(&job.state,unsigned(Empty),__ATOMIC_RELEASE);
-   wake();return true;
+ // Each slot has one permanent consumer, including during retirement.
+ bool process_one(unsigned lane=0){
+  if(!render_ || lane>=workers_)return false;
+  auto& worker=lanes_[lane];
+  uint64_t pending=__atomic_load_n(&worker.pending,__ATOMIC_ACQUIRE);
+  if(!pending)return false;
+  unsigned chosen=capacity;
+  uint64_t earliest=UINT64_MAX;
+  for(;pending;pending&=pending-1){
+   const unsigned i=unsigned(__builtin_ctzll(pending));
+   auto& job=jobs_[i];
+   const unsigned state=__atomic_load_n(&job.state,__ATOMIC_ACQUIRE);
+   if(state==Dead){
+    __atomic_fetch_and(&worker.pending,~(uint64_t(1)<<i),__ATOMIC_RELAXED);
+    __atomic_store_n(&job.state,unsigned(Empty),__ATOMIC_RELEASE);
+    continue;
+   }
+   // A single consumer owns this lane. Even during concurrent retirement,
+   // the publisher cannot reclaim its inputs until this consumer stores Empty.
+   const uint64_t due=job.start_sample+job.next_sub*RenderBundleJob::kSubFrames;
+   if(chosen==capacity || due<earliest){earliest=due;chosen=i;}
   }
-  return false;
+  if(chosen==capacity)return false;
+  auto& job=jobs_[chosen];
+  unsigned state=Queued;
+  if(!__atomic_compare_exchange_n(&job.state,&state,unsigned(Running),false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE)
+     && state!=Running)return true;
+  const bool more=render_(job);
+  __atomic_store_n(&worker.blocks,__atomic_load_n(&worker.blocks,__ATOMIC_RELAXED)+1u,__ATOMIC_RELAXED);
+  if(!more){
+   // Clear the old publication before allowing the producer to reuse its bit.
+   __atomic_fetch_and(&worker.pending,~(uint64_t(1)<<chosen),__ATOMIC_RELAXED);
+   state=Running;
+   if(!__atomic_compare_exchange_n(&job.state,&state,unsigned(Complete),false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))
+    __atomic_store_n(&job.state,unsigned(Empty),__ATOMIC_RELEASE);
+  }
+  return true;
  }
  unsigned progress(const RenderBundleJob& job)const{return __atomic_load_n(&job.progress,__ATOMIC_ACQUIRE);}
  unsigned index(const RenderBundleJob& job)const{return unsigned(&job-jobs_);}
  RenderBundleJob& at(unsigned i){return jobs_[i];}
  BundleCounts counts()const{return counts_;}
  void note_adopted(unsigned subblocks,unsigned samples){counts_.adopted_subblocks+=subblocks;counts_.adopted_samples+=samples;}
+ void note_fir(bool ready,TextureFirWork::Direction direction){
+  if(ready)++counts_.fir_adopted;else ++counts_.fir_late;
+  if(direction==TextureFirWork::Direction::Upsample){if(ready)++counts_.up_adopted;else ++counts_.up_late;}
+  if(direction==TextureFirWork::Direction::EarlyDownsample){if(ready)++counts_.second_down_adopted;else ++counts_.second_down_late;}
+ }
  void note_late(){++counts_.late;}
  void note_invalidated(){++counts_.invalidated;}
  void note_replayed(unsigned samples){counts_.replayed_samples+=samples;}
@@ -119,8 +168,11 @@ private:
  RenderBundleJob jobs_[capacity]{};
  Render render_=nullptr;
  BundleCounts counts_{};
- unsigned worker_ready_=0;uint64_t worker_fpcr_=0;
- bool fpcr_checked_=false,compatible_=false,disabled_=false;
+ struct alignas(64) Lane {uint64_t fpcr=0,pending=0;unsigned ready=0,blocks=0;};
+ static_assert(capacity<=64 && __atomic_always_lock_free(sizeof(uint64_t),nullptr));
+ Lane lanes_[2]{};
+ const unsigned workers_;
+ bool fpcr_checked_=false,disabled_=false;
  static uint64_t fpcr(){
 #if defined(__aarch64__)
   uint64_t value;asm volatile("mrs %0, fpcr":"=r"(value));return value;

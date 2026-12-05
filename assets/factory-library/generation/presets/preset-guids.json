@@ -279,13 +279,6 @@
     "guid128_source": "repo:assets/factory-library/identities.json",
     "origin": "factory"
   },
-  "Game Boy Lead": {
-    "guid": "bongorian.preset.game-boy-lead",
-    "revision": 1,
-    "guid128": "f0c330d12f1ff51f6380c7dd5976853f",
-    "guid128_source": "repo:assets/factory-library/identities.json",
-    "origin": "factory"
-  },
   "Frozen Choir": {
     "guid": "bongorian.preset.frozen-choir",
     "revision": 1,

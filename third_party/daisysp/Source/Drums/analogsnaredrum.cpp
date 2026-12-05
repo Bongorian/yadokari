@@ -183,7 +183,7 @@ float AnalogSnareDrum::Process(bool trigger)
     shell = SoftClip(shell);
 
     // C56 / R194 / Q48 / C54 / R188 / D54
-    float noise = 2.0f * DaisyDrumRandom() * kRandFrac - 1.0f;
+    float noise = 2.0f * DaisyDrumRandom(noise_seed_) * kRandFrac - 1.0f;
     if(noise < 0.0f)
         noise = 0.0f;
     noise_envelope_ *= noise_envelope_decay;

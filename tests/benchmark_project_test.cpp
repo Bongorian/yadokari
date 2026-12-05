@@ -18,9 +18,9 @@ struct MemoryFile:groove::IFileAccess {
 int main(){
  auto p=std::make_unique<groove::ProjectState>();groove::make_benchmark_project(*p);
  assert(p->tempo==140 && p->chain.enabled && p->chain.length==16 && p->chain.bars==1);
- bool instruments[19]{},models[24]{};
- for(unsigned scene=0;scene<16;++scene){assert(p->chain.scenes[scene]==scene);for(unsigned t=0;t<16;++t){const auto tr=track_at(*p,scene,t);assert(p->scenes[scene].pattern_for_track[t]==scene);unsigned hits=0;for(unsigned i=0;i<16;++i)hits+=tr.steps[i].enabled;if(hits){instruments[unsigned(tr.instrument)]=true;if(tr.instrument==groove::Instrument::PlaitsMacro){assert(tr.plaits_model<24);models[tr.plaits_model]=true;}assert(hits>=2);}}}
- const groove::Instrument expected[]={groove::Instrument::DaisyAnalogDrums,groove::Instrument::DaisyAnalogDrums,groove::Instrument::DaisyAnalogDrums,groove::Instrument::Sampler,groove::Instrument::Acid,groove::Instrument::FM,groove::Instrument::PlaitsMacro,groove::Instrument::DaisySynth,groove::Instrument::DaisyAnalogDrums,groove::Instrument::DaisySyntheticDrums,groove::Instrument::PolySaw,groove::Instrument::ChipClock,groove::Instrument::WestCoast};
+ bool instruments[unsigned(groove::Instrument::Unknown)]{},models[24]{};
+ for(unsigned scene=0;scene<16;++scene){assert(p->chain.scenes[scene]==scene);for(unsigned t=0;t<16;++t){const auto tr=track_at(*p,scene,t);assert(p->scenes[scene].pattern_for_track[t]==scene);unsigned hits=0;for(unsigned i=0;i<16;++i)hits+=tr.steps[i].enabled;if(hits){assert(unsigned(tr.instrument)<unsigned(groove::Instrument::Unknown));instruments[unsigned(tr.instrument)]=true;if(tr.instrument==groove::Instrument::PlaitsMacro){assert(tr.plaits_model<24);models[tr.plaits_model]=true;}assert(hits>=2);}}}
+ const groove::Instrument expected[]={groove::Instrument::DaisyAnalogDrums,groove::Instrument::DaisyAnalogDrums,groove::Instrument::DaisyAnalogDrums,groove::Instrument::Sampler,groove::Instrument::Acid,groove::Instrument::FM,groove::Instrument::PlaitsMacro,groove::Instrument::DaisySynth,groove::Instrument::DaisyAnalogDrums,groove::Instrument::DaisySyntheticDrums,groove::Instrument::PolySaw,groove::Instrument::PhaseDist,groove::Instrument::WestCoast};
  for(auto kind:expected)assert(instruments[unsigned(kind)]);
  unsigned model_count=0;for(bool found:models)model_count+=found;assert(model_count==4);
  for(unsigned t=0;t<groove::kTracks;++t)if(p->tracks[t].instrument==groove::Instrument::PlaitsMacro)assert(p->tracks[t].plaits_model==(t*5)%24);

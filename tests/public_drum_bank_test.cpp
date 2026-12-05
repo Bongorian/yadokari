@@ -1,3 +1,4 @@
+#include <cassert>
 #include "daisy_drum_bank.h"
 #include <cmath>
 #include <cstdio>
@@ -32,6 +33,27 @@ int main(){
  for(unsigned kit=0;kit<2;++kit)for(unsigned voice=0;voice<3;++voice){
   DaisyDrumBank drums;drums.init(48000);float p[]={float(voice)/3+0.05f,0.5f,0.65f,0.68f,1.0f};drums.trigger(kit,p,0.9f,65.4f);
   for(uint64_t n=0;n<4800;++n){float b=drums.next(n);if(drums.next(n)!=b || drums.next(n)!=b)return 8;}
+ }
+ // A separate engine must not advance this track's noise sequence.
+ for(unsigned kit=0;kit<2;++kit)for(unsigned voice=0;voice<3;++voice){
+  DaisyDrumBank a,b,other;a.init(48000);b.init(48000);other.init(48000);
+  float p[]={float(voice)/3+.05f,.5f,.5f,.65f,1.f};
+  a.trigger(kit,p,.9f,110.f,73);b.trigger(kit,p,.9f,110.f,73);
+  other.trigger(1,p,.9f,330.f,19);
+  for(unsigned n=0;n<2400;++n){const float first=a.next();other.next();assert(first==b.next());}
+ }
+ // Identical circuit history, hit and seed. Only TUNE differs.
+ for(unsigned kit=0;kit<2;++kit){
+  DaisyDrumBank low,high;low.init(48000);high.init(48000);
+  float p[]={1,0,.5f,.65f,1};
+  low.trigger(kit,p,.9f,110.f,111);p[1]=1;high.trigger(kit,p,.9f,110.f,111);
+  double difference=0;
+  for(unsigned i=0;i<4800;++i)difference+=std::fabs(low.next()-high.next());
+  assert(difference>1);
+  // Switch the active hat in place in both directions.
+  for(unsigned pass=0;pass<3;++pass){
+   low.trigger(pass%2,p,.9f,110.f,111);for(unsigned i=0;i<512;++i)assert(std::isfinite(low.next()));
+  }
  }
  std::printf("drum bank: non-finite controls sanitized; shared voices advance once per sample\n");
 }

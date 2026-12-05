@@ -67,6 +67,12 @@ pub struct HumanAirway {
     base_dt: f64,
     noise_list: Vec<NoiseSpec>,
     scratch_frame: HumanFrame,
+    // These are raw geometry targets, before physiological slew limiting.
+    // The network still advances wall motion and noise on every control tick.
+    pub helper: Option<&'static crate::geometry_worker::GeometryWorker>,
+    last_geometry: Option<(HumanArtic, HumanBody, crate::anatomy::human::AreaLaw)>,
+    raw_sections: [Vec<f64>; 4],
+    raw_lengths: (f64, f64),
 }
 
 impl HumanAirway {
@@ -159,6 +165,10 @@ impl HumanAirway {
             base_dt: 0.0,
             noise_list: Vec::with_capacity(8),
             scratch_frame: HumanFrame::with_capacity(),
+            helper: None,
+            last_geometry: None,
+            raw_sections: [vec![0.0; n_ph], vec![0.0; n_or], vec![0.0; n_ph], vec![0.0; n_or]],
+            raw_lengths: (0.0, 0.0),
         }
     }
 
@@ -191,8 +201,20 @@ impl HumanAirway {
     fn commit(&mut self, a: &HumanArtic, dt: f64) -> &HumanFrame {
         // compute into the frame kept from last time (its buffers are reused)
         let mut f = self.frame.take().unwrap_or_else(|| core::mem::take(&mut self.scratch_frame));
-        self.tract.compute(a, &mut f);
-        let (ph_len, or_len) = self.tract.resample(a, &f, &mut self.ph_areas, &mut self.or_areas, Some(&mut self.ph_min), Some(&mut self.or_min));
+        let key = (*a, self.tract.body, self.tract.area_law);
+        if self.last_geometry.as_ref() != Some(&key) {
+            if !self.helper.is_some_and(|w| w.collect(a, &mut self.tract, &mut f)) {
+                self.tract.compute(a, &mut f);
+            }
+            let [ph, oral, ph_min, or_min] = &mut self.raw_sections;
+            self.raw_lengths = self.tract.resample(a, &f, ph, oral, Some(ph_min), Some(or_min));
+            self.last_geometry = Some(key);
+        }
+        let (ph_len, or_len) = self.raw_lengths;
+        self.ph_areas.copy_from_slice(&self.raw_sections[0]);
+        self.or_areas.copy_from_slice(&self.raw_sections[1]);
+        self.ph_min.copy_from_slice(&self.raw_sections[2]);
+        self.or_min.copy_from_slice(&self.raw_sections[3]);
         if dt > 0.0
             && let Some(base) = &self.base
         {

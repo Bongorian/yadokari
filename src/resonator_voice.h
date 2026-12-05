@@ -21,13 +21,13 @@ public:
    if(count_){note_=notes_[head_];head_=(head_+1)&15;--count_;}
    state.tonic=12+p[7];state.note=note_-12;state.fm=p[6]+bend;
    rings::Patch patch{p[2],p[3],p[4],p[5]};
-   dsp_.process(unsigned(p[0]),1u<<unsigned(p[1]),patch,state,input_,left_,right_);
+   dsp_.process(unsigned(p[0]),1u<<unsigned(p[1]),patch,state,nullptr,left_,right_);
    position_=0;
   }
   left=left_[position_];right=right_[position_++];
  }
 private:
- ResonatorDsp dsp_;float input_[24]{},left_[24]{},right_[24]{},notes_[16]{};
+ ResonatorDsp dsp_;float left_[24]{},right_[24]{},notes_[16]{};
  float note_=60;unsigned position_=24,head_=0,count_=0,dropped_=0;bool active_=false,pending_=false;uint32_t seed_=1;
 };
 }

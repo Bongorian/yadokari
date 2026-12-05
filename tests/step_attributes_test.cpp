@@ -109,11 +109,49 @@ static void acid_preset_gate(const char* path){
   }
  }
 }
+static void oscillator_slot_reuse(){
+ VirtualAnalogTriggerBank templates;templates.init(48000);Fm6Voice::prepare_tables();
+ OscillatorVoice reused;
+ const Instrument models[]={Instrument::PolySaw,Instrument::VirtualAnalog,Instrument::FM,
+                            Instrument::Acid,Instrument::Fm6,Instrument::DaisySynth};
+ auto render=[&](OscillatorVoice& slot,Instrument mode,float* out){
+  slot.select(mode,48000,templates);slot.pitch(220,57);slot.reset_saw();
+  VirtualAnalogState va;Fm6State patch;
+  switch(mode){
+  case Instrument::VirtualAnalog:slot.dual.trigger(.8f,va.values,123);break;
+  case Instrument::FM:slot.fm2.Reset();slot.fm2.SetFrequency(220);slot.fm2.SetRatio(2);slot.fm2.SetIndex(.5f);break;
+  case Instrument::Fm6:slot.fm6.trigger(220,100,patch);break;
+  case Instrument::DaisySynth:slot.daisy_adsr(.01f,.1f,.8f,.1f);slot.daisy.trigger(100);break;
+  default:break;
+  }
+  for(unsigned n=0;n<512;++n){
+   switch(mode){
+   case Instrument::PolySaw:out[n]=slot.saw.process();break;
+   case Instrument::Acid:out[n]=slot.acid.filter.process(slot.acid.source.process(.5f),1200,.6f,1.f/48000);break;
+   case Instrument::VirtualAnalog:out[n]=slot.dual.next(220,true);break;
+   case Instrument::FM:out[n]=slot.fm2.Process();break;
+   case Instrument::Fm6:out[n]=slot.fm6.next(220,true);break;
+   case Instrument::DaisySynth:out[n]=slot.daisy.process();break;
+   default:assert(false);
+   }
+  }
+ };
+ for(unsigned pass=0;pass<2;++pass)for(const auto model:models){
+  OscillatorVoice fresh;float expected[512],actual[512];
+  render(fresh,model,expected);render(reused,model,actual);
+  bool audible=false;for(unsigned n=0;n<512;++n){assert(std::isfinite(actual[n]) && expected[n]==actual[n]);audible|=actual[n]!=0;}
+  assert(audible);
+ }
+ reused.select(Instrument::Sampler,48000,templates);
+ reused.release_daisy();reused.hold_daisy();reused.pitch(440,69);
+}
 int main(int argc,char** argv){
  std::setvbuf(stdout,nullptr,_IONBF,0);
+ oscillator_slot_reuse();
  if(argc>1){for(int i=1;i<argc;++i)acid_preset_gate(argv[i]);return 0;}
  acid_preset_gate("assets/factory-library/PRESETS/TB-303 Acid.mgxp");
- const char* expected[]={"5904d844c5c19b665fe57bc9e4d2029c1b05492b446b4fa9d134d937bb174ffe","441603f8519641a7c25d847664c2a45f14b1ccecba61c021faae90feb831200d","3e2ef5cbace6b27a5b31a6d5cc578e906185cd0c4953873f77423e9105305864","c6c4da0e727be275c24c3312b5f06bcc2eb61a449bede35992da9fd9999d593d"};
+ // ACID includes the Open303 ladder and band-limited pulse. The other three hashes retain their recorded reference.
+ const char* expected[]={"536121ec9bdb1d914be156d1b0406c398eaf4bb826ace4d90bfc7168a6a93296","441603f8519641a7c25d847664c2a45f14b1ccecba61c021faae90feb831200d","3e2ef5cbace6b27a5b31a6d5cc578e906185cd0c4953873f77423e9105305864","c6c4da0e727be275c24c3312b5f06bcc2eb61a449bede35992da9fd9999d593d"};
  const Instrument engines[]={Instrument::Acid,Instrument::PolySaw,Instrument::FM,Instrument::VirtualAnalog};
  for(unsigned i=0;i<4;++i){uint8_t hash[32];render_plain_phrase(engines[i],hash);char text[65];for(unsigned j=0;j<32;++j)std::snprintf(text+j*2,3,"%02x",hash[j]);std::printf("plain %u: %s\n",i,text);assert(!__builtin_strcmp(text,expected[i]));}// Acid has independent amp/filter envelopes. PolySaw/FM retain their original hashes. The VirtualAnalog
  // golden was re-baselined under W1: the VA voice is reseeded per note event

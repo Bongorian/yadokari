@@ -30,6 +30,9 @@
 #define CLOUDS_DSP_AUDIO_BUFFER_H_
 
 #include <algorithm>
+#if defined(__aarch64__)
+#include <arm_neon.h>
+#endif
 
 #include "stmlib/stmlib.h"
 
@@ -199,6 +202,11 @@ class AudioBuffer {
       integral -= size_;
     }
     
+    return ReadStored(integral);
+  }
+
+  // The caller has already split the contiguous range at the ring wrap.
+  inline float ReadStored(int32_t integral) const {
     float x0, scale;
     if (resolution == RESOLUTION_16_BIT) {
       x0 = s16_[integral];
@@ -213,6 +221,20 @@ class AudioBuffer {
     return x0 * scale;
   }
   
+  // Prove the sign of a contiguous range including the interpolation
+  // neighbour. At a wrap also inspect the actual mirrored tap used by ReadLinear.
+  bool HasOneSign(int32_t start, int32_t count, bool positive) const {
+    if (start >= size_) start -= size_;
+    while (count > 0) {
+      const int32_t run = std::min(count, size_ - start);
+      const int32_t checked = run + (count > run);
+      if (!StoredRangeHasSign(start, checked, positive)) return false;
+      count -= run;
+      start = 0;
+    }
+    return true;
+  }
+
   inline float ReadLinear(int32_t integral, uint16_t fractional) const {
     if (integral >= size_) {
       integral -= size_;
@@ -281,6 +303,32 @@ class AudioBuffer {
   inline int32_t head() const { return write_head_; }
   
  private:
+  bool StoredRangeHasSign(int32_t index, int32_t count, bool positive) const {
+#if defined(__aarch64__)
+    if (resolution == RESOLUTION_16_BIT) {
+      while (count >= 8) {
+        const int16x8_t pcm = vld1q_s16(s16_ + index);
+        if (positive ? vminvq_s16(pcm) <= 0 : vmaxvq_s16(pcm) > 0) return false;
+        index += 8;
+        count -= 8;
+      }
+    } else {
+      while (count >= 16) {
+        const int8x16_t pcm = vld1q_s8(s8_ + index);
+        // Mu-law codes 128..254 are positive. Both encodings of zero are nonpositive.
+        const uint8x16_t signs = resolution == RESOLUTION_8_BIT_MU_LAW
+            ? vcltq_u8(veorq_u8(vreinterpretq_u8_s8(pcm), vdupq_n_u8(128)), vdupq_n_u8(127))
+            : vcgtq_s8(pcm, vdupq_n_s8(0));
+        if (positive ? vminvq_u8(signs) == 0 : vmaxvq_u8(signs) != 0) return false;
+        index += 16;
+        count -= 16;
+      }
+    }
+#endif
+    while (count--) if ((ReadStored(index++) > 0.0f) != positive) return false;
+    return true;
+  }
+
   int16_t* s16_;
   int8_t* s8_;
   

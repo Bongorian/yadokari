@@ -536,6 +536,8 @@ PROJECT → RECALL POOL では読み込み前にスロットの音色が持つ�
 | 7 | 空きslotではSTORE POOL。PROJECT K4 POOL SLOTで登録先を選ぶ |
 | 8 | 登録枠がある場合だけRECALL POOL。ENGINE選択中はBACK。SHIFT+Top4はMIDI OUTのWAVE PROFILE |
 
+Creative音源のENGINE LABでは、Shift＋ノブ7で音名を選び、Shift＋ノブ8でその音のチューニングをセント単位で調整します。
+
 **Top4 DETAILS** を繰り返し押すと、VA DUALはOSC / PWM → FILTER → PITCH / MOD、FM 6はOP LEVEL → OP DETUNE → ALGORITHM、ADDITIVEは倍音1〜8 → 9〜16の順に切り替わります。FM 6の各OPページではK1〜K6がOP 6〜1に対応します。WAVETABLEのGENERATOR K6〜K8はDECAY／SUSTAIN／BRIGHTNESS、GRANULARはJITTER／FREEZE／PITCH OFFSETです。SOUNDFONTのGENERATOR K5はVELOCITYです。FM 6のALGORITHM／FEEDBACKを最小にするとPATCHと表示され、音色に保存された値を使います。ACID BASSのK1 CUTOFFは音源内のフィルター、K6 TRACK CUTOFFはトラックのフィルターです。
 
 Layerでは左Top1 LAYER／Top2 TONE、LAYER面の左Top3 USE CHILD／Top4 REMOVE（ページ選択の無い左枠を使う例外）。削除はTop1確認／Top2取消。ENGINEのTop5 DEFAULT SOUNDで既定音色を装着し、4-D押下は音色一覧へ降ります。ノブ回転だけでは装着しません。
@@ -793,11 +795,11 @@ Project保存は設定値を保存します。TEXTUREの録音メモリ、Freeze
 
 画面はレンダラで生成したイメージです（実機LCDの写真ではありません）。
 
-![RESONATOR](manual/engine-15-page-0.png)
-![EXCITER](manual/engine-15-page-2.png)
-![GRAINS](manual/engine-16-page-0.png)
-![BLEND](manual/engine-16-page-2.png)
-![INPUT / QUALITY](manual/engine-16-page-3.png)
+![RESONATOR](manual/engine-14-page-0.png)
+![EXCITER](manual/engine-14-page-2.png)
+![GRAINS](manual/engine-15-page-0.png)
+![BLEND](manual/engine-15-page-2.png)
+![INPUT / QUALITY](manual/engine-15-page-3.png)
 
 #### 操作例
 
@@ -882,7 +884,7 @@ Factory LibraryはMGXC13形式の187件（Preset 163＋Kit 24）です。KINDと
 
 ### CHIMERA の声道を演奏する
 
-**SYNTH → ENGINE → PHYSICAL** で CHIMERA を選び、Top5 **DEFAULT SOUND** で確定します。48 kHz の Pi 5 では、各トラック、シーン読み上げ、LAYER の子音色が1声道を共有します。UNISON は1で発音できます。TALK は4スロットまで併用でき、5つ目を有効にすると発音中の CHIMERA と同じ LAYER の子音色が停止します。手動の TALK 編集で発音が止まる場合は、確認画面に対象トラックが表示されます。記録済みのロックやシーンは演奏中にそのまま反映されます。FX の INSERTS または CHAIN で、最後に停止したトラックと TALK 数を確認できます。CHIMERA プリセットの試聴が上限を超える場合は、演奏を続けたままブラウザに理由を表示します。Pi 4 は換算予算で1声道に届かず、物理モデルの発音を受け付けません。TALK は利用できます。PAD では CHIMERA を割り当てたトラックのパッドを押します。KEYBOARD、CHORD、STEP からも発音します。SYNTH と各演奏面の右画面に声道断面と空気圧が表示されます。
+**SYNTH → ENGINE → PHYSICAL** で CHIMERA を選び、Top5 **DEFAULT SOUND** で確定します。48 kHz の Pi 5 では、各トラック、シーン読み上げ、LAYER の子音色が1声道を共有します。UNISON は1で発音できます。TALK は4スロットまで併用でき、5つ目を有効にすると発音中の CHIMERA と同じ LAYER の子音色が停止します。手動の TALK 編集で発音が止まる場合は、確認画面に対象トラックが表示されます。記録済みのロックやシーンは演奏中にそのまま反映されます。FX の INSERTS または CHAIN で、最後に停止したトラックと TALK 数を確認できます。CHIMERA プリセットの試聴が上限を超える場合は、演奏を続けたままブラウザに理由を表示します。Pi 4B Rev 1.5・8 GB・1.8 GHz では、BESTIARY → SONGBIRD、UNISON 1、TALK 0 スロットで演奏できます。クロックまたは電源に制限がかかると発音が停止します。他の Pi 4 構成では音色編集と TALK が利用できます。PAD では CHIMERA を割り当てたトラックのパッドを押します。KEYBOARD、CHORD、STEP からも発音します。SYNTH と各演奏面の右画面に声道断面と空気圧が表示されます。
 
 - **GENERATOR** の K1〜K5 は従来どおり TONGUE X、TONGUE Y、JAW、LIP ROUND、BREATH です。
 - **ARTICULATION**（Top3）は2ページです。同じボタンで切り替え、舌先の位置と反り、舌根、唇、唇と歯の接触、軟口蓋、喉頭、喉頭蓋側、仮声帯、舌の側面と背面を調整します。
@@ -1032,7 +1034,7 @@ TopボタンとK1–K8の操作対象は従来どおりです。SYNTH左の値�
 
 `MODEL`／`RECIPE`は設定の説明、`LIVE PCM`／`MEASURED FFT`／`ACTUAL`は取得したデータです。FFTが未取得ならその旨を表示します。無音では表示も静まり、CPUが混雑した場合は可視化の更新を間引きます。音声品質や音数をこの表示のために落としません。入力sourceを切り替えた直後は古いsourceの結果を使いません。
 
-![ADDITIVEの共通値行と倍音表示](manual/engine-22-page-0.png)
+![ADDITIVEの共通値行と倍音表示](manual/engine-21-page-0.png)
 
 PLAITS等の無音generatorは宣言済みパラメータの名前・値・静止barを表示します（PCMではなく、値から波形風の半正弦を描くこともしません）。発音中のScopeは実PCMを中心線から塗った表示へ切り替わります。WAVETABLEの波形はテーブル模型、下の帯がscan範囲と現在位置です。見出しとcaption、値行の文字位置は共通規則へ揃えています。
 

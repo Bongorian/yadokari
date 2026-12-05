@@ -1,6 +1,6 @@
 {
-  "revision": 16,
-  "sha256": "0457b0434922e31a133597f0e459c726ab5a40f00abf917344d079c90666fede",
+  "revision": 17,
+  "sha256": "c9d572c477aaa3c652ac939694f75f4c3ca3f3c43eff378bf18ca84d14217661",
   "files": [
     {
       "path": "FACTORY/DRUMS/Circuit-Clap.wav",
@@ -318,11 +318,6 @@
       "sha256": "1f48366c6e80111861014dd611ce25f5933ac55d596a525cfb9136764835297f"
     },
     {
-      "path": "FACTORY/PRESETS/LIBRARY/8bit PWM Bass.mgxp",
-      "size": 7665,
-      "sha256": "2f425701d0565ace309e811b2e25fa004a30d621f7cb3eb550d94b843b28f12c"
-    },
-    {
       "path": "FACTORY/PRESETS/LIBRARY/909 Clap.mgxp",
       "size": 7910,
       "sha256": "065577d45032676be69e0c31737069c16fe93276bf7fdb5af6ff7d36a5706d2e"
@@ -418,11 +413,6 @@
       "sha256": "6cb761cef246555002d8fc05fd3f3aa8fee76decce087e191c9b5e7e7aa703cc"
     },
     {
-      "path": "FACTORY/PRESETS/LIBRARY/Chip Arp Lead.mgxp",
-      "size": 7665,
-      "sha256": "7ca12426c3e28a813562413d6595f257c848117b9f83ba0bde2e5dce7d712263"
-    },
-    {
       "path": "FACTORY/PRESETS/LIBRARY/Chiptune Chord Arp.mgxp",
       "size": 7594,
       "sha256": "afe13c82cc8029ff7890189e7d004410291200eea12e41761b4190ec68941cc0"
@@ -506,11 +496,6 @@
       "path": "FACTORY/PRESETS/LIBRARY/Digital Step Keys.mgxp",
       "size": 7693,
       "sha256": "65557526e1c2c7efbffad7756571f0799cdb563497611e59930e4d71ced74225"
-    },
-    {
-      "path": "FACTORY/PRESETS/LIBRARY/Donk Stack.mgxp",
-      "size": 8117,
-      "sha256": "f1db95bc105446cbe3fe73c19522958355ac26451a78fd80ddc009f9c15e1fec"
     },
     {
       "path": "FACTORY/PRESETS/LIBRARY/Dub Chord Stab.mgxp",
@@ -611,11 +596,6 @@
       "path": "FACTORY/PRESETS/LIBRARY/GM Synth Brass.mgxp",
       "size": 7592,
       "sha256": "31ef140a3b68d2476ceda1f5111d3f1c4d3f98a5e96b9c0babcbc2ec9030f226"
-    },
-    {
-      "path": "FACTORY/PRESETS/LIBRARY/Game Boy Lead.mgxp",
-      "size": 7665,
-      "sha256": "4aae6bc8d3b209c9efd09e5470a7f1ff3ab3fa958df9e50663c073e36f30dee8"
     },
     {
       "path": "FACTORY/PRESETS/LIBRARY/Genesis FM Bass.mgxp",

@@ -51,7 +51,7 @@ class PhaseVocoder {
       const float* large_window_lut, size_t largest_fft_size,
       int32_t num_channels,
       int32_t resolution,
-      float sample_rate);
+      float sample_rate, RandomStream& random);
 
   void Process(
       const Parameters& parameters,
@@ -67,6 +67,7 @@ class PhaseVocoder {
   FrameTransformation frame_transformation_[2];
 
   int32_t num_channels_;
+  size_t max_scheduled_chunk_;
   
   DISALLOW_COPY_AND_ASSIGN(PhaseVocoder);
 };

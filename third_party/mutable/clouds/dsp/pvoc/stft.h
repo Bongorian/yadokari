@@ -30,6 +30,7 @@
 #define CLOUDS_DSP_PVOC_STFT_H_
 
 #include "stmlib/stmlib.h"
+#include "clouds/dsp/parameters.h"
 
 // #define USE_ARM_FFT
 
@@ -78,9 +79,19 @@ class STFT {
       size_t size,
       size_t stride);
 
-  void Buffer();
+  void BeginFrame();
+  bool AdvanceFrame();
   
  private:
+  enum class Stage { Idle, Window, Forward, Modify, Inverse, Overlap };
+  void Window();
+  void Forward();
+  void Modify();
+  void Inverse();
+  void Overlap();
+  Stage stage_;
+  Parameters frame_parameters_;
+  uint32_t frame_random_;
   FFT* fft_;
   size_t fft_size_;
   size_t fft_num_passes_;

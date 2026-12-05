@@ -17,6 +17,14 @@ from uart_control import COMMANDS, transact
 from update import send
 
 
+def decode_log_chunk(payload):
+    # CUpdateRuntime::kLogChunkBytes fits one hex-encoded 512-byte reply.
+    data = bytes.fromhex(payload)
+    if len(data) > 240:
+        raise ValueError('Oversized device log chunk')
+    return data
+
+
 def parse_status(line):
     prefix = 'GBX1 STATUS '
     if not line.startswith(prefix):

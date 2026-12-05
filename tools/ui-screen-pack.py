@@ -163,7 +163,7 @@ print(f'{len(by_page)} page/state frames × {len(THEMES)} themes = {len(manifest
 archive=ROOT/'docs/archive/screens/pre-wave11/manual'
 comparison=[]
 # Runtime engine ordinals may compact; compare the same persistent engine identity.
-for before_page,after_page,side in [('engine-22-page-0','engine-18-page-0',1),('engine-05-page-0','engine-03-page-0',1),('engine-06-page-0','engine-04-page-0',1),('engine-23-page-0','engine-19-page-0',1),('engine-26-page-0','engine-22-page-0',1)]+[(p,p,side) for p,side in [('insert-1',1),('settings',0),('browser',0),('mixer',0),('tracker',0),('looper',1),('diagnostics',0)]]:
+for before_page,after_page,side in [('engine-22-page-0','engine-17-page-0',1),('engine-05-page-0','engine-03-page-0',1),('engine-06-page-0','engine-04-page-0',1),('engine-23-page-0','engine-18-page-0',1),('engine-26-page-0','engine-21-page-0',1)]+[(p,p,side) for p,side in [('insert-1',1),('settings',0),('browser',0),('mixer',0),('tracker',0),('looper',1),('diagnostics',0)]]:
  before=archive/(before_page+'.png');after=OUT/(after_page+'.png')
  if before.exists() and after.exists():
   roi=(side*480+20,72,side*480+460,242);a=Image.open(before).crop(roi);b=Image.open(after).crop(roi);diff=ImageChops.difference(a,b);comparison.append({'before_page':before_page,'after_page':after_page,'side':side,'roi':roi,'changed':bool(diff.getbbox()),'difference_bbox_within_roi':diff.getbbox()})

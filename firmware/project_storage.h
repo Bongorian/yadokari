@@ -78,7 +78,8 @@ private:
    bool move(const char*,const char*)override{return false;}bool remove(const char*)override{return false;}bool directory(const char*)override{return false;}
  };
  struct Cached {char path[96]{};u8* bytes=nullptr;bool high=false;unsigned length=0;groove::SampleStream* stream=nullptr;groove::WavView view{};};
- Cached m_Cache[128]{};unsigned m_Count=0,m_Streams=0,m_Bytes=0;
+ Cached m_Cache[128]{};unsigned m_Count=0,m_Streams=0;uint64_t m_Bytes=0;
+ bool ReadResident(const char* name,unsigned bytes,Cached& entry);
  enum class LoadPhase:u8 {Idle,Reading,Promote,Stream,Ready,SoundFont};
  struct PendingLoad {LoadPhase phase=LoadPhase::Idle;char path[96]{};u8* low=nullptr;u8* high=nullptr;unsigned size=0,offset=0,cache_index=0;bool has_revision=false;groove::FileRevision revision{};groove::WavView view{};};
  PendingLoad m_PendingLoad{};groove::ChunkedSampleRead* m_ChunkedLoad=nullptr;

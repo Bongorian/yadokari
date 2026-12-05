@@ -26,7 +26,7 @@ inline constexpr Instrument kEngineDisplayOrder[]={
  Instrument::Wavetable,Instrument::VirtualAnalog,Instrument::Additive,Instrument::PhaseDist,Instrument::Layer,Instrument::Formant,
  Instrument::Sampler,Instrument::SoundFont,Instrument::Granular,
  Instrument::PlaitsMacro,Instrument::FM,Instrument::Fm6,
- Instrument::WaveSequence,Instrument::ChipClock,Instrument::TapeMicrosound,Instrument::WestCoast,Instrument::SpectralFreeze,
+ Instrument::WaveSequence,Instrument::TapeMicrosound,Instrument::WestCoast,Instrument::SpectralFreeze,
  Instrument::ExternalMidi,Instrument::DrumKit,
  Instrument::Resonator,Instrument::Texture,Instrument::Chimera
 };

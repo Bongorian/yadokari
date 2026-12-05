@@ -4,9 +4,13 @@ RING_NAMES = rings/dsp/part.cc rings/dsp/string.cc rings/dsp/resonator.cc rings/
 build/fidelity/resonator-reference: tools/fidelity/resonator_render.cpp
 	@mkdir -p $(@D)
 	$(CXX) $(NATIVE_FLAGS) -I.deps/pristine-mutable $< $(addprefix .deps/pristine-mutable/,$(RING_NAMES)) -o $@
-build/fidelity/resonator-adapter: tools/fidelity/resonator_render.cpp src/resonator_dsp.h src/resonator_dsp.cpp
+RING_PORT = build/mutable-port/rings/dsp
+RING_ADAPTER_SOURCES = third_party/mutable/rings/dsp/string_core.cc $(RING_PORT)/resonator.cc $(addprefix third_party/mutable/,$(filter-out rings/dsp/string.cc rings/dsp/resonator.cc,$(RING_NAMES)))
+$(RING_PORT)/resonator.cc: tools/mutable/bounded_resonator.py third_party/mutable/rings/dsp/resonator.cc third_party/mutable/resonator-texture-sources.json
+	python3 tools/mutable/bounded_resonator.py third_party/mutable $@
+build/fidelity/resonator-adapter: tools/fidelity/resonator_render.cpp src/resonator_dsp.h src/resonator_dsp.cpp third_party/mutable/rings/dsp/string_core.h $(RING_ADAPTER_SOURCES) src/resonator_boundary.h
 	@mkdir -p $(@D)
-	$(CXX) $(NATIVE_FLAGS) -DGROOVE_ADAPTER -Isrc -Ithird_party/mutable $< src/resonator_dsp.cpp $(addprefix third_party/mutable/,$(RING_NAMES)) -o $@
+	$(CXX) $(NATIVE_FLAGS) -DGROOVE_ADAPTER -Isrc -Ibuild/mutable-port -Ithird_party/mutable $< src/resonator_dsp.cpp $(RING_ADAPTER_SOURCES) -o $@
 .PHONY: resonator-fidelity
 resonator-fidelity: build/fidelity/resonator-reference build/fidelity/resonator-adapter
 	./build/fidelity/resonator-reference build/fidelity/resonator-reference.f32
@@ -16,9 +20,12 @@ CLOUD_NAMES = stmlib/dsp/atan.cc clouds/dsp/mu_law.cc clouds/dsp/pvoc/frame_tran
 build/fidelity/texture-reference: tools/fidelity/texture_render.cpp build/fidelity/reference-correlator.cc build/fidelity/reference-processor.cc build/fidelity/reference-port/clouds/dsp/looping_sample_player.h
 	@mkdir -p $(@D)
 	$(CXX) $(NATIVE_FLAGS) -Ibuild/fidelity/reference-port -I.deps/pristine-mutable $< build/fidelity/reference-correlator.cc build/fidelity/reference-processor.cc $(addprefix .deps/pristine-mutable/,$(CLOUD_NAMES)) -o $@
-build/fidelity/texture-adapter: tools/fidelity/texture_render.cpp src/texture_dsp.h src/texture_dsp.cpp build/mutable-port/correlator.cc build/mutable-port/granular_processor.cc build/mutable-port/clouds/dsp/looping_sample_player.h
+CLOUD_ADAPTER_SOURCES = build/mutable-port/correlator.cc build/mutable-port/granular_processor.cc build/mutable-port/stft.cc $(addprefix third_party/mutable/,$(filter-out clouds/dsp/pvoc/stft.cc,$(CLOUD_NAMES)))
+build/mutable-port/stft.cc: tools/mutable/windowed_stft.py third_party/mutable/clouds/dsp/pvoc/stft.cc src/native_window.h
+	python3 tools/mutable/windowed_stft.py third_party/mutable $@
+build/fidelity/texture-adapter: tools/fidelity/texture_render.cpp src/texture_dsp.h src/texture_dsp.cpp $(CLOUD_ADAPTER_SOURCES) src/native_window.h build/mutable-port/clouds/dsp/looping_sample_player.h
 	@mkdir -p $(@D)
-	$(CXX) $(NATIVE_FLAGS) -DGROOVE_ADAPTER -Isrc -Ibuild/mutable-port -Ithird_party/mutable $< src/texture_dsp.cpp build/mutable-port/correlator.cc build/mutable-port/granular_processor.cc $(addprefix third_party/mutable/,$(CLOUD_NAMES)) -o $@
+	$(CXX) $(NATIVE_FLAGS) -DGROOVE_ADAPTER -Isrc -Ibuild/mutable-port -Ithird_party/mutable $< src/texture_dsp.cpp $(CLOUD_ADAPTER_SOURCES) -o $@
 .PHONY: texture-fidelity
 texture-fidelity: build/fidelity/texture-reference build/fidelity/texture-adapter build/fidelity/texture-pristine build/fidelity/texture-shift-reference
 	python3 tools/fidelity/texture_inputs.py
@@ -33,9 +40,9 @@ build/fidelity/reference-correlator.cc: .deps/pristine-mutable/clouds/dsp/correl
 build/mutable-port/correlator.cc: third_party/mutable/clouds/dsp/correlator.cc tools/mutable/portable_correlator.py
 	python3 tools/mutable/portable_correlator.py $< $@
 
-build/fidelity/reference-port/clouds/dsp/looping_sample_player.h: .deps/pristine-mutable/clouds/dsp/looping_sample_player.h tools/mutable/portable_loop.py
+build/fidelity/reference-port/clouds/dsp/looping_sample_player.h: .deps/pristine-mutable/clouds/dsp/looping_sample_player.h tools/mutable/portable_loop.py third_party/mutable/clouds/dsp/granular_sample_player.h third_party/mutable/clouds/dsp/grain.h
 	python3 tools/mutable/portable_loop.py $< $@
-build/mutable-port/clouds/dsp/looping_sample_player.h: third_party/mutable/clouds/dsp/looping_sample_player.h tools/mutable/portable_loop.py
+build/mutable-port/clouds/dsp/looping_sample_player.h: third_party/mutable/clouds/dsp/looping_sample_player.h tools/mutable/portable_loop.py third_party/mutable/clouds/dsp/granular_sample_player.h third_party/mutable/clouds/dsp/grain.h
 	python3 tools/mutable/portable_loop.py $< $@
 
 build/fidelity/reference-processor.cc: .deps/pristine-mutable/clouds/dsp/granular_processor.cc tools/mutable/portable_processor.py

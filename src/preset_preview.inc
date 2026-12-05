@@ -26,11 +26,11 @@ void Engine::start_preset_preview(const CommandState& c){
  // A new browser selection ends the previous temporary mount.
  stop_preset_preview();
  VoiceRefusal refusal=VoiceRefusal::None;
- unsigned talk=0,tracts=0;
- if(p.staged.instrument==Instrument::Chimera)tracts=chimera_unison(p.staged.chimera);
+ unsigned talk=0,tracts=0,models=0;
+ if(p.staged.instrument==Instrument::Chimera){tracts=chimera_unison(p.staged.chimera);models=1u<<chimera_model(p.staged.chimera);}
  if(p.staged.instrument==Instrument::Layer){
   uint8_t selected=0;layer_note_cost(p.staged.layer,track(t).root_note,100,&selected);
-  tracts=layer_chimera_tracts(p.staged.layer,selected,talk);
+  tracts=layer_chimera_tracts(p.staged.layer,selected,talk,&models);
   if(!selected)refusal=VoiceRefusal::NoVoice;
  }
  if(tracts){
@@ -52,7 +52,7 @@ void Engine::start_preset_preview(const CommandState& c){
     talk+=rt.insert[slot].reserves_talk(type);
    }
   }
-  refusal=chimera_refusal(tracts,talk,chimera_slots_!=0);
+  refusal=chimera_refusal(tracts,talk,chimera_slots_!=0,models);
  }
 
  bool ok=c.pattern_revision==generation_ && refusal==VoiceRefusal::None;
@@ -96,7 +96,7 @@ void Engine::start_preset_preview(const CommandState& c){
   }else{
    if(tracts){
     unsigned leaves=0;if(p.staged.instrument==Instrument::Layer){uint8_t mask=0;layer_note_cost(p.staged.layer,track(t).root_note,100,&mask);layer_chimera_tracts(p.staged.layer,mask,leaves);}
-    talk=chimera_talk_slots()+leaves;refusal=chimera_refusal(tracts,talk,chimera_slots_!=0);
+    talk=chimera_talk_slots()+leaves;refusal=chimera_refusal(tracts,talk,chimera_slots_!=0,models);
     if(refusal==VoiceRefusal::None)refusal=VoiceRefusal::Busy;
    }
    rt.last_velocity=old_velocity;sampler_source_epoch_[t]=old_epoch;restore_preview_mount(t);

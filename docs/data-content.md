@@ -7,7 +7,7 @@ Canonical definitions: [layout and exclusion rules](../src/data_layout.h), [drum
 | Inside DATA | Contents | Editing / saving |
 |---|---|---|
 | `FACTORY/DEMOS/` | Startup.mgxs and other demo songs | Save edited copies to PROJECTS |
-| `FACTORY/KITS/` | Circuit / Dust / Wood .mgxk, plus an optional Techno-01.mgxk | The three kits are always generated. Techno-01 only when its existing 16 WAVs are all present |
+| `FACTORY/KITS/` | Circuit / Dust / Wood .mgxk, plus an optional Techno-01.mgxk | The three kits are always generated. Techno-01 only when its 15 source WAVs are all present |
 | `FACTORY/PRESETS/` | 16 .mgxp across WAVETABLE / VA DUAL / FM 6 / ADDITIVE / PHASE DIST / Layer | On a full install, the originals are verified and restored. Not automatically loaded into the pool |
 | `FACTORY/DRUMS/` | Original WAVs, 3 kits × 6 types | Generated and verified on a full install. Save editing copies into PROJECTS |
 | `PROJECTS/` | User songs, edited versions of demos, COLLECT output | Writable. The default destination for new saves |

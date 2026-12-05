@@ -9,7 +9,7 @@ using namespace groove;
 int main(){
  auto p=std::make_unique<ProjectState>();auto q=std::make_unique<ProjectState>();auto e=std::make_unique<Engine>();float audio[256]{};
  Command on{CommandType::MidiInput,0,60,0x90};on.scalar=100;Command off{CommandType::MidiInput,0,60,0x80};
- for(Instrument inst:{Instrument::WaveSequence,Instrument::ChipClock,Instrument::TapeMicrosound,Instrument::WestCoast,Instrument::SpectralFreeze}){
+ for(Instrument inst:{Instrument::WaveSequence,Instrument::TapeMicrosound,Instrument::WestCoast,Instrument::SpectralFreeze}){
   make_empty_project(*p);auto& track=p->tracks[0];track.instrument=Instrument::Layer;track.layer.count=1;auto& part=track.layer.parts[0];part.sound.instrument=inst;part.sound.parameters[0]=.8f;
   assert(layer_leaf_supported(inst) && !live_poly_capable(inst));unsigned cost=0;assert(layer_status(track.layer,&cost)==LayerReason::Ready && cost<=12);
   ChunkBuffer bytes;assert(encode_project_buffer(bytes,*p));{ChunkSource input{bytes.data,bytes.size,0};assert(decode_project(input,*q));}assert(q->tracks[0].layer.parts[0].sound.instrument==inst);

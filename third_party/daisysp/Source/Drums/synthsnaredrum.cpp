@@ -153,7 +153,7 @@ float SyntheticSnareDrum::Process(bool trigger)
     drum_lp_.Process(drum);
     drum = drum_lp_.Low();
 
-    float noise = DaisyDrumRandom() * kRandFrac;
+    float noise = DaisyDrumRandom(noise_seed_) * kRandFrac;
     snare_lp_.Process(noise);
     float snare = snare_lp_.Low();
     snare_hp_.Process(snare);

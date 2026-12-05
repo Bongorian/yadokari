@@ -54,21 +54,21 @@ static void setup_project(ProjectState& p,bool dense){
  }
 }
 
-enum class Pump { None, Instant, Double, Thread };
+enum class Pump { None, Instant, Double, Thread, TwoThreads };
 struct RenderResult { std::vector<float> pcm; BundleCounts counts; double ms=0; };
 
 static RenderResult render_project(ProjectState& p,unsigned frames,Pump pump){
  auto e=std::make_unique<Engine>(48000);
  assert(e->stage_project(p,nullptr));
- RenderBundleSlot slot;slot.set_render(&render_bundle_job);
+ RenderBundleSlot slot(pump==Pump::TwoThreads);slot.set_render(&render_bundle_job);
  if(pump!=Pump::None){e->set_bundle_helper(&slot);}
  std::atomic<bool> stop{false};
- std::thread worker;
- if(pump==Pump::Thread){
-  worker=std::thread([&]{
-   slot.worker_ready();
+ std::thread workers[2];
+ if(pump==Pump::Thread || pump==Pump::TwoThreads){
+  for(unsigned lane=0;lane<(pump==Pump::TwoThreads?2u:1u);++lane)workers[lane]=std::thread([&,lane]{
+   slot.worker_ready(lane);
    while(!stop.load(std::memory_order_acquire)){
-    if(!slot.process_one())std::this_thread::yield();
+    if(!slot.process_one(lane))std::this_thread::yield();
    }
   });
  } else if(pump!=Pump::None){
@@ -89,7 +89,9 @@ static RenderResult render_project(ProjectState& p,unsigned frames,Pump pump){
   else if(pump==Pump::Double){slot.process_one();slot.process_one();}
  }
  auto t_end=std::chrono::steady_clock::now();
- if(worker.joinable()){stop.store(true,std::memory_order_release);worker.join();}
+ stop.store(true,std::memory_order_release);
+ for(auto& worker:workers)if(worker.joinable())worker.join();
+ if(pump==Pump::TwoThreads){assert(slot.worker_blocks(0)>0 && slot.worker_blocks(1)>0);}
  RenderResult result;
  result.pcm=std::move(out);
  result.counts=e->bundle_counts();
@@ -106,6 +108,14 @@ static void test_identity(){
  auto dbl=render_project(p,192000,Pump::Double);
  auto threaded=render_project(p,192000,Pump::Thread);
  auto instant2=render_project(p,192000,Pump::Instant);
+ for(unsigned run=0;run<2;++run){
+  auto dual=render_project(p,192000,Pump::TwoThreads);
+  assert(dual.pcm.size()==serial.pcm.size());
+  assert(std::memcmp(dual.pcm.data(),serial.pcm.data(),serial.pcm.size()*sizeof(float))==0);
+  assert(dual.counts.adopted_samples && !dual.counts.mismatch);
+  std::printf("two workers run %u: PCM %016llx, %llu adopted samples\n",run+1,
+              (unsigned long long)hash_pcm(dual.pcm),(unsigned long long)dual.counts.adopted_samples);
+ }
  uint64_t h=hash_pcm(serial.pcm);
  std::printf("serial hash %016llx\n",(unsigned long long)h);
  assert(hash_pcm(instant.pcm)==h);
@@ -269,7 +279,57 @@ static void test_va_layer(){
  std::puts("va/layer: VA and Layer-child VA bundles are bit-identical to the serial render");
 }
 
+static void test_dense_bundle_starts(Instrument instrument){
+ auto project=std::make_unique<ProjectState>();make_empty_project(*project);
+ for(unsigned t=0;t<16;++t)project->tracks[t].instrument=instrument;
+ auto serial=std::make_unique<Engine>();auto engine=std::make_unique<Engine>();auto slot=std::make_unique<RenderBundleSlot>();
+ slot->set_render(&render_bundle_job);slot->worker_ready();engine->set_bundle_helper(slot.get());
+ assert(engine->stage_project(*project) && serial->stage_project(*project));float pcm[48]{},reference[48]{};engine->render(pcm,0);serial->render(reference,0);
+ for(unsigned t=0;t<16;++t){
+  Command note{CommandType::Trigger,uint8_t(t),0,100};note.parameter=1;note.scalar=float(48+t);
+  assert(engine->submit(note) && serial->submit(note));
+ }
+ unsigned visited=0,maximum=0,renewal_peak=0;
+ for(unsigned b=0;b<64;++b){
+  const auto before=slot->counts().submitted;engine->render(pcm,24);serial->render(reference,24);
+  assert(std::memcmp(pcm,reference,sizeof pcm)==0);
+  const unsigned starts=unsigned(slot->counts().submitted-before);
+  if(starts>maximum)maximum=starts;
+  if(b>=16 && starts>renewal_peak)renewal_peak=starts;
+  for(unsigned i=0;i<RenderBundleSlot::capacity;++i){
+   const auto& job=slot->at(i);
+   if(job.state==RenderBundleSlot::Queued)visited|=1u<<job.track;
+  }
+  while(slot->process_one()){}
+ }
+ std::fprintf(stderr,"dense bundle engine %u, track mask %04x, peak submissions %u, adopted %llu samples\n",unsigned(instrument),visited,maximum,(unsigned long long)slot->counts().adopted_samples);
+ assert(renewal_peak==2);
+ assert(visited==0xffff && maximum==(instrument==Instrument::VirtualAnalog?2u:16u) && slot->counts().adopted_samples && !slot->counts().mismatch);
+ std::printf("16 held tracks (engine %u) received bundles, peak %u starts per quantum\n",unsigned(instrument),maximum);
+}
+static void earliest_deadline(){
+ auto slot=std::make_unique<RenderBundleSlot>();slot->worker_ready();
+ slot->set_render([](RenderBundleJob& job){++job.next_sub;return job.next_sub<job.frames;});
+ auto queue=[&](uint64_t sample,unsigned blocks){
+  auto* job=slot->claim();assert(job);job->start_sample=sample;job->frames=blocks;
+  slot->publish(*job);return job;
+ };
+ auto* first=queue(100,8);auto* other=queue(100,8);
+ assert(slot->process_one() && first->next_sub==1);
+ auto* urgent=queue(101,1);
+ assert(slot->process_one() && other->next_sub==1);
+ assert(slot->process_one() && urgent->next_sub==1 && first->next_sub==1);
+ slot->retire(*other);slot->retire(*urgent);
+ while(slot->process_one()){}
+ assert(first->next_sub==8 && other->next_sub==1);
+ slot->retire(*first);
+ for(unsigned i=0;i<RenderBundleSlot::capacity;++i)assert(slot->claim());
+}
+
 int main(){
+ earliest_deadline();
+ test_dense_bundle_starts(Instrument::VirtualAnalog);
+ test_dense_bundle_starts(Instrument::Additive);
  test_retirement_racing_completion();
  std::printf("sizeof RenderBundleJob %zu, slot %zu\n",sizeof(RenderBundleJob),sizeof(RenderBundleSlot));
  test_identity();

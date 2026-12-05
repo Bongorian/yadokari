@@ -8,11 +8,50 @@
 #include <cstdio>
 #include <cstring>
 using namespace groove;
+// Record the selected internal bus and the TEXTURE dry tap independently.
+// The dry processor must see exactly the previous frame, in either track order.
+static void check_internal_bus_frames(){
+ auto p=std::make_unique<ProjectState>();
+ auto bus=std::make_unique<Engine>(),dry=std::make_unique<Engine>();
+ TextureVoice reference;
+ for(unsigned texture:{0u,15u})for(unsigned tap:{0u,1u,2u,3u,4u}){
+  make_empty_project(*p);const unsigned tone=15-texture;
+  const unsigned sources[]={3+tone,19+tone,35+tone,53,0};
+  const unsigned source=sources[tap];
+  p->random_seed=31415;p->tracks[tone].instrument=Instrument::Additive;
+  p->routing.groups[0].members=uint16_t(1u<<tone);
+  auto& t=p->tracks[texture];t.instrument=Instrument::Texture;
+  t.texture.values[12]=float(source);t.texture.values[6]=0;
+  for(Engine* engine:{bus.get(),dry.get()}){
+   assert(engine->stage_project(*p));float zero[2]{};engine->render(zero,0);
+   Command c{CommandType::Trigger,uint8_t(tone),0,110};c.parameter=1;c.scalar=61;
+   assert(engine->submit(c));
+  }
+  constexpr unsigned frames=3072;
+  assert(bus->start_live_record(false,frames,uint8_t(source)));
+  assert(dry->start_live_record(false,frames,uint8_t(19+texture)));
+  reference.init(p->random_seed^(texture*0x9e3779b9u));LiveRecordFrame previous{};
+  float peak=0,pcm[50];
+  for(unsigned done=0;done<frames;){
+   unsigned n=done%2?23:25;if(n>frames-done)n=frames-done;
+   bus->render(pcm,n);dry->render(pcm,n);
+   for(unsigned i=0;i<n;++i){
+    float l,r;reference.next(t.texture.values,previous.l,previous.r,l,r);
+    LiveRecordFrame actual;assert(bus->pop_live_record(previous) && dry->pop_live_record(actual));
+    assert(l==actual.l && r==actual.r);peak=fmaxf(peak,fabsf(l));
+   }
+   done+=n;
+  }
+  assert(peak>.00001f && bus->live_record_done() && dry->live_record_done());
+  bus->finish_live_record();dry->finish_live_record();
+ }
+}
 int main(int argc,char** argv){
  bool state_only=argc==2 && !std::strcmp(argv[1],"--state-only");assert(argc==1 || state_only);
  auto project=std::make_unique<ProjectState>();auto engine=std::make_unique<Engine>(48000);
  auto reference=std::make_unique<TextureVoice>();float main[96]{},input[96]{};double maximum=0;float peak=0;
  make_empty_project(*project);track_at(*project,0,0).instrument=Instrument::Texture;
+ if(!state_only)check_internal_bus_frames();
  if(!state_only)for(unsigned mode=0;mode<4;++mode)for(unsigned quality=0;quality<4;++quality){
   make_empty_project(*project);project->random_seed=0x12345678;
   auto track=track_at(*project,0,0);track.instrument=Instrument::Texture;
@@ -42,5 +81,22 @@ int main(int argc,char** argv){
  // High-cost input processors are refused explicitly, without altering saved
  // quality, mode or track count. The same DSP owner publishes the masks.
  make_native_stress_project(*project,15);assert(engine->stage_project(*project));float budget_audio[96]{};engine->render(budget_audio,48);assert(engine->native_active_mask()==1 && engine->native_refused_mask()==65534);for(const auto& t:project->tracks)assert(t.texture.values[0]==3 && t.texture.values[11]==0);
+ // A live instrument change must retire the old parameter bank and its ticket.
+ for(unsigned t=2;t<16;++t)track_at(*project,0,t).instrument=Instrument::Empty;
+ track_at(*project,0,0).texture.values[11]=1; // Spectral reserves 600 burst units.
+ auto second=track_at(*project,0,1);
+ second.instrument=Instrument::Resonator;
+ assert(engine->stage_project(*project));
+ engine->render(budget_audio,48);
+ assert(engine->submit({CommandType::Trigger,1,0,110}));
+ engine->render(budget_audio,48);
+ assert(engine->native_active_mask()==3);
+ // The 1133-unit Texture cannot replace the former Resonator alongside track 0.
+ assert(engine->submit({CommandType::SetInstrument,1,0,uint16_t(Instrument::Texture)}));
+ engine->render(budget_audio,48);
+ assert(engine->native_active_mask()==1 && engine->native_refused_mask()==2);
+ assert(engine->submit({CommandType::SetInstrument,1,0,uint16_t(Instrument::Empty)}));
+ engine->render(budget_audio,48);
+ assert(engine->native_active_mask()==1 && engine->native_refused_mask()==0);
  std::puts("Texture Track/preset INPUT separation, codec and scoped controls passed");
 }

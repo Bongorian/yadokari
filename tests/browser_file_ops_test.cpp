@@ -1,3 +1,4 @@
+#include <cstring>
 #include "session_files.h"
 #include "ui_renderer.h"
 #include "../platform/desktop/file_access.h"
@@ -11,6 +12,11 @@ struct Files:DesktopFiles {bool managed=true;bool browser_file_management_allowe
 struct Library:ISampleLibrary {const char* cached=nullptr;uint8_t sample[2]{};bool load(const char*,WavView&)override{return false;}bool prepare(const ProjectState&,WavView*)override{return false;}WavView lookup(const char* path)const override{WavView v{};if(cached && browser_path_equal(path,cached)){v.data=sample;v.frames=1;}return v;}};
 struct Sink {std::vector<uint8_t> bytes;bool write(const uint8_t* p,size_t n){bytes.insert(bytes.end(),p,p+n);return true;}};
 int main(){
+ char short_name[4]={'q','q','q','q'};
+ assert(!groove::copy_text(short_name,0,"") && short_name[0]=='q');
+ assert(!groove::copy_text(short_name,sizeof short_name,"long") && !std::strcmp(short_name,"lon"));
+ assert(groove::copy_text(short_name,sizeof short_name,"abc") && !std::strcmp(short_name,"abc"));
+
  auto previous=std::filesystem::current_path();char root[]="/tmp/mk3-browser-XXXXXX";assert(mkdtemp(root));assert(chdir(root)==0);
  {
  Files fs;Library library;auto p=std::make_unique<ProjectState>();auto engine=std::make_unique<Engine>();Performance ui(*engine,*p);SessionFiles files(fs,library,*engine,*p,ui);

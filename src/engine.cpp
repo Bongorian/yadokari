@@ -1,3 +1,4 @@
+#include "audio_render_slot.h"
 #include "drum_gm.h"
 #include "engine.h"
 #include "block_edit.h"
@@ -32,15 +33,18 @@ void Engine::tick_audio_lanes(bool boundary){
  audio_last_tick_=song?tick:0xffffffffu;
 }
 Engine::Engine(uint32_t sample_rate):pattern_staging_(new PatternState()),pattern_revisions_(new PatternRevisions()),creative_(new CreativeVoice[16]),rate_(sample_rate>=8000?sample_rate:48000),project_(new ProjectState()),staging_(new ProjectState()),track_views_(*project_),delay_(rate_),reverb_(rate_),performance_throws_(rate_),compressor_(rate_),main_limiter_(rate_),cue_limiter_(rate_),captures_{MasterCapture(rate_*4),MasterCapture(rate_*4)},performance_history_(rate_),audio_clock_(rate_),performance_fx_(rate_) {
- insert_resources_ready_=prepare_wavetable_bank();
- va_triggers_.init(rate_);
+ insert_resources_ready_=prepare_wavetable_bank() && creative_[0].ready();
+ va_triggers_.init(rate_);Fm6Voice::prepare_tables();
  // Complete descriptor initialization before the real-time owner starts.
  (void)engine_descriptor(0);
  if(rate_==48000){
-  chimera_slots_=hardware::scaled_slots(2,kChimeraPoolCapacity);
+  // Keep the resting geometry available for editing even on boards with no
+  // playable tract. Every extra reservable tract owns seven model images.
+  const unsigned playable=chimera_capacity(0);
+  chimera_slots_=bounded(playable,1u,hardware::scaled_slots(2,kChimeraPoolCapacity));
   chimeras_=alloc_array<ChimeraVoice>(chimera_slots_);
   if(chimeras_)for(unsigned i=0;i<chimera_slots_;++i){
-   chimeras_[i].init();
+   chimeras_[i].init(chimera_shapes_);
    if(!chimeras_[i].ready()){delete[] chimeras_;chimeras_=nullptr;break;}
   }
   if(!chimeras_)chimera_slots_=0;
@@ -56,12 +60,12 @@ Engine::Engine(uint32_t sample_rate):pattern_staging_(new PatternState()),patter
  preset_preview_=new PresetPreview();
  click_length_=rate_/100; if(!click_length_)click_length_=1;record_erased_=new uint64_t[16][kSteps]();erase_payload_=new SpscQueue<StepState,65>();attached_payload_=alloc_new<PreparedSoundQueue>();if(!attached_payload_ || !attached_payload_->storage_ready())insert_resources_ready_=false;attached_consumer_=new SoundState();live_record_queue_=new SpscQueue<LiveRecordFrame,kLiveRecordCapacity+1>();commands_=new SpscQueue<CommandState,256>();sound_commands_=new SpscQueue<SoundState,65>();sound_command_consumer_=new SoundState();morph_commands_=new SpscQueue<TrackMorphState,65>();morph_command_consumer_=new TrackMorphState();midi_capture_events_=new SpscQueue<MidiCaptureEvent,2049>();if(rate_==48000){plaits_=new PlaitsVoice[16];for(unsigned t=0;t<16;++t)plaits_[t].init();poly_plaits_=alloc_array<PlaitsVoice>(kSharedVoiceCapacity);if(poly_plaits_)for(unsigned i=0;i<kSharedVoiceCapacity;++i){poly_plaits_[i].seed(0x6a09e667u+i*123u);poly_plaits_[i].init();}}
  for(unsigned t=0;t<16;++t) {
-  sampler_source_epoch_[t]=1;pending_pattern_[t]=-1;track_compressors_[t].init(rate_);for(unsigned i=0;i<2;++i){auto& slot=runtime_[t].insert[i];slot.bind_pitch(insert_pitch_pool_,t*3+i);slot.bind_modulation(modulation_storage_+(t*3+i)*TrackInsertSlot::kModFloats);slot.init(rate_);} auto& v=voices_[t];v.kit_insert.bind_pitch(insert_pitch_pool_,t*3+2);v.kit_insert.bind_modulation(modulation_storage_+(t*3+2)*TrackInsertSlot::kModFloats);v.kit_insert.init(rate_);  v.saw.init(float(rate_)); v.daisy.init(rate_);v.wavetable.init(rate_);v.va.init(rate_,&va_triggers_);v.additive.init(rate_);v.phase_dist.init(rate_);v.formant.init(rate_);v.fm6.init(rate_);v.soundfont.init(t,rate_); v.fm.Init(float(rate_));
+  sampler_source_epoch_[t]=1;pending_pattern_[t]=-1;track_compressors_[t].init(rate_);for(unsigned i=0;i<2;++i){auto& slot=runtime_[t].insert[i];slot.bind_talk(track_talk_,i*16+t);slot.bind_pitch(insert_pitch_pool_,t*3+i);slot.bind_modulation(modulation_storage_+(t*3+i)*TrackInsertSlot::kModFloats);slot.init(rate_);} auto& v=voices_[t];v.kit_insert.bind_pitch(insert_pitch_pool_,t*3+2);v.kit_insert.bind_modulation(modulation_storage_+(t*3+2)*TrackInsertSlot::kModFloats);v.kit_insert.init(rate_);   v.wavetable.init(rate_);v.additive.init(rate_);v.phase_dist.init(rate_);v.formant.init(rate_);v.soundfont.init(t,rate_);
   track_views_.at(0,t).level=1; for(auto& step:track_views_.at(0,t).steps) step.velocity=110;
-  reset_track(t,true); for(unsigned i=0;i<kTrackParameters;++i){runtime_[t].current[i]=runtime_[t].target[i];}runtime_[t].reverb_current=runtime_[t].reverb_target;
+  reset_track(t,true); for(unsigned i=0;i<=kReverbSmoother;++i)runtime_[t].current[i]=runtime_[t].target[i];
  }
  for(unsigned g=0;g<8;++g)for(unsigned slot=0;slot<2;++slot){group_inserts_[g][slot].bind_pitch(insert_pitch_pool_,16*3+kPolyVoiceCapacity+g*2+slot);group_inserts_[g][slot].bind_modulation(modulation_storage_+(16*3+kPolyVoiceCapacity+g*2+slot)*TrackInsertSlot::kModFloats);group_inserts_[g][slot].init(rate_);unsigned f=slot*4;group_fx_current_[g][f+1]=group_fx_target_[g][f+1]=0.5f;group_fx_current_[g][f+2]=group_fx_target_[g][f+2]=0.25f;group_fx_current_[g][f+3]=group_fx_target_[g][f+3]=1;}
- for(unsigned i=0;i<kPolyVoiceCapacity;++i){auto& v=poly_voices_[i].voice;v.kit_insert.bind_pitch(insert_pitch_pool_,16*3+i);v.kit_insert.bind_modulation(modulation_storage_+(16*3+i)*TrackInsertSlot::kModFloats);v.kit_insert.init(rate_);v.saw.init(float(rate_));v.daisy.init(rate_);v.wavetable.init(rate_);v.va.init(rate_,&va_triggers_);v.additive.init(rate_);v.phase_dist.init(rate_);v.formant.init(rate_);v.fm6.init(rate_);v.soundfont.init(16+i,rate_);v.fm.Init(float(rate_));}
+ for(unsigned i=0;i<kPolyVoiceCapacity;++i){auto& v=poly_voices_[i].voice;v.kit_insert.bind_pitch(insert_pitch_pool_,16*3+i);v.kit_insert.bind_modulation(modulation_storage_+(16*3+i)*TrackInsertSlot::kModFloats);v.kit_insert.init(rate_);v.wavetable.init(rate_);v.additive.init(rate_);v.phase_dist.init(rate_);v.formant.init(rate_);v.soundfont.init(16+i,rate_);}
  for(unsigned t=0;t<16;++t){for(auto& slot:runtime_[t].insert)insert_resources_ready_&=slot.ready();insert_resources_ready_&=voices_[t].kit_insert.ready();}
  for(auto& p:poly_voices_)insert_resources_ready_&=p.voice.kit_insert.ready();
  for(auto& group:group_inserts_)for(auto& slot:group)insert_resources_ready_&=slot.ready();
@@ -78,9 +82,19 @@ bool Engine::stage_project(const ProjectState& p,const WavView* assets) {
  for(const auto& track:p.tracks)if(!prepare_chimera_sound(track.chimera_phrase,track.layer,true))return false;
  for(const auto& sound:p.sounds)if(!prepare_chimera_sound(sound.chimera_phrase,sound.layer,true))return false;
  if(!commands_->free_space() || !audio_clock_.prepare(p.song))return false;
+ if(audio_render_slot_){
+  unsigned count=0;for(const auto& track:p.tracks)count+=track.instrument==Instrument::Texture;
+  if(count>1)audio_render_slot_->snapshot_reserve(true);
+ }
+ staged_texture_mask_=0;
+ if(textures_)for(unsigned t=0;t<kTracks;++t){
+  const auto& track=p.tracks[t];
+  if(track.instrument==Instrument::Texture && textures_[t].stage_layout(unsigned(track.texture.values[0]),unsigned(track.texture.values[11])))
+   staged_texture_mask_|=uint16_t(1u<<t);
+ }
  staged_assets_=assets!=nullptr; if(assets)for(unsigned i=0;i<kSampleAssets;++i)staged_samples_[i]=assets[i];
  snapshot_generation_=published_generation_+1;*staging_=p; __atomic_store_n(&snapshot_pending_,1,__ATOMIC_RELEASE);
- if(!commands_->push({CommandType::ApplySnapshot,0,0,0})) { __atomic_store_n(&snapshot_pending_,0,__ATOMIC_RELEASE); return false; }
+ if(!commands_->push({CommandType::ApplySnapshot,0,0,0})) { if(audio_render_slot_)audio_render_slot_->snapshot_reserve(false);__atomic_store_n(&snapshot_pending_,0,__ATOMIC_RELEASE); return false; }
  __atomic_store_n(&module_route_,0,__ATOMIC_RELEASE);__atomic_add_fetch(&module_route_epoch_,1,__ATOMIC_RELEASE);published_generation_=snapshot_generation_;return true;
 }
 bool Engine::stage_morph(unsigned side,const ParameterSnapshot snapshots[kTracks]){

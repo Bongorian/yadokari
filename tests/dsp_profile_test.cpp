@@ -20,14 +20,112 @@ static void reset_identity(){
  texture_a->trigger();texture_b->trigger();assert(resonator_a->trigger(63) && resonator_b->trigger(63));
  for(unsigned i=0;i<4096;++i){texture_a->next(texture,.2f,-.1f,a,b);texture_b->next(texture,.2f,-.1f,c,d);assert(a==c && b==d);resonator_a->next(resonator,0,a,b);resonator_b->next(resonator,0,c,d);assert(a==c && b==d);}
 }
+static void downsample_last_input(){
+ using namespace groove;
+ TextureRateConverter<2,3> ring;
+ ring.reset();
+ for(unsigned block=0;block<64;++block){
+  TextureStereo input[24],early[16],late[16],worker[16];
+  for(unsigned i=0;i<24;++i)input[i]={float((block*41+i*17)%101)/99.f,float((block*3+i*7)%53)/55.f};
+  const auto* first=ring.append(input,23);
+  TextureFirWork job;job.capture_down<23>(first);job.render_to(worker);
+  TextureFirWork::Down::render(first,24,early);
+  ring.append(input+23,1);
+  TextureFirWork::Down::render(first,24,late);
+  assert(!std::memcmp(early,late,sizeof late) && !std::memcmp(worker,late,sizeof late));
+ }
+}
+static void fir_deadlines(){
+ groove::TextureVoice reference,assisted;
+ auto slot=std::make_unique<groove::RenderBundleSlot>(true);
+ slot->set_render(groove::render_bundle_job);slot->worker_ready(0);slot->worker_ready(1);
+ float params[15]={0,.4f,.7f,0,.7f,.5f,.6f,.3f,.2f,.1f,0,0,1,0,1};
+ reference.init(42);assisted.init(42);
+ for(unsigned n=0;n<96000;++n){
+  // Discard a completed early job, then a queued one, before the last input.
+  if(n==47 || n==94 || n==12345){reference.reset(17);assisted.reset(17);}
+  params[0]=float((n/24000)%4);
+  float input=float(int((n*173u)%1000)-500)/500.f;
+  float l,r,a,b;reference.next(params,input,-input,l,r);
+  assisted.next(params,input,-input,a,b,slot.get(),n);
+  assert(l==a && r==b);
+  if(n%96<48){slot->process_one(0);slot->process_one(1);}
+ }
+ auto counts=slot->counts();assert(counts.up_adopted && counts.up_late);
+ assert(counts.second_down_adopted && counts.second_down_late);
+ assert(counts.fir_adopted>counts.up_adopted+counts.second_down_adopted);
+ assert(counts.fir_late>counts.up_late+counts.second_down_late);
+}
+// Independent 48-frame schedule. It materializes both output halves at once
+// and therefore detects a displaced sample even when both worker paths agree.
+static void texture_output_timing(){
+ using namespace groove;
+ TextureDsp whole;
+ TextureVoice live;
+ TextureRateConverter<2,3> down;
+ TextureRateConverter<3,2> up;
+ TextureStereo input[48]{},output[48]{},native[32]{};
+ TextureFrame encoded[32],processed[32];
+ float params[15]={0,.4f,.7f,0,.7f,.5f,.6f,.3f,.2f,.1f,0,0,1,0,1};
+ unsigned pos=0;
+ bool strum=false;
+ auto reset=[&](unsigned seed){
+  whole.init(seed);live.reset(seed);down.reset();up.reset();
+  for(auto& frame:output)frame={};
+  pos=0;strum=false;
+ };
+ reset(42);
+ float peak=0;
+ for(unsigned n=0;n<128000;++n){
+  if(n==48 || n==7199 || n==10249)reset(n+17);
+  if(n%8119==0){live.reseed(n+77);whole.reseed(n+77);}
+  if(n%997==0){strum=true;live.trigger();}
+  params[0]=float(n/32000);
+  params[11]=float(n/8000%4);
+  input[pos]={float(int((n*173)%1000)-500)/500.f,float(int((n*79)%970)-485)/485.f};
+  float l,r;
+  live.next(params,input[pos].l,input[pos].r,l,r);
+  assert(l==output[pos].l && r==output[pos].r);
+  peak=std::fmax(peak,std::fabs(l));
+  if(++pos!=48)continue;
+  pos=0;
+  down.block(input,48,native);
+  encode_texture_pcm(native,encoded);encode_texture_pcm(native+16,encoded+16);
+  whole.process(params,encoded,processed,strum,false);
+  strum=false;
+  decode_texture_pcm(processed,native);decode_texture_pcm(processed+16,native+16);
+  up.block(native,32,output);
+ }
+ assert(peak>.01f);
+}
+static void independent_tracts(){
+ groove::TalkGroup group;groove::TalkTract voices[4];unsigned rng=17;
+ for(unsigned n=0;n<48000;++n){
+  for(unsigned lane=0;lane<4;++lane){
+   rng=rng*1664525u+1013904223u;
+   if((n/73+lane)%7==0)continue;
+   if(n%677==lane){group.reset(lane);voices[lane].reset();}
+   float x=float((n/77+lane)%101)/101,y=float((n/17+lane)%79)/79;
+   float input=float(int(rng>>16)-32768)/32768;
+   assert(group.collect(lane,input,x,y)==voices[lane].process(input,x,y));
+  }
+  group.flush();
+ }
+}
 int main(){
+ independent_tracts();downsample_last_input();fir_deadlines();texture_output_timing();
  reset_identity();
  groove::update::SerialControl serial;groove::update::SerialCommand command=groove::update::SerialCommand::None;for(char c: "!GBX1 DSPTEST\n")if(c)command=serial.feed(uint8_t(c));assert(command==groove::update::SerialCommand::DspTest);for(char c: "!GBX1 DSPSTRESS\n")if(c)command=serial.feed(uint8_t(c));assert(command==groove::update::SerialCommand::DspStress);
  for(char c:"!GBX1 DSPWT\n")if(c)command=serial.feed(uint8_t(c));
  assert(command==groove::update::SerialCommand::DspWavetable);
+ for(char c:"!GBX1 DSPTHERMAL\n")if(c)command=serial.feed(uint8_t(c));
+ assert(command==groove::update::SerialCommand::DspThermal);
+ for(char c:"!GBX1 DSPPEAK\n")if(c)command=serial.feed(uint8_t(c));
+ assert(command==groove::update::SerialCommand::DspPeak);
  auto profiler=std::make_unique<groove::DspProfile>();assert(profiler->quiescent());assert(!profiler->begin(nullptr));assert(profiler->begin(clock_now,4));assert(!profiler->begin(clock_now));profiler->block_begin();profiler->control_end(4,true);{groove::DspTimingScope timer(*profiler,groove::DspProfile::voice(2,0));}profiler->cut(groove::DspProfile::Control,24);profiler->block_end(24);profiler->stop();assert(!profiler->ready());profiler->block_begin();assert(profiler->ready());assert(profiler->snapshot().sampled==1 && profiler->snapshot().control_calls==1);assert(profiler->counter(64).frames==1 && profiler->counter(64).ticks==3 && profiler->counter(64).max_voice_q16==3*65536);
  assert(profiler->begin(clock_now,5));profiler->block_begin();profiler->control_end(4,false);{groove::DspTimingScope timer(*profiler,64);}profiler->block_end(24);profiler->stop();profiler->block_begin();assert(profiler->ready() && !profiler->counter(64).calls && profiler->snapshot().control_calls==1);
  auto project=std::make_unique<groove::ProjectState>();
+ bool ch_models[7]{};
  bool wt_cases[2][groove::kDspWavetableVariants]{};
  bool talk_instances[33]{},choir[2][4]{};
  for(unsigned i=0;i<groove::dsp_case_count();++i){
@@ -35,6 +133,10 @@ int main(){
   groove::make_dsp_probe_project(*project,c);
   assert(groove::valid_project(*project) && project->random_seed==0x57313001);
   for(auto& sound:project->sounds)assert(sound.instrument==groove::Instrument::Empty);
+  if(c.kind==groove::DspCondition::Leaf && c.engine==groove::Instrument::Chimera){
+   assert(c.variant<7 && groove::chimera_model(project->tracks[0].chimera)==c.variant);
+   ch_models[c.variant]=true;
+  }
   if(c.kind==groove::DspCondition::Insert && c.variant==groove::kTalkFx){
    unsigned count=0;
    for(auto& track:project->tracks)for(unsigned slot:{0u,4u})
@@ -55,10 +157,12 @@ int main(){
    choir[c.notes==4][c.variant-1]=true;
   }
  }
+ for(bool covered:ch_models)assert(covered);
  for(unsigned count=1;count<=32;++count)assert(talk_instances[count]);
  for(auto& notes:wt_cases)for(bool present:notes)assert(present);
  for(auto& notes:choir)for(bool present:notes)assert(present);
- auto a=std::make_unique<groove::Engine>(),b=std::make_unique<groove::Engine>();groove::make_dsp_probe_project(*project,{groove::DspCondition::Leaf,groove::Instrument::Additive,0,1,1});assert(a->stage_project(*project) && b->stage_project(*project));float x[48],y[48];a->render(x,24);b->render(y,24);assert(b->dsp_profile().begin(clock_now));b->dsp_profile().begin_measurement();groove::Command c{groove::CommandType::Trigger,0,0,100};c.parameter=1;c.scalar=60;assert(a->submit(c) && b->submit(c));for(unsigned n=0;n<300;++n){a->render(x,24);b->render(y,24);assert(!std::memcmp(x,y,sizeof x));}assert(b->dsp_profile().last_block().ticks>0);b->dsp_profile().stop();b->render(y,24);assert(!b->dsp_profile().last_block().ticks);assert(b->dsp_profile().ready());
+ auto a=std::make_unique<groove::Engine>(),b=std::make_unique<groove::Engine>();groove::make_dsp_probe_project(*project,{groove::DspCondition::Leaf,groove::Instrument::Additive,0,1,1});assert(a->stage_project(*project) && b->stage_project(*project));float x[48],y[48];a->render(x,24);b->render(y,24);assert(b->dsp_profile().begin(clock_now,0,true));b->dsp_profile().begin_measurement();groove::Command c{groove::CommandType::Trigger,0,0,100};c.parameter=1;c.scalar=60;assert(a->submit(c) && b->submit(c));for(unsigned n=0;n<300;++n){a->render(x,24);b->render(y,24);assert(!std::memcmp(x,y,sizeof x));}assert(b->dsp_profile().last_block().ticks>0);b->dsp_profile().stop();b->render(y,24);assert(!b->dsp_profile().last_block().ticks);assert(b->dsp_profile().ready());
+ const auto& peak=b->dsp_profile().snapshot().peak;assert(peak.tracks[0] && peak.stages[groove::DspProfile::Tracks]);
  groove::make_empty_project(*project);auto& track=project->tracks[0];track.instrument=groove::Instrument::Layer;track.layer.count=2;track.layer.parts[0].sound.instrument=groove::Instrument::Additive;track.layer.parts[1].sound.instrument=groove::Instrument::Resonator;assert(groove::layer_status(track.layer)==groove::LayerReason::Unsupported);assert(a->stage_project(*project));a->render(x,24);assert(a->submit(c));a->render(x,24);assert(!a->poly_note_count(0) && a->layer_last_reason(0)==groove::LayerReason::Unsupported);
  assert(a->submit({groove::CommandType::Panic,0,0,0}));a->render(x,24);assert(a->layer_last_reason(0)==groove::LayerReason::Ready);assert(a->submit(c));a->render(x,24);assert(a->layer_last_reason(0)==groove::LayerReason::Unsupported);
  groove::make_empty_project(*project);assert(a->stage_project(*project));a->render(x,24);assert(a->layer_last_reason(0)==groove::LayerReason::Ready);

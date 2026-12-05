@@ -3,7 +3,61 @@
 #include <cmath>
 #include <cstdio>
 #include <memory>
-int main(){using namespace groove;auto p=std::make_unique<ProjectState>();make_empty_project(*p);p->routing.groups[0].members=1;p->routing.groups[0].insert_fx[0]=1;p->routing.groups[0].insert_fx[1]=.2f;p->morph_enabled=true;p->morph_position=.5f;for(unsigned t=0;t<16;++t){p->morph_a[t].values[morph_index(385)]=.2f;p->morph_b[t].values[morph_index(385)]=.8f;}auto track=track_at(*p,0,0);track.steps[0].enabled=true;track.steps[0].locks[0]={385,.3f,true};track.steps[1].enabled=true;
+static void check_shared_sources(){
+ using namespace groove;
+ auto project=std::make_unique<ProjectState>();make_empty_project(*project);
+ for(unsigned t=0;t<16;++t){
+  auto track=track_at(*project,0,t);track.length=1;track.steps[0].enabled=true;
+  capture_parameter_snapshot(project->morph_a[t],*project,t);project->morph_b[t]=project->morph_a[t];
+ }
+ project->morph_enabled=true;project->morph_position=.25f;
+ project->morph_a[0].values[morph_index(64)]=.18f;project->morph_b[0].values[morph_index(64)]=.78f;
+ // Automation on a different track loses to a macro. Equal locks choose the lowest track.
+ auto lane=track_at(*project,0,1);
+ lane.automation[0].enabled=true;lane.automation[0].length=1;lane.automation[0].parameter=65;for(auto& v:lane.automation[0].values)v=.19f;
+ auto& macro=project->macros[0];macro.active=true;macro.value=.33f;
+ macro.routes[0]={true,65,uint16_t(1u<<8),0,.95f,LayerMode::Replace};
+ track_at(*project,0,5).steps[0].locks[0]={67,.41f,true};
+ track_at(*project,0,9).steps[0].locks[0]={67,.83f,true};
+ // Group sends, parallel amount and performance FX also arbitrate across tracks.
+ auto& send_lane=track_at(*project,0,15).automation[1];
+ send_lane=lane.automation[0];send_lane.parameter=448;
+ track_at(*project,0,7).steps[0].locks[1]={448,.52f,true};
+ track_at(*project,0,12).steps[0].locks[1]={448,.73f,true};
+ macro.routes[1]={true,385,uint16_t(1u<<15),0,.88f,LayerMode::Replace};
+ macro.routes[2]={true,473,uint16_t((1u<<6)|(1u<<11)),.1f,.7f,LayerMode::Replace};
+ const uint16_t watched[]={385,448,464,472,473};
+ auto engine=std::make_unique<Engine>(8000);
+ for(unsigned i=0;i<5;++i)engine->visual_control(i,14,watched[i]);
+ assert(engine->stage_project(*project));float pcm[128];engine->render(pcm,0);
+ assert(engine->submit({CommandType::Start,0,0,0}));
+ const uint16_t phases[]={0,67,448,473,0};
+ for(const auto control_id:phases){
+  const bool control=control_id!=0;
+  Command cmd{CommandType::SetControlAll,0,0,uint16_t(control)};cmd.parameter=control_id;cmd.scalar=.11f;
+  assert(engine->submit(cmd));
+  AudioVisualFrame frame{},last{};bool seen=false;
+  for(unsigned n=0;n<80;++n){engine->render(pcm,64);while(engine->pop_visual(frame)){last=frame;seen=true;}}
+  assert(seen);
+  for(unsigned i=0;i<18;++i){
+   const uint16_t id=i<13?uint16_t(64+i):watched[i-13];float expected=parameter_base(*project,track_at(*project,0,0),id);
+   ControlOrigin origin{};unsigned best=0;
+   for(unsigned t=0;t<16;++t){
+    const auto tr=track_at(*project,0,t);
+    const auto v=resolve_parameter(*project,tr,t,id,tr.steps[0].locks,0,control,control_id,.11f);
+    const unsigned precedence[]={FromMorph,FromAutomation,FromGesture,FromMacro,FromLock,FromControlAll};
+    unsigned rank=0;for(unsigned k=0;k<6;++k)if(v.sources&precedence[k])rank=k+1;
+    if(rank>best){best=rank;expected=v.value;origin={uint8_t(v.sources),0,uint8_t(t)};}
+   }
+   if(i>=13)assert(last.controls_target[i-13]==((14u<<16)|id));
+   const auto actual_origin=i<13?last.effects_origin[i]:last.controls_origin[i-13];
+   const float actual_value=i<13?last.effects[i]:last.controls_value[i-13];
+   assert(actual_origin.key()==origin.key());
+   assert(fabsf(actual_value-expected)<.001f*(1+fabsf(expected)));
+  }
+ }
+}
+int main(){check_shared_sources();using namespace groove;auto p=std::make_unique<ProjectState>();make_empty_project(*p);p->routing.groups[0].members=1;p->routing.groups[0].insert_fx[0]=1;p->routing.groups[0].insert_fx[1]=.2f;p->morph_enabled=true;p->morph_position=.5f;for(unsigned t=0;t<16;++t){p->morph_a[t].values[morph_index(385)]=.2f;p->morph_b[t].values[morph_index(385)]=.8f;}auto track=track_at(*p,0,0);track.steps[0].enabled=true;track.steps[0].locks[0]={385,.3f,true};track.steps[1].enabled=true;
  auto e=std::make_unique<Engine>(8000);float audio[128];assert(e->stage_project(*p));e->render(audio,0);e->render(audio,64);assert(fabsf(e->group_effect_target(0,1)-.5f)<.001f);e->visual_control(0,4,385);assert(e->submit({CommandType::Start,0,0,0}));e->render(audio,64);assert(fabsf(e->group_effect_target(0,1)-.3f)<.001f);bool saw_shared_lock=false;AudioVisualFrame visual;
  for(unsigned i=0;i<18;++i){
   e->render(audio,64);

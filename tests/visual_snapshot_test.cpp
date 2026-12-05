@@ -20,4 +20,13 @@ int main() {
  bool seen=false;
  while(engine->pop_visual(*frame)) { assert(frame->generation==current); seen=true; }
  assert(seen);
+ groove::hardware::set_active_profile(groove::hardware::decode(0xd03115));
+ auto pi4=std::make_unique<groove::Engine>(48000);
+ assert(pi4->stage_project(*project));
+ pi4->render(audio.data(),24);
+ assert(!pi4->pop_visual(*frame));
+ assert(pi4->stage_project(*project));
+ const auto latest=pi4->staged_generation();
+ for(unsigned i=0;i<12;++i)pi4->render(audio.data(),24);
+ assert(pi4->pop_visual(*frame) && frame->generation==latest);
 }

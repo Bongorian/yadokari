@@ -25,7 +25,7 @@ struct Fm6Dsp {
  int32_t feedback[2]{},buffer[64]{};unsigned cursor=64,rate=48000,velocity=100,algorithm=0;float position=0,last=0,hz=261.626f;bool playing=false,gate=true;
  uint8_t raw[128]{};float values[21]{},ratio[6]{},fixed[6]{};int outlevel[6]{},rate_scale[6]{};
 };
-static_assert(sizeof(Fm6Dsp)<=2048,"FM6 voice storage");
+static_assert(sizeof(Fm6Dsp)<=Fm6Voice::storage_bytes && alignof(Fm6Dsp)<=16,"FM6 voice storage");
 int clamp99(int x){return x<0?0:x>99?99:x;}
 const uint8_t velocity_curve[64]={0,70,86,97,106,114,121,126,132,138,142,148,152,156,160,163,166,170,173,174,178,181,184,186,189,190,194,196,198,200,202,205,206,209,211,214,216,218,220,222,224,225,227,229,230,232,233,235,237,238,240,241,242,243,244,246,246,248,249,250,251,252,253,254};
 const uint8_t exp_curve[33]={0,1,2,3,4,5,6,7,8,9,11,14,16,19,23,27,33,39,47,56,66,80,94,110,126,142,158,174,190,206,222,238,250};
@@ -49,7 +49,12 @@ void block(Fm6Dsp& d,float hz,bool gate){
 }
 Fm6Voice::Fm6Voice(){new(storage_) Fm6Dsp();}
 Fm6Voice::~Fm6Voice(){reinterpret_cast<Fm6Dsp*>(storage_)->~Fm6Dsp();}
-void Fm6Voice::init(unsigned rate){auto& d=*reinterpret_cast<Fm6Dsp*>(storage_);d.rate=rate;static bool initialized=false;if(!initialized){Sin::init();Exp2::init();Freqlut::init(48000);Env::init_sr(48000);PitchEnv::init(48000);Lfo::init(48000);initialized=true;}}
+void Fm6Voice::prepare_tables(){
+ // Called before audio starts. Standalone tools can still initialize a voice directly.
+ static const bool ready=[](){Sin::init();Exp2::init();Freqlut::init(48000);Env::init_sr(48000);PitchEnv::init(48000);Lfo::init(48000);return true;}();
+ (void)ready;
+}
+void Fm6Voice::init(unsigned rate){prepare_tables();reinterpret_cast<Fm6Dsp*>(storage_)->rate=rate;}
 void Fm6Voice::trigger(float hz,unsigned velocity,const Fm6State& s){auto& d=*reinterpret_cast<Fm6Dsp*>(storage_);d.hz=hz;d.velocity=velocity>127?127:velocity;d.gate=d.playing=true;d.cursor=64;d.position=1;d.last=0;memset(d.op,0,sizeof d.op);memset(d.feedback,0,sizeof d.feedback);for(unsigned i=0;i<21;++i)d.values[i]=s.values[i];int patch=int(s.values[0]);memcpy(d.raw,patch<0?s.patch:plaits::fm_patches_table[unsigned(patch)/32]+128*(unsigned(patch)%32),128);
  int note=int(69+12*log2f(hz/440)+.5f);if(note<0)note=0;if(note>127)note=127;
  for(unsigned i=0;i<6;++i){auto* p=d.raw+17*i;int level=Env::scaleoutlevel(clamp99(p[14]))+scaling(note,p);if(level>127)level=127;int vel=(int(p[13]>>2)&7)*(int(velocity_curve[d.velocity>>1])-239);d.outlevel[i]=int(level*32+(((vel+7)>>3)*16)*d.values[20]);if(d.outlevel[i]<0)d.outlevel[i]=0;int key=note/3-7;if(key<0)key=0;if(key>31)key=31;d.rate_scale[i]=((p[12]&7)*key)>>3;

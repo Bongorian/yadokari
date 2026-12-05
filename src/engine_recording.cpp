@@ -114,7 +114,7 @@ void Engine::start_twin_capture(){
  auto* voice=trigger(t,twin_velocity_,twin_note_,nullptr,nullptr,0,false,true,-1,-1,nullptr,-1,nullptr,nullptr,nullptr,true);
  twin_capture_triggering_=false;
  if(!voice)freeze_state_=4;
- else for(auto* child=voice;child;child=child->layer_peer){child->off_at=0;child->daisy.hold();}
+ else for(auto* child=voice;child;child=child->layer_peer){child->off_at=0;child->oscillator.hold_daisy();}
 }
 void Engine::publish_freeze_capture(){
  if(!freeze_audio_active_)return;
@@ -131,7 +131,7 @@ void Engine::trigger_frozen(unsigned t){
  auto& v=voices_[t];note_off_main(t);v.sampler.stop();
  v.instrument=unsigned(Instrument::Sampler);v.sample=view;v.sample_slot=uint8_t(slot);v.note=60;v.sample_root=60;v.sample_origin=0;v.sample_extent=1;
  v.sample_mode=SampleMode::OneShot;v.looping=false;v.released=false;v.off_at=0;v.choke_group=0;v.kit_pad=255;
- SampleEdit edit{};v.base_sample_edit=edit;v.sampler_source_epoch=0;v.sample_speed=edit.speed;
+ SampleEdit edit{};for(unsigned i=0;i<7;++i)v.locked_sample_parameters[i]=edit.*sample_parameter_member(i);v.sampler_source_epoch=0;v.sample_speed=edit.speed;
  v.sampler.start_edit(view,rate_,1.0f,false,false,edit,1.0f);
  v.a=1;v.env=1;
 }
@@ -179,7 +179,7 @@ void Engine::retrigger_twin_held(unsigned t){
  refresh_parameters(t);const auto& r=runtime_[t];bool grid_due=playing_ && r.playing && sample_count_>=r.due && track(t).steps[r.position].enabled;
  for(unsigned i=0;i<twin_held_count_;++i){const auto& held=twin_held_[i];if(held.sequenced && grid_due)continue;
   auto* first=trigger(t,held.velocity,held.note,nullptr,nullptr,0,false,true,-1,-1,nullptr,-1,nullptr,nullptr,nullptr,true);
-  for(auto* voice=first;voice;voice=voice->layer_peer){voice->off_at=held.off;voice->received_channel=held.channel;voice->input_note=held.note;voice->daisy.hold();for(uint32_t mask=poly_track_mask_[t];mask;mask&=mask-1){auto& slot=poly_voices_[unsigned(__builtin_ctz(mask))];if(&slot.voice==voice)slot.sequenced=held.sequenced;}}
+  for(auto* voice=first;voice;voice=voice->layer_peer){voice->off_at=held.off;voice->received_channel=held.channel;voice->input_note=held.note;voice->oscillator.hold_daisy();for(uint32_t mask=poly_track_mask_[t];mask;mask&=mask-1){auto& slot=poly_voices_[unsigned(__builtin_ctz(mask))];if(&slot.voice==voice)slot.sequenced=held.sequenced;}}
  }
 }
 

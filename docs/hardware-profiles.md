@@ -33,14 +33,11 @@ identically on every board.
 
 ## Memory
 
-- CPU arena: Pi 4 keeps the fixed 960 MiB window. On Pi 5 the arena is
-  carved from the top of DRAM by scripts/patch-circle-cpu-heap.py,
-  decided at runtime from installed DRAM: 8 GB boards carve 2 GiB,
-  4 GB boards keep 960 MiB. The profile value reported by
-  hardware_profile.h follows the same rule (verified on device:
-  cpu_ram_mb=2048, heap headroom 1979 MB on Pi 5 8 GB).
-- SoundFont resident budget: 512 MiB baseline; 1536 MiB on Pi 5 / 8 GB
-  (hardware::sf2_budget_bytes, applied at both allocation sites).
+- Pi 4 / 8 GB maps 5056 MiB for CPU-only allocations. The contiguous virtual heap starts at 4 GiB. Its first 4096 MiB maps physical RAM at 4–8 GiB and its last 960 MiB maps RAM at 0xC0000000–0xFBFFFFFF. Boot verifies one address per 64 KiB page before the allocator publishes the heap. Pi 4 / 4 GB uses its 960 MiB arena below the peripheral window. USB and SD use the original DMA-accessible heaps.
+- Pi 5 allocates its CPU arena from the top of DRAM. Its capacity is 2 GiB on 8 GB boards and 960 MiB on 4 GB boards.
+- The SoundFont cache takes its budget from the active hardware profile at load time. Pi 4 / 8 GB permits 2048 MiB of resident SoundFont allocations, with individual allocations including metadata capped at 512 MiB. Large decoded buffers use the CPU arena. Pi 5 / 8 GB permits 1536 MiB. The baseline budget is 512 MiB.
+- On the Pi 4B 8 GB revision 1.5, the application governor defaults to a 70 °C SoC temperature limit. An explicit `socmaxtemp` on the kernel command line takes precedence. The governor also respects the maximum reported by the boot firmware. The serial diagnostic `DSPTHERMAL` repeats a 16-track VA/TALK load twelve times and restores the current project. The boot log records the configured temperature limit and transitions out of the qualified clock range.
+- Fresh boot images request the supported turbo profile with `arm_boost=1` on Pi 4. The Raspberry Pi boot firmware selects the maximum supported by the board revision. An application-only signed update retains the card’s boot configuration.
 
 ## Not yet verified
 

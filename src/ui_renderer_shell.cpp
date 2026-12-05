@@ -780,11 +780,10 @@ auto UiRenderer::formatted_knob(const ProjectState& p,const Performance& perf,un
       inst>=Instrument::WaveSequence && inst<=Instrument::SpectralFreeze){
     const auto tail=engine_page_descriptor(unsigned(inst))->lab_tail;
     static const char* lanes[]={"Sample","Pitch","Timing","Gate","Shape","Step mod"};
-    static const char* notes[]={"C","C#","D","D#","E","F","F#","G","G#","A","A#","B"};
     if(i==0)out.append(lanes[unsigned(raw)%6]);
     else if(i==5){if(raw==0)out.append("Master");else{out.append("Track");out.number(raw,0);}}
+    else if(i==6 && perf.shifted()){static const char* notes[]={"C","C#","D","D#","E","F","F#","G","G#","A","A#","B"};out.append(notes[unsigned(raw)%12]);}
     else if(i==7 && perf.shifted()){out.number(raw,0);out.append("ct");}
-    else if(i==7 && tail==LabTail::Tune)out.append(notes[unsigned(raw)%12]);
     else if(i==7 && tail==LabTail::Fold){auto d=instrument_control_display(inst,0,raw);out.number(d.value,d.precision);out.append(d.unit);}
     else {out.number(raw,0);if(i==4 || i==6)out.append("%");}
     return out;
@@ -796,7 +795,6 @@ auto UiRenderer::formatted_knob(const ProjectState& p,const Performance& perf,un
    else if(perf.mode()==UiMode::Synth && engine_target(parameter) &&
            target_engine(parameter)>=Instrument::WaveSequence && target_engine(parameter)<=Instrument::SpectralFreeze){
     const auto inst=target_engine(parameter);const unsigned local=target_local(parameter);
-    if(inst==Instrument::ChipClock && local==1){out.append(raw>=.5f?"Follow":"Raw");return out;}
     if(inst==Instrument::SpectralFreeze && local==0){out.append(raw>=.5f?"Hold":"Track");return out;}
     auto d=instrument_control_display(inst,local,raw);displayed=d.value;unit=d.unit;precision=d.precision;
    }

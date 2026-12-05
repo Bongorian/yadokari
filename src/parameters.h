@@ -8,18 +8,22 @@ enum class Interpolation : uint8_t { Linear, Logarithmic, Discrete };
 enum ApplyTiming : uint8_t { ApplyLive=0, ApplyNextTrigger=1 };
 struct ParameterDescriptor { uint16_t id; const char* name; float minimum,maximum,initial; Interpolation interpolation; const char* unit="%";uint8_t precision=0;float step=0.02f;uint8_t apply_timing=ApplyLive; };
 inline const ParameterDescriptor* parameter_descriptor(uint16_t id) {
- static const ParameterDescriptor registry[]={
+ static const ParameterDescriptor strip[]={
   {1,"LEVEL",0,1,0.8f,Interpolation::Linear},{2,"PAN",-1,1,0,Interpolation::Linear},
   {3,"CUTOFF",0,1,1,Interpolation::Linear},{4,"DRIVE",0,1,0,Interpolation::Linear},
   {5,"DELAY SEND",0,1,0,Interpolation::Linear},{6,"CRUSH",0,1,0,Interpolation::Linear},
   {7,"LFO DEPTH",0,1,0,Interpolation::Linear},{8,"LFO HZ",0.05f,20,1,Interpolation::Logarithmic,"Hz",1,0.1f},
   {9,"PRESSURE DEPTH",0,1,0,Interpolation::Linear},{10,"REVERB SEND",0,1,0,Interpolation::Linear},
-  {11,"LFO SYNC",0,1,0,Interpolation::Discrete,"",0,1},{12,"LFO DIVISION",0,11,6,Interpolation::Discrete,"",0,1},
+  {11,"LFO SYNC",0,1,0,Interpolation::Discrete,"",0,1},{12,"LFO DIVISION",0,11,6,Interpolation::Discrete,"",0,1}};
+ if(id>=1 && id<=12)return &strip[id-1];
+ static const ParameterDescriptor master[]={
+  {64,"DELAY MIX",0,1,0,Interpolation::Linear},{65,"DELAY FEEDBACK",0,0.95f,0.35f,Interpolation::Linear},{66,"DELAY TIME",1,1000,250,Interpolation::Linear,"ms",0,10},
   {67,"REVERB MIX",0,1,0,Interpolation::Linear},{68,"REVERB DECAY",0,1,0.5f,Interpolation::Linear},{69,"REVERB DAMP",0,1,0.5f,Interpolation::Linear},
   {70,"COMP THRESH",0.01f,1,0.5f,Interpolation::Logarithmic,"%",0,0.02f},{71,"COMP RATIO",1,20,4,Interpolation::Logarithmic,"x",1,0.5f},
   {72,"COMP ATTACK",0.2f,100,10,Interpolation::Logarithmic,"ms",1,1},{73,"COMP RELEASE",10,1000,120,Interpolation::Logarithmic,"ms",0,10},
-  {74,"COMP MAKEUP",0,12,0,Interpolation::Linear,"dB",1,0.5f},{75,"COMP MIX",0,1,0,Interpolation::Linear},{76,"COMP KEY",0,16,0,Interpolation::Discrete,"",0,1},
-  {64,"DELAY MIX",0,1,0,Interpolation::Linear},{65,"DELAY FEEDBACK",0,0.95f,0.35f,Interpolation::Linear},{66,"DELAY TIME",1,1000,250,Interpolation::Linear,"ms",0,10},
+  {74,"COMP MAKEUP",0,12,0,Interpolation::Linear,"dB",1,0.5f},{75,"COMP MIX",0,1,0,Interpolation::Linear},{76,"COMP KEY",0,16,0,Interpolation::Discrete,"",0,1}};
+ if(id>=64 && id<=76)return &master[id-64];
+ static const ParameterDescriptor macros[]={
   {32,"HARMONICS",0,1,0.5f,Interpolation::Linear},{33,"TIMBRE",0,1,0.5f,Interpolation::Linear},
   {34,"MORPH",0,1,0.5f,Interpolation::Linear},{35,"DECAY",0,1,0.5f,Interpolation::Linear},{36,"COLOR",0,1,0.5f,Interpolation::Linear}};
  static const ParameterDescriptor texture[]={
@@ -74,11 +78,11 @@ inline const ParameterDescriptor* parameter_descriptor(uint16_t id) {
  static const ParameterDescriptor pad_mix[]={{474,"PAD 01 LEVEL",0,1,1,Interpolation::Linear,"%",0,0.02f},{475,"PAD 01 PAN",-1,1,0,Interpolation::Linear,"%",0,0.04f},{476,"PAD 01 FILTER",0,1,1,Interpolation::Linear,"%",0,0.02f},{477,"PAD 01 DELAY SEND",0,1,0,Interpolation::Linear,"%",0,0.02f},{478,"PAD 01 REVERB SEND",0,1,0,Interpolation::Linear,"%",0,0.02f},{479,"PAD 02 LEVEL",0,1,1,Interpolation::Linear,"%",0,0.02f},{480,"PAD 02 PAN",-1,1,0,Interpolation::Linear,"%",0,0.04f},{481,"PAD 02 FILTER",0,1,1,Interpolation::Linear,"%",0,0.02f},{482,"PAD 02 DELAY SEND",0,1,0,Interpolation::Linear,"%",0,0.02f},{483,"PAD 02 REVERB SEND",0,1,0,Interpolation::Linear,"%",0,0.02f},{484,"PAD 03 LEVEL",0,1,1,Interpolation::Linear,"%",0,0.02f},{485,"PAD 03 PAN",-1,1,0,Interpolation::Linear,"%",0,0.04f},{486,"PAD 03 FILTER",0,1,1,Interpolation::Linear,"%",0,0.02f},{487,"PAD 03 DELAY SEND",0,1,0,Interpolation::Linear,"%",0,0.02f},{488,"PAD 03 REVERB SEND",0,1,0,Interpolation::Linear,"%",0,0.02f},{489,"PAD 04 LEVEL",0,1,1,Interpolation::Linear,"%",0,0.02f},{490,"PAD 04 PAN",-1,1,0,Interpolation::Linear,"%",0,0.04f},{491,"PAD 04 FILTER",0,1,1,Interpolation::Linear,"%",0,0.02f},{492,"PAD 04 DELAY SEND",0,1,0,Interpolation::Linear,"%",0,0.02f},{493,"PAD 04 REVERB SEND",0,1,0,Interpolation::Linear,"%",0,0.02f},{494,"PAD 05 LEVEL",0,1,1,Interpolation::Linear,"%",0,0.02f},{495,"PAD 05 PAN",-1,1,0,Interpolation::Linear,"%",0,0.04f},{496,"PAD 05 FILTER",0,1,1,Interpolation::Linear,"%",0,0.02f},{497,"PAD 05 DELAY SEND",0,1,0,Interpolation::Linear,"%",0,0.02f},{498,"PAD 05 REVERB SEND",0,1,0,Interpolation::Linear,"%",0,0.02f},{499,"PAD 06 LEVEL",0,1,1,Interpolation::Linear,"%",0,0.02f},{500,"PAD 06 PAN",-1,1,0,Interpolation::Linear,"%",0,0.04f},{501,"PAD 06 FILTER",0,1,1,Interpolation::Linear,"%",0,0.02f},{502,"PAD 06 DELAY SEND",0,1,0,Interpolation::Linear,"%",0,0.02f},{503,"PAD 06 REVERB SEND",0,1,0,Interpolation::Linear,"%",0,0.02f},{504,"PAD 07 LEVEL",0,1,1,Interpolation::Linear,"%",0,0.02f},{505,"PAD 07 PAN",-1,1,0,Interpolation::Linear,"%",0,0.04f},{506,"PAD 07 FILTER",0,1,1,Interpolation::Linear,"%",0,0.02f},{507,"PAD 07 DELAY SEND",0,1,0,Interpolation::Linear,"%",0,0.02f},{508,"PAD 07 REVERB SEND",0,1,0,Interpolation::Linear,"%",0,0.02f},{509,"PAD 08 LEVEL",0,1,1,Interpolation::Linear,"%",0,0.02f},{510,"PAD 08 PAN",-1,1,0,Interpolation::Linear,"%",0,0.04f},{511,"PAD 08 FILTER",0,1,1,Interpolation::Linear,"%",0,0.02f},{512,"PAD 08 DELAY SEND",0,1,0,Interpolation::Linear,"%",0,0.02f},{513,"PAD 08 REVERB SEND",0,1,0,Interpolation::Linear,"%",0,0.02f},{514,"PAD 09 LEVEL",0,1,1,Interpolation::Linear,"%",0,0.02f},{515,"PAD 09 PAN",-1,1,0,Interpolation::Linear,"%",0,0.04f},{516,"PAD 09 FILTER",0,1,1,Interpolation::Linear,"%",0,0.02f},{517,"PAD 09 DELAY SEND",0,1,0,Interpolation::Linear,"%",0,0.02f},{518,"PAD 09 REVERB SEND",0,1,0,Interpolation::Linear,"%",0,0.02f},{519,"PAD 10 LEVEL",0,1,1,Interpolation::Linear,"%",0,0.02f},{520,"PAD 10 PAN",-1,1,0,Interpolation::Linear,"%",0,0.04f},{521,"PAD 10 FILTER",0,1,1,Interpolation::Linear,"%",0,0.02f},{522,"PAD 10 DELAY SEND",0,1,0,Interpolation::Linear,"%",0,0.02f},{523,"PAD 10 REVERB SEND",0,1,0,Interpolation::Linear,"%",0,0.02f},{524,"PAD 11 LEVEL",0,1,1,Interpolation::Linear,"%",0,0.02f},{525,"PAD 11 PAN",-1,1,0,Interpolation::Linear,"%",0,0.04f},{526,"PAD 11 FILTER",0,1,1,Interpolation::Linear,"%",0,0.02f},{527,"PAD 11 DELAY SEND",0,1,0,Interpolation::Linear,"%",0,0.02f},{528,"PAD 11 REVERB SEND",0,1,0,Interpolation::Linear,"%",0,0.02f},{529,"PAD 12 LEVEL",0,1,1,Interpolation::Linear,"%",0,0.02f},{530,"PAD 12 PAN",-1,1,0,Interpolation::Linear,"%",0,0.04f},{531,"PAD 12 FILTER",0,1,1,Interpolation::Linear,"%",0,0.02f},{532,"PAD 12 DELAY SEND",0,1,0,Interpolation::Linear,"%",0,0.02f},{533,"PAD 12 REVERB SEND",0,1,0,Interpolation::Linear,"%",0,0.02f},{534,"PAD 13 LEVEL",0,1,1,Interpolation::Linear,"%",0,0.02f},{535,"PAD 13 PAN",-1,1,0,Interpolation::Linear,"%",0,0.04f},{536,"PAD 13 FILTER",0,1,1,Interpolation::Linear,"%",0,0.02f},{537,"PAD 13 DELAY SEND",0,1,0,Interpolation::Linear,"%",0,0.02f},{538,"PAD 13 REVERB SEND",0,1,0,Interpolation::Linear,"%",0,0.02f},{539,"PAD 14 LEVEL",0,1,1,Interpolation::Linear,"%",0,0.02f},{540,"PAD 14 PAN",-1,1,0,Interpolation::Linear,"%",0,0.04f},{541,"PAD 14 FILTER",0,1,1,Interpolation::Linear,"%",0,0.02f},{542,"PAD 14 DELAY SEND",0,1,0,Interpolation::Linear,"%",0,0.02f},{543,"PAD 14 REVERB SEND",0,1,0,Interpolation::Linear,"%",0,0.02f},{544,"PAD 15 LEVEL",0,1,1,Interpolation::Linear,"%",0,0.02f},{545,"PAD 15 PAN",-1,1,0,Interpolation::Linear,"%",0,0.04f},{546,"PAD 15 FILTER",0,1,1,Interpolation::Linear,"%",0,0.02f},{547,"PAD 15 DELAY SEND",0,1,0,Interpolation::Linear,"%",0,0.02f},{548,"PAD 15 REVERB SEND",0,1,0,Interpolation::Linear,"%",0,0.02f},{549,"PAD 16 LEVEL",0,1,1,Interpolation::Linear,"%",0,0.02f},{550,"PAD 16 PAN",-1,1,0,Interpolation::Linear,"%",0,0.04f},{551,"PAD 16 FILTER",0,1,1,Interpolation::Linear,"%",0,0.02f},{552,"PAD 16 DELAY SEND",0,1,0,Interpolation::Linear,"%",0,0.02f},{553,"PAD 16 REVERB SEND",0,1,0,Interpolation::Linear,"%",0,0.02f}};
  if(id>=474 && id<554)return &pad_mix[id-474];
  static const ParameterDescriptor expression[]={{260,"PITCH BEND",0,16383,8192,Interpolation::Linear,"",0,128},{261,"PRESSURE",0,127,0,Interpolation::Linear,"",0,1}};if(id>=260 && id<=261)return &expression[id-260];
- for(const auto& p:track_compressor)if(p.id==id)return &p;
- for(const auto& p:sampler)if(p.id==id)return &p;
+ if(id>=87 && id<=93)return &track_compressor[id-87];
+ if(id>=80 && id<=86)return &sampler[id-80];
  static const ParameterDescriptor cc={128,"MIDI CC",0,127,0,Interpolation::Linear,"",0,1};if(id>=128 && id<256)return &cc;
  static const ParameterDescriptor nrpn[]={{256,"MIDI SLOT 1",0,16383,0,Interpolation::Linear,"",0,1},{257,"MIDI SLOT 2",0,16383,0,Interpolation::Linear,"",0,1},{258,"MIDI SLOT 3",0,16383,0,Interpolation::Linear,"",0,1},{259,"MIDI SLOT 4",0,16383,0,Interpolation::Linear,"",0,1}};if(id>=256 && id<260)return &nrpn[id-256];
- for(const auto& p:registry) if(p.id==id) return &p;
+ if(id>=32 && id<=36)return &macros[id-32];
  return nullptr;
 }
 inline bool valid_parameter(uint16_t id,float value) { const auto* p=parameter_descriptor(id); return p && value>=p->minimum && value<=p->maximum; }
@@ -91,7 +95,7 @@ inline float interpolate_parameter(uint16_t id,float a,float b,float mix) {
  return a+(b-a)*mix;
 }
 inline float clamp_parameter(uint16_t id,float v){const auto* d=parameter_descriptor(id);if(!d)return 0;if(v<d->minimum)v=d->minimum;if(v>d->maximum)v=d->maximum;return ((id>=128 && id<=261) || d->interpolation==Interpolation::Discrete)?floorf(v+0.5f):v;}
-inline uint16_t parameter_at(unsigned index){if(index>=441)return uint16_t(11+index-441);if(index>=426)return uint16_t(620+index-426);if(index>=418)return uint16_t(600+index-418);if(index>=338)return uint16_t(474+index-338);if(index>=336)return uint16_t(472+index-336);if(index>=328)return uint16_t(464+index-328);if(index>=312)return uint16_t(448+index-312);if(index>=248)return uint16_t(384+index-248);if(index>=184)return uint16_t(320+index-184);if(index>=176)return uint16_t(94+index-176);if(index>=174)return uint16_t(260+index-174);if(index>=170)return uint16_t(256+index-170);if(index>=163)return uint16_t(87+index-163);if(index>=156)return uint16_t(70+index-156);if(index==155)return 10;if(index>=152)return uint16_t(67+index-152);if(index>=145)return uint16_t(80+(index-145)%7);return index<9?uint16_t(index+1):index<14?uint16_t(index+23):index<17?uint16_t(index+50):uint16_t(128+(index-17)%128);}
+inline constexpr uint16_t parameter_at(unsigned index){if(index>=441)return uint16_t(11+index-441);if(index>=426)return uint16_t(620+index-426);if(index>=418)return uint16_t(600+index-418);if(index>=338)return uint16_t(474+index-338);if(index>=336)return uint16_t(472+index-336);if(index>=328)return uint16_t(464+index-328);if(index>=312)return uint16_t(448+index-312);if(index>=248)return uint16_t(384+index-248);if(index>=184)return uint16_t(320+index-184);if(index>=176)return uint16_t(94+index-176);if(index>=174)return uint16_t(260+index-174);if(index>=170)return uint16_t(256+index-170);if(index>=163)return uint16_t(87+index-163);if(index>=156)return uint16_t(70+index-156);if(index==155)return 10;if(index>=152)return uint16_t(67+index-152);if(index>=145)return uint16_t(80+(index-145)%7);return index<9?uint16_t(index+1):index<14?uint16_t(index+23):index<17?uint16_t(index+50):uint16_t(128+(index-17)%128);}
 // FX ENABLE ids (102/103) are not morph targets: their index is the
 // out-of-range sentinel kMorphParameters, and morph readers must guard.
 inline unsigned parameter_index(uint16_t id){if(id==102 || id==103 || (id>=104 && id<=107))return 443;if(id==11 || id==12)return 441+id-11;if(id>=620 && id<635)return 426+id-620;if(id>=600 && id<608)return 418+id-600;if(id>=474 && id<554)return 338+id-474;if(id>=472 && id<474)return 336+id-472;if(id>=464 && id<472)return 328+id-464;if(id>=448 && id<464)return 312+id-448;if(id>=384 && id<448)return 248+id-384;if(id>=320 && id<384)return 184+id-320;if(id>=94 && id<=101)return 176+id-94;if(id>=260 && id<=261)return 174+id-260;if(id>=256 && id<260)return 170+id-256;if(id>=87 && id<=93)return 163+id-87;if(id>=70 && id<=76)return 156+id-70;if(id==10)return 155;if(id>=67 && id<=69)return 152+id-67;if(id>=80 && id<=86)return 145+id-80;return id<=9?id-1:id<=36?id-23:id<=66?id-50:id-128+17;}
@@ -121,11 +125,18 @@ inline uint16_t kit_mix_parameter_id(unsigned pad,unsigned field){return uint16_
 inline bool morph_common_parameter(uint16_t id){return !(id>=32 && id<=36) && !(id>=80 && id<=86) && !(id>=104 && id<=107) && !(id>=600 && id<608) && !(id>=620 && id<635 && id!=632);}
 
 constexpr unsigned kCommonMorphParameters=409;
-inline uint16_t morph_parameter_at(unsigned i){return i<9?parameter_at(i):i<140?parameter_at(i+5):i<406?parameter_at(i+12):i==406?632:i<409?uint16_t(11+i-407):0;}
-inline unsigned morph_index(uint16_t id){
- if(!parameter_descriptor(id) || !morph_common_parameter(id))return kCommonMorphParameters;
- if(id==11 || id==12)return 407+id-11;
- unsigned i=parameter_index(id);return i<9?i:i<145?i-5:i<418?i-12:id==632?406:kCommonMorphParameters;
+inline constexpr uint16_t morph_parameter_at(unsigned i){return i<9?parameter_at(i):i<140?parameter_at(i+5):i<406?parameter_at(i+12):i==406?632:i<409?uint16_t(11+i-407):0;}
+// The serialized row order is also the source of the inverse lookup.
+struct MorphRows {
+ uint16_t index[635]{};
+ constexpr MorphRows(){
+  for(auto& row:index)row=kCommonMorphParameters;
+  for(unsigned row=0;row<kCommonMorphParameters;++row)index[morph_parameter_at(row)]=uint16_t(row);
+ }
+};
+inline constexpr MorphRows kMorphRows{};
+inline constexpr unsigned morph_index(uint16_t id){
+ return id<sizeof(kMorphRows.index)/sizeof(kMorphRows.index[0])?kMorphRows.index[id]:kCommonMorphParameters;
 }
 
 }

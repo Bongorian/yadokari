@@ -3,9 +3,9 @@
 #include "file_access.h"
 #include "update/sha256.h"
 namespace groove {
-constexpr unsigned kBenchmarkRevision=19; // Factory/debug asset namespace; new file identity, no comparison with revision18.
-static constexpr uint8_t kBenchmarkFileSha256[32]={0xcc, 0x91, 0xc9, 0xaa, 0x73, 0x44, 0x9b, 0x9e, 0x93, 0x78, 0x99, 0xe2, 0xe2, 0x5b, 0xd8, 0x1c, 0x8c, 0x13, 0x37, 0x1a, 0x36, 0xbe, 0xa1, 0x10, 0x48, 0x17, 0x6f, 0x10, 0x1b, 0xc9, 0x74, 0x45};
-constexpr uint64_t kBenchmarkFileBytes=1295533;
+constexpr unsigned kBenchmarkRevision=20; // Phase distortion lead in the high-load performance score.
+static constexpr uint8_t kBenchmarkFileSha256[32]={0x4f, 0x56, 0xbc, 0x15, 0xd1, 0xdf, 0x8a, 0x1f, 0xdb, 0x3a, 0x0d, 0x54, 0x1c, 0x76, 0xeb, 0xd8, 0xbb, 0x0e, 0x59, 0xba, 0x7d, 0x19, 0x13, 0x2e, 0xab, 0x5e, 0xd3, 0x05, 0x9c, 0xae, 0x30, 0x64};
+constexpr uint64_t kBenchmarkFileBytes=1295150;
 inline bool benchmark_file_matches(IFileAccess& fs,const char* name){
  const uint64_t size=fs.size(name);if(size!=kBenchmarkFileBytes)return false;
  update::Sha256 hash;FileScanBuffer storage;uint8_t* buffer=storage.data();if(!buffer)return false;uint64_t offset=0;
@@ -27,7 +27,7 @@ inline void make_benchmark_project(ProjectState& p) {
   Instrument::Sampler,Instrument::Acid,Instrument::FM,Instrument::PlaitsMacro,
   Instrument::PlaitsMacro,Instrument::PlaitsMacro,Instrument::DaisySynth,
   Instrument::DaisyAnalogDrums,Instrument::DaisySyntheticDrums,
-  Instrument::PolySaw,Instrument::ChipClock,Instrument::WestCoast,
+  Instrument::PolySaw,Instrument::PhaseDist,Instrument::WestCoast,
   Instrument::PlaitsMacro};
  const uint8_t chords[4][4]={{48,51,55,58},{44,48,51,55},{51,55,58,62},{46,50,53,57}};
  const uint8_t bass[4][4]={{36,36,43,39},{32,32,39,36},{39,39,46,43},{34,34,41,38}};

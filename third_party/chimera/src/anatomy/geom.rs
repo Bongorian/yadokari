@@ -106,53 +106,53 @@ impl Polyline {
 #[allow(clippy::too_many_arguments)]
 pub fn ray_polyline(ox: f64, oy: f64, dx: f64, dy: f64, pl: &Polyline, t_min: f64, t_max: f64, out: &mut [f64]) -> usize {
     let mut n = 0;
-    let (xs, ys) = (&pl.xs, &pl.ys);
-    for i in 0..xs.len().saturating_sub(1) {
-        let t = crossing_t(ox, oy, dx, dy, xs[i], ys[i], xs[i + 1], ys[i + 1]);
-        if t >= t_min && t <= t_max && n < out.len() {
+    visit_crossings(ox, oy, dx, dy, pl, t_min, t_max, |t, _| {
+        if n < out.len() {
             out[n] = t;
             n += 1;
         }
-    }
+    });
     n
 }
 
-/// Where segment A→B crosses the line through o along d (as t along d), or NaN. A segment
-/// crosses only if its ends lie on different sides of the line, a point on the line counting as
-/// the positive side: a polyline passing through a vertex then crosses once, and one that only
-/// touches the line at a vertex crosses twice at the same t or not at all.
+/// The next edge starts at the previous edge's endpoint. Carry its side
+/// classification forward so each vertex is classified exactly once.
 #[allow(clippy::too_many_arguments)]
 #[inline]
-fn crossing_t(ox: f64, oy: f64, dx: f64, dy: f64, ax: f64, ay: f64, bx: f64, by: f64) -> f64 {
-    let sa = dx * (ay - oy) - dy * (ax - ox) >= 0.0;
-    let sb = dx * (by - oy) - dy * (bx - ox) >= 0.0;
-    if sa == sb {
-        return f64::NAN;
+fn visit_crossings(
+    ox: f64, oy: f64, dx: f64, dy: f64, pl: &Polyline,
+    t_min: f64, t_max: f64, mut visit: impl FnMut(f64, bool),
+) {
+    let mut points = pl.xs.iter().copied().zip(pl.ys.iter().copied());
+    let Some((mut ax, mut ay)) = points.next() else { return };
+    let side = |x: f64, y: f64| dx * (y - oy) - dy * (x - ox) >= 0.0;
+    let mut previous = side(ax, ay);
+    for (bx, by) in points {
+        let current = side(bx, by);
+        if previous != current {
+            let ex = bx - ax;
+            let ey = by - ay;
+            let den = dx * ey - dy * ex;
+            if den.abs() >= 1e-15 {
+                let t = ((ax - ox) * ey - (ay - oy) * ex) / den;
+                if t >= t_min && t <= t_max { visit(t, den < 0.0); }
+            }
+        }
+        (ax, ay, previous) = (bx, by, current);
     }
-    let ex = bx - ax;
-    let ey = by - ay;
-    let den = dx * ey - dy * ex;
-    if den.abs() < 1e-15 {
-        return f64::NAN;
-    }
-    ((ax - ox) * ey - (ay - oy) * ex) / den
 }
 
-/// Like `ray_polyline`, also telling for each crossing whether the ray leaves the tissue (the
-/// polyline's right-hand side, along its direction) for the air: `exit[i]` is true then.
+/// Also report whether the ray crosses from the tissue's right-hand side into air.
 #[allow(clippy::too_many_arguments)]
 pub fn ray_crossings(ox: f64, oy: f64, dx: f64, dy: f64, pl: &Polyline, t_min: f64, t_max: f64, out_t: &mut [f64], exit: &mut [bool]) -> usize {
     let mut n = 0;
-    let (xs, ys) = (&pl.xs, &pl.ys);
-    for i in 0..xs.len().saturating_sub(1) {
-        let t = crossing_t(ox, oy, dx, dy, xs[i], ys[i], xs[i + 1], ys[i + 1]);
-        if t >= t_min && t <= t_max && n < out_t.len() {
+    visit_crossings(ox, oy, dx, dy, pl, t_min, t_max, |t, leaves| {
+        if n < out_t.len() {
             out_t[n] = t;
-            // leaving the tissue (on the polyline's right) for the air: the ray turns left across it
-            exit[n] = dx * (ys[i + 1] - ys[i]) - dy * (xs[i + 1] - xs[i]) < 0.0;
+            exit[n] = leaves;
             n += 1;
         }
-    }
+    });
     n
 }
 

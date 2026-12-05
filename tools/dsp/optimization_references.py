@@ -5,7 +5,7 @@ from pathlib import Path
 parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--phase',choices=['before','after'],default='before');args=parser.parse_args()
 root=Path(__file__).resolve().parents[2]
 registry=(root/'src/engine_registry.h').read_text()
-engines=re.findall(r'\{\{Instrument::(\w+),"[^"]+"[^\n]*?\},\{"(mk3\.[^"]+)"',registry)
+engines=re.findall(r'\{\{Instrument::(\w+),"[^"]+"[^\n]*?\},\s*\{"(mk3\.[^"]+)"',registry)
 rows=[]
 scopes={'factory':['tools/content','src/future_factory_presets.h','src/benchmark_project.h','src/debug_song.h'],'host_tools':['tools','examples'],'tests':['tests'],'runtime':['src','firmware']}
 for name,guid in engines:
@@ -22,7 +22,7 @@ for name,guid in engines:
      if f'Instrument::{name}' in line or guid in line:hits.append({'file':str(f.relative_to(root)),'line':n})
   unique={(h['file'],h['line']) for h in hits};row['references'][scope]={'lines':len(unique),'locations':[{'file':p,'line':n} for p,n in sorted(unique)]}
  row['content_files']=[]
- for base in ['assets/presets','assets/kits','assets/demo-projects','assets/validation']:
+ for base in ['assets/factory-library','assets/factory-synth-drums','assets/factory','assets/demo-projects','assets/validation']:
   for f in (root/base).rglob('*'):
    if f.is_file() and f.suffix in ('.mgx','.mgxs','.mgxp','.mgxk') and guid.encode() in f.read_bytes():row['content_files'].append(str(f.relative_to(root)))
  row['reachable']=True # Every descriptor is exposed by SOURCE; absence from content != unreachable.
@@ -33,6 +33,19 @@ raw=subprocess.check_output(['nm','-S','--size-sort','-C',str(root/'firmware/ker
 # These are named component lower bounds; shared dispatch, helpers and tables
 # are accounted separately rather than divided arbitrarily among descriptors.
 components={'PolySaw':['groove::PolyBlepSaw::'],'Sampler':['groove::WavVoice::'],'DaisySynth':['groove::DaisySynth::'],'PlaitsMacro':['groove::PlaitsVoice::'],'FM':['daisysp::Fm2::'],'Resonator':['groove::ResonatorVoice::','rings::'],'Texture':['groove::TextureVoice::'],'Wavetable':['groove::WavetableVoice::'],'VirtualAnalog':['groove::VirtualAnalogVoice::','groove::VaModOscillator::'],'Fm6':['groove::Fm6Voice::','msfa::'],'SoundFont':['groove::SoundFontVoice::','tsf_voice_','tsf_render_'],'Additive':['groove::AdditiveVoice::'],'PhaseDist':['groove::PhaseDistVoice::'],'Formant':['groove::FormantVoice::'],'Granular':['groove::GranularVoice::']}
+# The same family may serve several registrations. Its symbol range is
+# reported per family and must not be summed across those registrations.
+components['PlaitsMacro'] += ['plaits::']
+components['Chimera'] = ['yadokari_chimera_', 'yadokari_chimera::', 'groove::ChimeraVoice::']
+for name in ('WaveSequence','TapeMicrosound','WestCoast','SpectralFreeze'):
+ components[name] = ['groove::CreativeVoice::']
+components['SpectralFreeze'] += ['pffft_', 'passf', 'radf', 'radb']
+for name in ('DaisyAnalogDrums','DaisySyntheticDrums'):
+ components[name] = ['groove::DaisyDrumBank::']
+components['DaisyAnalogDrums'] += ['daisysp::AnalogBassDrum::','daisysp::AnalogSnareDrum::']
+components['DaisySyntheticDrums'] += ['daisysp::SyntheticBassDrum::','daisysp::SyntheticSnareDrum::']
+components['Texture'] += ['groove::TextureDsp::']
+components['Granular'] += ['groove::GranularDsp::']
 for row in rows:
  hits=[];seen=set()
  for line in raw.splitlines():

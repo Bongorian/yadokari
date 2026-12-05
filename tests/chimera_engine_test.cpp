@@ -37,6 +37,42 @@ static uint64_t cutaway_pixels(const UiRenderer& display){
  return signature;
 }
 
+// Exercise control-side clock loss while a real voice is held. Also reject
+// an unqualified composite before its otherwise playable leaf can start.
+static void pi4_model_admission(){
+ const auto original=hardware::active_profile;
+ hardware::set_active_profile(hardware::decode((1u<<23)|(5u<<20)|(0x11u<<4)|5u));
+ constexpr unsigned bird=1u<<3;
+ assert(chimera_refusal(1,0,true,bird)==VoiceRefusal::Board);
+ hardware::publish_pi4_chimera_models(bird);
+ assert(chimera_refusal(1,0,true,bird)==VoiceRefusal::None);
+ assert(chimera_refusal(1,0,true,1)==VoiceRefusal::Model);
+ assert(chimera_refusal(2,0,true,bird)==VoiceRefusal::Unison);
+ assert(chimera_refusal(1,1,true,bird)==VoiceRefusal::Talk);
+ auto song=std::make_unique<ProjectState>();make_empty_project(*song);
+ auto& source=song->tracks[0];source.instrument=Instrument::Chimera;
+ source.chimera.values[ChimeraProgram-kChimeraMacroCount]=ChimeraBestiary;
+ source.chimera.values[ChimeraSpecies-kChimeraMacroCount]=0;
+ auto& layer=song->tracks[1];layer.instrument=Instrument::Layer;layer.layer.count=2;
+ layer.layer.parts[0].sound.instrument=Instrument::Acid;
+ layer.layer.parts[1].sound.instrument=Instrument::Chimera;
+ auto& playable=song->tracks[2];playable.instrument=Instrument::Layer;playable.layer=layer.layer;
+ playable.layer.parts[1].sound.chimera=source.chimera;
+ auto engine=std::make_unique<Engine>();assert(engine->stage_project(*song));
+ AudioVisualFrame visual{};render(*engine,24,visual);
+ note(*engine,1,60,true);assert(render(*engine,480,visual)==0 && !engine->active_tracts());
+ note(*engine,0,60,true);assert(render(*engine,4800,visual)>0 && engine->active_tracts()==1);
+ hardware::publish_pi4_chimera_models(0);
+ render(*engine,24,visual);assert(!engine->active_tracts());
+ note(*engine,0,60,true);render(*engine,24,visual);assert(!engine->active_tracts());
+ hardware::publish_pi4_chimera_models(bird);
+ note(*engine,2,60,true);
+ assert(render(*engine,4800,visual)>0 && engine->active_tracts()==1 && engine->poly_note_count(2)==2);
+ hardware::publish_pi4_chimera_models(0);
+ render(*engine,24,visual);
+ assert(!engine->active_tracts() && !engine->poly_note_count(2));
+ hardware::set_active_profile(original);
+}
 static void talking_kit(){
  auto song=std::make_unique<ProjectState>();make_empty_project(*song);
  auto kit=track_at(*song,0,0);kit.instrument=Instrument::DrumKit;kit.length=4;
@@ -246,7 +282,7 @@ static void wave_two(){
  std::puts("Wave 2: physical vowel controls and locks, calibrated tract admission, follow, scene speech and duck release passed");
 }
 int main(){
- talking_kit();wave_two();
+ pi4_model_admission();talking_kit();wave_two();
  hardware::set_active_profile(hardware::decode((1u<<23)|(0x17u<<4)));
  denied_preview_pcm();manual_talk_guard();mixed_admission();
  auto project=std::make_unique<ProjectState>();
@@ -587,7 +623,8 @@ int main(){
  // Sweep the full physical control extremes with the firmware's allocator.
  // A port that tries to grow any workspace during rendering fails here.
  ChimeraVoice direct;
- direct.init();assert(direct.ready());direct.trigger(0);
+ ChimeraRestingShapes shapes;
+ direct.init(shapes);assert(direct.ready());direct.trigger(0);
  for(unsigned shape=0;shape<32;++shape){
   float controls[5];for(unsigned p=0;p<5;++p)controls[p]=float((shape>>p)&1);
   for(unsigned i=0;i<2048;++i)assert(std::isfinite(direct.next(196,.9f,true,controls)));
@@ -629,6 +666,19 @@ int main(){
   }
   assert(peak>.001f);
   direct.stop();
+ }
+ // Restoring an already used body is sample-identical to its first attack.
+ float reference[2048];
+ for(unsigned repeat=0;repeat<2;++repeat){
+  for(unsigned species:{0u,1u}){
+   state.values[ChimeraSpecies-kChimeraMacroCount]=float(species);
+   direct.trigger(60);direct.update_model(state);
+   for(unsigned n=0;n<2048;++n){
+    float x=direct.next(261.6256f,1,true,neutral,&state);
+    if(species==0){if(repeat)assert(x==reference[n]);else reference[n]=x;}
+   }
+   direct.stop();
+  }
  }
  std::puts("Chimera: shared voices, Mono/Legato, portable IPA, Layer, sustained Sing alignment, Beatbox and four species passed");
 }

@@ -69,7 +69,16 @@ public:
 };
 // Called only by the file-service owner, never by the audio callback.
 inline bool cached_file_matches(IFileAccess& fs,const char* path,const uint8_t* cached,uint64_t length){if(!cached || fs.size(path)!=length)return false;FileScanBuffer storage;uint8_t* buffer=storage.data();if(!buffer)return false;for(uint64_t offset=0;offset<length;){unsigned count=unsigned(length-offset>kFileScanBufferBytes?kFileScanBufferBytes:length-offset),got=0;if(!fs.read(path,offset,buffer,count,got) || got!=count || __builtin_memcmp(buffer,cached+offset,count))return false;offset+=count;}return true;}
-inline bool copy_text(char* out,size_t size,const char* in){size_t i=0;while(in[i]){if(i+1>=size)return false;out[i]=in[i];++i;}out[i]=0;return true;}
+// Keep one copy of this cold loop in the bare-metal image; its callers include
+// hundreds of literal paths and worst-case buffers.
+[[gnu::noinline]] inline bool copy_text(char* out,size_t size,const char* in){
+ if(!size)return false;
+ size_t count=0;
+ while(count+1<size && in[count]){out[count]=in[count];++count;}
+ const bool complete=in[count]==0;
+ out[count]=0;
+ return complete;
+}
 inline const char* filename(const char* path){const char* result=path;for(;*path;++path)if(*path=='/' || *path=='\\')result=path+1;return result;}
 inline bool join_path(char* out,size_t size,const char* folder,const char* name){if(!copy_text(out,size,folder))return false;size_t i=0;while(out[i])++i;if(i && out[i-1]!='/'){if(i+1>=size)return false;out[i++]='/';out[i]=0;}return copy_text(out+i,size-i,name);}
 inline bool parent_path(char* path){size_t n=0;while(path[n])++n;while(n && path[n-1]!='/')--n;if(!n){path[0]=0;return true;}path[n-1]=0;return true;}

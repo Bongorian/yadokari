@@ -45,7 +45,8 @@ using namespace stmlib;
 void FrameTransformation::Init(
     float* buffer,
     int32_t fft_size,
-    int32_t num_textures) {
+    int32_t num_textures, RandomStream& random) {
+  stream_ = &random;
   fft_size_ = fft_size;
   size_ = (fft_size >> 1) - kHighFrequencyTruncation;
   
@@ -64,6 +65,27 @@ void FrameTransformation::Reset() {
   for (int32_t i = 0; i < num_textures_; ++i) {
     fill(&textures_[i][0], &textures_[i][size_], 0.0f);
   }
+}
+
+// Advance the same LCG as Random::GetWord by composition. Reserve
+// the exact draws at the original hop boundary, even when a note reseeds
+// the engine before a deferred channel processes its bins.
+uint32_t FrameTransformation::ReserveRandom(const Parameters& parameters) const {
+  uint32_t count = size_;  // SetPhases
+  if (!parameters.freeze && parameters.spectral.refresh_rate < 0.5f) count += size_;
+  if (!parameters.gate) ++count;  // select the next glitch
+  else if (glitch_algorithm_ == 0 || glitch_algorithm_ == 3) count += size_;
+  else if (glitch_algorithm_ == 1) ++count;
+
+  const uint32_t start = stream_->state;
+  uint32_t state = start, multiplier = 1664525u, increment = 1013904223u;
+  for (; count; count >>= 1) {
+    if (count & 1u) state = state * multiplier + increment;
+    increment *= multiplier + 1u;
+    multiplier *= multiplier;
+  }
+  stream_->state = state;
+  return start;
 }
 
 void FrameTransformation::Process(
@@ -98,7 +120,7 @@ void FrameTransformation::Process(
   if (!glitch) {
     // Decide on which glitch algorithm will be used next time... if glitch
     // is enabled on the next frame!
-    glitch_algorithm_ = stmlib::Random::GetSample() & 3;
+    glitch_algorithm_ = frame_stream_.GetSample() & 3;
   }
 
   ifft_in[0] = 0.0f;
@@ -133,7 +155,7 @@ void FrameTransformation::SetPhases(
   int32_t amount = static_cast<int32_t>(r * 32768.0f);
   for (int32_t i = 0; i < size_; ++i) {
     synthesis_phase[i] += \
-        static_cast<int32_t>(stmlib::Random::GetSample()) * amount >> 14;
+        static_cast<int32_t>(frame_stream_.GetSample()) * amount >> 14;
   }
 }
 
@@ -159,7 +181,7 @@ void FrameTransformation::AddGlitch(float* xf_polar) {
         // Create trails
         float held = 0.0;
         for (int32_t i = 0; i < size_; ++i) {
-          if ((stmlib::Random::GetSample() & 15) == 0) {
+          if ((frame_stream_.GetSample() & 15) == 0) {
             held = x[i];
           }
           x[i] = held;
@@ -171,7 +193,7 @@ void FrameTransformation::AddGlitch(float* xf_polar) {
     case 1:
       // Spectral shift up with aliasing.
       {
-        float factor = 1.0f + (stmlib::Random::GetSample() & 7) / 4.0f;
+        float factor = 1.0f + (frame_stream_.GetSample() & 7) / 4.0f;
         float source = 0.0f;
         for (int32_t i = 0; i < size_; ++i) {
           source += factor;
@@ -193,7 +215,7 @@ void FrameTransformation::AddGlitch(float* xf_polar) {
       {
         // Nasty high-pass
         for (int32_t i = 0; i < size_; ++i) {
-          uint32_t random = stmlib::Random::GetSample() & 15;
+          uint32_t random = frame_stream_.GetSample() & 15;
           if (random == 0) {
             x[i] *= static_cast<float>(i) / 16.0f;
           }
@@ -339,7 +361,7 @@ void FrameTransformation::StoreMagnitudes(
     uint16_t threshold = feedback * 65535.0f;
     for (int32_t i = 0; i < size_; ++i) {
       float x = *xf_polar++;
-      float gain = static_cast<uint16_t>(Random::GetSample()) <= threshold
+      float gain = static_cast<uint16_t>(frame_stream_.GetSample()) <= threshold
           ? 1.0f : 0.0f;
       a[i] = Crossfade(a[i], x, gain_a * gain);
       b[i] = Crossfade(b[i], x, gain_b * gain);

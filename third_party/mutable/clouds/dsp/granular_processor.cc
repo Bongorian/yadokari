@@ -75,7 +75,7 @@ void GranularProcessor::ResetFilters() {
 void GranularProcessor::ProcessGranular(
     FloatFrame* input,
     FloatFrame* output,
-    size_t size) {
+    size_t size, size_t first) {
   // At the exception of the spectral mode, all modes require the incoming
   // audio signal to be written to the recording buffer.
   if (playback_mode_ != PLAYBACK_MODE_SPECTRAL) {
@@ -107,9 +107,9 @@ void GranularProcessor::ProcessGranular(
           ? parameters_.texture * 1.333f : 1.0f;
   
       if (resolution() == 8) {
-        player_.Play(buffer_8_, parameters_, &output[0].l, size);
+        player_.Play(buffer_8_, parameters_, &output[0].l, size, first);
       } else {
-        player_.Play(buffer_16_, parameters_, &output[0].l, size);
+        player_.Play(buffer_16_, parameters_, &output[0].l, size, first);
       }
       break;
 
@@ -160,6 +160,27 @@ void GranularProcessor::Process(
     ShortFrame* input,
     ShortFrame* output,
     size_t size) {
+  RenderBlock(input, output, size, size);
+}
+
+void GranularProcessor::ProcessFirstHalf(ShortFrame* input, ShortFrame* output, size_t size) {
+  RenderBlock(input, output, size, size / 2);
+}
+
+void GranularProcessor::FinishSecondHalf(ShortFrame* input, ShortFrame* output, size_t size) {
+  if (tail_pending_) {
+    if (playback_mode_ == PLAYBACK_MODE_GRANULAR) FinishGrains(size / 2, size - size / 2);
+    FinishRange(input, output, size / 2, size - size / 2);
+    tail_pending_ = false;
+    if (playback_mode_ == PLAYBACK_MODE_STRETCH) {
+      if (resolution() == 8) ws_player_.StageSearch(buffer_8_);
+      else ws_player_.StageSearch(buffer_16_);
+    }
+  }
+}
+
+void GranularProcessor::RenderBlock(ShortFrame* input, ShortFrame* output, size_t size, size_t first) {
+  tail_pending_ = false;
   // TIC
   if (bypass_) {
     copy(&input[0], &input[size], &output[0]);
@@ -205,12 +226,35 @@ void GranularProcessor::Process(
   if (low_fidelity_) {
     size_t downsampled_size = size / kDownsamplingFactor;
     src_down_.Process(in_, in_downsampled_,size);
-    ProcessGranular(in_downsampled_, out_downsampled_, downsampled_size);
-    src_up_.Process(out_downsampled_, out_, downsampled_size);
+    const size_t rendered = playback_mode_ == PLAYBACK_MODE_GRANULAR
+        ? first / kDownsamplingFactor : downsampled_size;
+    ProcessGranular(in_downsampled_, out_downsampled_, downsampled_size, rendered);
+    src_up_.Process(out_downsampled_, out_, rendered);
   } else {
-    ProcessGranular(in_, out_, size);
+    ProcessGranular(in_, out_, size, first);
   }
   
+  mix_increment_ = (parameters_.dry_wet - dry_wet_) / static_cast<float>(size);
+  tail_pending_ = first < size;
+  FinishRange(input, output, 0, first);
+}
+
+void GranularProcessor::FinishGrains(size_t offset, size_t size) {
+  const size_t factor = low_fidelity_ ? kDownsamplingFactor : 1;
+  FloatFrame* wet = low_fidelity_ ? out_downsampled_ + offset / factor : out_ + offset;
+  if (resolution() == 8) {
+    player_.RenderRange(buffer_8_, &wet->l, size / factor);
+  } else {
+    player_.RenderRange(buffer_16_, &wet->l, size / factor);
+  }
+  if (low_fidelity_) src_up_.Process(wet, out_ + offset, size / factor);
+}
+
+void GranularProcessor::FinishRange(ShortFrame* input, ShortFrame* output, size_t offset, size_t size) {
+  FloatFrame* wet = out_ + offset;
+  input += offset;
+  output += offset;
+  const float feedback = parameters_.feedback;
   // Diffusion and pitch-shifting post-processings.
   if (playback_mode_ != PLAYBACK_MODE_SPECTRAL) {
     float texture = parameters_.texture;
@@ -218,14 +262,14 @@ void GranularProcessor::Process(
         ? texture > 0.75f ? (texture - 0.75f) * 4.0f : 0.0f
         : parameters_.density;
     diffuser_.set_amount(diffusion);
-    diffuser_.Process(out_, size);
+    diffuser_.Process(wet, size);
   }
   
   if (playback_mode_ == PLAYBACK_MODE_LOOPING_DELAY &&
       (!parameters_.freeze || looper_.synchronized())) {
     pitch_shifter_.set_ratio(SemitonesToRatio(parameters_.pitch));
-    pitch_shifter_.set_size(parameters_.size);
-    pitch_shifter_.Process(out_, size);
+    if (!offset) pitch_shifter_.set_size(parameters_.size);
+    pitch_shifter_.Process(wet, size);
   }
   
   // Apply filters.
@@ -241,23 +285,23 @@ void GranularProcessor::Process(
     float lpq = 1.0f + 3.0f * (1.0f - feedback) * (0.5f - lp_cutoff);
     lp_filter_[0].set_f_q<FREQUENCY_FAST>(lp_cutoff, lpq);
     lp_filter_[0].Process<FILTER_MODE_LOW_PASS>(
-        &out_[0].l, &out_[0].l, size, 2);
+        &wet[0].l, &wet[0].l, size, 2);
 
     lp_filter_[1].set(lp_filter_[0]);
     lp_filter_[1].Process<FILTER_MODE_LOW_PASS>(
-        &out_[0].r, &out_[0].r, size, 2);
+        &wet[0].r, &wet[0].r, size, 2);
 
     hp_filter_[0].set_f_q<FREQUENCY_FAST>(hp_cutoff, 1.0f);
     hp_filter_[0].Process<FILTER_MODE_HIGH_PASS>(
-        &out_[0].l, &out_[0].l, size, 2);
+        &wet[0].l, &wet[0].l, size, 2);
 
     hp_filter_[1].set(hp_filter_[0]);
     hp_filter_[1].Process<FILTER_MODE_HIGH_PASS>(
-        &out_[0].r, &out_[0].r, size, 2);
+        &wet[0].r, &wet[0].r, size, 2);
   }
   
   // This is what is fed back. Reverb is not fed back.
-  copy(&out_[0], &out_[size], &fb_[0]);
+  copy(wet, wet + size, fb_ + offset);
   
   // Apply reverb.
   float reverb_amount = parameters_.reverb * 0.95f;
@@ -269,18 +313,18 @@ void GranularProcessor::Process(
   reverb_.set_time(0.35f + 0.63f * reverb_amount);
   reverb_.set_input_gain(0.2f);
   reverb_.set_lp(0.6f + 0.37f * feedback);
-  reverb_.Process(out_, size);
+  reverb_.Process(wet, size);
   
   const float post_gain = 1.2f;
-  ParameterInterpolator dry_wet_mod(&dry_wet_, parameters_.dry_wet, size);
+
   for (size_t i = 0; i < size; ++i) {
-    float dry_wet = dry_wet_mod.Next();
+    float dry_wet = (dry_wet_ += mix_increment_);
     float fade_in = Interpolate(lut_xfade_in, dry_wet, 16.0f);
     float fade_out = Interpolate(lut_xfade_out, dry_wet, 16.0f);
     float l = static_cast<float>(input[i].l) / 32768.0f * fade_out;
     float r = static_cast<float>(input[i].r) / 32768.0f * fade_out;
-    l += out_[i].l * post_gain * fade_in;
-    r += out_[i].r * post_gain * fade_in;
+    l += wet[i].l * post_gain * fade_in;
+    r += wet[i].r * post_gain * fade_in;
     output[i].l = SoftConvert(l);
     output[i].r = SoftConvert(r);
   }
@@ -317,6 +361,7 @@ void GranularProcessor::GetPersistentData(
 bool GranularProcessor::LoadPersistentData(const uint32_t* data) {
   // Force a silent output while the swapping of buffers takes place.
   silence_ = true;
+  ws_player_.DiscardStagedSearch();
   
   PersistentBlock block[4];
   size_t num_blocks;
@@ -368,6 +413,7 @@ bool GranularProcessor::LoadPersistentData(const uint32_t* data) {
 }
 
 void GranularProcessor::Prepare() {
+  if (playback_mode_ != PLAYBACK_MODE_STRETCH) ws_player_.DiscardStagedSearch();
   bool playback_mode_changed = previous_playback_mode_ != playback_mode_;
   bool benign_change = previous_playback_mode_ != PLAYBACK_MODE_SPECTRAL
       && playback_mode_ != PLAYBACK_MODE_SPECTRAL
@@ -425,7 +471,7 @@ void GranularProcessor::Prepare() {
       phase_vocoder_.Init(
           buffer, buffer_size,
           lut_sine_window_4096, 4096,
-          num_channels_, resolution(), sr);
+          num_channels_, resolution(), sr, random_);
     } else {
       for (int32_t i = 0; i < num_channels_; ++i) {
         if (resolution() == 8) {
@@ -442,7 +488,7 @@ void GranularProcessor::Prepare() {
       }
       int32_t num_grains = (num_channels_ == 1 ? 40 : 32) * \
           (low_fidelity_ ? 23 : 16) >> 4;
-      player_.Init(num_channels_, num_grains);
+      player_.Init(num_channels_, num_grains, random_);
       ws_player_.Init(&correlator_, num_channels_);
       looper_.Init(num_channels_);
     }

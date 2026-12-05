@@ -887,7 +887,7 @@ song	SONG	1	button	3		0	arrangement	empty	8		0	0	0
 song	SONG	1	knob	3	ENABLE	1	arrangement	value	2	0.000000	0	45	0
 song	SONG	1	button	4		0	arrangement	empty	8		0	0	0
 song	SONG	1	knob	4	MOVE TO	1	arrangement	value	3	1.000000	0	49	0
-song	SONG	1	button	5	REC ARRANGE	1	arrangement	execute	4		0	97	0
+song	SONG	1	button	5	EDIT UNIQUE	0	arrangement	execute	7		0	71	0
 song	SONG	1	knob	5	SCENE	1	arrangement	value	4	1.000000	0	37	0
 song	SONG	1	button	6	DUP SECTION	0	arrangement	execute	6		0	75	0
 song	SONG	1	knob	6	BARS	1	arrangement	value	5	0.000000	0	30	0
@@ -919,7 +919,7 @@ song-empty	SONG	1	button	3		0	arrangement	empty	8		0	0	0
 song-empty	SONG	1	knob	3	ENABLE	1	arrangement	value	2	0.000000	0	45	0
 song-empty	SONG	1	button	4		0	arrangement	empty	8		0	0	0
 song-empty	SONG	1	knob	4	MOVE TO	1	arrangement	value	3	1.000000	0	49	0
-song-empty	SONG	1	button	5	REC ARRANGE	1	arrangement	execute	4		0	97	0
+song-empty	SONG	1	button	5	EDIT UNIQUE	0	arrangement	execute	7		0	71	0
 song-empty	SONG	1	knob	5	SCENE	1	arrangement	value	4	1.000000	0	37	0
 song-empty	SONG	1	button	6	DUP SECTION	0	arrangement	execute	6		0	75	0
 song-empty	SONG	1	knob	6	BARS	1	arrangement	value	5	0.000000	0	30	0
@@ -951,7 +951,7 @@ song-skeleton	SONG	1	button	3		0	arrangement	empty	8		0	0	0
 song-skeleton	SONG	1	knob	3	ENABLE	1	arrangement	value	2	1.000000	0	45	0
 song-skeleton	SONG	1	button	4		0	arrangement	empty	8		0	0	0
 song-skeleton	SONG	1	knob	4	MOVE TO	1	arrangement	value	3	1.000000	0	49	0
-song-skeleton	SONG	1	button	5	REC ARRANGE	1	arrangement	execute	4		0	97	0
+song-skeleton	SONG	1	button	5	EDIT UNIQUE	1	arrangement	execute	7		0	71	0
 song-skeleton	SONG	1	knob	5	SCENE	1	arrangement	value	4	1.000000	0	37	0
 song-skeleton	SONG	1	button	6	DUP SECTION	1	arrangement	execute	6		0	75	0
 song-skeleton	SONG	1	knob	6	BARS	1	arrangement	value	5	4.000000	0	30	0
@@ -983,7 +983,7 @@ song-sections	SONG	1	button	3		0	arrangement	empty	8		0	0	0
 song-sections	SONG	1	knob	3	ENABLE	1	arrangement	value	2	1.000000	0	45	0
 song-sections	SONG	1	button	4		0	arrangement	empty	8		0	0	0
 song-sections	SONG	1	knob	4	MOVE TO	1	arrangement	value	3	1.000000	0	49	0
-song-sections	SONG	1	button	5	REC ARRANGE	1	arrangement	execute	4		0	97	0
+song-sections	SONG	1	button	5	EDIT UNIQUE	1	arrangement	execute	7		0	71	0
 song-sections	SONG	1	knob	5	SCENE	1	arrangement	value	4	1.000000	0	37	0
 song-sections	SONG	1	button	6	DUP SECTION	1	arrangement	execute	6		0	75	0
 song-sections	SONG	1	knob	6	BARS	1	arrangement	value	5	2.000000	0	30	0
@@ -1015,7 +1015,7 @@ song-snapshot	SONG	1	button	3		0	arrangement	empty	8		0	0	0
 song-snapshot	SONG	1	knob	3	ENABLE	1	arrangement	value	2	1.000000	0	45	0
 song-snapshot	SONG	1	button	4		0	arrangement	empty	8		0	0	0
 song-snapshot	SONG	1	knob	4	MOVE TO	1	arrangement	value	3	1.000000	0	49	0
-song-snapshot	SONG	1	button	5	REC ARRANGE	1	arrangement	execute	4		0	97	0
+song-snapshot	SONG	1	button	5	EDIT UNIQUE	1	arrangement	execute	7		0	71	0
 song-snapshot	SONG	1	knob	5	TRACK	1	arrangement	value	4	5.000000	0	38	0
 song-snapshot	SONG	1	button	6	DUP SECTION	1	arrangement	execute	6		0	75	0
 song-snapshot	SONG	1	knob	6	TICKS	1	arrangement	value	5	7680.000000	0	34	0
@@ -1047,7 +1047,7 @@ song-take	SONG	1	button	3		0	arrangement	empty	8		0	0	0
 song-take	SONG	1	knob	3	ENABLE	1	arrangement	value	2	0.000000	0	45	0
 song-take	SONG	1	button	4		0	arrangement	empty	8		0	0	0
 song-take	SONG	1	knob	4	MOVE TO	1	arrangement	value	3	1.000000	0	49	0
-song-take	SONG	1	button	5	END TAKE	1	arrangement	execute	4		0	74	0
+song-take	SONG	1	button	5	KEEP TAKE	1	arrangement	execute	7		0	62	0
 song-take	SONG	1	knob	5	SCENE	1	arrangement	value	4	1.000000	0	37	0
 song-take	SONG	1	button	6	CANCEL TAKE	1	arrangement	execute	5		0	95	0
 song-take	SONG	1	knob	6	BARS	1	arrangement	value	5	0.000000	0	30	0
@@ -1104,7 +1104,7 @@ fx	FX	0	knob	7	RVB SEND	1	signal	value	6	0.000000	10	56	0
 fx	FX	0	button	8	REDO	1	signal	execute	7		0	48	0
 fx	FX	0	knob	8	DLY SEND	1	signal	value	7	0.400000	5	55	0
 fx	FX	1	button	1	SEND FX	1	signal	selection	0		0	48	0
-fx	FX	1	knob	1	DELAY MIX	1	signal	value	0	0.299997	64	60	0
+fx	FX	1	knob	1	DELAY MIX	1	signal	value	0	0.300000	64	60	0
 fx	FX	1	button	2	MASTER COMP	1	signal	selection	1		0	79	0
 fx	FX	1	knob	2	FEEDBACK	1	signal	value	1	0.350000	65	59	0
 fx	FX	1	button	3	TRACK COMP	1	signal	selection	2		0	72	0
@@ -2271,6 +2271,70 @@ live-tools	PERFORM	1	button	7	MIDI MODULE	1	performance	exit	6		0	73	0
 live-tools	PERFORM	1	knob	7		0	performance	value	6	0.000000	0	0	0
 live-tools	PERFORM	1	button	8	BACK	1	performance	exit	7		0	48	0
 live-tools	PERFORM	1	knob	8		0	performance	value	7	1.000000	0	0	0
+live-tools-help	PERFORM	0	button	1		0	performance	empty	0		0	0	0
+live-tools-help	PERFORM	0	knob	1		0	performance	value	0	0.600000	0	0	0
+live-tools-help	PERFORM	0	button	2		0	performance	empty	1		0	0	0
+live-tools-help	PERFORM	0	knob	2		0	performance	value	1	0.000000	0	0	0
+live-tools-help	PERFORM	0	button	3		0	performance	empty	2		0	0	0
+live-tools-help	PERFORM	0	knob	3		0	performance	value	2	1.000000	0	0	0
+live-tools-help	PERFORM	0	button	4	VOWELS	1	performance	selection	3		0	47	0
+live-tools-help	PERFORM	0	knob	4		0	performance	value	3	0.000000	0	0	0
+live-tools-help	PERFORM	0	button	5	RECORDING	1	performance	exit	4		0	64	0
+live-tools-help	PERFORM	0	knob	5		0	performance	value	4	0.400000	0	0	0
+live-tools-help	PERFORM	0	button	6	FX MAP	1	performance	exit	5		0	42	0
+live-tools-help	PERFORM	0	knob	6		0	performance	value	5	0.000000	0	0	0
+live-tools-help	PERFORM	0	button	7	MIDI MODULE	1	performance	exit	6		0	73	0
+live-tools-help	PERFORM	0	knob	7		0	performance	value	6	0.000000	0	0	0
+live-tools-help	PERFORM	0	button	8	BACK	1	performance	exit	7		0	48	0
+live-tools-help	PERFORM	0	knob	8		0	performance	value	7	1.000000	0	0	0
+live-tools-help	PERFORM	1	button	1		0	performance	empty	0		0	0	0
+live-tools-help	PERFORM	1	knob	1		0	performance	value	0	0.600000	0	0	0
+live-tools-help	PERFORM	1	button	2		0	performance	empty	1		0	0	0
+live-tools-help	PERFORM	1	knob	2		0	performance	value	1	0.000000	0	0	0
+live-tools-help	PERFORM	1	button	3		0	performance	empty	2		0	0	0
+live-tools-help	PERFORM	1	knob	3		0	performance	value	2	1.000000	0	0	0
+live-tools-help	PERFORM	1	button	4	VOWELS	1	performance	selection	3		0	47	0
+live-tools-help	PERFORM	1	knob	4		0	performance	value	3	0.000000	0	0	0
+live-tools-help	PERFORM	1	button	5	RECORDING	1	performance	exit	4		0	64	0
+live-tools-help	PERFORM	1	knob	5		0	performance	value	4	0.400000	0	0	0
+live-tools-help	PERFORM	1	button	6	FX MAP	1	performance	exit	5		0	42	0
+live-tools-help	PERFORM	1	knob	6		0	performance	value	5	0.000000	0	0	0
+live-tools-help	PERFORM	1	button	7	MIDI MODULE	1	performance	exit	6		0	73	0
+live-tools-help	PERFORM	1	knob	7		0	performance	value	6	0.000000	0	0	0
+live-tools-help	PERFORM	1	button	8	BACK	1	performance	exit	7		0	48	0
+live-tools-help	PERFORM	1	knob	8		0	performance	value	7	1.000000	0	0	0
+live-tools-help-controls	PERFORM	0	button	1		0	performance	empty	0		0	0	0
+live-tools-help-controls	PERFORM	0	knob	1		0	performance	value	0	0.600000	0	0	0
+live-tools-help-controls	PERFORM	0	button	2		0	performance	empty	1		0	0	0
+live-tools-help-controls	PERFORM	0	knob	2		0	performance	value	1	0.000000	0	0	0
+live-tools-help-controls	PERFORM	0	button	3		0	performance	empty	2		0	0	0
+live-tools-help-controls	PERFORM	0	knob	3		0	performance	value	2	1.000000	0	0	0
+live-tools-help-controls	PERFORM	0	button	4	VOWELS	1	performance	selection	3		0	47	0
+live-tools-help-controls	PERFORM	0	knob	4		0	performance	value	3	0.000000	0	0	0
+live-tools-help-controls	PERFORM	0	button	5	RECORDING	1	performance	exit	4		0	64	0
+live-tools-help-controls	PERFORM	0	knob	5		0	performance	value	4	0.400000	0	0	0
+live-tools-help-controls	PERFORM	0	button	6	FX MAP	1	performance	exit	5		0	42	0
+live-tools-help-controls	PERFORM	0	knob	6		0	performance	value	5	0.000000	0	0	0
+live-tools-help-controls	PERFORM	0	button	7	MIDI MODULE	1	performance	exit	6		0	73	0
+live-tools-help-controls	PERFORM	0	knob	7		0	performance	value	6	0.000000	0	0	0
+live-tools-help-controls	PERFORM	0	button	8	BACK	1	performance	exit	7		0	48	0
+live-tools-help-controls	PERFORM	0	knob	8		0	performance	value	7	1.000000	0	0	0
+live-tools-help-controls	PERFORM	1	button	1		0	performance	empty	0		0	0	0
+live-tools-help-controls	PERFORM	1	knob	1		0	performance	value	0	0.600000	0	0	0
+live-tools-help-controls	PERFORM	1	button	2		0	performance	empty	1		0	0	0
+live-tools-help-controls	PERFORM	1	knob	2		0	performance	value	1	0.000000	0	0	0
+live-tools-help-controls	PERFORM	1	button	3		0	performance	empty	2		0	0	0
+live-tools-help-controls	PERFORM	1	knob	3		0	performance	value	2	1.000000	0	0	0
+live-tools-help-controls	PERFORM	1	button	4	VOWELS	1	performance	selection	3		0	47	0
+live-tools-help-controls	PERFORM	1	knob	4		0	performance	value	3	0.000000	0	0	0
+live-tools-help-controls	PERFORM	1	button	5	RECORDING	1	performance	exit	4		0	64	0
+live-tools-help-controls	PERFORM	1	knob	5		0	performance	value	4	0.400000	0	0	0
+live-tools-help-controls	PERFORM	1	button	6	FX MAP	1	performance	exit	5		0	42	0
+live-tools-help-controls	PERFORM	1	knob	6		0	performance	value	5	0.000000	0	0	0
+live-tools-help-controls	PERFORM	1	button	7	MIDI MODULE	1	performance	exit	6		0	73	0
+live-tools-help-controls	PERFORM	1	knob	7		0	performance	value	6	0.000000	0	0	0
+live-tools-help-controls	PERFORM	1	button	8	BACK	1	performance	exit	7		0	48	0
+live-tools-help-controls	PERFORM	1	knob	8		0	performance	value	7	1.000000	0	0	0
 recording	PERFORM	0	button	1	MONITOR	1	performance	selection	0		0	50	0
 recording	PERFORM	0	knob	1	RECORD BUS	1	performance	value	0	0.000000	0	71	0
 recording	PERFORM	0	button	2	IMMEDIATE	1	performance	selection	1		0	61	0
@@ -2311,13 +2375,13 @@ fx-map	PERFORM	0	button	3		0	performance	empty	2		0	0	0
 fx-map	PERFORM	0	knob	3		0	performance	value	2	1.000000	0	0	0
 fx-map	PERFORM	0	button	4		0	performance	empty	3		0	0	0
 fx-map	PERFORM	0	knob	4		0	performance	value	3	0.000000	0	0	0
-fx-map	PERFORM	0	button	5	GROUP FX	1	performance	exit	4		0	56	0
+fx-map	PERFORM	0	button	5	ROUTING	1	performance	exit	4		0	50	0
 fx-map	PERFORM	0	knob	5		0	performance	value	4	0.400000	0	0	0
 fx-map	PERFORM	0	button	6	MASTER FX	1	performance	exit	5		0	63	0
 fx-map	PERFORM	0	knob	6		0	performance	value	5	0.000000	0	0	0
 fx-map	PERFORM	0	button	7	LIVE FX	1	performance	exit	6		0	44	0
 fx-map	PERFORM	0	knob	7		0	performance	value	6	0.000000	0	0	0
-fx-map	PERFORM	0	button	8	PRESET FX	1	performance	exit	7		0	62	0
+fx-map	PERFORM	0	button	8	SAVE PRESET	1	performance	exit	7		0	76	0
 fx-map	PERFORM	0	knob	8		0	performance	value	7	1.000000	0	0	0
 fx-map	PERFORM	1	button	1	TRACK FX	1	performance	selection	0		0	55	0
 fx-map	PERFORM	1	knob	1		0	performance	value	0	0.600000	0	0	0
@@ -2327,13 +2391,13 @@ fx-map	PERFORM	1	button	3		0	performance	empty	2		0	0	0
 fx-map	PERFORM	1	knob	3		0	performance	value	2	1.000000	0	0	0
 fx-map	PERFORM	1	button	4		0	performance	empty	3		0	0	0
 fx-map	PERFORM	1	knob	4		0	performance	value	3	0.000000	0	0	0
-fx-map	PERFORM	1	button	5	GROUP FX	1	performance	exit	4		0	56	0
+fx-map	PERFORM	1	button	5	ROUTING	1	performance	exit	4		0	50	0
 fx-map	PERFORM	1	knob	5		0	performance	value	4	0.400000	0	0	0
 fx-map	PERFORM	1	button	6	MASTER FX	1	performance	exit	5		0	63	0
 fx-map	PERFORM	1	knob	6		0	performance	value	5	0.000000	0	0	0
 fx-map	PERFORM	1	button	7	LIVE FX	1	performance	exit	6		0	44	0
 fx-map	PERFORM	1	knob	7		0	performance	value	6	0.000000	0	0	0
-fx-map	PERFORM	1	button	8	PRESET FX	1	performance	exit	7		0	62	0
+fx-map	PERFORM	1	button	8	SAVE PRESET	1	performance	exit	7		0	76	0
 fx-map	PERFORM	1	knob	8		0	performance	value	7	1.000000	0	0	0
 midi-module	PERFORM	0	button	1		0	performance	empty	0		0	0	0
 midi-module	PERFORM	0	knob	1		0	performance	value	0	0.600000	0	0	0
@@ -2896,7 +2960,7 @@ effects-page-0	FX	0	knob	7	RVB SEND	1	signal	value	6	0.000000	10	56	0
 effects-page-0	FX	0	button	8	REDO	0	signal	execute	7		0	48	0
 effects-page-0	FX	0	knob	8	DLY SEND	1	signal	value	7	0.400000	5	55	0
 effects-page-0	FX	1	button	1	SEND FX	1	signal	selection	0		0	48	0
-effects-page-0	FX	1	knob	1	DELAY MIX	1	signal	value	0	0.299997	64	60	0
+effects-page-0	FX	1	knob	1	DELAY MIX	1	signal	value	0	0.300000	64	60	0
 effects-page-0	FX	1	button	2	MASTER COMP	1	signal	selection	1		0	79	0
 effects-page-0	FX	1	knob	2	FEEDBACK	1	signal	value	1	0.350000	65	59	0
 effects-page-0	FX	1	button	3	TRACK COMP	1	signal	selection	2		0	72	0
@@ -5084,19 +5148,19 @@ engine-07-page-3	SYNTH	1	knob	5	MUTATION	1	sound	value	4	0.000000	0	57	0
 engine-07-page-3	SYNTH	1	button	6	TRACK NAME	1	sound	execute	5		0	72	0
 engine-07-page-3	SYNTH	1	knob	6	ENV SOURCE	1	sound	value	5	0.000000	0	71	0
 engine-07-page-3	SYNTH	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
-engine-07-page-3	SYNTH	1	knob	7	ENV DEPTH	1	sound	value	6	0.000000	0	63	0
+engine-07-page-3	SYNTH	1	knob	7	TUNE NOTE	1	sound	value	6	0.000000	0	64	0
 engine-07-page-3	SYNTH	1	button	8	BAKE PRESET	1	sound	execute	7		0	95	0
 engine-07-page-3	SYNTH	1	knob	8	CENTS	1	sound	value	7	0.000000	0	37	0
 engine-08-page-0	SYNTH	0	button	1	GENERATOR	1	sound	selection	0		0	66	0
-engine-08-page-0	SYNTH	0	knob	1	CLOCK	1	sound	value	0	0.500000	33024	37	0
+engine-08-page-0	SYNTH	0	knob	1	VARISPEED	1	sound	value	0	0.750000	33024	62	0
 engine-08-page-0	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
-engine-08-page-0	SYNTH	0	knob	2	PITCH FOLLOW	1	sound	value	1	0.500000	33025	83	0
+engine-08-page-0	SYNTH	0	knob	2	GENE SIZE	1	sound	value	1	0.500000	33025	59	0
 engine-08-page-0	SYNTH	0	button	3		0	sound	empty	2		0	0	0
-engine-08-page-0	SYNTH	0	knob	3	RAW DIV	1	sound	value	2	0.500000	33026	48	0
+engine-08-page-0	SYNTH	0	knob	3	SLIDE	1	sound	value	2	0.500000	33026	33	0
 engine-08-page-0	SYNTH	0	button	4	ENGINE LAB	1	sound	selection	3		0	68	0
-engine-08-page-0	SYNTH	0	knob	4	NOISE MIX	1	sound	value	3	0.500000	33027	58	0
+engine-08-page-0	SYNTH	0	knob	4	OVERLAP	1	sound	value	3	0.500000	33027	52	0
 engine-08-page-0	SYNTH	0	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-08-page-0	SYNTH	0	knob	5	ARPEGGIO	1	sound	value	4	0.500000	33028	56	0
+engine-08-page-0	SYNTH	0	knob	5	OVERDUB	1	sound	value	4	0.500000	33028	53	0
 engine-08-page-0	SYNTH	0	button	6	MODULATION	1	sound	exit	5		0	90	0
 engine-08-page-0	SYNTH	0	knob	6		0	sound	value	5	0.000000	0	0	0
 engine-08-page-0	SYNTH	0	button	7	STORE POOL	1	sound	execute	6		0	87	0
@@ -5104,15 +5168,15 @@ engine-08-page-0	SYNTH	0	knob	7		0	sound	value	6	0.000000	0	0	0
 engine-08-page-0	SYNTH	0	button	8		0	sound	empty	7		0	0	0
 engine-08-page-0	SYNTH	0	knob	8		0	sound	value	7	0.000000	0	0	0
 engine-08-page-0	SYNTH	1	button	1	GENERATOR	1	sound	selection	0		0	66	0
-engine-08-page-0	SYNTH	1	knob	1	CLOCK	1	sound	value	0	0.500000	33024	37	0
+engine-08-page-0	SYNTH	1	knob	1	VARISPEED	1	sound	value	0	0.750000	33024	62	0
 engine-08-page-0	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
-engine-08-page-0	SYNTH	1	knob	2	PITCH FOLLOW	1	sound	value	1	0.500000	33025	83	0
+engine-08-page-0	SYNTH	1	knob	2	GENE SIZE	1	sound	value	1	0.500000	33025	59	0
 engine-08-page-0	SYNTH	1	button	3		0	sound	empty	2		0	0	0
-engine-08-page-0	SYNTH	1	knob	3	RAW DIV	1	sound	value	2	0.500000	33026	48	0
+engine-08-page-0	SYNTH	1	knob	3	SLIDE	1	sound	value	2	0.500000	33026	33	0
 engine-08-page-0	SYNTH	1	button	4	ENGINE LAB	1	sound	selection	3		0	68	0
-engine-08-page-0	SYNTH	1	knob	4	NOISE MIX	1	sound	value	3	0.500000	33027	58	0
+engine-08-page-0	SYNTH	1	knob	4	OVERLAP	1	sound	value	3	0.500000	33027	52	0
 engine-08-page-0	SYNTH	1	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-08-page-0	SYNTH	1	knob	5	ARPEGGIO	1	sound	value	4	0.500000	33028	56	0
+engine-08-page-0	SYNTH	1	knob	5	OVERDUB	1	sound	value	4	0.500000	33028	53	0
 engine-08-page-0	SYNTH	1	button	6	TRACK NAME	1	sound	execute	5		0	72	0
 engine-08-page-0	SYNTH	1	knob	6		0	sound	value	5	0.000000	0	0	0
 engine-08-page-0	SYNTH	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
@@ -5166,7 +5230,7 @@ engine-08-page-3	SYNTH	0	knob	6	ENV SOURCE	1	sound	value	5	0.000000	0	71	0
 engine-08-page-3	SYNTH	0	button	7	STORE POOL	1	sound	execute	6		0	87	0
 engine-08-page-3	SYNTH	0	knob	7	ENV DEPTH	1	sound	value	6	0.000000	0	63	0
 engine-08-page-3	SYNTH	0	button	8		0	sound	empty	7		0	0	0
-engine-08-page-3	SYNTH	0	knob	8	TUNE NOTE	1	sound	value	7	0.000000	0	64	0
+engine-08-page-3	SYNTH	0	knob	8	SAMPLE SLOT	1	sound	value	7	1.000000	0	77	0
 engine-08-page-3	SYNTH	1	button	1	GENERATOR	1	sound	selection	0		0	66	0
 engine-08-page-3	SYNTH	1	knob	1	LANE	1	sound	value	0	0.000000	0	31	0
 engine-08-page-3	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
@@ -5180,19 +5244,19 @@ engine-08-page-3	SYNTH	1	knob	5	MUTATION	1	sound	value	4	0.000000	0	57	0
 engine-08-page-3	SYNTH	1	button	6	TRACK NAME	1	sound	execute	5		0	72	0
 engine-08-page-3	SYNTH	1	knob	6	ENV SOURCE	1	sound	value	5	0.000000	0	71	0
 engine-08-page-3	SYNTH	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
-engine-08-page-3	SYNTH	1	knob	7	ENV DEPTH	1	sound	value	6	0.000000	0	63	0
+engine-08-page-3	SYNTH	1	knob	7	TUNE NOTE	1	sound	value	6	0.000000	0	64	0
 engine-08-page-3	SYNTH	1	button	8	BAKE PRESET	1	sound	execute	7		0	95	0
 engine-08-page-3	SYNTH	1	knob	8	CENTS	1	sound	value	7	0.000000	0	37	0
 engine-09-page-0	SYNTH	0	button	1	GENERATOR	1	sound	selection	0		0	66	0
-engine-09-page-0	SYNTH	0	knob	1	VARISPEED	1	sound	value	0	0.750000	33056	62	0
+engine-09-page-0	SYNTH	0	knob	1	FOLD	1	sound	value	0	0.750000	33056	29	0
 engine-09-page-0	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
-engine-09-page-0	SYNTH	0	knob	2	GENE SIZE	1	sound	value	1	0.500000	33057	59	0
-engine-09-page-0	SYNTH	0	button	3		0	sound	empty	2		0	0	0
-engine-09-page-0	SYNTH	0	knob	3	SLIDE	1	sound	value	2	0.500000	33058	33	0
+engine-09-page-0	SYNTH	0	knob	2	PHASE MOD	1	sound	value	1	0.500000	33057	64	0
+engine-09-page-0	SYNTH	0	button	3	FOLD / LPG	1	sound	selection	2		0	64	0
+engine-09-page-0	SYNTH	0	knob	3	RATIO	1	sound	value	2	0.500000	33058	34	0
 engine-09-page-0	SYNTH	0	button	4	ENGINE LAB	1	sound	selection	3		0	68	0
-engine-09-page-0	SYNTH	0	knob	4	OVERLAP	1	sound	value	3	0.500000	33059	52	0
+engine-09-page-0	SYNTH	0	knob	4	LPG DECAY	1	sound	value	3	0.500000	33059	62	0
 engine-09-page-0	SYNTH	0	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-09-page-0	SYNTH	0	knob	5	OVERDUB	1	sound	value	4	0.500000	33060	53	0
+engine-09-page-0	SYNTH	0	knob	5	DAMPING	1	sound	value	4	0.500000	33060	51	0
 engine-09-page-0	SYNTH	0	button	6	MODULATION	1	sound	exit	5		0	90	0
 engine-09-page-0	SYNTH	0	knob	6		0	sound	value	5	0.000000	0	0	0
 engine-09-page-0	SYNTH	0	button	7	STORE POOL	1	sound	execute	6		0	87	0
@@ -5200,15 +5264,15 @@ engine-09-page-0	SYNTH	0	knob	7		0	sound	value	6	0.000000	0	0	0
 engine-09-page-0	SYNTH	0	button	8		0	sound	empty	7		0	0	0
 engine-09-page-0	SYNTH	0	knob	8		0	sound	value	7	0.000000	0	0	0
 engine-09-page-0	SYNTH	1	button	1	GENERATOR	1	sound	selection	0		0	66	0
-engine-09-page-0	SYNTH	1	knob	1	VARISPEED	1	sound	value	0	0.750000	33056	62	0
+engine-09-page-0	SYNTH	1	knob	1	FOLD	1	sound	value	0	0.750000	33056	29	0
 engine-09-page-0	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
-engine-09-page-0	SYNTH	1	knob	2	GENE SIZE	1	sound	value	1	0.500000	33057	59	0
-engine-09-page-0	SYNTH	1	button	3		0	sound	empty	2		0	0	0
-engine-09-page-0	SYNTH	1	knob	3	SLIDE	1	sound	value	2	0.500000	33058	33	0
+engine-09-page-0	SYNTH	1	knob	2	PHASE MOD	1	sound	value	1	0.500000	33057	64	0
+engine-09-page-0	SYNTH	1	button	3	FOLD / LPG	1	sound	selection	2		0	64	0
+engine-09-page-0	SYNTH	1	knob	3	RATIO	1	sound	value	2	0.500000	33058	34	0
 engine-09-page-0	SYNTH	1	button	4	ENGINE LAB	1	sound	selection	3		0	68	0
-engine-09-page-0	SYNTH	1	knob	4	OVERLAP	1	sound	value	3	0.500000	33059	52	0
+engine-09-page-0	SYNTH	1	knob	4	LPG DECAY	1	sound	value	3	0.500000	33059	62	0
 engine-09-page-0	SYNTH	1	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-09-page-0	SYNTH	1	knob	5	OVERDUB	1	sound	value	4	0.500000	33060	53	0
+engine-09-page-0	SYNTH	1	knob	5	DAMPING	1	sound	value	4	0.500000	33060	51	0
 engine-09-page-0	SYNTH	1	button	6	TRACK NAME	1	sound	execute	5		0	72	0
 engine-09-page-0	SYNTH	1	knob	6		0	sound	value	5	0.000000	0	0	0
 engine-09-page-0	SYNTH	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
@@ -5219,7 +5283,7 @@ engine-09-page-1	SYNTH	0	button	1	GENERATOR	1	sound	selection	0		0	66	0
 engine-09-page-1	SYNTH	0	knob	1	LEVEL	1	sound	value	0	0.350000	1	36	0
 engine-09-page-1	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
 engine-09-page-1	SYNTH	0	knob	2	PAN	1	sound	value	1	0.000000	2	23	0
-engine-09-page-1	SYNTH	0	button	3		0	sound	empty	2		0	0	0
+engine-09-page-1	SYNTH	0	button	3	FOLD / LPG	1	sound	selection	2		0	64	0
 engine-09-page-1	SYNTH	0	knob	3	CUTOFF	1	sound	value	2	1.000000	3	44	0
 engine-09-page-1	SYNTH	0	button	4	ENGINE LAB	1	sound	selection	3		0	68	0
 engine-09-page-1	SYNTH	0	knob	4	DRIVE	1	sound	value	3	0.000000	4	34	0
@@ -5235,7 +5299,7 @@ engine-09-page-1	SYNTH	1	button	1	GENERATOR	1	sound	selection	0		0	66	0
 engine-09-page-1	SYNTH	1	knob	1	LEVEL	1	sound	value	0	0.350000	1	36	0
 engine-09-page-1	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
 engine-09-page-1	SYNTH	1	knob	2	PAN	1	sound	value	1	0.000000	2	23	0
-engine-09-page-1	SYNTH	1	button	3		0	sound	empty	2		0	0	0
+engine-09-page-1	SYNTH	1	button	3	FOLD / LPG	1	sound	selection	2		0	64	0
 engine-09-page-1	SYNTH	1	knob	3	CUTOFF	1	sound	value	2	1.000000	3	44	0
 engine-09-page-1	SYNTH	1	button	4	ENGINE LAB	1	sound	selection	3		0	68	0
 engine-09-page-1	SYNTH	1	knob	4	DRIVE	1	sound	value	3	0.000000	4	34	0
@@ -5247,11 +5311,43 @@ engine-09-page-1	SYNTH	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
 engine-09-page-1	SYNTH	1	knob	7	LFO DEPTH	1	sound	value	6	0.000000	7	62	0
 engine-09-page-1	SYNTH	1	button	8	BAKE PRESET	1	sound	execute	7		0	95	0
 engine-09-page-1	SYNTH	1	knob	8	LFO HZ	1	sound	value	7	1.000000	8	40	0
+engine-09-page-2	SYNTH	0	button	1	GENERATOR	1	sound	selection	0		0	66	0
+engine-09-page-2	SYNTH	0	knob	1	FOLD	1	sound	value	0	0.750000	33056	29	0
+engine-09-page-2	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
+engine-09-page-2	SYNTH	0	knob	2	LPG DECAY	1	sound	value	1	0.500000	33059	62	0
+engine-09-page-2	SYNTH	0	button	3	FOLD / LPG	1	sound	selection	2		0	64	0
+engine-09-page-2	SYNTH	0	knob	3		0	sound	value	2	0.750000	0	0	0
+engine-09-page-2	SYNTH	0	button	4	ENGINE LAB	1	sound	selection	3		0	68	0
+engine-09-page-2	SYNTH	0	knob	4		0	sound	value	3	0.500000	0	0	0
+engine-09-page-2	SYNTH	0	button	5	ENGINE	1	sound	exit	4		0	60	0
+engine-09-page-2	SYNTH	0	knob	5		0	sound	value	4	0.500000	0	0	0
+engine-09-page-2	SYNTH	0	button	6	MODULATION	1	sound	exit	5		0	90	0
+engine-09-page-2	SYNTH	0	knob	6		0	sound	value	5	0.500000	0	0	0
+engine-09-page-2	SYNTH	0	button	7	STORE POOL	1	sound	execute	6		0	87	0
+engine-09-page-2	SYNTH	0	knob	7	LEVEL	1	sound	value	6	0.350000	1	36	0
+engine-09-page-2	SYNTH	0	button	8		0	sound	empty	7		0	0	0
+engine-09-page-2	SYNTH	0	knob	8		0	sound	value	7	60.000000	0	0	0
+engine-09-page-2	SYNTH	1	button	1	GENERATOR	1	sound	selection	0		0	66	0
+engine-09-page-2	SYNTH	1	knob	1	FOLD	1	sound	value	0	0.750000	33056	29	0
+engine-09-page-2	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
+engine-09-page-2	SYNTH	1	knob	2	LPG DECAY	1	sound	value	1	0.500000	33059	62	0
+engine-09-page-2	SYNTH	1	button	3	FOLD / LPG	1	sound	selection	2		0	64	0
+engine-09-page-2	SYNTH	1	knob	3		0	sound	value	2	0.750000	0	0	0
+engine-09-page-2	SYNTH	1	button	4	ENGINE LAB	1	sound	selection	3		0	68	0
+engine-09-page-2	SYNTH	1	knob	4		0	sound	value	3	0.500000	0	0	0
+engine-09-page-2	SYNTH	1	button	5	ENGINE	1	sound	exit	4		0	60	0
+engine-09-page-2	SYNTH	1	knob	5		0	sound	value	4	0.500000	0	0	0
+engine-09-page-2	SYNTH	1	button	6	TRACK NAME	1	sound	execute	5		0	72	0
+engine-09-page-2	SYNTH	1	knob	6		0	sound	value	5	0.500000	0	0	0
+engine-09-page-2	SYNTH	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
+engine-09-page-2	SYNTH	1	knob	7	LEVEL	1	sound	value	6	0.350000	1	36	0
+engine-09-page-2	SYNTH	1	button	8	BAKE PRESET	1	sound	execute	7		0	95	0
+engine-09-page-2	SYNTH	1	knob	8		0	sound	value	7	16.000000	0	0	0
 engine-09-page-3	SYNTH	0	button	1	GENERATOR	1	sound	selection	0		0	66	0
 engine-09-page-3	SYNTH	0	knob	1	LANE	1	sound	value	0	0.000000	0	31	0
 engine-09-page-3	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
 engine-09-page-3	SYNTH	0	knob	2	CELL	1	sound	value	1	1.000000	0	29	0
-engine-09-page-3	SYNTH	0	button	3		0	sound	empty	2		0	0	0
+engine-09-page-3	SYNTH	0	button	3	FOLD / LPG	1	sound	selection	2		0	64	0
 engine-09-page-3	SYNTH	0	knob	3	CELL VALUE	1	sound	value	2	0.000000	0	68	0
 engine-09-page-3	SYNTH	0	button	4	ENGINE LAB	1	sound	selection	3		0	68	0
 engine-09-page-3	SYNTH	0	knob	4	LOOP LENGTH	1	sound	value	3	4.000000	0	78	0
@@ -5262,12 +5358,12 @@ engine-09-page-3	SYNTH	0	knob	6	ENV SOURCE	1	sound	value	5	0.000000	0	71	0
 engine-09-page-3	SYNTH	0	button	7	STORE POOL	1	sound	execute	6		0	87	0
 engine-09-page-3	SYNTH	0	knob	7	ENV DEPTH	1	sound	value	6	0.000000	0	63	0
 engine-09-page-3	SYNTH	0	button	8		0	sound	empty	7		0	0	0
-engine-09-page-3	SYNTH	0	knob	8	SAMPLE SLOT	1	sound	value	7	1.000000	0	77	0
+engine-09-page-3	SYNTH	0	knob	8	FOLD	1	sound	value	7	0.750000	32	29	0
 engine-09-page-3	SYNTH	1	button	1	GENERATOR	1	sound	selection	0		0	66	0
 engine-09-page-3	SYNTH	1	knob	1	LANE	1	sound	value	0	0.000000	0	31	0
 engine-09-page-3	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
 engine-09-page-3	SYNTH	1	knob	2	CELL	1	sound	value	1	1.000000	0	29	0
-engine-09-page-3	SYNTH	1	button	3		0	sound	empty	2		0	0	0
+engine-09-page-3	SYNTH	1	button	3	FOLD / LPG	1	sound	selection	2		0	64	0
 engine-09-page-3	SYNTH	1	knob	3	CELL VALUE	1	sound	value	2	0.000000	0	68	0
 engine-09-page-3	SYNTH	1	button	4	ENGINE LAB	1	sound	selection	3		0	68	0
 engine-09-page-3	SYNTH	1	knob	4	LOOP LENGTH	1	sound	value	3	4.000000	0	78	0
@@ -5276,19 +5372,19 @@ engine-09-page-3	SYNTH	1	knob	5	MUTATION	1	sound	value	4	0.000000	0	57	0
 engine-09-page-3	SYNTH	1	button	6	TRACK NAME	1	sound	execute	5		0	72	0
 engine-09-page-3	SYNTH	1	knob	6	ENV SOURCE	1	sound	value	5	0.000000	0	71	0
 engine-09-page-3	SYNTH	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
-engine-09-page-3	SYNTH	1	knob	7	ENV DEPTH	1	sound	value	6	0.000000	0	63	0
+engine-09-page-3	SYNTH	1	knob	7	TUNE NOTE	1	sound	value	6	0.000000	0	64	0
 engine-09-page-3	SYNTH	1	button	8	BAKE PRESET	1	sound	execute	7		0	95	0
 engine-09-page-3	SYNTH	1	knob	8	CENTS	1	sound	value	7	0.000000	0	37	0
 engine-10-page-0	SYNTH	0	button	1	GENERATOR	1	sound	selection	0		0	66	0
-engine-10-page-0	SYNTH	0	knob	1	FOLD	1	sound	value	0	0.750000	33088	29	0
+engine-10-page-0	SYNTH	0	knob	1	FREEZE	1	sound	value	0	0.750000	33088	43	0
 engine-10-page-0	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
-engine-10-page-0	SYNTH	0	knob	2	PHASE MOD	1	sound	value	1	0.500000	33089	64	0
-engine-10-page-0	SYNTH	0	button	3	FOLD / LPG	1	sound	selection	2		0	64	0
-engine-10-page-0	SYNTH	0	knob	3	RATIO	1	sound	value	2	0.500000	33090	34	0
+engine-10-page-0	SYNTH	0	knob	2	BIN SHIFT	1	sound	value	1	0.500000	33089	56	0
+engine-10-page-0	SYNTH	0	button	3		0	sound	empty	2		0	0	0
+engine-10-page-0	SYNTH	0	knob	3	TILT	1	sound	value	2	0.500000	33090	25	0
 engine-10-page-0	SYNTH	0	button	4	ENGINE LAB	1	sound	selection	3		0	68	0
-engine-10-page-0	SYNTH	0	knob	4	LPG DECAY	1	sound	value	3	0.500000	33091	62	0
+engine-10-page-0	SYNTH	0	knob	4	WET	1	sound	value	3	0.500000	33091	25	0
 engine-10-page-0	SYNTH	0	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-10-page-0	SYNTH	0	knob	5	DAMPING	1	sound	value	4	0.500000	33092	51	0
+engine-10-page-0	SYNTH	0	knob	5	PARTIALS	1	sound	value	4	0.500000	33092	55	0
 engine-10-page-0	SYNTH	0	button	6	MODULATION	1	sound	exit	5		0	90	0
 engine-10-page-0	SYNTH	0	knob	6		0	sound	value	5	0.000000	0	0	0
 engine-10-page-0	SYNTH	0	button	7	STORE POOL	1	sound	execute	6		0	87	0
@@ -5296,15 +5392,15 @@ engine-10-page-0	SYNTH	0	knob	7		0	sound	value	6	0.000000	0	0	0
 engine-10-page-0	SYNTH	0	button	8		0	sound	empty	7		0	0	0
 engine-10-page-0	SYNTH	0	knob	8		0	sound	value	7	0.000000	0	0	0
 engine-10-page-0	SYNTH	1	button	1	GENERATOR	1	sound	selection	0		0	66	0
-engine-10-page-0	SYNTH	1	knob	1	FOLD	1	sound	value	0	0.750000	33088	29	0
+engine-10-page-0	SYNTH	1	knob	1	FREEZE	1	sound	value	0	0.750000	33088	43	0
 engine-10-page-0	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
-engine-10-page-0	SYNTH	1	knob	2	PHASE MOD	1	sound	value	1	0.500000	33089	64	0
-engine-10-page-0	SYNTH	1	button	3	FOLD / LPG	1	sound	selection	2		0	64	0
-engine-10-page-0	SYNTH	1	knob	3	RATIO	1	sound	value	2	0.500000	33090	34	0
+engine-10-page-0	SYNTH	1	knob	2	BIN SHIFT	1	sound	value	1	0.500000	33089	56	0
+engine-10-page-0	SYNTH	1	button	3		0	sound	empty	2		0	0	0
+engine-10-page-0	SYNTH	1	knob	3	TILT	1	sound	value	2	0.500000	33090	25	0
 engine-10-page-0	SYNTH	1	button	4	ENGINE LAB	1	sound	selection	3		0	68	0
-engine-10-page-0	SYNTH	1	knob	4	LPG DECAY	1	sound	value	3	0.500000	33091	62	0
+engine-10-page-0	SYNTH	1	knob	4	WET	1	sound	value	3	0.500000	33091	25	0
 engine-10-page-0	SYNTH	1	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-10-page-0	SYNTH	1	knob	5	DAMPING	1	sound	value	4	0.500000	33092	51	0
+engine-10-page-0	SYNTH	1	knob	5	PARTIALS	1	sound	value	4	0.500000	33092	55	0
 engine-10-page-0	SYNTH	1	button	6	TRACK NAME	1	sound	execute	5		0	72	0
 engine-10-page-0	SYNTH	1	knob	6		0	sound	value	5	0.000000	0	0	0
 engine-10-page-0	SYNTH	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
@@ -5315,7 +5411,7 @@ engine-10-page-1	SYNTH	0	button	1	GENERATOR	1	sound	selection	0		0	66	0
 engine-10-page-1	SYNTH	0	knob	1	LEVEL	1	sound	value	0	0.350000	1	36	0
 engine-10-page-1	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
 engine-10-page-1	SYNTH	0	knob	2	PAN	1	sound	value	1	0.000000	2	23	0
-engine-10-page-1	SYNTH	0	button	3	FOLD / LPG	1	sound	selection	2		0	64	0
+engine-10-page-1	SYNTH	0	button	3		0	sound	empty	2		0	0	0
 engine-10-page-1	SYNTH	0	knob	3	CUTOFF	1	sound	value	2	1.000000	3	44	0
 engine-10-page-1	SYNTH	0	button	4	ENGINE LAB	1	sound	selection	3		0	68	0
 engine-10-page-1	SYNTH	0	knob	4	DRIVE	1	sound	value	3	0.000000	4	34	0
@@ -5331,7 +5427,7 @@ engine-10-page-1	SYNTH	1	button	1	GENERATOR	1	sound	selection	0		0	66	0
 engine-10-page-1	SYNTH	1	knob	1	LEVEL	1	sound	value	0	0.350000	1	36	0
 engine-10-page-1	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
 engine-10-page-1	SYNTH	1	knob	2	PAN	1	sound	value	1	0.000000	2	23	0
-engine-10-page-1	SYNTH	1	button	3	FOLD / LPG	1	sound	selection	2		0	64	0
+engine-10-page-1	SYNTH	1	button	3		0	sound	empty	2		0	0	0
 engine-10-page-1	SYNTH	1	knob	3	CUTOFF	1	sound	value	2	1.000000	3	44	0
 engine-10-page-1	SYNTH	1	button	4	ENGINE LAB	1	sound	selection	3		0	68	0
 engine-10-page-1	SYNTH	1	knob	4	DRIVE	1	sound	value	3	0.000000	4	34	0
@@ -5343,43 +5439,11 @@ engine-10-page-1	SYNTH	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
 engine-10-page-1	SYNTH	1	knob	7	LFO DEPTH	1	sound	value	6	0.000000	7	62	0
 engine-10-page-1	SYNTH	1	button	8	BAKE PRESET	1	sound	execute	7		0	95	0
 engine-10-page-1	SYNTH	1	knob	8	LFO HZ	1	sound	value	7	1.000000	8	40	0
-engine-10-page-2	SYNTH	0	button	1	GENERATOR	1	sound	selection	0		0	66	0
-engine-10-page-2	SYNTH	0	knob	1	FOLD	1	sound	value	0	0.750000	33088	29	0
-engine-10-page-2	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
-engine-10-page-2	SYNTH	0	knob	2	LPG DECAY	1	sound	value	1	0.500000	33091	62	0
-engine-10-page-2	SYNTH	0	button	3	FOLD / LPG	1	sound	selection	2		0	64	0
-engine-10-page-2	SYNTH	0	knob	3		0	sound	value	2	0.750000	0	0	0
-engine-10-page-2	SYNTH	0	button	4	ENGINE LAB	1	sound	selection	3		0	68	0
-engine-10-page-2	SYNTH	0	knob	4		0	sound	value	3	0.500000	0	0	0
-engine-10-page-2	SYNTH	0	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-10-page-2	SYNTH	0	knob	5		0	sound	value	4	0.500000	0	0	0
-engine-10-page-2	SYNTH	0	button	6	MODULATION	1	sound	exit	5		0	90	0
-engine-10-page-2	SYNTH	0	knob	6		0	sound	value	5	0.500000	0	0	0
-engine-10-page-2	SYNTH	0	button	7	STORE POOL	1	sound	execute	6		0	87	0
-engine-10-page-2	SYNTH	0	knob	7	LEVEL	1	sound	value	6	0.350000	1	36	0
-engine-10-page-2	SYNTH	0	button	8		0	sound	empty	7		0	0	0
-engine-10-page-2	SYNTH	0	knob	8		0	sound	value	7	60.000000	0	0	0
-engine-10-page-2	SYNTH	1	button	1	GENERATOR	1	sound	selection	0		0	66	0
-engine-10-page-2	SYNTH	1	knob	1	FOLD	1	sound	value	0	0.750000	33088	29	0
-engine-10-page-2	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
-engine-10-page-2	SYNTH	1	knob	2	LPG DECAY	1	sound	value	1	0.500000	33091	62	0
-engine-10-page-2	SYNTH	1	button	3	FOLD / LPG	1	sound	selection	2		0	64	0
-engine-10-page-2	SYNTH	1	knob	3		0	sound	value	2	0.750000	0	0	0
-engine-10-page-2	SYNTH	1	button	4	ENGINE LAB	1	sound	selection	3		0	68	0
-engine-10-page-2	SYNTH	1	knob	4		0	sound	value	3	0.500000	0	0	0
-engine-10-page-2	SYNTH	1	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-10-page-2	SYNTH	1	knob	5		0	sound	value	4	0.500000	0	0	0
-engine-10-page-2	SYNTH	1	button	6	TRACK NAME	1	sound	execute	5		0	72	0
-engine-10-page-2	SYNTH	1	knob	6		0	sound	value	5	0.500000	0	0	0
-engine-10-page-2	SYNTH	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
-engine-10-page-2	SYNTH	1	knob	7	LEVEL	1	sound	value	6	0.350000	1	36	0
-engine-10-page-2	SYNTH	1	button	8	BAKE PRESET	1	sound	execute	7		0	95	0
-engine-10-page-2	SYNTH	1	knob	8		0	sound	value	7	16.000000	0	0	0
 engine-10-page-3	SYNTH	0	button	1	GENERATOR	1	sound	selection	0		0	66	0
 engine-10-page-3	SYNTH	0	knob	1	LANE	1	sound	value	0	0.000000	0	31	0
 engine-10-page-3	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
 engine-10-page-3	SYNTH	0	knob	2	CELL	1	sound	value	1	1.000000	0	29	0
-engine-10-page-3	SYNTH	0	button	3	FOLD / LPG	1	sound	selection	2		0	64	0
+engine-10-page-3	SYNTH	0	button	3		0	sound	empty	2		0	0	0
 engine-10-page-3	SYNTH	0	knob	3	CELL VALUE	1	sound	value	2	0.000000	0	68	0
 engine-10-page-3	SYNTH	0	button	4	ENGINE LAB	1	sound	selection	3		0	68	0
 engine-10-page-3	SYNTH	0	knob	4	LOOP LENGTH	1	sound	value	3	4.000000	0	78	0
@@ -5390,12 +5454,12 @@ engine-10-page-3	SYNTH	0	knob	6	ENV SOURCE	1	sound	value	5	0.000000	0	71	0
 engine-10-page-3	SYNTH	0	button	7	STORE POOL	1	sound	execute	6		0	87	0
 engine-10-page-3	SYNTH	0	knob	7	ENV DEPTH	1	sound	value	6	0.000000	0	63	0
 engine-10-page-3	SYNTH	0	button	8		0	sound	empty	7		0	0	0
-engine-10-page-3	SYNTH	0	knob	8	FOLD	1	sound	value	7	0.750000	32	29	0
+engine-10-page-3	SYNTH	0	knob	8	SAMPLE SLOT	1	sound	value	7	1.000000	0	77	0
 engine-10-page-3	SYNTH	1	button	1	GENERATOR	1	sound	selection	0		0	66	0
 engine-10-page-3	SYNTH	1	knob	1	LANE	1	sound	value	0	0.000000	0	31	0
 engine-10-page-3	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
 engine-10-page-3	SYNTH	1	knob	2	CELL	1	sound	value	1	1.000000	0	29	0
-engine-10-page-3	SYNTH	1	button	3	FOLD / LPG	1	sound	selection	2		0	64	0
+engine-10-page-3	SYNTH	1	button	3		0	sound	empty	2		0	0	0
 engine-10-page-3	SYNTH	1	knob	3	CELL VALUE	1	sound	value	2	0.000000	0	68	0
 engine-10-page-3	SYNTH	1	button	4	ENGINE LAB	1	sound	selection	3		0	68	0
 engine-10-page-3	SYNTH	1	knob	4	LOOP LENGTH	1	sound	value	3	4.000000	0	78	0
@@ -5404,19 +5468,19 @@ engine-10-page-3	SYNTH	1	knob	5	MUTATION	1	sound	value	4	0.000000	0	57	0
 engine-10-page-3	SYNTH	1	button	6	TRACK NAME	1	sound	execute	5		0	72	0
 engine-10-page-3	SYNTH	1	knob	6	ENV SOURCE	1	sound	value	5	0.000000	0	71	0
 engine-10-page-3	SYNTH	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
-engine-10-page-3	SYNTH	1	knob	7	ENV DEPTH	1	sound	value	6	0.000000	0	63	0
+engine-10-page-3	SYNTH	1	knob	7	TUNE NOTE	1	sound	value	6	0.000000	0	64	0
 engine-10-page-3	SYNTH	1	button	8	BAKE PRESET	1	sound	execute	7		0	95	0
 engine-10-page-3	SYNTH	1	knob	8	CENTS	1	sound	value	7	0.000000	0	37	0
 engine-11-page-0	SYNTH	0	button	1	GENERATOR	1	sound	selection	0		0	66	0
-engine-11-page-0	SYNTH	0	knob	1	FREEZE	1	sound	value	0	0.750000	33120	43	0
+engine-11-page-0	SYNTH	0	knob	1	VOICE	1	sound	value	0	0.750000	33120	34	0
 engine-11-page-0	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
-engine-11-page-0	SYNTH	0	knob	2	BIN SHIFT	1	sound	value	1	0.500000	33121	56	0
+engine-11-page-0	SYNTH	0	knob	2	TUNE	1	sound	value	1	0.500000	33121	30	0
 engine-11-page-0	SYNTH	0	button	3		0	sound	empty	2		0	0	0
-engine-11-page-0	SYNTH	0	knob	3	TILT	1	sound	value	2	0.500000	33122	25	0
-engine-11-page-0	SYNTH	0	button	4	ENGINE LAB	1	sound	selection	3		0	68	0
-engine-11-page-0	SYNTH	0	knob	4	WET	1	sound	value	3	0.500000	33123	25	0
+engine-11-page-0	SYNTH	0	knob	3	TONE	1	sound	value	2	0.500000	33122	30	0
+engine-11-page-0	SYNTH	0	button	4		0	sound	empty	3		0	0	0
+engine-11-page-0	SYNTH	0	knob	4	DECAY	1	sound	value	3	0.500000	33123	37	0
 engine-11-page-0	SYNTH	0	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-11-page-0	SYNTH	0	knob	5	PARTIALS	1	sound	value	4	0.500000	33124	55	0
+engine-11-page-0	SYNTH	0	knob	5	ACCENT	1	sound	value	4	0.500000	33124	45	0
 engine-11-page-0	SYNTH	0	button	6	MODULATION	1	sound	exit	5		0	90	0
 engine-11-page-0	SYNTH	0	knob	6		0	sound	value	5	0.000000	0	0	0
 engine-11-page-0	SYNTH	0	button	7	STORE POOL	1	sound	execute	6		0	87	0
@@ -5424,15 +5488,15 @@ engine-11-page-0	SYNTH	0	knob	7		0	sound	value	6	0.000000	0	0	0
 engine-11-page-0	SYNTH	0	button	8		0	sound	empty	7		0	0	0
 engine-11-page-0	SYNTH	0	knob	8		0	sound	value	7	0.000000	0	0	0
 engine-11-page-0	SYNTH	1	button	1	GENERATOR	1	sound	selection	0		0	66	0
-engine-11-page-0	SYNTH	1	knob	1	FREEZE	1	sound	value	0	0.750000	33120	43	0
+engine-11-page-0	SYNTH	1	knob	1	VOICE	1	sound	value	0	0.750000	33120	34	0
 engine-11-page-0	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
-engine-11-page-0	SYNTH	1	knob	2	BIN SHIFT	1	sound	value	1	0.500000	33121	56	0
+engine-11-page-0	SYNTH	1	knob	2	TUNE	1	sound	value	1	0.500000	33121	30	0
 engine-11-page-0	SYNTH	1	button	3		0	sound	empty	2		0	0	0
-engine-11-page-0	SYNTH	1	knob	3	TILT	1	sound	value	2	0.500000	33122	25	0
-engine-11-page-0	SYNTH	1	button	4	ENGINE LAB	1	sound	selection	3		0	68	0
-engine-11-page-0	SYNTH	1	knob	4	WET	1	sound	value	3	0.500000	33123	25	0
+engine-11-page-0	SYNTH	1	knob	3	TONE	1	sound	value	2	0.500000	33122	30	0
+engine-11-page-0	SYNTH	1	button	4		0	sound	empty	3		0	0	0
+engine-11-page-0	SYNTH	1	knob	4	DECAY	1	sound	value	3	0.500000	33123	37	0
 engine-11-page-0	SYNTH	1	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-11-page-0	SYNTH	1	knob	5	PARTIALS	1	sound	value	4	0.500000	33124	55	0
+engine-11-page-0	SYNTH	1	knob	5	ACCENT	1	sound	value	4	0.500000	33124	45	0
 engine-11-page-0	SYNTH	1	button	6	TRACK NAME	1	sound	execute	5		0	72	0
 engine-11-page-0	SYNTH	1	knob	6		0	sound	value	5	0.000000	0	0	0
 engine-11-page-0	SYNTH	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
@@ -5445,7 +5509,7 @@ engine-11-page-1	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
 engine-11-page-1	SYNTH	0	knob	2	PAN	1	sound	value	1	0.000000	2	23	0
 engine-11-page-1	SYNTH	0	button	3		0	sound	empty	2		0	0	0
 engine-11-page-1	SYNTH	0	knob	3	CUTOFF	1	sound	value	2	1.000000	3	44	0
-engine-11-page-1	SYNTH	0	button	4	ENGINE LAB	1	sound	selection	3		0	68	0
+engine-11-page-1	SYNTH	0	button	4		0	sound	empty	3		0	0	0
 engine-11-page-1	SYNTH	0	knob	4	DRIVE	1	sound	value	3	0.000000	4	34	0
 engine-11-page-1	SYNTH	0	button	5	ENGINE	1	sound	exit	4		0	60	0
 engine-11-page-1	SYNTH	0	knob	5	DELAY SEND	1	sound	value	4	0.000000	5	70	0
@@ -5461,7 +5525,7 @@ engine-11-page-1	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
 engine-11-page-1	SYNTH	1	knob	2	PAN	1	sound	value	1	0.000000	2	23	0
 engine-11-page-1	SYNTH	1	button	3		0	sound	empty	2		0	0	0
 engine-11-page-1	SYNTH	1	knob	3	CUTOFF	1	sound	value	2	1.000000	3	44	0
-engine-11-page-1	SYNTH	1	button	4	ENGINE LAB	1	sound	selection	3		0	68	0
+engine-11-page-1	SYNTH	1	button	4		0	sound	empty	3		0	0	0
 engine-11-page-1	SYNTH	1	knob	4	DRIVE	1	sound	value	3	0.000000	4	34	0
 engine-11-page-1	SYNTH	1	button	5	ENGINE	1	sound	exit	4		0	60	0
 engine-11-page-1	SYNTH	1	knob	5	DELAY SEND	1	sound	value	4	0.000000	5	70	0
@@ -5471,38 +5535,6 @@ engine-11-page-1	SYNTH	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
 engine-11-page-1	SYNTH	1	knob	7	LFO DEPTH	1	sound	value	6	0.000000	7	62	0
 engine-11-page-1	SYNTH	1	button	8	BAKE PRESET	1	sound	execute	7		0	95	0
 engine-11-page-1	SYNTH	1	knob	8	LFO HZ	1	sound	value	7	1.000000	8	40	0
-engine-11-page-3	SYNTH	0	button	1	GENERATOR	1	sound	selection	0		0	66	0
-engine-11-page-3	SYNTH	0	knob	1	LANE	1	sound	value	0	0.000000	0	31	0
-engine-11-page-3	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
-engine-11-page-3	SYNTH	0	knob	2	CELL	1	sound	value	1	1.000000	0	29	0
-engine-11-page-3	SYNTH	0	button	3		0	sound	empty	2		0	0	0
-engine-11-page-3	SYNTH	0	knob	3	CELL VALUE	1	sound	value	2	0.000000	0	68	0
-engine-11-page-3	SYNTH	0	button	4	ENGINE LAB	1	sound	selection	3		0	68	0
-engine-11-page-3	SYNTH	0	knob	4	LOOP LENGTH	1	sound	value	3	4.000000	0	78	0
-engine-11-page-3	SYNTH	0	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-11-page-3	SYNTH	0	knob	5	MUTATION	1	sound	value	4	0.000000	0	57	0
-engine-11-page-3	SYNTH	0	button	6	MODULATION	1	sound	exit	5		0	90	0
-engine-11-page-3	SYNTH	0	knob	6	ENV SOURCE	1	sound	value	5	0.000000	0	71	0
-engine-11-page-3	SYNTH	0	button	7	STORE POOL	1	sound	execute	6		0	87	0
-engine-11-page-3	SYNTH	0	knob	7	ENV DEPTH	1	sound	value	6	0.000000	0	63	0
-engine-11-page-3	SYNTH	0	button	8		0	sound	empty	7		0	0	0
-engine-11-page-3	SYNTH	0	knob	8	SAMPLE SLOT	1	sound	value	7	1.000000	0	77	0
-engine-11-page-3	SYNTH	1	button	1	GENERATOR	1	sound	selection	0		0	66	0
-engine-11-page-3	SYNTH	1	knob	1	LANE	1	sound	value	0	0.000000	0	31	0
-engine-11-page-3	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
-engine-11-page-3	SYNTH	1	knob	2	CELL	1	sound	value	1	1.000000	0	29	0
-engine-11-page-3	SYNTH	1	button	3		0	sound	empty	2		0	0	0
-engine-11-page-3	SYNTH	1	knob	3	CELL VALUE	1	sound	value	2	0.000000	0	68	0
-engine-11-page-3	SYNTH	1	button	4	ENGINE LAB	1	sound	selection	3		0	68	0
-engine-11-page-3	SYNTH	1	knob	4	LOOP LENGTH	1	sound	value	3	4.000000	0	78	0
-engine-11-page-3	SYNTH	1	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-11-page-3	SYNTH	1	knob	5	MUTATION	1	sound	value	4	0.000000	0	57	0
-engine-11-page-3	SYNTH	1	button	6	TRACK NAME	1	sound	execute	5		0	72	0
-engine-11-page-3	SYNTH	1	knob	6	ENV SOURCE	1	sound	value	5	0.000000	0	71	0
-engine-11-page-3	SYNTH	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
-engine-11-page-3	SYNTH	1	knob	7	ENV DEPTH	1	sound	value	6	0.000000	0	63	0
-engine-11-page-3	SYNTH	1	button	8	BAKE PRESET	1	sound	execute	7		0	95	0
-engine-11-page-3	SYNTH	1	knob	8	CENTS	1	sound	value	7	0.000000	0	37	0
 engine-12-page-0	SYNTH	0	button	1	GENERATOR	1	sound	selection	0		0	66	0
 engine-12-page-0	SYNTH	0	knob	1	VOICE	1	sound	value	0	0.750000	33152	34	0
 engine-12-page-0	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
@@ -5567,43 +5599,43 @@ engine-12-page-1	SYNTH	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
 engine-12-page-1	SYNTH	1	knob	7	LFO DEPTH	1	sound	value	6	0.000000	7	62	0
 engine-12-page-1	SYNTH	1	button	8	BAKE PRESET	1	sound	execute	7		0	95	0
 engine-12-page-1	SYNTH	1	knob	8	LFO HZ	1	sound	value	7	1.000000	8	40	0
-engine-13-page-0	SYNTH	0	button	1	GENERATOR	1	sound	selection	0		0	66	0
-engine-13-page-0	SYNTH	0	knob	1	VOICE	1	sound	value	0	0.750000	33184	34	0
-engine-13-page-0	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
-engine-13-page-0	SYNTH	0	knob	2	TUNE	1	sound	value	1	0.500000	33185	30	0
-engine-13-page-0	SYNTH	0	button	3		0	sound	empty	2		0	0	0
-engine-13-page-0	SYNTH	0	knob	3	TONE	1	sound	value	2	0.500000	33186	30	0
-engine-13-page-0	SYNTH	0	button	4		0	sound	empty	3		0	0	0
-engine-13-page-0	SYNTH	0	knob	4	DECAY	1	sound	value	3	0.500000	33187	37	0
-engine-13-page-0	SYNTH	0	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-13-page-0	SYNTH	0	knob	5	ACCENT	1	sound	value	4	0.500000	33188	45	0
-engine-13-page-0	SYNTH	0	button	6	MODULATION	1	sound	exit	5		0	90	0
-engine-13-page-0	SYNTH	0	knob	6		0	sound	value	5	0.000000	0	0	0
-engine-13-page-0	SYNTH	0	button	7	STORE POOL	1	sound	execute	6		0	87	0
-engine-13-page-0	SYNTH	0	knob	7		0	sound	value	6	0.000000	0	0	0
-engine-13-page-0	SYNTH	0	button	8		0	sound	empty	7		0	0	0
-engine-13-page-0	SYNTH	0	knob	8		0	sound	value	7	0.000000	0	0	0
-engine-13-page-0	SYNTH	1	button	1	GENERATOR	1	sound	selection	0		0	66	0
-engine-13-page-0	SYNTH	1	knob	1	VOICE	1	sound	value	0	0.750000	33184	34	0
-engine-13-page-0	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
-engine-13-page-0	SYNTH	1	knob	2	TUNE	1	sound	value	1	0.500000	33185	30	0
-engine-13-page-0	SYNTH	1	button	3		0	sound	empty	2		0	0	0
-engine-13-page-0	SYNTH	1	knob	3	TONE	1	sound	value	2	0.500000	33186	30	0
-engine-13-page-0	SYNTH	1	button	4		0	sound	empty	3		0	0	0
-engine-13-page-0	SYNTH	1	knob	4	DECAY	1	sound	value	3	0.500000	33187	37	0
-engine-13-page-0	SYNTH	1	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-13-page-0	SYNTH	1	knob	5	ACCENT	1	sound	value	4	0.500000	33188	45	0
-engine-13-page-0	SYNTH	1	button	6	TRACK NAME	1	sound	execute	5		0	72	0
-engine-13-page-0	SYNTH	1	knob	6		0	sound	value	5	0.000000	0	0	0
-engine-13-page-0	SYNTH	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
-engine-13-page-0	SYNTH	1	knob	7		0	sound	value	6	0.000000	0	0	0
-engine-13-page-0	SYNTH	1	button	8	BAKE PRESET	1	sound	execute	7		0	95	0
-engine-13-page-0	SYNTH	1	knob	8		0	sound	value	7	0.000000	0	0	0
-engine-13-page-1	SYNTH	0	button	1	GENERATOR	1	sound	selection	0		0	66	0
+engine-13-page-0	SYNTH	0	button	1	KIT	1	selection	selection	0		0	19	0
+engine-13-page-0	SYNTH	0	knob	1	PAD	1	selection	value	0	1.000000	0	23	0
+engine-13-page-0	SYNTH	0	button	2	TONE	1	selection	selection	1		0	30	0
+engine-13-page-0	SYNTH	0	knob	2	SAMPLE	1	selection	value	1	0.000000	0	45	0
+engine-13-page-0	SYNTH	0	button	3	TRIM	1	selection	selection	2		0	28	0
+engine-13-page-0	SYNTH	0	knob	3	LEVEL	1	selection	value	2	1.000000	474	36	0
+engine-13-page-0	SYNTH	0	button	4		0	selection	empty	3		0	0	0
+engine-13-page-0	SYNTH	0	knob	4	PAN	1	selection	value	3	0.000000	475	23	0
+engine-13-page-0	SYNTH	0	button	5	ENGINE	1	selection	exit	4		0	60	0
+engine-13-page-0	SYNTH	0	knob	5	FILTER	1	selection	value	4	1.000000	476	39	0
+engine-13-page-0	SYNTH	0	button	6	MODULATION	1	selection	exit	5		0	90	0
+engine-13-page-0	SYNTH	0	knob	6	DELAY SEND	1	selection	value	5	0.000000	477	70	0
+engine-13-page-0	SYNTH	0	button	7		0	selection	empty	6		0	0	0
+engine-13-page-0	SYNTH	0	knob	7	REVERB SEND	1	selection	value	6	0.000000	478	78	0
+engine-13-page-0	SYNTH	0	button	8		0	selection	empty	7		0	0	0
+engine-13-page-0	SYNTH	0	knob	8	CHOKE	1	selection	value	7	0.000000	0	38	0
+engine-13-page-0	SYNTH	1	button	1	KIT	1	selection	selection	0		0	19	0
+engine-13-page-0	SYNTH	1	knob	1	PAD	1	selection	value	0	1.000000	0	23	0
+engine-13-page-0	SYNTH	1	button	2	TONE	1	selection	selection	1		0	30	0
+engine-13-page-0	SYNTH	1	knob	2	SAMPLE	1	selection	value	1	0.000000	0	45	0
+engine-13-page-0	SYNTH	1	button	3	TRIM	1	selection	selection	2		0	28	0
+engine-13-page-0	SYNTH	1	knob	3	LEVEL	1	selection	value	2	1.000000	474	36	0
+engine-13-page-0	SYNTH	1	button	4		0	selection	empty	3		0	0	0
+engine-13-page-0	SYNTH	1	knob	4	PAN	1	selection	value	3	0.000000	475	23	0
+engine-13-page-0	SYNTH	1	button	5	ENGINE	1	selection	exit	4		0	60	0
+engine-13-page-0	SYNTH	1	knob	5	FILTER	1	selection	value	4	1.000000	476	39	0
+engine-13-page-0	SYNTH	1	button	6	TRACK NAME	1	selection	execute	5		0	72	0
+engine-13-page-0	SYNTH	1	knob	6	DELAY SEND	1	selection	value	5	0.000000	477	70	0
+engine-13-page-0	SYNTH	1	button	7		0	selection	empty	6		0	0	0
+engine-13-page-0	SYNTH	1	knob	7	REVERB SEND	1	selection	value	6	0.000000	478	78	0
+engine-13-page-0	SYNTH	1	button	8		0	selection	empty	7		0	0	0
+engine-13-page-0	SYNTH	1	knob	8	LAYER MODE	1	selection	value	7	0.000000	0	70	0
+engine-13-page-1	SYNTH	0	button	1	KIT	1	sound	selection	0		0	19	0
 engine-13-page-1	SYNTH	0	knob	1	LEVEL	1	sound	value	0	0.350000	1	36	0
 engine-13-page-1	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
 engine-13-page-1	SYNTH	0	knob	2	PAN	1	sound	value	1	0.000000	2	23	0
-engine-13-page-1	SYNTH	0	button	3		0	sound	empty	2		0	0	0
+engine-13-page-1	SYNTH	0	button	3	TRIM	1	sound	selection	2		0	28	0
 engine-13-page-1	SYNTH	0	knob	3	CUTOFF	1	sound	value	2	1.000000	3	44	0
 engine-13-page-1	SYNTH	0	button	4		0	sound	empty	3		0	0	0
 engine-13-page-1	SYNTH	0	knob	4	DRIVE	1	sound	value	3	0.000000	4	34	0
@@ -5615,11 +5647,11 @@ engine-13-page-1	SYNTH	0	button	7	STORE POOL	1	sound	execute	6		0	87	0
 engine-13-page-1	SYNTH	0	knob	7	LFO DEPTH	1	sound	value	6	0.000000	7	62	0
 engine-13-page-1	SYNTH	0	button	8		0	sound	empty	7		0	0	0
 engine-13-page-1	SYNTH	0	knob	8	LFO HZ	1	sound	value	7	1.000000	8	40	0
-engine-13-page-1	SYNTH	1	button	1	GENERATOR	1	sound	selection	0		0	66	0
+engine-13-page-1	SYNTH	1	button	1	KIT	1	sound	selection	0		0	19	0
 engine-13-page-1	SYNTH	1	knob	1	LEVEL	1	sound	value	0	0.350000	1	36	0
 engine-13-page-1	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
 engine-13-page-1	SYNTH	1	knob	2	PAN	1	sound	value	1	0.000000	2	23	0
-engine-13-page-1	SYNTH	1	button	3		0	sound	empty	2		0	0	0
+engine-13-page-1	SYNTH	1	button	3	TRIM	1	sound	selection	2		0	28	0
 engine-13-page-1	SYNTH	1	knob	3	CUTOFF	1	sound	value	2	1.000000	3	44	0
 engine-13-page-1	SYNTH	1	button	4		0	sound	empty	3		0	0	0
 engine-13-page-1	SYNTH	1	knob	4	DRIVE	1	sound	value	3	0.000000	4	34	0
@@ -5629,45 +5661,45 @@ engine-13-page-1	SYNTH	1	button	6	TRACK NAME	1	sound	execute	5		0	72	0
 engine-13-page-1	SYNTH	1	knob	6	CRUSH	1	sound	value	5	0.000000	6	38	0
 engine-13-page-1	SYNTH	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
 engine-13-page-1	SYNTH	1	knob	7	LFO DEPTH	1	sound	value	6	0.000000	7	62	0
-engine-13-page-1	SYNTH	1	button	8	BAKE PRESET	1	sound	execute	7		0	95	0
+engine-13-page-1	SYNTH	1	button	8		0	sound	empty	7		0	0	0
 engine-13-page-1	SYNTH	1	knob	8	LFO HZ	1	sound	value	7	1.000000	8	40	0
-engine-14-page-0	SYNTH	0	button	1	KIT	1	selection	selection	0		0	19	0
-engine-14-page-0	SYNTH	0	knob	1	PAD	1	selection	value	0	1.000000	0	23	0
-engine-14-page-0	SYNTH	0	button	2	TONE	1	selection	selection	1		0	30	0
-engine-14-page-0	SYNTH	0	knob	2	SAMPLE	1	selection	value	1	0.000000	0	45	0
-engine-14-page-0	SYNTH	0	button	3	TRIM	1	selection	selection	2		0	28	0
-engine-14-page-0	SYNTH	0	knob	3	LEVEL	1	selection	value	2	1.000000	474	36	0
-engine-14-page-0	SYNTH	0	button	4		0	selection	empty	3		0	0	0
-engine-14-page-0	SYNTH	0	knob	4	PAN	1	selection	value	3	0.000000	475	23	0
-engine-14-page-0	SYNTH	0	button	5	ENGINE	1	selection	exit	4		0	60	0
-engine-14-page-0	SYNTH	0	knob	5	FILTER	1	selection	value	4	1.000000	476	39	0
-engine-14-page-0	SYNTH	0	button	6	MODULATION	1	selection	exit	5		0	90	0
-engine-14-page-0	SYNTH	0	knob	6	DELAY SEND	1	selection	value	5	0.000000	477	70	0
-engine-14-page-0	SYNTH	0	button	7		0	selection	empty	6		0	0	0
-engine-14-page-0	SYNTH	0	knob	7	REVERB SEND	1	selection	value	6	0.000000	478	78	0
-engine-14-page-0	SYNTH	0	button	8		0	selection	empty	7		0	0	0
-engine-14-page-0	SYNTH	0	knob	8	CHOKE	1	selection	value	7	0.000000	0	38	0
-engine-14-page-0	SYNTH	1	button	1	KIT	1	selection	selection	0		0	19	0
-engine-14-page-0	SYNTH	1	knob	1	PAD	1	selection	value	0	1.000000	0	23	0
-engine-14-page-0	SYNTH	1	button	2	TONE	1	selection	selection	1		0	30	0
-engine-14-page-0	SYNTH	1	knob	2	SAMPLE	1	selection	value	1	0.000000	0	45	0
-engine-14-page-0	SYNTH	1	button	3	TRIM	1	selection	selection	2		0	28	0
-engine-14-page-0	SYNTH	1	knob	3	LEVEL	1	selection	value	2	1.000000	474	36	0
-engine-14-page-0	SYNTH	1	button	4		0	selection	empty	3		0	0	0
-engine-14-page-0	SYNTH	1	knob	4	PAN	1	selection	value	3	0.000000	475	23	0
-engine-14-page-0	SYNTH	1	button	5	ENGINE	1	selection	exit	4		0	60	0
-engine-14-page-0	SYNTH	1	knob	5	FILTER	1	selection	value	4	1.000000	476	39	0
-engine-14-page-0	SYNTH	1	button	6	TRACK NAME	1	selection	execute	5		0	72	0
-engine-14-page-0	SYNTH	1	knob	6	DELAY SEND	1	selection	value	5	0.000000	477	70	0
-engine-14-page-0	SYNTH	1	button	7		0	selection	empty	6		0	0	0
-engine-14-page-0	SYNTH	1	knob	7	REVERB SEND	1	selection	value	6	0.000000	478	78	0
-engine-14-page-0	SYNTH	1	button	8		0	selection	empty	7		0	0	0
-engine-14-page-0	SYNTH	1	knob	8	LAYER MODE	1	selection	value	7	0.000000	0	70	0
-engine-14-page-1	SYNTH	0	button	1	KIT	1	sound	selection	0		0	19	0
+engine-14-page-0	SYNTH	0	button	1	RESONATOR	1	sound	selection	0		0	66	0
+engine-14-page-0	SYNTH	0	knob	1	MODEL	1	sound	value	0	0.000000	33216	38	0
+engine-14-page-0	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
+engine-14-page-0	SYNTH	0	knob	2	STRUCTURE	1	sound	value	1	0.500000	33218	67	0
+engine-14-page-0	SYNTH	0	button	3	EXCITER	1	sound	selection	2		0	48	0
+engine-14-page-0	SYNTH	0	knob	3	BRIGHTNESS	1	sound	value	2	0.500000	33219	71	0
+engine-14-page-0	SYNTH	0	button	4		0	sound	empty	3		0	0	0
+engine-14-page-0	SYNTH	0	knob	4	DAMPING	1	sound	value	3	0.500000	33220	51	0
+engine-14-page-0	SYNTH	0	button	5	ENGINE	1	sound	exit	4		0	60	0
+engine-14-page-0	SYNTH	0	knob	5	POSITION	1	sound	value	4	0.500000	33221	53	0
+engine-14-page-0	SYNTH	0	button	6	MODULATION	1	sound	exit	5		0	90	0
+engine-14-page-0	SYNTH	0	knob	6	LEVEL	1	sound	value	5	0.350000	1	36	0
+engine-14-page-0	SYNTH	0	button	7	STORE POOL	1	sound	execute	6		0	87	0
+engine-14-page-0	SYNTH	0	knob	7	PAN	1	sound	value	6	0.000000	2	23	0
+engine-14-page-0	SYNTH	0	button	8		0	sound	empty	7		0	0	0
+engine-14-page-0	SYNTH	0	knob	8		0	sound	value	7	0.000000	0	0	0
+engine-14-page-0	SYNTH	1	button	1	RESONATOR	1	sound	selection	0		0	66	0
+engine-14-page-0	SYNTH	1	knob	1	MODEL	1	sound	value	0	0.000000	33216	38	0
+engine-14-page-0	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
+engine-14-page-0	SYNTH	1	knob	2	STRUCTURE	1	sound	value	1	0.500000	33218	67	0
+engine-14-page-0	SYNTH	1	button	3	EXCITER	1	sound	selection	2		0	48	0
+engine-14-page-0	SYNTH	1	knob	3	BRIGHTNESS	1	sound	value	2	0.500000	33219	71	0
+engine-14-page-0	SYNTH	1	button	4		0	sound	empty	3		0	0	0
+engine-14-page-0	SYNTH	1	knob	4	DAMPING	1	sound	value	3	0.500000	33220	51	0
+engine-14-page-0	SYNTH	1	button	5	ENGINE	1	sound	exit	4		0	60	0
+engine-14-page-0	SYNTH	1	knob	5	POSITION	1	sound	value	4	0.500000	33221	53	0
+engine-14-page-0	SYNTH	1	button	6	TRACK NAME	1	sound	execute	5		0	72	0
+engine-14-page-0	SYNTH	1	knob	6	LEVEL	1	sound	value	5	0.350000	1	36	0
+engine-14-page-0	SYNTH	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
+engine-14-page-0	SYNTH	1	knob	7	PAN	1	sound	value	6	0.000000	2	23	0
+engine-14-page-0	SYNTH	1	button	8	BAKE PRESET	1	sound	execute	7		0	95	0
+engine-14-page-0	SYNTH	1	knob	8		0	sound	value	7	0.000000	0	0	0
+engine-14-page-1	SYNTH	0	button	1	RESONATOR	1	sound	selection	0		0	66	0
 engine-14-page-1	SYNTH	0	knob	1	LEVEL	1	sound	value	0	0.350000	1	36	0
 engine-14-page-1	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
 engine-14-page-1	SYNTH	0	knob	2	PAN	1	sound	value	1	0.000000	2	23	0
-engine-14-page-1	SYNTH	0	button	3	TRIM	1	sound	selection	2		0	28	0
+engine-14-page-1	SYNTH	0	button	3	EXCITER	1	sound	selection	2		0	48	0
 engine-14-page-1	SYNTH	0	knob	3	CUTOFF	1	sound	value	2	1.000000	3	44	0
 engine-14-page-1	SYNTH	0	button	4		0	sound	empty	3		0	0	0
 engine-14-page-1	SYNTH	0	knob	4	DRIVE	1	sound	value	3	0.000000	4	34	0
@@ -5679,11 +5711,11 @@ engine-14-page-1	SYNTH	0	button	7	STORE POOL	1	sound	execute	6		0	87	0
 engine-14-page-1	SYNTH	0	knob	7	LFO DEPTH	1	sound	value	6	0.000000	7	62	0
 engine-14-page-1	SYNTH	0	button	8		0	sound	empty	7		0	0	0
 engine-14-page-1	SYNTH	0	knob	8	LFO HZ	1	sound	value	7	1.000000	8	40	0
-engine-14-page-1	SYNTH	1	button	1	KIT	1	sound	selection	0		0	19	0
+engine-14-page-1	SYNTH	1	button	1	RESONATOR	1	sound	selection	0		0	66	0
 engine-14-page-1	SYNTH	1	knob	1	LEVEL	1	sound	value	0	0.350000	1	36	0
 engine-14-page-1	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
 engine-14-page-1	SYNTH	1	knob	2	PAN	1	sound	value	1	0.000000	2	23	0
-engine-14-page-1	SYNTH	1	button	3	TRIM	1	sound	selection	2		0	28	0
+engine-14-page-1	SYNTH	1	button	3	EXCITER	1	sound	selection	2		0	48	0
 engine-14-page-1	SYNTH	1	knob	3	CUTOFF	1	sound	value	2	1.000000	3	44	0
 engine-14-page-1	SYNTH	1	button	4		0	sound	empty	3		0	0	0
 engine-14-page-1	SYNTH	1	knob	4	DRIVE	1	sound	value	3	0.000000	4	34	0
@@ -5693,47 +5725,79 @@ engine-14-page-1	SYNTH	1	button	6	TRACK NAME	1	sound	execute	5		0	72	0
 engine-14-page-1	SYNTH	1	knob	6	CRUSH	1	sound	value	5	0.000000	6	38	0
 engine-14-page-1	SYNTH	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
 engine-14-page-1	SYNTH	1	knob	7	LFO DEPTH	1	sound	value	6	0.000000	7	62	0
-engine-14-page-1	SYNTH	1	button	8		0	sound	empty	7		0	0	0
+engine-14-page-1	SYNTH	1	button	8	BAKE PRESET	1	sound	execute	7		0	95	0
 engine-14-page-1	SYNTH	1	knob	8	LFO HZ	1	sound	value	7	1.000000	8	40	0
-engine-15-page-0	SYNTH	0	button	1	RESONATOR	1	sound	selection	0		0	66	0
-engine-15-page-0	SYNTH	0	knob	1	MODEL	1	sound	value	0	0.000000	33248	38	0
+engine-14-page-2	SYNTH	0	button	1	RESONATOR	1	sound	selection	0		0	66	0
+engine-14-page-2	SYNTH	0	knob	1	POLYPHONY	1	sound	value	0	2.000000	33217	67	0
+engine-14-page-2	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
+engine-14-page-2	SYNTH	0	knob	2	FM	1	sound	value	1	0.000000	33222	16	0
+engine-14-page-2	SYNTH	0	button	3	EXCITER	1	sound	selection	2		0	48	0
+engine-14-page-2	SYNTH	0	knob	3	TRANSPOSE	1	sound	value	2	0.000000	33223	67	0
+engine-14-page-2	SYNTH	0	button	4		0	sound	empty	3		0	0	0
+engine-14-page-2	SYNTH	0	knob	4		0	sound	value	3	0.000000	0	0	0
+engine-14-page-2	SYNTH	0	button	5	ENGINE	1	sound	exit	4		0	60	0
+engine-14-page-2	SYNTH	0	knob	5		0	sound	value	4	0.000000	0	0	0
+engine-14-page-2	SYNTH	0	button	6	MODULATION	1	sound	exit	5		0	90	0
+engine-14-page-2	SYNTH	0	knob	6		0	sound	value	5	0.000000	0	0	0
+engine-14-page-2	SYNTH	0	button	7	STORE POOL	1	sound	execute	6		0	87	0
+engine-14-page-2	SYNTH	0	knob	7		0	sound	value	6	0.000000	0	0	0
+engine-14-page-2	SYNTH	0	button	8		0	sound	empty	7		0	0	0
+engine-14-page-2	SYNTH	0	knob	8		0	sound	value	7	0.000000	0	0	0
+engine-14-page-2	SYNTH	1	button	1	RESONATOR	1	sound	selection	0		0	66	0
+engine-14-page-2	SYNTH	1	knob	1	POLYPHONY	1	sound	value	0	2.000000	33217	67	0
+engine-14-page-2	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
+engine-14-page-2	SYNTH	1	knob	2	FM	1	sound	value	1	0.000000	33222	16	0
+engine-14-page-2	SYNTH	1	button	3	EXCITER	1	sound	selection	2		0	48	0
+engine-14-page-2	SYNTH	1	knob	3	TRANSPOSE	1	sound	value	2	0.000000	33223	67	0
+engine-14-page-2	SYNTH	1	button	4		0	sound	empty	3		0	0	0
+engine-14-page-2	SYNTH	1	knob	4		0	sound	value	3	0.000000	0	0	0
+engine-14-page-2	SYNTH	1	button	5	ENGINE	1	sound	exit	4		0	60	0
+engine-14-page-2	SYNTH	1	knob	5		0	sound	value	4	0.000000	0	0	0
+engine-14-page-2	SYNTH	1	button	6	TRACK NAME	1	sound	execute	5		0	72	0
+engine-14-page-2	SYNTH	1	knob	6		0	sound	value	5	0.000000	0	0	0
+engine-14-page-2	SYNTH	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
+engine-14-page-2	SYNTH	1	knob	7		0	sound	value	6	0.000000	0	0	0
+engine-14-page-2	SYNTH	1	button	8	BAKE PRESET	1	sound	execute	7		0	95	0
+engine-14-page-2	SYNTH	1	knob	8		0	sound	value	7	0.000000	0	0	0
+engine-15-page-0	SYNTH	0	button	1	GRAINS	1	sound	selection	0		0	42	0
+engine-15-page-0	SYNTH	0	knob	1	MODE	1	sound	value	0	0.000000	33248	31	0
 engine-15-page-0	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
-engine-15-page-0	SYNTH	0	knob	2	STRUCTURE	1	sound	value	1	0.500000	33250	67	0
-engine-15-page-0	SYNTH	0	button	3	EXCITER	1	sound	selection	2		0	48	0
-engine-15-page-0	SYNTH	0	knob	3	BRIGHTNESS	1	sound	value	2	0.500000	33251	71	0
-engine-15-page-0	SYNTH	0	button	4		0	sound	empty	3		0	0	0
-engine-15-page-0	SYNTH	0	knob	4	DAMPING	1	sound	value	3	0.500000	33252	51	0
+engine-15-page-0	SYNTH	0	knob	2	POSITION	1	sound	value	1	0.500000	33249	53	0
+engine-15-page-0	SYNTH	0	button	3	BLEND	1	sound	selection	2		0	38	0
+engine-15-page-0	SYNTH	0	knob	3	SIZE	1	sound	value	2	0.500000	33250	25	0
+engine-15-page-0	SYNTH	0	button	4	INPUT / QUALITY	1	sound	selection	3		0	95	0
+engine-15-page-0	SYNTH	0	knob	4	PITCH	1	sound	value	3	0.000000	33251	34	0
 engine-15-page-0	SYNTH	0	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-15-page-0	SYNTH	0	knob	5	POSITION	1	sound	value	4	0.500000	33253	53	0
+engine-15-page-0	SYNTH	0	knob	5	DENSITY	1	sound	value	4	0.500000	33252	49	0
 engine-15-page-0	SYNTH	0	button	6	MODULATION	1	sound	exit	5		0	90	0
-engine-15-page-0	SYNTH	0	knob	6	LEVEL	1	sound	value	5	0.350000	1	36	0
+engine-15-page-0	SYNTH	0	knob	6	TEXTURE	1	sound	value	5	0.500000	33253	52	0
 engine-15-page-0	SYNTH	0	button	7	STORE POOL	1	sound	execute	6		0	87	0
-engine-15-page-0	SYNTH	0	knob	7	PAN	1	sound	value	6	0.000000	2	23	0
+engine-15-page-0	SYNTH	0	knob	7	FREEZE	1	sound	value	6	0.000000	33258	43	0
 engine-15-page-0	SYNTH	0	button	8		0	sound	empty	7		0	0	0
-engine-15-page-0	SYNTH	0	knob	8		0	sound	value	7	0.000000	0	0	0
-engine-15-page-0	SYNTH	1	button	1	RESONATOR	1	sound	selection	0		0	66	0
-engine-15-page-0	SYNTH	1	knob	1	MODEL	1	sound	value	0	0.000000	33248	38	0
+engine-15-page-0	SYNTH	0	knob	8	LEVEL	1	sound	value	7	0.350000	1	36	0
+engine-15-page-0	SYNTH	1	button	1	GRAINS	1	sound	selection	0		0	42	0
+engine-15-page-0	SYNTH	1	knob	1	MODE	1	sound	value	0	0.000000	33248	31	0
 engine-15-page-0	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
-engine-15-page-0	SYNTH	1	knob	2	STRUCTURE	1	sound	value	1	0.500000	33250	67	0
-engine-15-page-0	SYNTH	1	button	3	EXCITER	1	sound	selection	2		0	48	0
-engine-15-page-0	SYNTH	1	knob	3	BRIGHTNESS	1	sound	value	2	0.500000	33251	71	0
-engine-15-page-0	SYNTH	1	button	4		0	sound	empty	3		0	0	0
-engine-15-page-0	SYNTH	1	knob	4	DAMPING	1	sound	value	3	0.500000	33252	51	0
+engine-15-page-0	SYNTH	1	knob	2	POSITION	1	sound	value	1	0.500000	33249	53	0
+engine-15-page-0	SYNTH	1	button	3	BLEND	1	sound	selection	2		0	38	0
+engine-15-page-0	SYNTH	1	knob	3	SIZE	1	sound	value	2	0.500000	33250	25	0
+engine-15-page-0	SYNTH	1	button	4	INPUT / QUALITY	1	sound	selection	3		0	95	0
+engine-15-page-0	SYNTH	1	knob	4	PITCH	1	sound	value	3	0.000000	33251	34	0
 engine-15-page-0	SYNTH	1	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-15-page-0	SYNTH	1	knob	5	POSITION	1	sound	value	4	0.500000	33253	53	0
+engine-15-page-0	SYNTH	1	knob	5	DENSITY	1	sound	value	4	0.500000	33252	49	0
 engine-15-page-0	SYNTH	1	button	6	TRACK NAME	1	sound	execute	5		0	72	0
-engine-15-page-0	SYNTH	1	knob	6	LEVEL	1	sound	value	5	0.350000	1	36	0
+engine-15-page-0	SYNTH	1	knob	6	TEXTURE	1	sound	value	5	0.500000	33253	52	0
 engine-15-page-0	SYNTH	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
-engine-15-page-0	SYNTH	1	knob	7	PAN	1	sound	value	6	0.000000	2	23	0
+engine-15-page-0	SYNTH	1	knob	7	FREEZE	1	sound	value	6	0.000000	33258	43	0
 engine-15-page-0	SYNTH	1	button	8	BAKE PRESET	1	sound	execute	7		0	95	0
-engine-15-page-0	SYNTH	1	knob	8		0	sound	value	7	0.000000	0	0	0
-engine-15-page-1	SYNTH	0	button	1	RESONATOR	1	sound	selection	0		0	66	0
+engine-15-page-0	SYNTH	1	knob	8	LEVEL	1	sound	value	7	0.350000	1	36	0
+engine-15-page-1	SYNTH	0	button	1	GRAINS	1	sound	selection	0		0	42	0
 engine-15-page-1	SYNTH	0	knob	1	LEVEL	1	sound	value	0	0.350000	1	36	0
 engine-15-page-1	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
 engine-15-page-1	SYNTH	0	knob	2	PAN	1	sound	value	1	0.000000	2	23	0
-engine-15-page-1	SYNTH	0	button	3	EXCITER	1	sound	selection	2		0	48	0
+engine-15-page-1	SYNTH	0	button	3	BLEND	1	sound	selection	2		0	38	0
 engine-15-page-1	SYNTH	0	knob	3	CUTOFF	1	sound	value	2	1.000000	3	44	0
-engine-15-page-1	SYNTH	0	button	4		0	sound	empty	3		0	0	0
+engine-15-page-1	SYNTH	0	button	4	INPUT / QUALITY	1	sound	selection	3		0	95	0
 engine-15-page-1	SYNTH	0	knob	4	DRIVE	1	sound	value	3	0.000000	4	34	0
 engine-15-page-1	SYNTH	0	button	5	ENGINE	1	sound	exit	4		0	60	0
 engine-15-page-1	SYNTH	0	knob	5	DELAY SEND	1	sound	value	4	0.000000	5	70	0
@@ -5743,13 +5807,13 @@ engine-15-page-1	SYNTH	0	button	7	STORE POOL	1	sound	execute	6		0	87	0
 engine-15-page-1	SYNTH	0	knob	7	LFO DEPTH	1	sound	value	6	0.000000	7	62	0
 engine-15-page-1	SYNTH	0	button	8		0	sound	empty	7		0	0	0
 engine-15-page-1	SYNTH	0	knob	8	LFO HZ	1	sound	value	7	1.000000	8	40	0
-engine-15-page-1	SYNTH	1	button	1	RESONATOR	1	sound	selection	0		0	66	0
+engine-15-page-1	SYNTH	1	button	1	GRAINS	1	sound	selection	0		0	42	0
 engine-15-page-1	SYNTH	1	knob	1	LEVEL	1	sound	value	0	0.350000	1	36	0
 engine-15-page-1	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
 engine-15-page-1	SYNTH	1	knob	2	PAN	1	sound	value	1	0.000000	2	23	0
-engine-15-page-1	SYNTH	1	button	3	EXCITER	1	sound	selection	2		0	48	0
+engine-15-page-1	SYNTH	1	button	3	BLEND	1	sound	selection	2		0	38	0
 engine-15-page-1	SYNTH	1	knob	3	CUTOFF	1	sound	value	2	1.000000	3	44	0
-engine-15-page-1	SYNTH	1	button	4		0	sound	empty	3		0	0	0
+engine-15-page-1	SYNTH	1	button	4	INPUT / QUALITY	1	sound	selection	3		0	95	0
 engine-15-page-1	SYNTH	1	knob	4	DRIVE	1	sound	value	3	0.000000	4	34	0
 engine-15-page-1	SYNTH	1	button	5	ENGINE	1	sound	exit	4		0	60	0
 engine-15-page-1	SYNTH	1	knob	5	DELAY SEND	1	sound	value	4	0.000000	5	70	0
@@ -5759,211 +5823,179 @@ engine-15-page-1	SYNTH	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
 engine-15-page-1	SYNTH	1	knob	7	LFO DEPTH	1	sound	value	6	0.000000	7	62	0
 engine-15-page-1	SYNTH	1	button	8	BAKE PRESET	1	sound	execute	7		0	95	0
 engine-15-page-1	SYNTH	1	knob	8	LFO HZ	1	sound	value	7	1.000000	8	40	0
-engine-15-page-2	SYNTH	0	button	1	RESONATOR	1	sound	selection	0		0	66	0
-engine-15-page-2	SYNTH	0	knob	1	POLYPHONY	1	sound	value	0	2.000000	33249	67	0
+engine-15-page-2	SYNTH	0	button	1	GRAINS	1	sound	selection	0		0	42	0
+engine-15-page-2	SYNTH	0	knob	1	DRY / WET	1	sound	value	0	1.000000	33254	60	0
 engine-15-page-2	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
-engine-15-page-2	SYNTH	0	knob	2	FM	1	sound	value	1	0.000000	33254	16	0
-engine-15-page-2	SYNTH	0	button	3	EXCITER	1	sound	selection	2		0	48	0
-engine-15-page-2	SYNTH	0	knob	3	TRANSPOSE	1	sound	value	2	0.000000	33255	67	0
-engine-15-page-2	SYNTH	0	button	4		0	sound	empty	3		0	0	0
-engine-15-page-2	SYNTH	0	knob	4		0	sound	value	3	0.000000	0	0	0
+engine-15-page-2	SYNTH	0	knob	2	SPREAD	1	sound	value	1	0.500000	33255	45	0
+engine-15-page-2	SYNTH	0	button	3	BLEND	1	sound	selection	2		0	38	0
+engine-15-page-2	SYNTH	0	knob	3	FEEDBACK	1	sound	value	2	0.000000	33256	59	0
+engine-15-page-2	SYNTH	0	button	4	INPUT / QUALITY	1	sound	selection	3		0	95	0
+engine-15-page-2	SYNTH	0	knob	4	REVERB	1	sound	value	3	0.000000	33257	45	0
 engine-15-page-2	SYNTH	0	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-15-page-2	SYNTH	0	knob	5		0	sound	value	4	0.000000	0	0	0
+engine-15-page-2	SYNTH	0	knob	5	LEVEL	1	sound	value	4	0.350000	1	36	0
 engine-15-page-2	SYNTH	0	button	6	MODULATION	1	sound	exit	5		0	90	0
-engine-15-page-2	SYNTH	0	knob	6		0	sound	value	5	0.000000	0	0	0
+engine-15-page-2	SYNTH	0	knob	6	PAN	1	sound	value	5	0.000000	2	23	0
 engine-15-page-2	SYNTH	0	button	7	STORE POOL	1	sound	execute	6		0	87	0
 engine-15-page-2	SYNTH	0	knob	7		0	sound	value	6	0.000000	0	0	0
 engine-15-page-2	SYNTH	0	button	8		0	sound	empty	7		0	0	0
 engine-15-page-2	SYNTH	0	knob	8		0	sound	value	7	0.000000	0	0	0
-engine-15-page-2	SYNTH	1	button	1	RESONATOR	1	sound	selection	0		0	66	0
-engine-15-page-2	SYNTH	1	knob	1	POLYPHONY	1	sound	value	0	2.000000	33249	67	0
+engine-15-page-2	SYNTH	1	button	1	GRAINS	1	sound	selection	0		0	42	0
+engine-15-page-2	SYNTH	1	knob	1	DRY / WET	1	sound	value	0	1.000000	33254	60	0
 engine-15-page-2	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
-engine-15-page-2	SYNTH	1	knob	2	FM	1	sound	value	1	0.000000	33254	16	0
-engine-15-page-2	SYNTH	1	button	3	EXCITER	1	sound	selection	2		0	48	0
-engine-15-page-2	SYNTH	1	knob	3	TRANSPOSE	1	sound	value	2	0.000000	33255	67	0
-engine-15-page-2	SYNTH	1	button	4		0	sound	empty	3		0	0	0
-engine-15-page-2	SYNTH	1	knob	4		0	sound	value	3	0.000000	0	0	0
+engine-15-page-2	SYNTH	1	knob	2	SPREAD	1	sound	value	1	0.500000	33255	45	0
+engine-15-page-2	SYNTH	1	button	3	BLEND	1	sound	selection	2		0	38	0
+engine-15-page-2	SYNTH	1	knob	3	FEEDBACK	1	sound	value	2	0.000000	33256	59	0
+engine-15-page-2	SYNTH	1	button	4	INPUT / QUALITY	1	sound	selection	3		0	95	0
+engine-15-page-2	SYNTH	1	knob	4	REVERB	1	sound	value	3	0.000000	33257	45	0
 engine-15-page-2	SYNTH	1	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-15-page-2	SYNTH	1	knob	5		0	sound	value	4	0.000000	0	0	0
+engine-15-page-2	SYNTH	1	knob	5	LEVEL	1	sound	value	4	0.350000	1	36	0
 engine-15-page-2	SYNTH	1	button	6	TRACK NAME	1	sound	execute	5		0	72	0
-engine-15-page-2	SYNTH	1	knob	6		0	sound	value	5	0.000000	0	0	0
+engine-15-page-2	SYNTH	1	knob	6	PAN	1	sound	value	5	0.000000	2	23	0
 engine-15-page-2	SYNTH	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
 engine-15-page-2	SYNTH	1	knob	7		0	sound	value	6	0.000000	0	0	0
 engine-15-page-2	SYNTH	1	button	8	BAKE PRESET	1	sound	execute	7		0	95	0
 engine-15-page-2	SYNTH	1	knob	8		0	sound	value	7	0.000000	0	0	0
-engine-16-page-0	SYNTH	0	button	1	GRAINS	1	sound	selection	0		0	42	0
-engine-16-page-0	SYNTH	0	knob	1	MODE	1	sound	value	0	0.000000	33280	31	0
+engine-15-page-3	SYNTH	0	button	1	GRAINS	1	sound	selection	0		0	42	0
+engine-15-page-3	SYNTH	0	knob	1	INPUT	1	sound	value	0	1.000000	632	35	0
+engine-15-page-3	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
+engine-15-page-3	SYNTH	0	knob	2	QUALITY	1	sound	value	1	0.000000	33259	48	0
+engine-15-page-3	SYNTH	0	button	3	BLEND	1	sound	selection	2		0	38	0
+engine-15-page-3	SYNTH	0	knob	3	FREEZE	1	sound	value	2	0.000000	33258	43	0
+engine-15-page-3	SYNTH	0	button	4	INPUT / QUALITY	1	sound	selection	3		0	95	0
+engine-15-page-3	SYNTH	0	knob	4	TRIGGER	1	sound	value	3	0.000000	33260	48	0
+engine-15-page-3	SYNTH	0	button	5	ENGINE	1	sound	exit	4		0	60	0
+engine-15-page-3	SYNTH	0	knob	5	GATE	1	sound	value	4	0.000000	33261	29	0
+engine-15-page-3	SYNTH	0	button	6	MODULATION	1	sound	exit	5		0	90	0
+engine-15-page-3	SYNTH	0	knob	6		0	sound	value	5	0.000000	0	0	0
+engine-15-page-3	SYNTH	0	button	7	STORE POOL	1	sound	execute	6		0	87	0
+engine-15-page-3	SYNTH	0	knob	7		0	sound	value	6	0.000000	0	0	0
+engine-15-page-3	SYNTH	0	button	8		0	sound	empty	7		0	0	0
+engine-15-page-3	SYNTH	0	knob	8		0	sound	value	7	0.000000	0	0	0
+engine-15-page-3	SYNTH	1	button	1	GRAINS	1	sound	selection	0		0	42	0
+engine-15-page-3	SYNTH	1	knob	1	INPUT	1	sound	value	0	1.000000	632	35	0
+engine-15-page-3	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
+engine-15-page-3	SYNTH	1	knob	2	QUALITY	1	sound	value	1	0.000000	33259	48	0
+engine-15-page-3	SYNTH	1	button	3	BLEND	1	sound	selection	2		0	38	0
+engine-15-page-3	SYNTH	1	knob	3	FREEZE	1	sound	value	2	0.000000	33258	43	0
+engine-15-page-3	SYNTH	1	button	4	INPUT / QUALITY	1	sound	selection	3		0	95	0
+engine-15-page-3	SYNTH	1	knob	4	TRIGGER	1	sound	value	3	0.000000	33260	48	0
+engine-15-page-3	SYNTH	1	button	5	ENGINE	1	sound	exit	4		0	60	0
+engine-15-page-3	SYNTH	1	knob	5	GATE	1	sound	value	4	0.000000	33261	29	0
+engine-15-page-3	SYNTH	1	button	6	TRACK NAME	1	sound	execute	5		0	72	0
+engine-15-page-3	SYNTH	1	knob	6		0	sound	value	5	0.000000	0	0	0
+engine-15-page-3	SYNTH	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
+engine-15-page-3	SYNTH	1	knob	7		0	sound	value	6	0.000000	0	0	0
+engine-15-page-3	SYNTH	1	button	8	BAKE PRESET	1	sound	execute	7		0	95	0
+engine-15-page-3	SYNTH	1	knob	8		0	sound	value	7	0.000000	0	0	0
+engine-16-page-0	SYNTH	0	button	1	GENERATOR	1	sound	selection	0		0	66	0
+engine-16-page-0	SYNTH	0	knob	1		0	sound	value	0	0.000000	0	0	0
 engine-16-page-0	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
-engine-16-page-0	SYNTH	0	knob	2	POSITION	1	sound	value	1	0.500000	33281	53	0
-engine-16-page-0	SYNTH	0	button	3	BLEND	1	sound	selection	2		0	38	0
-engine-16-page-0	SYNTH	0	knob	3	SIZE	1	sound	value	2	0.500000	33282	25	0
-engine-16-page-0	SYNTH	0	button	4	INPUT / QUALITY	1	sound	selection	3		0	95	0
-engine-16-page-0	SYNTH	0	knob	4	PITCH	1	sound	value	3	0.000000	33283	34	0
+engine-16-page-0	SYNTH	0	knob	2		0	sound	value	1	0.000000	0	0	0
+engine-16-page-0	SYNTH	0	button	3		0	sound	empty	2		0	0	0
+engine-16-page-0	SYNTH	0	knob	3		0	sound	value	2	0.000000	0	0	0
+engine-16-page-0	SYNTH	0	button	4		0	sound	empty	3		0	0	0
+engine-16-page-0	SYNTH	0	knob	4		0	sound	value	3	0.000000	0	0	0
 engine-16-page-0	SYNTH	0	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-16-page-0	SYNTH	0	knob	5	DENSITY	1	sound	value	4	0.500000	33284	49	0
+engine-16-page-0	SYNTH	0	knob	5		0	sound	value	4	0.000000	0	0	0
 engine-16-page-0	SYNTH	0	button	6	MODULATION	1	sound	exit	5		0	90	0
-engine-16-page-0	SYNTH	0	knob	6	TEXTURE	1	sound	value	5	0.500000	33285	52	0
-engine-16-page-0	SYNTH	0	button	7	STORE POOL	1	sound	execute	6		0	87	0
-engine-16-page-0	SYNTH	0	knob	7	FREEZE	1	sound	value	6	0.000000	33290	43	0
+engine-16-page-0	SYNTH	0	knob	6		0	sound	value	5	0.000000	0	0	0
+engine-16-page-0	SYNTH	0	button	7	STORE POOL	0	sound	execute	6		0	87	0
+engine-16-page-0	SYNTH	0	knob	7		0	sound	value	6	0.000000	0	0	0
 engine-16-page-0	SYNTH	0	button	8		0	sound	empty	7		0	0	0
-engine-16-page-0	SYNTH	0	knob	8	LEVEL	1	sound	value	7	0.350000	1	36	0
-engine-16-page-0	SYNTH	1	button	1	GRAINS	1	sound	selection	0		0	42	0
-engine-16-page-0	SYNTH	1	knob	1	MODE	1	sound	value	0	0.000000	33280	31	0
+engine-16-page-0	SYNTH	0	knob	8		0	sound	value	7	0.000000	0	0	0
+engine-16-page-0	SYNTH	1	button	1	GENERATOR	1	sound	selection	0		0	66	0
+engine-16-page-0	SYNTH	1	knob	1		0	sound	value	0	0.000000	0	0	0
 engine-16-page-0	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
-engine-16-page-0	SYNTH	1	knob	2	POSITION	1	sound	value	1	0.500000	33281	53	0
-engine-16-page-0	SYNTH	1	button	3	BLEND	1	sound	selection	2		0	38	0
-engine-16-page-0	SYNTH	1	knob	3	SIZE	1	sound	value	2	0.500000	33282	25	0
-engine-16-page-0	SYNTH	1	button	4	INPUT / QUALITY	1	sound	selection	3		0	95	0
-engine-16-page-0	SYNTH	1	knob	4	PITCH	1	sound	value	3	0.000000	33283	34	0
+engine-16-page-0	SYNTH	1	knob	2		0	sound	value	1	0.000000	0	0	0
+engine-16-page-0	SYNTH	1	button	3		0	sound	empty	2		0	0	0
+engine-16-page-0	SYNTH	1	knob	3		0	sound	value	2	0.000000	0	0	0
+engine-16-page-0	SYNTH	1	button	4		0	sound	empty	3		0	0	0
+engine-16-page-0	SYNTH	1	knob	4		0	sound	value	3	0.000000	0	0	0
 engine-16-page-0	SYNTH	1	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-16-page-0	SYNTH	1	knob	5	DENSITY	1	sound	value	4	0.500000	33284	49	0
+engine-16-page-0	SYNTH	1	knob	5		0	sound	value	4	0.000000	0	0	0
 engine-16-page-0	SYNTH	1	button	6	TRACK NAME	1	sound	execute	5		0	72	0
-engine-16-page-0	SYNTH	1	knob	6	TEXTURE	1	sound	value	5	0.500000	33285	52	0
-engine-16-page-0	SYNTH	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
-engine-16-page-0	SYNTH	1	knob	7	FREEZE	1	sound	value	6	0.000000	33290	43	0
-engine-16-page-0	SYNTH	1	button	8	BAKE PRESET	1	sound	execute	7		0	95	0
-engine-16-page-0	SYNTH	1	knob	8	LEVEL	1	sound	value	7	0.350000	1	36	0
-engine-16-page-1	SYNTH	0	button	1	GRAINS	1	sound	selection	0		0	42	0
+engine-16-page-0	SYNTH	1	knob	6		0	sound	value	5	0.000000	0	0	0
+engine-16-page-0	SYNTH	1	button	7	STORE POOL	0	sound	execute	6		0	87	0
+engine-16-page-0	SYNTH	1	knob	7		0	sound	value	6	0.000000	0	0	0
+engine-16-page-0	SYNTH	1	button	8		0	sound	empty	7		0	0	0
+engine-16-page-0	SYNTH	1	knob	8		0	sound	value	7	0.000000	0	0	0
+engine-16-page-1	SYNTH	0	button	1	GENERATOR	1	sound	selection	0		0	66	0
 engine-16-page-1	SYNTH	0	knob	1	LEVEL	1	sound	value	0	0.350000	1	36	0
 engine-16-page-1	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
 engine-16-page-1	SYNTH	0	knob	2	PAN	1	sound	value	1	0.000000	2	23	0
-engine-16-page-1	SYNTH	0	button	3	BLEND	1	sound	selection	2		0	38	0
+engine-16-page-1	SYNTH	0	button	3		0	sound	empty	2		0	0	0
 engine-16-page-1	SYNTH	0	knob	3	CUTOFF	1	sound	value	2	1.000000	3	44	0
-engine-16-page-1	SYNTH	0	button	4	INPUT / QUALITY	1	sound	selection	3		0	95	0
+engine-16-page-1	SYNTH	0	button	4		0	sound	empty	3		0	0	0
 engine-16-page-1	SYNTH	0	knob	4	DRIVE	1	sound	value	3	0.000000	4	34	0
 engine-16-page-1	SYNTH	0	button	5	ENGINE	1	sound	exit	4		0	60	0
 engine-16-page-1	SYNTH	0	knob	5	DELAY SEND	1	sound	value	4	0.000000	5	70	0
 engine-16-page-1	SYNTH	0	button	6	MODULATION	1	sound	exit	5		0	90	0
 engine-16-page-1	SYNTH	0	knob	6	CRUSH	1	sound	value	5	0.000000	6	38	0
-engine-16-page-1	SYNTH	0	button	7	STORE POOL	1	sound	execute	6		0	87	0
+engine-16-page-1	SYNTH	0	button	7	STORE POOL	0	sound	execute	6		0	87	0
 engine-16-page-1	SYNTH	0	knob	7	LFO DEPTH	1	sound	value	6	0.000000	7	62	0
 engine-16-page-1	SYNTH	0	button	8		0	sound	empty	7		0	0	0
 engine-16-page-1	SYNTH	0	knob	8	LFO HZ	1	sound	value	7	1.000000	8	40	0
-engine-16-page-1	SYNTH	1	button	1	GRAINS	1	sound	selection	0		0	42	0
+engine-16-page-1	SYNTH	1	button	1	GENERATOR	1	sound	selection	0		0	66	0
 engine-16-page-1	SYNTH	1	knob	1	LEVEL	1	sound	value	0	0.350000	1	36	0
 engine-16-page-1	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
 engine-16-page-1	SYNTH	1	knob	2	PAN	1	sound	value	1	0.000000	2	23	0
-engine-16-page-1	SYNTH	1	button	3	BLEND	1	sound	selection	2		0	38	0
+engine-16-page-1	SYNTH	1	button	3		0	sound	empty	2		0	0	0
 engine-16-page-1	SYNTH	1	knob	3	CUTOFF	1	sound	value	2	1.000000	3	44	0
-engine-16-page-1	SYNTH	1	button	4	INPUT / QUALITY	1	sound	selection	3		0	95	0
+engine-16-page-1	SYNTH	1	button	4		0	sound	empty	3		0	0	0
 engine-16-page-1	SYNTH	1	knob	4	DRIVE	1	sound	value	3	0.000000	4	34	0
 engine-16-page-1	SYNTH	1	button	5	ENGINE	1	sound	exit	4		0	60	0
 engine-16-page-1	SYNTH	1	knob	5	DELAY SEND	1	sound	value	4	0.000000	5	70	0
 engine-16-page-1	SYNTH	1	button	6	TRACK NAME	1	sound	execute	5		0	72	0
 engine-16-page-1	SYNTH	1	knob	6	CRUSH	1	sound	value	5	0.000000	6	38	0
-engine-16-page-1	SYNTH	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
+engine-16-page-1	SYNTH	1	button	7	STORE POOL	0	sound	execute	6		0	87	0
 engine-16-page-1	SYNTH	1	knob	7	LFO DEPTH	1	sound	value	6	0.000000	7	62	0
-engine-16-page-1	SYNTH	1	button	8	BAKE PRESET	1	sound	execute	7		0	95	0
+engine-16-page-1	SYNTH	1	button	8		0	sound	empty	7		0	0	0
 engine-16-page-1	SYNTH	1	knob	8	LFO HZ	1	sound	value	7	1.000000	8	40	0
-engine-16-page-2	SYNTH	0	button	1	GRAINS	1	sound	selection	0		0	42	0
-engine-16-page-2	SYNTH	0	knob	1	DRY / WET	1	sound	value	0	1.000000	33286	60	0
-engine-16-page-2	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
-engine-16-page-2	SYNTH	0	knob	2	SPREAD	1	sound	value	1	0.500000	33287	45	0
-engine-16-page-2	SYNTH	0	button	3	BLEND	1	sound	selection	2		0	38	0
-engine-16-page-2	SYNTH	0	knob	3	FEEDBACK	1	sound	value	2	0.000000	33288	59	0
-engine-16-page-2	SYNTH	0	button	4	INPUT / QUALITY	1	sound	selection	3		0	95	0
-engine-16-page-2	SYNTH	0	knob	4	REVERB	1	sound	value	3	0.000000	33289	45	0
-engine-16-page-2	SYNTH	0	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-16-page-2	SYNTH	0	knob	5	LEVEL	1	sound	value	4	0.350000	1	36	0
-engine-16-page-2	SYNTH	0	button	6	MODULATION	1	sound	exit	5		0	90	0
-engine-16-page-2	SYNTH	0	knob	6	PAN	1	sound	value	5	0.000000	2	23	0
-engine-16-page-2	SYNTH	0	button	7	STORE POOL	1	sound	execute	6		0	87	0
-engine-16-page-2	SYNTH	0	knob	7		0	sound	value	6	0.000000	0	0	0
-engine-16-page-2	SYNTH	0	button	8		0	sound	empty	7		0	0	0
-engine-16-page-2	SYNTH	0	knob	8		0	sound	value	7	0.000000	0	0	0
-engine-16-page-2	SYNTH	1	button	1	GRAINS	1	sound	selection	0		0	42	0
-engine-16-page-2	SYNTH	1	knob	1	DRY / WET	1	sound	value	0	1.000000	33286	60	0
-engine-16-page-2	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
-engine-16-page-2	SYNTH	1	knob	2	SPREAD	1	sound	value	1	0.500000	33287	45	0
-engine-16-page-2	SYNTH	1	button	3	BLEND	1	sound	selection	2		0	38	0
-engine-16-page-2	SYNTH	1	knob	3	FEEDBACK	1	sound	value	2	0.000000	33288	59	0
-engine-16-page-2	SYNTH	1	button	4	INPUT / QUALITY	1	sound	selection	3		0	95	0
-engine-16-page-2	SYNTH	1	knob	4	REVERB	1	sound	value	3	0.000000	33289	45	0
-engine-16-page-2	SYNTH	1	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-16-page-2	SYNTH	1	knob	5	LEVEL	1	sound	value	4	0.350000	1	36	0
-engine-16-page-2	SYNTH	1	button	6	TRACK NAME	1	sound	execute	5		0	72	0
-engine-16-page-2	SYNTH	1	knob	6	PAN	1	sound	value	5	0.000000	2	23	0
-engine-16-page-2	SYNTH	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
-engine-16-page-2	SYNTH	1	knob	7		0	sound	value	6	0.000000	0	0	0
-engine-16-page-2	SYNTH	1	button	8	BAKE PRESET	1	sound	execute	7		0	95	0
-engine-16-page-2	SYNTH	1	knob	8		0	sound	value	7	0.000000	0	0	0
-engine-16-page-3	SYNTH	0	button	1	GRAINS	1	sound	selection	0		0	42	0
-engine-16-page-3	SYNTH	0	knob	1	INPUT	1	sound	value	0	1.000000	632	35	0
-engine-16-page-3	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
-engine-16-page-3	SYNTH	0	knob	2	QUALITY	1	sound	value	1	0.000000	33291	48	0
-engine-16-page-3	SYNTH	0	button	3	BLEND	1	sound	selection	2		0	38	0
-engine-16-page-3	SYNTH	0	knob	3	FREEZE	1	sound	value	2	0.000000	33290	43	0
-engine-16-page-3	SYNTH	0	button	4	INPUT / QUALITY	1	sound	selection	3		0	95	0
-engine-16-page-3	SYNTH	0	knob	4	TRIGGER	1	sound	value	3	0.000000	33292	48	0
-engine-16-page-3	SYNTH	0	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-16-page-3	SYNTH	0	knob	5	GATE	1	sound	value	4	0.000000	33293	29	0
-engine-16-page-3	SYNTH	0	button	6	MODULATION	1	sound	exit	5		0	90	0
-engine-16-page-3	SYNTH	0	knob	6		0	sound	value	5	0.000000	0	0	0
-engine-16-page-3	SYNTH	0	button	7	STORE POOL	1	sound	execute	6		0	87	0
-engine-16-page-3	SYNTH	0	knob	7		0	sound	value	6	0.000000	0	0	0
-engine-16-page-3	SYNTH	0	button	8		0	sound	empty	7		0	0	0
-engine-16-page-3	SYNTH	0	knob	8		0	sound	value	7	0.000000	0	0	0
-engine-16-page-3	SYNTH	1	button	1	GRAINS	1	sound	selection	0		0	42	0
-engine-16-page-3	SYNTH	1	knob	1	INPUT	1	sound	value	0	1.000000	632	35	0
-engine-16-page-3	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
-engine-16-page-3	SYNTH	1	knob	2	QUALITY	1	sound	value	1	0.000000	33291	48	0
-engine-16-page-3	SYNTH	1	button	3	BLEND	1	sound	selection	2		0	38	0
-engine-16-page-3	SYNTH	1	knob	3	FREEZE	1	sound	value	2	0.000000	33290	43	0
-engine-16-page-3	SYNTH	1	button	4	INPUT / QUALITY	1	sound	selection	3		0	95	0
-engine-16-page-3	SYNTH	1	knob	4	TRIGGER	1	sound	value	3	0.000000	33292	48	0
-engine-16-page-3	SYNTH	1	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-16-page-3	SYNTH	1	knob	5	GATE	1	sound	value	4	0.000000	33293	29	0
-engine-16-page-3	SYNTH	1	button	6	TRACK NAME	1	sound	execute	5		0	72	0
-engine-16-page-3	SYNTH	1	knob	6		0	sound	value	5	0.000000	0	0	0
-engine-16-page-3	SYNTH	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
-engine-16-page-3	SYNTH	1	knob	7		0	sound	value	6	0.000000	0	0	0
-engine-16-page-3	SYNTH	1	button	8	BAKE PRESET	1	sound	execute	7		0	95	0
-engine-16-page-3	SYNTH	1	knob	8		0	sound	value	7	0.000000	0	0	0
 engine-17-page-0	SYNTH	0	button	1	GENERATOR	1	sound	selection	0		0	66	0
-engine-17-page-0	SYNTH	0	knob	1		0	sound	value	0	0.000000	0	0	0
+engine-17-page-0	SYNTH	0	knob	1	POSITION	1	sound	value	0	0.000000	33312	53	0
 engine-17-page-0	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
-engine-17-page-0	SYNTH	0	knob	2		0	sound	value	1	0.000000	0	0	0
+engine-17-page-0	SYNTH	0	knob	2	SCAN DEPTH	1	sound	value	1	0.000000	33313	71	0
 engine-17-page-0	SYNTH	0	button	3		0	sound	empty	2		0	0	0
-engine-17-page-0	SYNTH	0	knob	3		0	sound	value	2	0.000000	0	0	0
-engine-17-page-0	SYNTH	0	button	4		0	sound	empty	3		0	0	0
-engine-17-page-0	SYNTH	0	knob	4		0	sound	value	3	0.000000	0	0	0
+engine-17-page-0	SYNTH	0	knob	3	SCAN RATE	1	sound	value	2	1.000000	33314	63	0
+engine-17-page-0	SYNTH	0	button	4	DETAILS	1	sound	selection	3		0	47	0
+engine-17-page-0	SYNTH	0	knob	4	ATTACK	1	sound	value	3	0.005000	33315	43	0
 engine-17-page-0	SYNTH	0	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-17-page-0	SYNTH	0	knob	5		0	sound	value	4	0.000000	0	0	0
+engine-17-page-0	SYNTH	0	knob	5	RELEASE	1	sound	value	4	0.300000	33316	51	0
 engine-17-page-0	SYNTH	0	button	6	MODULATION	1	sound	exit	5		0	90	0
-engine-17-page-0	SYNTH	0	knob	6		0	sound	value	5	0.000000	0	0	0
-engine-17-page-0	SYNTH	0	button	7	STORE POOL	0	sound	execute	6		0	87	0
-engine-17-page-0	SYNTH	0	knob	7		0	sound	value	6	0.000000	0	0	0
+engine-17-page-0	SYNTH	0	knob	6	DECAY	1	sound	value	5	0.200000	33317	37	0
+engine-17-page-0	SYNTH	0	button	7	STORE POOL	1	sound	execute	6		0	87	0
+engine-17-page-0	SYNTH	0	knob	7	SUSTAIN	1	sound	value	6	0.700000	33318	48	0
 engine-17-page-0	SYNTH	0	button	8		0	sound	empty	7		0	0	0
-engine-17-page-0	SYNTH	0	knob	8		0	sound	value	7	0.000000	0	0	0
+engine-17-page-0	SYNTH	0	knob	8	BRIGHTNESS	1	sound	value	7	1.000000	33319	71	0
 engine-17-page-0	SYNTH	1	button	1	GENERATOR	1	sound	selection	0		0	66	0
-engine-17-page-0	SYNTH	1	knob	1		0	sound	value	0	0.000000	0	0	0
+engine-17-page-0	SYNTH	1	knob	1	POSITION	1	sound	value	0	0.000000	33312	53	0
 engine-17-page-0	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
-engine-17-page-0	SYNTH	1	knob	2		0	sound	value	1	0.000000	0	0	0
+engine-17-page-0	SYNTH	1	knob	2	SCAN DEPTH	1	sound	value	1	0.000000	33313	71	0
 engine-17-page-0	SYNTH	1	button	3		0	sound	empty	2		0	0	0
-engine-17-page-0	SYNTH	1	knob	3		0	sound	value	2	0.000000	0	0	0
-engine-17-page-0	SYNTH	1	button	4		0	sound	empty	3		0	0	0
-engine-17-page-0	SYNTH	1	knob	4		0	sound	value	3	0.000000	0	0	0
+engine-17-page-0	SYNTH	1	knob	3	SCAN RATE	1	sound	value	2	1.000000	33314	63	0
+engine-17-page-0	SYNTH	1	button	4	DETAILS	1	sound	selection	3		0	47	0
+engine-17-page-0	SYNTH	1	knob	4	ATTACK	1	sound	value	3	0.005000	33315	43	0
 engine-17-page-0	SYNTH	1	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-17-page-0	SYNTH	1	knob	5		0	sound	value	4	0.000000	0	0	0
+engine-17-page-0	SYNTH	1	knob	5	RELEASE	1	sound	value	4	0.300000	33316	51	0
 engine-17-page-0	SYNTH	1	button	6	TRACK NAME	1	sound	execute	5		0	72	0
-engine-17-page-0	SYNTH	1	knob	6		0	sound	value	5	0.000000	0	0	0
-engine-17-page-0	SYNTH	1	button	7	STORE POOL	0	sound	execute	6		0	87	0
-engine-17-page-0	SYNTH	1	knob	7		0	sound	value	6	0.000000	0	0	0
-engine-17-page-0	SYNTH	1	button	8		0	sound	empty	7		0	0	0
-engine-17-page-0	SYNTH	1	knob	8		0	sound	value	7	0.000000	0	0	0
+engine-17-page-0	SYNTH	1	knob	6	DECAY	1	sound	value	5	0.200000	33317	37	0
+engine-17-page-0	SYNTH	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
+engine-17-page-0	SYNTH	1	knob	7	SUSTAIN	1	sound	value	6	0.700000	33318	48	0
+engine-17-page-0	SYNTH	1	button	8	BAKE PRESET	1	sound	execute	7		0	95	0
+engine-17-page-0	SYNTH	1	knob	8	BRIGHTNESS	1	sound	value	7	1.000000	33319	71	0
 engine-17-page-1	SYNTH	0	button	1	GENERATOR	1	sound	selection	0		0	66	0
 engine-17-page-1	SYNTH	0	knob	1	LEVEL	1	sound	value	0	0.350000	1	36	0
 engine-17-page-1	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
 engine-17-page-1	SYNTH	0	knob	2	PAN	1	sound	value	1	0.000000	2	23	0
 engine-17-page-1	SYNTH	0	button	3		0	sound	empty	2		0	0	0
 engine-17-page-1	SYNTH	0	knob	3	CUTOFF	1	sound	value	2	1.000000	3	44	0
-engine-17-page-1	SYNTH	0	button	4		0	sound	empty	3		0	0	0
+engine-17-page-1	SYNTH	0	button	4	DETAILS	1	sound	selection	3		0	47	0
 engine-17-page-1	SYNTH	0	knob	4	DRIVE	1	sound	value	3	0.000000	4	34	0
 engine-17-page-1	SYNTH	0	button	5	ENGINE	1	sound	exit	4		0	60	0
 engine-17-page-1	SYNTH	0	knob	5	DELAY SEND	1	sound	value	4	0.000000	5	70	0
 engine-17-page-1	SYNTH	0	button	6	MODULATION	1	sound	exit	5		0	90	0
 engine-17-page-1	SYNTH	0	knob	6	CRUSH	1	sound	value	5	0.000000	6	38	0
-engine-17-page-1	SYNTH	0	button	7	STORE POOL	0	sound	execute	6		0	87	0
+engine-17-page-1	SYNTH	0	button	7	STORE POOL	1	sound	execute	6		0	87	0
 engine-17-page-1	SYNTH	0	knob	7	LFO DEPTH	1	sound	value	6	0.000000	7	62	0
 engine-17-page-1	SYNTH	0	button	8		0	sound	empty	7		0	0	0
 engine-17-page-1	SYNTH	0	knob	8	LFO HZ	1	sound	value	7	1.000000	8	40	0
@@ -5973,53 +6005,85 @@ engine-17-page-1	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
 engine-17-page-1	SYNTH	1	knob	2	PAN	1	sound	value	1	0.000000	2	23	0
 engine-17-page-1	SYNTH	1	button	3		0	sound	empty	2		0	0	0
 engine-17-page-1	SYNTH	1	knob	3	CUTOFF	1	sound	value	2	1.000000	3	44	0
-engine-17-page-1	SYNTH	1	button	4		0	sound	empty	3		0	0	0
+engine-17-page-1	SYNTH	1	button	4	DETAILS	1	sound	selection	3		0	47	0
 engine-17-page-1	SYNTH	1	knob	4	DRIVE	1	sound	value	3	0.000000	4	34	0
 engine-17-page-1	SYNTH	1	button	5	ENGINE	1	sound	exit	4		0	60	0
 engine-17-page-1	SYNTH	1	knob	5	DELAY SEND	1	sound	value	4	0.000000	5	70	0
 engine-17-page-1	SYNTH	1	button	6	TRACK NAME	1	sound	execute	5		0	72	0
 engine-17-page-1	SYNTH	1	knob	6	CRUSH	1	sound	value	5	0.000000	6	38	0
-engine-17-page-1	SYNTH	1	button	7	STORE POOL	0	sound	execute	6		0	87	0
+engine-17-page-1	SYNTH	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
 engine-17-page-1	SYNTH	1	knob	7	LFO DEPTH	1	sound	value	6	0.000000	7	62	0
-engine-17-page-1	SYNTH	1	button	8		0	sound	empty	7		0	0	0
+engine-17-page-1	SYNTH	1	button	8	BAKE PRESET	1	sound	execute	7		0	95	0
 engine-17-page-1	SYNTH	1	knob	8	LFO HZ	1	sound	value	7	1.000000	8	40	0
+engine-17-page-3	SYNTH	0	button	1	GENERATOR	1	sound	selection	0		0	66	0
+engine-17-page-3	SYNTH	0	knob	1	WARP MODE	1	sound	value	0	0.000000	33320	66	0
+engine-17-page-3	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
+engine-17-page-3	SYNTH	0	knob	2	WARP AMT	1	sound	value	1	0.000000	33321	59	0
+engine-17-page-3	SYNTH	0	button	3		0	sound	empty	2		0	0	0
+engine-17-page-3	SYNTH	0	knob	3	PM RATIO	1	sound	value	2	1.000000	33322	53	0
+engine-17-page-3	SYNTH	0	button	4	DETAILS	1	sound	selection	3		0	47	0
+engine-17-page-3	SYNTH	0	knob	4	PM AMT	1	sound	value	3	0.000000	33323	43	0
+engine-17-page-3	SYNTH	0	button	5	ENGINE	1	sound	exit	4		0	60	0
+engine-17-page-3	SYNTH	0	knob	5	UNISON	1	sound	value	4	1.000000	33324	43	0
+engine-17-page-3	SYNTH	0	button	6	MODULATION	1	sound	exit	5		0	90	0
+engine-17-page-3	SYNTH	0	knob	6	DETUNE	1	sound	value	5	12.000000	33325	45	0
+engine-17-page-3	SYNTH	0	button	7	STORE POOL	1	sound	execute	6		0	87	0
+engine-17-page-3	SYNTH	0	knob	7	SPREAD	1	sound	value	6	0.750000	33326	45	0
+engine-17-page-3	SYNTH	0	button	8		0	sound	empty	7		0	0	0
+engine-17-page-3	SYNTH	0	knob	8	TABLE	1	sound	value	7	0.000000	33327	36	0
+engine-17-page-3	SYNTH	1	button	1	GENERATOR	1	sound	selection	0		0	66	0
+engine-17-page-3	SYNTH	1	knob	1	WARP MODE	1	sound	value	0	0.000000	33320	66	0
+engine-17-page-3	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
+engine-17-page-3	SYNTH	1	knob	2	WARP AMT	1	sound	value	1	0.000000	33321	59	0
+engine-17-page-3	SYNTH	1	button	3		0	sound	empty	2		0	0	0
+engine-17-page-3	SYNTH	1	knob	3	PM RATIO	1	sound	value	2	1.000000	33322	53	0
+engine-17-page-3	SYNTH	1	button	4	DETAILS	1	sound	selection	3		0	47	0
+engine-17-page-3	SYNTH	1	knob	4	PM AMT	1	sound	value	3	0.000000	33323	43	0
+engine-17-page-3	SYNTH	1	button	5	ENGINE	1	sound	exit	4		0	60	0
+engine-17-page-3	SYNTH	1	knob	5	UNISON	1	sound	value	4	1.000000	33324	43	0
+engine-17-page-3	SYNTH	1	button	6	TRACK NAME	1	sound	execute	5		0	72	0
+engine-17-page-3	SYNTH	1	knob	6	DETUNE	1	sound	value	5	12.000000	33325	45	0
+engine-17-page-3	SYNTH	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
+engine-17-page-3	SYNTH	1	knob	7	SPREAD	1	sound	value	6	0.750000	33326	45	0
+engine-17-page-3	SYNTH	1	button	8	BAKE PRESET	1	sound	execute	7		0	95	0
+engine-17-page-3	SYNTH	1	knob	8	TABLE	1	sound	value	7	0.000000	33327	36	0
 engine-18-page-0	SYNTH	0	button	1	GENERATOR	1	sound	selection	0		0	66	0
-engine-18-page-0	SYNTH	0	knob	1	POSITION	1	sound	value	0	0.000000	33344	53	0
+engine-18-page-0	SYNTH	0	knob	1	OSC 1	1	sound	value	0	0.000000	33344	33	0
 engine-18-page-0	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
-engine-18-page-0	SYNTH	0	knob	2	SCAN DEPTH	1	sound	value	1	0.000000	33345	71	0
-engine-18-page-0	SYNTH	0	button	3		0	sound	empty	2		0	0	0
-engine-18-page-0	SYNTH	0	knob	3	SCAN RATE	1	sound	value	2	1.000000	33346	63	0
+engine-18-page-0	SYNTH	0	knob	2	OSC 2	1	sound	value	1	1.000000	33345	33	0
+engine-18-page-0	SYNTH	0	button	3	ENVELOPE	1	sound	selection	2		0	59	0
+engine-18-page-0	SYNTH	0	knob	3	DETUNE	1	sound	value	2	7.000000	33346	45	0
 engine-18-page-0	SYNTH	0	button	4	DETAILS	1	sound	selection	3		0	47	0
-engine-18-page-0	SYNTH	0	knob	4	ATTACK	1	sound	value	3	0.005000	33347	43	0
+engine-18-page-0	SYNTH	0	knob	4	OSC MIX	1	sound	value	3	0.500000	33347	46	0
 engine-18-page-0	SYNTH	0	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-18-page-0	SYNTH	0	knob	5	RELEASE	1	sound	value	4	0.300000	33348	51	0
+engine-18-page-0	SYNTH	0	knob	5	CUTOFF	1	sound	value	4	2200.000000	33348	44	0
 engine-18-page-0	SYNTH	0	button	6	MODULATION	1	sound	exit	5		0	90	0
-engine-18-page-0	SYNTH	0	knob	6	DECAY	1	sound	value	5	0.200000	33349	37	0
+engine-18-page-0	SYNTH	0	knob	6		0	sound	value	5	0.000000	0	0	0
 engine-18-page-0	SYNTH	0	button	7	STORE POOL	1	sound	execute	6		0	87	0
-engine-18-page-0	SYNTH	0	knob	7	SUSTAIN	1	sound	value	6	0.700000	33350	48	0
+engine-18-page-0	SYNTH	0	knob	7		0	sound	value	6	0.000000	0	0	0
 engine-18-page-0	SYNTH	0	button	8		0	sound	empty	7		0	0	0
-engine-18-page-0	SYNTH	0	knob	8	BRIGHTNESS	1	sound	value	7	1.000000	33351	71	0
+engine-18-page-0	SYNTH	0	knob	8		0	sound	value	7	0.000000	0	0	0
 engine-18-page-0	SYNTH	1	button	1	GENERATOR	1	sound	selection	0		0	66	0
-engine-18-page-0	SYNTH	1	knob	1	POSITION	1	sound	value	0	0.000000	33344	53	0
+engine-18-page-0	SYNTH	1	knob	1	OSC 1	1	sound	value	0	0.000000	33344	33	0
 engine-18-page-0	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
-engine-18-page-0	SYNTH	1	knob	2	SCAN DEPTH	1	sound	value	1	0.000000	33345	71	0
-engine-18-page-0	SYNTH	1	button	3		0	sound	empty	2		0	0	0
-engine-18-page-0	SYNTH	1	knob	3	SCAN RATE	1	sound	value	2	1.000000	33346	63	0
+engine-18-page-0	SYNTH	1	knob	2	OSC 2	1	sound	value	1	1.000000	33345	33	0
+engine-18-page-0	SYNTH	1	button	3	ENVELOPE	1	sound	selection	2		0	59	0
+engine-18-page-0	SYNTH	1	knob	3	DETUNE	1	sound	value	2	7.000000	33346	45	0
 engine-18-page-0	SYNTH	1	button	4	DETAILS	1	sound	selection	3		0	47	0
-engine-18-page-0	SYNTH	1	knob	4	ATTACK	1	sound	value	3	0.005000	33347	43	0
+engine-18-page-0	SYNTH	1	knob	4	OSC MIX	1	sound	value	3	0.500000	33347	46	0
 engine-18-page-0	SYNTH	1	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-18-page-0	SYNTH	1	knob	5	RELEASE	1	sound	value	4	0.300000	33348	51	0
+engine-18-page-0	SYNTH	1	knob	5	CUTOFF	1	sound	value	4	2200.000000	33348	44	0
 engine-18-page-0	SYNTH	1	button	6	TRACK NAME	1	sound	execute	5		0	72	0
-engine-18-page-0	SYNTH	1	knob	6	DECAY	1	sound	value	5	0.200000	33349	37	0
+engine-18-page-0	SYNTH	1	knob	6		0	sound	value	5	0.000000	0	0	0
 engine-18-page-0	SYNTH	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
-engine-18-page-0	SYNTH	1	knob	7	SUSTAIN	1	sound	value	6	0.700000	33350	48	0
+engine-18-page-0	SYNTH	1	knob	7		0	sound	value	6	0.000000	0	0	0
 engine-18-page-0	SYNTH	1	button	8	BAKE PRESET	1	sound	execute	7		0	95	0
-engine-18-page-0	SYNTH	1	knob	8	BRIGHTNESS	1	sound	value	7	1.000000	33351	71	0
+engine-18-page-0	SYNTH	1	knob	8		0	sound	value	7	0.000000	0	0	0
 engine-18-page-1	SYNTH	0	button	1	GENERATOR	1	sound	selection	0		0	66	0
 engine-18-page-1	SYNTH	0	knob	1	LEVEL	1	sound	value	0	0.350000	1	36	0
 engine-18-page-1	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
 engine-18-page-1	SYNTH	0	knob	2	PAN	1	sound	value	1	0.000000	2	23	0
-engine-18-page-1	SYNTH	0	button	3		0	sound	empty	2		0	0	0
+engine-18-page-1	SYNTH	0	button	3	ENVELOPE	1	sound	selection	2		0	59	0
 engine-18-page-1	SYNTH	0	knob	3	CUTOFF	1	sound	value	2	1.000000	3	44	0
 engine-18-page-1	SYNTH	0	button	4	DETAILS	1	sound	selection	3		0	47	0
 engine-18-page-1	SYNTH	0	knob	4	DRIVE	1	sound	value	3	0.000000	4	34	0
@@ -6035,7 +6099,7 @@ engine-18-page-1	SYNTH	1	button	1	GENERATOR	1	sound	selection	0		0	66	0
 engine-18-page-1	SYNTH	1	knob	1	LEVEL	1	sound	value	0	0.350000	1	36	0
 engine-18-page-1	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
 engine-18-page-1	SYNTH	1	knob	2	PAN	1	sound	value	1	0.000000	2	23	0
-engine-18-page-1	SYNTH	1	button	3		0	sound	empty	2		0	0	0
+engine-18-page-1	SYNTH	1	button	3	ENVELOPE	1	sound	selection	2		0	59	0
 engine-18-page-1	SYNTH	1	knob	3	CUTOFF	1	sound	value	2	1.000000	3	44	0
 engine-18-page-1	SYNTH	1	button	4	DETAILS	1	sound	selection	3		0	47	0
 engine-18-page-1	SYNTH	1	knob	4	DRIVE	1	sound	value	3	0.000000	4	34	0
@@ -6047,48 +6111,80 @@ engine-18-page-1	SYNTH	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
 engine-18-page-1	SYNTH	1	knob	7	LFO DEPTH	1	sound	value	6	0.000000	7	62	0
 engine-18-page-1	SYNTH	1	button	8	BAKE PRESET	1	sound	execute	7		0	95	0
 engine-18-page-1	SYNTH	1	knob	8	LFO HZ	1	sound	value	7	1.000000	8	40	0
+engine-18-page-2	SYNTH	0	button	1	GENERATOR	1	sound	selection	0		0	66	0
+engine-18-page-2	SYNTH	0	knob	1		0	sound	value	0	120.000000	0	0	0
+engine-18-page-2	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
+engine-18-page-2	SYNTH	0	knob	2		0	sound	value	1	0.000000	0	0	0
+engine-18-page-2	SYNTH	0	button	3	ENVELOPE	1	sound	selection	2		0	59	0
+engine-18-page-2	SYNTH	0	knob	3	ATTACK	1	sound	value	2	0.005000	33355	43	0
+engine-18-page-2	SYNTH	0	button	4	DETAILS	1	sound	selection	3		0	47	0
+engine-18-page-2	SYNTH	0	knob	4	DECAY	1	sound	value	3	0.200000	33356	37	0
+engine-18-page-2	SYNTH	0	button	5	ENGINE	1	sound	exit	4		0	60	0
+engine-18-page-2	SYNTH	0	knob	5	SUSTAIN	1	sound	value	4	0.700000	33357	48	0
+engine-18-page-2	SYNTH	0	button	6	MODULATION	1	sound	exit	5		0	90	0
+engine-18-page-2	SYNTH	0	knob	6	RELEASE	1	sound	value	5	0.300000	33358	51	0
+engine-18-page-2	SYNTH	0	button	7	STORE POOL	1	sound	execute	6		0	87	0
+engine-18-page-2	SYNTH	0	knob	7	LEVEL	1	sound	value	6	0.350000	1	36	0
+engine-18-page-2	SYNTH	0	button	8		0	sound	empty	7		0	0	0
+engine-18-page-2	SYNTH	0	knob	8		0	sound	value	7	60.000000	0	0	0
+engine-18-page-2	SYNTH	1	button	1	GENERATOR	1	sound	selection	0		0	66	0
+engine-18-page-2	SYNTH	1	knob	1		0	sound	value	0	120.000000	0	0	0
+engine-18-page-2	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
+engine-18-page-2	SYNTH	1	knob	2		0	sound	value	1	65535.000000	0	0	0
+engine-18-page-2	SYNTH	1	button	3	ENVELOPE	1	sound	selection	2		0	59	0
+engine-18-page-2	SYNTH	1	knob	3	ATTACK	1	sound	value	2	0.005000	33355	43	0
+engine-18-page-2	SYNTH	1	button	4	DETAILS	1	sound	selection	3		0	47	0
+engine-18-page-2	SYNTH	1	knob	4	DECAY	1	sound	value	3	0.200000	33356	37	0
+engine-18-page-2	SYNTH	1	button	5	ENGINE	1	sound	exit	4		0	60	0
+engine-18-page-2	SYNTH	1	knob	5	SUSTAIN	1	sound	value	4	0.700000	33357	48	0
+engine-18-page-2	SYNTH	1	button	6	TRACK NAME	1	sound	execute	5		0	72	0
+engine-18-page-2	SYNTH	1	knob	6	RELEASE	1	sound	value	5	0.300000	33358	51	0
+engine-18-page-2	SYNTH	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
+engine-18-page-2	SYNTH	1	knob	7	LEVEL	1	sound	value	6	0.350000	1	36	0
+engine-18-page-2	SYNTH	1	button	8	BAKE PRESET	1	sound	execute	7		0	95	0
+engine-18-page-2	SYNTH	1	knob	8		0	sound	value	7	16.000000	0	0	0
 engine-18-page-3	SYNTH	0	button	1	GENERATOR	1	sound	selection	0		0	66	0
-engine-18-page-3	SYNTH	0	knob	1	WARP MODE	1	sound	value	0	0.000000	33352	66	0
+engine-18-page-3	SYNTH	0	knob	1	SUB	1	sound	value	0	0.150000	33350	23	0
 engine-18-page-3	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
-engine-18-page-3	SYNTH	0	knob	2	WARP AMT	1	sound	value	1	0.000000	33353	59	0
-engine-18-page-3	SYNTH	0	button	3		0	sound	empty	2		0	0	0
-engine-18-page-3	SYNTH	0	knob	3	PM RATIO	1	sound	value	2	1.000000	33354	53	0
+engine-18-page-3	SYNTH	0	knob	2	NOISE	1	sound	value	1	0.020000	33351	34	0
+engine-18-page-3	SYNTH	0	button	3	ENVELOPE	1	sound	selection	2		0	59	0
+engine-18-page-3	SYNTH	0	knob	3	SUB WAVE	1	sound	value	2	0.000000	33366	57	0
 engine-18-page-3	SYNTH	0	button	4	DETAILS	1	sound	selection	3		0	47	0
-engine-18-page-3	SYNTH	0	knob	4	PM AMT	1	sound	value	3	0.000000	33355	43	0
+engine-18-page-3	SYNTH	0	knob	4	OSC 2 TUNE	1	sound	value	3	0.000000	33360	66	0
 engine-18-page-3	SYNTH	0	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-18-page-3	SYNTH	0	knob	5	UNISON	1	sound	value	4	1.000000	33356	43	0
+engine-18-page-3	SYNTH	0	knob	5	PULSE WIDTH	1	sound	value	4	0.500000	33352	77	0
 engine-18-page-3	SYNTH	0	button	6	MODULATION	1	sound	exit	5		0	90	0
-engine-18-page-3	SYNTH	0	knob	6	DETUNE	1	sound	value	5	12.000000	33357	45	0
+engine-18-page-3	SYNTH	0	knob	6	PWM DEPTH	1	sound	value	5	0.100000	33353	67	0
 engine-18-page-3	SYNTH	0	button	7	STORE POOL	1	sound	execute	6		0	87	0
-engine-18-page-3	SYNTH	0	knob	7	SPREAD	1	sound	value	6	0.750000	33358	45	0
+engine-18-page-3	SYNTH	0	knob	7	PWM RATE	1	sound	value	6	0.300000	33354	59	0
 engine-18-page-3	SYNTH	0	button	8		0	sound	empty	7		0	0	0
-engine-18-page-3	SYNTH	0	knob	8	TABLE	1	sound	value	7	0.000000	33359	36	0
+engine-18-page-3	SYNTH	0	knob	8	HARD SYNC	1	sound	value	7	0.000000	33362	64	0
 engine-18-page-3	SYNTH	1	button	1	GENERATOR	1	sound	selection	0		0	66	0
-engine-18-page-3	SYNTH	1	knob	1	WARP MODE	1	sound	value	0	0.000000	33352	66	0
+engine-18-page-3	SYNTH	1	knob	1	SUB	1	sound	value	0	0.150000	33350	23	0
 engine-18-page-3	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
-engine-18-page-3	SYNTH	1	knob	2	WARP AMT	1	sound	value	1	0.000000	33353	59	0
-engine-18-page-3	SYNTH	1	button	3		0	sound	empty	2		0	0	0
-engine-18-page-3	SYNTH	1	knob	3	PM RATIO	1	sound	value	2	1.000000	33354	53	0
+engine-18-page-3	SYNTH	1	knob	2	NOISE	1	sound	value	1	0.020000	33351	34	0
+engine-18-page-3	SYNTH	1	button	3	ENVELOPE	1	sound	selection	2		0	59	0
+engine-18-page-3	SYNTH	1	knob	3	SUB WAVE	1	sound	value	2	0.000000	33366	57	0
 engine-18-page-3	SYNTH	1	button	4	DETAILS	1	sound	selection	3		0	47	0
-engine-18-page-3	SYNTH	1	knob	4	PM AMT	1	sound	value	3	0.000000	33355	43	0
+engine-18-page-3	SYNTH	1	knob	4	OSC 2 TUNE	1	sound	value	3	0.000000	33360	66	0
 engine-18-page-3	SYNTH	1	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-18-page-3	SYNTH	1	knob	5	UNISON	1	sound	value	4	1.000000	33356	43	0
+engine-18-page-3	SYNTH	1	knob	5	PULSE WIDTH	1	sound	value	4	0.500000	33352	77	0
 engine-18-page-3	SYNTH	1	button	6	TRACK NAME	1	sound	execute	5		0	72	0
-engine-18-page-3	SYNTH	1	knob	6	DETUNE	1	sound	value	5	12.000000	33357	45	0
+engine-18-page-3	SYNTH	1	knob	6	PWM DEPTH	1	sound	value	5	0.100000	33353	67	0
 engine-18-page-3	SYNTH	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
-engine-18-page-3	SYNTH	1	knob	7	SPREAD	1	sound	value	6	0.750000	33358	45	0
+engine-18-page-3	SYNTH	1	knob	7	PWM RATE	1	sound	value	6	0.300000	33354	59	0
 engine-18-page-3	SYNTH	1	button	8	BAKE PRESET	1	sound	execute	7		0	95	0
-engine-18-page-3	SYNTH	1	knob	8	TABLE	1	sound	value	7	0.000000	33359	36	0
+engine-18-page-3	SYNTH	1	knob	8	HARD SYNC	1	sound	value	7	0.000000	33362	64	0
 engine-19-page-0	SYNTH	0	button	1	GENERATOR	1	sound	selection	0		0	66	0
-engine-19-page-0	SYNTH	0	knob	1	OSC 1	1	sound	value	0	0.000000	33376	33	0
+engine-19-page-0	SYNTH	0	knob	1	PATCH	1	sound	value	0	0.000000	33376	36	0
 engine-19-page-0	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
-engine-19-page-0	SYNTH	0	knob	2	OSC 2	1	sound	value	1	1.000000	33377	33	0
-engine-19-page-0	SYNTH	0	button	3	ENVELOPE	1	sound	selection	2		0	59	0
-engine-19-page-0	SYNTH	0	knob	3	DETUNE	1	sound	value	2	7.000000	33378	45	0
+engine-19-page-0	SYNTH	0	knob	2	BRIGHTNESS	1	sound	value	1	1.000000	33377	71	0
+engine-19-page-0	SYNTH	0	button	3		0	sound	empty	2		0	0	0
+engine-19-page-0	SYNTH	0	knob	3	ATTACK	1	sound	value	2	1.000000	33378	43	0
 engine-19-page-0	SYNTH	0	button	4	DETAILS	1	sound	selection	3		0	47	0
-engine-19-page-0	SYNTH	0	knob	4	OSC MIX	1	sound	value	3	0.500000	33379	46	0
+engine-19-page-0	SYNTH	0	knob	4	RELEASE	1	sound	value	3	1.000000	33379	51	0
 engine-19-page-0	SYNTH	0	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-19-page-0	SYNTH	0	knob	5	CUTOFF	1	sound	value	4	2200.000000	33380	44	0
+engine-19-page-0	SYNTH	0	knob	5	MOD DEPTH	1	sound	value	4	1.000000	33380	64	0
 engine-19-page-0	SYNTH	0	button	6	MODULATION	1	sound	exit	5		0	90	0
 engine-19-page-0	SYNTH	0	knob	6		0	sound	value	5	0.000000	0	0	0
 engine-19-page-0	SYNTH	0	button	7	STORE POOL	1	sound	execute	6		0	87	0
@@ -6096,15 +6192,15 @@ engine-19-page-0	SYNTH	0	knob	7		0	sound	value	6	0.000000	0	0	0
 engine-19-page-0	SYNTH	0	button	8		0	sound	empty	7		0	0	0
 engine-19-page-0	SYNTH	0	knob	8		0	sound	value	7	0.000000	0	0	0
 engine-19-page-0	SYNTH	1	button	1	GENERATOR	1	sound	selection	0		0	66	0
-engine-19-page-0	SYNTH	1	knob	1	OSC 1	1	sound	value	0	0.000000	33376	33	0
+engine-19-page-0	SYNTH	1	knob	1	PATCH	1	sound	value	0	0.000000	33376	36	0
 engine-19-page-0	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
-engine-19-page-0	SYNTH	1	knob	2	OSC 2	1	sound	value	1	1.000000	33377	33	0
-engine-19-page-0	SYNTH	1	button	3	ENVELOPE	1	sound	selection	2		0	59	0
-engine-19-page-0	SYNTH	1	knob	3	DETUNE	1	sound	value	2	7.000000	33378	45	0
+engine-19-page-0	SYNTH	1	knob	2	BRIGHTNESS	1	sound	value	1	1.000000	33377	71	0
+engine-19-page-0	SYNTH	1	button	3		0	sound	empty	2		0	0	0
+engine-19-page-0	SYNTH	1	knob	3	ATTACK	1	sound	value	2	1.000000	33378	43	0
 engine-19-page-0	SYNTH	1	button	4	DETAILS	1	sound	selection	3		0	47	0
-engine-19-page-0	SYNTH	1	knob	4	OSC MIX	1	sound	value	3	0.500000	33379	46	0
+engine-19-page-0	SYNTH	1	knob	4	RELEASE	1	sound	value	3	1.000000	33379	51	0
 engine-19-page-0	SYNTH	1	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-19-page-0	SYNTH	1	knob	5	CUTOFF	1	sound	value	4	2200.000000	33380	44	0
+engine-19-page-0	SYNTH	1	knob	5	MOD DEPTH	1	sound	value	4	1.000000	33380	64	0
 engine-19-page-0	SYNTH	1	button	6	TRACK NAME	1	sound	execute	5		0	72	0
 engine-19-page-0	SYNTH	1	knob	6		0	sound	value	5	0.000000	0	0	0
 engine-19-page-0	SYNTH	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
@@ -6115,7 +6211,7 @@ engine-19-page-1	SYNTH	0	button	1	GENERATOR	1	sound	selection	0		0	66	0
 engine-19-page-1	SYNTH	0	knob	1	LEVEL	1	sound	value	0	0.350000	1	36	0
 engine-19-page-1	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
 engine-19-page-1	SYNTH	0	knob	2	PAN	1	sound	value	1	0.000000	2	23	0
-engine-19-page-1	SYNTH	0	button	3	ENVELOPE	1	sound	selection	2		0	59	0
+engine-19-page-1	SYNTH	0	button	3		0	sound	empty	2		0	0	0
 engine-19-page-1	SYNTH	0	knob	3	CUTOFF	1	sound	value	2	1.000000	3	44	0
 engine-19-page-1	SYNTH	0	button	4	DETAILS	1	sound	selection	3		0	47	0
 engine-19-page-1	SYNTH	0	knob	4	DRIVE	1	sound	value	3	0.000000	4	34	0
@@ -6131,7 +6227,7 @@ engine-19-page-1	SYNTH	1	button	1	GENERATOR	1	sound	selection	0		0	66	0
 engine-19-page-1	SYNTH	1	knob	1	LEVEL	1	sound	value	0	0.350000	1	36	0
 engine-19-page-1	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
 engine-19-page-1	SYNTH	1	knob	2	PAN	1	sound	value	1	0.000000	2	23	0
-engine-19-page-1	SYNTH	1	button	3	ENVELOPE	1	sound	selection	2		0	59	0
+engine-19-page-1	SYNTH	1	button	3		0	sound	empty	2		0	0	0
 engine-19-page-1	SYNTH	1	knob	3	CUTOFF	1	sound	value	2	1.000000	3	44	0
 engine-19-page-1	SYNTH	1	button	4	DETAILS	1	sound	selection	3		0	47	0
 engine-19-page-1	SYNTH	1	knob	4	DRIVE	1	sound	value	3	0.000000	4	34	0
@@ -6143,80 +6239,48 @@ engine-19-page-1	SYNTH	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
 engine-19-page-1	SYNTH	1	knob	7	LFO DEPTH	1	sound	value	6	0.000000	7	62	0
 engine-19-page-1	SYNTH	1	button	8	BAKE PRESET	1	sound	execute	7		0	95	0
 engine-19-page-1	SYNTH	1	knob	8	LFO HZ	1	sound	value	7	1.000000	8	40	0
-engine-19-page-2	SYNTH	0	button	1	GENERATOR	1	sound	selection	0		0	66	0
-engine-19-page-2	SYNTH	0	knob	1		0	sound	value	0	120.000000	0	0	0
-engine-19-page-2	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
-engine-19-page-2	SYNTH	0	knob	2		0	sound	value	1	0.000000	0	0	0
-engine-19-page-2	SYNTH	0	button	3	ENVELOPE	1	sound	selection	2		0	59	0
-engine-19-page-2	SYNTH	0	knob	3	ATTACK	1	sound	value	2	0.005000	33387	43	0
-engine-19-page-2	SYNTH	0	button	4	DETAILS	1	sound	selection	3		0	47	0
-engine-19-page-2	SYNTH	0	knob	4	DECAY	1	sound	value	3	0.200000	33388	37	0
-engine-19-page-2	SYNTH	0	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-19-page-2	SYNTH	0	knob	5	SUSTAIN	1	sound	value	4	0.700000	33389	48	0
-engine-19-page-2	SYNTH	0	button	6	MODULATION	1	sound	exit	5		0	90	0
-engine-19-page-2	SYNTH	0	knob	6	RELEASE	1	sound	value	5	0.300000	33390	51	0
-engine-19-page-2	SYNTH	0	button	7	STORE POOL	1	sound	execute	6		0	87	0
-engine-19-page-2	SYNTH	0	knob	7	LEVEL	1	sound	value	6	0.350000	1	36	0
-engine-19-page-2	SYNTH	0	button	8		0	sound	empty	7		0	0	0
-engine-19-page-2	SYNTH	0	knob	8		0	sound	value	7	60.000000	0	0	0
-engine-19-page-2	SYNTH	1	button	1	GENERATOR	1	sound	selection	0		0	66	0
-engine-19-page-2	SYNTH	1	knob	1		0	sound	value	0	120.000000	0	0	0
-engine-19-page-2	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
-engine-19-page-2	SYNTH	1	knob	2		0	sound	value	1	65535.000000	0	0	0
-engine-19-page-2	SYNTH	1	button	3	ENVELOPE	1	sound	selection	2		0	59	0
-engine-19-page-2	SYNTH	1	knob	3	ATTACK	1	sound	value	2	0.005000	33387	43	0
-engine-19-page-2	SYNTH	1	button	4	DETAILS	1	sound	selection	3		0	47	0
-engine-19-page-2	SYNTH	1	knob	4	DECAY	1	sound	value	3	0.200000	33388	37	0
-engine-19-page-2	SYNTH	1	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-19-page-2	SYNTH	1	knob	5	SUSTAIN	1	sound	value	4	0.700000	33389	48	0
-engine-19-page-2	SYNTH	1	button	6	TRACK NAME	1	sound	execute	5		0	72	0
-engine-19-page-2	SYNTH	1	knob	6	RELEASE	1	sound	value	5	0.300000	33390	51	0
-engine-19-page-2	SYNTH	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
-engine-19-page-2	SYNTH	1	knob	7	LEVEL	1	sound	value	6	0.350000	1	36	0
-engine-19-page-2	SYNTH	1	button	8	BAKE PRESET	1	sound	execute	7		0	95	0
-engine-19-page-2	SYNTH	1	knob	8		0	sound	value	7	16.000000	0	0	0
 engine-19-page-3	SYNTH	0	button	1	GENERATOR	1	sound	selection	0		0	66	0
-engine-19-page-3	SYNTH	0	knob	1	SUB	1	sound	value	0	0.150000	33382	23	0
+engine-19-page-3	SYNTH	0	knob	1	OP 6 LEVEL	1	sound	value	0	1.000000	33381	65	0
 engine-19-page-3	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
-engine-19-page-3	SYNTH	0	knob	2	NOISE	1	sound	value	1	0.020000	33383	34	0
-engine-19-page-3	SYNTH	0	button	3	ENVELOPE	1	sound	selection	2		0	59	0
-engine-19-page-3	SYNTH	0	knob	3	SUB WAVE	1	sound	value	2	0.000000	33398	57	0
+engine-19-page-3	SYNTH	0	knob	2	OP 5 LEVEL	1	sound	value	1	1.000000	33382	65	0
+engine-19-page-3	SYNTH	0	button	3		0	sound	empty	2		0	0	0
+engine-19-page-3	SYNTH	0	knob	3	OP 4 LEVEL	1	sound	value	2	1.000000	33383	65	0
 engine-19-page-3	SYNTH	0	button	4	DETAILS	1	sound	selection	3		0	47	0
-engine-19-page-3	SYNTH	0	knob	4	OSC 2 TUNE	1	sound	value	3	0.000000	33392	66	0
+engine-19-page-3	SYNTH	0	knob	4	OP 3 LEVEL	1	sound	value	3	1.000000	33384	65	0
 engine-19-page-3	SYNTH	0	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-19-page-3	SYNTH	0	knob	5	PULSE WIDTH	1	sound	value	4	0.500000	33384	77	0
+engine-19-page-3	SYNTH	0	knob	5	OP 2 LEVEL	1	sound	value	4	1.000000	33385	65	0
 engine-19-page-3	SYNTH	0	button	6	MODULATION	1	sound	exit	5		0	90	0
-engine-19-page-3	SYNTH	0	knob	6	PWM DEPTH	1	sound	value	5	0.100000	33385	67	0
+engine-19-page-3	SYNTH	0	knob	6	OP 1 LEVEL	1	sound	value	5	1.000000	33386	65	0
 engine-19-page-3	SYNTH	0	button	7	STORE POOL	1	sound	execute	6		0	87	0
-engine-19-page-3	SYNTH	0	knob	7	PWM RATE	1	sound	value	6	0.300000	33386	59	0
+engine-19-page-3	SYNTH	0	knob	7		0	sound	value	6	0.000000	0	0	0
 engine-19-page-3	SYNTH	0	button	8		0	sound	empty	7		0	0	0
-engine-19-page-3	SYNTH	0	knob	8	HARD SYNC	1	sound	value	7	0.000000	33394	64	0
+engine-19-page-3	SYNTH	0	knob	8		0	sound	value	7	0.000000	0	0	0
 engine-19-page-3	SYNTH	1	button	1	GENERATOR	1	sound	selection	0		0	66	0
-engine-19-page-3	SYNTH	1	knob	1	SUB	1	sound	value	0	0.150000	33382	23	0
+engine-19-page-3	SYNTH	1	knob	1	OP 6 LEVEL	1	sound	value	0	1.000000	33381	65	0
 engine-19-page-3	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
-engine-19-page-3	SYNTH	1	knob	2	NOISE	1	sound	value	1	0.020000	33383	34	0
-engine-19-page-3	SYNTH	1	button	3	ENVELOPE	1	sound	selection	2		0	59	0
-engine-19-page-3	SYNTH	1	knob	3	SUB WAVE	1	sound	value	2	0.000000	33398	57	0
+engine-19-page-3	SYNTH	1	knob	2	OP 5 LEVEL	1	sound	value	1	1.000000	33382	65	0
+engine-19-page-3	SYNTH	1	button	3		0	sound	empty	2		0	0	0
+engine-19-page-3	SYNTH	1	knob	3	OP 4 LEVEL	1	sound	value	2	1.000000	33383	65	0
 engine-19-page-3	SYNTH	1	button	4	DETAILS	1	sound	selection	3		0	47	0
-engine-19-page-3	SYNTH	1	knob	4	OSC 2 TUNE	1	sound	value	3	0.000000	33392	66	0
+engine-19-page-3	SYNTH	1	knob	4	OP 3 LEVEL	1	sound	value	3	1.000000	33384	65	0
 engine-19-page-3	SYNTH	1	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-19-page-3	SYNTH	1	knob	5	PULSE WIDTH	1	sound	value	4	0.500000	33384	77	0
+engine-19-page-3	SYNTH	1	knob	5	OP 2 LEVEL	1	sound	value	4	1.000000	33385	65	0
 engine-19-page-3	SYNTH	1	button	6	TRACK NAME	1	sound	execute	5		0	72	0
-engine-19-page-3	SYNTH	1	knob	6	PWM DEPTH	1	sound	value	5	0.100000	33385	67	0
+engine-19-page-3	SYNTH	1	knob	6	OP 1 LEVEL	1	sound	value	5	1.000000	33386	65	0
 engine-19-page-3	SYNTH	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
-engine-19-page-3	SYNTH	1	knob	7	PWM RATE	1	sound	value	6	0.300000	33386	59	0
+engine-19-page-3	SYNTH	1	knob	7		0	sound	value	6	0.000000	0	0	0
 engine-19-page-3	SYNTH	1	button	8	BAKE PRESET	1	sound	execute	7		0	95	0
-engine-19-page-3	SYNTH	1	knob	8	HARD SYNC	1	sound	value	7	0.000000	33394	64	0
+engine-19-page-3	SYNTH	1	knob	8		0	sound	value	7	0.000000	0	0	0
 engine-20-page-0	SYNTH	0	button	1	GENERATOR	1	sound	selection	0		0	66	0
-engine-20-page-0	SYNTH	0	knob	1	PATCH	1	sound	value	0	0.000000	33408	36	0
+engine-20-page-0	SYNTH	0	knob	1	BANK	1	sound	value	0	0.000000	33408	31	0
 engine-20-page-0	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
-engine-20-page-0	SYNTH	0	knob	2	BRIGHTNESS	1	sound	value	1	1.000000	33409	71	0
+engine-20-page-0	SYNTH	0	knob	2	PROGRAM	1	sound	value	1	0.000000	33409	54	0
 engine-20-page-0	SYNTH	0	button	3		0	sound	empty	2		0	0	0
-engine-20-page-0	SYNTH	0	knob	3	ATTACK	1	sound	value	2	1.000000	33410	43	0
-engine-20-page-0	SYNTH	0	button	4	DETAILS	1	sound	selection	3		0	47	0
-engine-20-page-0	SYNTH	0	knob	4	RELEASE	1	sound	value	3	1.000000	33411	51	0
+engine-20-page-0	SYNTH	0	knob	3	TUNE	1	sound	value	2	0.000000	33410	30	0
+engine-20-page-0	SYNTH	0	button	4		0	sound	empty	3		0	0	0
+engine-20-page-0	SYNTH	0	knob	4	GAIN	1	sound	value	3	1.000000	33411	27	0
 engine-20-page-0	SYNTH	0	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-20-page-0	SYNTH	0	knob	5	MOD DEPTH	1	sound	value	4	1.000000	33412	64	0
+engine-20-page-0	SYNTH	0	knob	5	VELOCITY	1	sound	value	4	1.000000	33412	55	0
 engine-20-page-0	SYNTH	0	button	6	MODULATION	1	sound	exit	5		0	90	0
 engine-20-page-0	SYNTH	0	knob	6		0	sound	value	5	0.000000	0	0	0
 engine-20-page-0	SYNTH	0	button	7	STORE POOL	1	sound	execute	6		0	87	0
@@ -6224,15 +6288,15 @@ engine-20-page-0	SYNTH	0	knob	7		0	sound	value	6	0.000000	0	0	0
 engine-20-page-0	SYNTH	0	button	8		0	sound	empty	7		0	0	0
 engine-20-page-0	SYNTH	0	knob	8		0	sound	value	7	0.000000	0	0	0
 engine-20-page-0	SYNTH	1	button	1	GENERATOR	1	sound	selection	0		0	66	0
-engine-20-page-0	SYNTH	1	knob	1	PATCH	1	sound	value	0	0.000000	33408	36	0
+engine-20-page-0	SYNTH	1	knob	1	BANK	1	sound	value	0	0.000000	33408	31	0
 engine-20-page-0	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
-engine-20-page-0	SYNTH	1	knob	2	BRIGHTNESS	1	sound	value	1	1.000000	33409	71	0
+engine-20-page-0	SYNTH	1	knob	2	PROGRAM	1	sound	value	1	0.000000	33409	54	0
 engine-20-page-0	SYNTH	1	button	3		0	sound	empty	2		0	0	0
-engine-20-page-0	SYNTH	1	knob	3	ATTACK	1	sound	value	2	1.000000	33410	43	0
-engine-20-page-0	SYNTH	1	button	4	DETAILS	1	sound	selection	3		0	47	0
-engine-20-page-0	SYNTH	1	knob	4	RELEASE	1	sound	value	3	1.000000	33411	51	0
+engine-20-page-0	SYNTH	1	knob	3	TUNE	1	sound	value	2	0.000000	33410	30	0
+engine-20-page-0	SYNTH	1	button	4		0	sound	empty	3		0	0	0
+engine-20-page-0	SYNTH	1	knob	4	GAIN	1	sound	value	3	1.000000	33411	27	0
 engine-20-page-0	SYNTH	1	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-20-page-0	SYNTH	1	knob	5	MOD DEPTH	1	sound	value	4	1.000000	33412	64	0
+engine-20-page-0	SYNTH	1	knob	5	VELOCITY	1	sound	value	4	1.000000	33412	55	0
 engine-20-page-0	SYNTH	1	button	6	TRACK NAME	1	sound	execute	5		0	72	0
 engine-20-page-0	SYNTH	1	knob	6		0	sound	value	5	0.000000	0	0	0
 engine-20-page-0	SYNTH	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
@@ -6245,7 +6309,7 @@ engine-20-page-1	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
 engine-20-page-1	SYNTH	0	knob	2	PAN	1	sound	value	1	0.000000	2	23	0
 engine-20-page-1	SYNTH	0	button	3		0	sound	empty	2		0	0	0
 engine-20-page-1	SYNTH	0	knob	3	CUTOFF	1	sound	value	2	1.000000	3	44	0
-engine-20-page-1	SYNTH	0	button	4	DETAILS	1	sound	selection	3		0	47	0
+engine-20-page-1	SYNTH	0	button	4		0	sound	empty	3		0	0	0
 engine-20-page-1	SYNTH	0	knob	4	DRIVE	1	sound	value	3	0.000000	4	34	0
 engine-20-page-1	SYNTH	0	button	5	ENGINE	1	sound	exit	4		0	60	0
 engine-20-page-1	SYNTH	0	knob	5	DELAY SEND	1	sound	value	4	0.000000	5	70	0
@@ -6261,7 +6325,7 @@ engine-20-page-1	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
 engine-20-page-1	SYNTH	1	knob	2	PAN	1	sound	value	1	0.000000	2	23	0
 engine-20-page-1	SYNTH	1	button	3		0	sound	empty	2		0	0	0
 engine-20-page-1	SYNTH	1	knob	3	CUTOFF	1	sound	value	2	1.000000	3	44	0
-engine-20-page-1	SYNTH	1	button	4	DETAILS	1	sound	selection	3		0	47	0
+engine-20-page-1	SYNTH	1	button	4		0	sound	empty	3		0	0	0
 engine-20-page-1	SYNTH	1	knob	4	DRIVE	1	sound	value	3	0.000000	4	34	0
 engine-20-page-1	SYNTH	1	button	5	ENGINE	1	sound	exit	4		0	60	0
 engine-20-page-1	SYNTH	1	knob	5	DELAY SEND	1	sound	value	4	0.000000	5	70	0
@@ -6271,48 +6335,16 @@ engine-20-page-1	SYNTH	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
 engine-20-page-1	SYNTH	1	knob	7	LFO DEPTH	1	sound	value	6	0.000000	7	62	0
 engine-20-page-1	SYNTH	1	button	8	BAKE PRESET	1	sound	execute	7		0	95	0
 engine-20-page-1	SYNTH	1	knob	8	LFO HZ	1	sound	value	7	1.000000	8	40	0
-engine-20-page-3	SYNTH	0	button	1	GENERATOR	1	sound	selection	0		0	66	0
-engine-20-page-3	SYNTH	0	knob	1	OP 6 LEVEL	1	sound	value	0	1.000000	33413	65	0
-engine-20-page-3	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
-engine-20-page-3	SYNTH	0	knob	2	OP 5 LEVEL	1	sound	value	1	1.000000	33414	65	0
-engine-20-page-3	SYNTH	0	button	3		0	sound	empty	2		0	0	0
-engine-20-page-3	SYNTH	0	knob	3	OP 4 LEVEL	1	sound	value	2	1.000000	33415	65	0
-engine-20-page-3	SYNTH	0	button	4	DETAILS	1	sound	selection	3		0	47	0
-engine-20-page-3	SYNTH	0	knob	4	OP 3 LEVEL	1	sound	value	3	1.000000	33416	65	0
-engine-20-page-3	SYNTH	0	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-20-page-3	SYNTH	0	knob	5	OP 2 LEVEL	1	sound	value	4	1.000000	33417	65	0
-engine-20-page-3	SYNTH	0	button	6	MODULATION	1	sound	exit	5		0	90	0
-engine-20-page-3	SYNTH	0	knob	6	OP 1 LEVEL	1	sound	value	5	1.000000	33418	65	0
-engine-20-page-3	SYNTH	0	button	7	STORE POOL	1	sound	execute	6		0	87	0
-engine-20-page-3	SYNTH	0	knob	7		0	sound	value	6	0.000000	0	0	0
-engine-20-page-3	SYNTH	0	button	8		0	sound	empty	7		0	0	0
-engine-20-page-3	SYNTH	0	knob	8		0	sound	value	7	0.000000	0	0	0
-engine-20-page-3	SYNTH	1	button	1	GENERATOR	1	sound	selection	0		0	66	0
-engine-20-page-3	SYNTH	1	knob	1	OP 6 LEVEL	1	sound	value	0	1.000000	33413	65	0
-engine-20-page-3	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
-engine-20-page-3	SYNTH	1	knob	2	OP 5 LEVEL	1	sound	value	1	1.000000	33414	65	0
-engine-20-page-3	SYNTH	1	button	3		0	sound	empty	2		0	0	0
-engine-20-page-3	SYNTH	1	knob	3	OP 4 LEVEL	1	sound	value	2	1.000000	33415	65	0
-engine-20-page-3	SYNTH	1	button	4	DETAILS	1	sound	selection	3		0	47	0
-engine-20-page-3	SYNTH	1	knob	4	OP 3 LEVEL	1	sound	value	3	1.000000	33416	65	0
-engine-20-page-3	SYNTH	1	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-20-page-3	SYNTH	1	knob	5	OP 2 LEVEL	1	sound	value	4	1.000000	33417	65	0
-engine-20-page-3	SYNTH	1	button	6	TRACK NAME	1	sound	execute	5		0	72	0
-engine-20-page-3	SYNTH	1	knob	6	OP 1 LEVEL	1	sound	value	5	1.000000	33418	65	0
-engine-20-page-3	SYNTH	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
-engine-20-page-3	SYNTH	1	knob	7		0	sound	value	6	0.000000	0	0	0
-engine-20-page-3	SYNTH	1	button	8	BAKE PRESET	1	sound	execute	7		0	95	0
-engine-20-page-3	SYNTH	1	knob	8		0	sound	value	7	0.000000	0	0	0
 engine-21-page-0	SYNTH	0	button	1	GENERATOR	1	sound	selection	0		0	66	0
-engine-21-page-0	SYNTH	0	knob	1	BANK	1	sound	value	0	0.000000	33440	31	0
+engine-21-page-0	SYNTH	0	knob	1	BRIGHTNESS	1	sound	value	0	0.600000	33440	71	0
 engine-21-page-0	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
-engine-21-page-0	SYNTH	0	knob	2	PROGRAM	1	sound	value	1	0.000000	33441	54	0
-engine-21-page-0	SYNTH	0	button	3		0	sound	empty	2		0	0	0
-engine-21-page-0	SYNTH	0	knob	3	TUNE	1	sound	value	2	0.000000	33442	30	0
-engine-21-page-0	SYNTH	0	button	4		0	sound	empty	3		0	0	0
-engine-21-page-0	SYNTH	0	knob	4	GAIN	1	sound	value	3	1.000000	33443	27	0
+engine-21-page-0	SYNTH	0	knob	2	ODD / EVEN	1	sound	value	1	0.500000	33441	66	0
+engine-21-page-0	SYNTH	0	button	3	ENVELOPE	1	sound	selection	2		0	59	0
+engine-21-page-0	SYNTH	0	knob	3	FOCUS	1	sound	value	2	1.000000	33442	37	0
+engine-21-page-0	SYNTH	0	button	4	DETAILS	1	sound	selection	3		0	47	0
+engine-21-page-0	SYNTH	0	knob	4	WIDTH	1	sound	value	3	16.000000	33443	37	0
 engine-21-page-0	SYNTH	0	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-21-page-0	SYNTH	0	knob	5	VELOCITY	1	sound	value	4	1.000000	33444	55	0
+engine-21-page-0	SYNTH	0	knob	5	MOTION	1	sound	value	4	0.000000	33444	43	0
 engine-21-page-0	SYNTH	0	button	6	MODULATION	1	sound	exit	5		0	90	0
 engine-21-page-0	SYNTH	0	knob	6		0	sound	value	5	0.000000	0	0	0
 engine-21-page-0	SYNTH	0	button	7	STORE POOL	1	sound	execute	6		0	87	0
@@ -6320,15 +6352,15 @@ engine-21-page-0	SYNTH	0	knob	7		0	sound	value	6	0.000000	0	0	0
 engine-21-page-0	SYNTH	0	button	8		0	sound	empty	7		0	0	0
 engine-21-page-0	SYNTH	0	knob	8		0	sound	value	7	0.000000	0	0	0
 engine-21-page-0	SYNTH	1	button	1	GENERATOR	1	sound	selection	0		0	66	0
-engine-21-page-0	SYNTH	1	knob	1	BANK	1	sound	value	0	0.000000	33440	31	0
+engine-21-page-0	SYNTH	1	knob	1	BRIGHTNESS	1	sound	value	0	0.600000	33440	71	0
 engine-21-page-0	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
-engine-21-page-0	SYNTH	1	knob	2	PROGRAM	1	sound	value	1	0.000000	33441	54	0
-engine-21-page-0	SYNTH	1	button	3		0	sound	empty	2		0	0	0
-engine-21-page-0	SYNTH	1	knob	3	TUNE	1	sound	value	2	0.000000	33442	30	0
-engine-21-page-0	SYNTH	1	button	4		0	sound	empty	3		0	0	0
-engine-21-page-0	SYNTH	1	knob	4	GAIN	1	sound	value	3	1.000000	33443	27	0
+engine-21-page-0	SYNTH	1	knob	2	ODD / EVEN	1	sound	value	1	0.500000	33441	66	0
+engine-21-page-0	SYNTH	1	button	3	ENVELOPE	1	sound	selection	2		0	59	0
+engine-21-page-0	SYNTH	1	knob	3	FOCUS	1	sound	value	2	1.000000	33442	37	0
+engine-21-page-0	SYNTH	1	button	4	DETAILS	1	sound	selection	3		0	47	0
+engine-21-page-0	SYNTH	1	knob	4	WIDTH	1	sound	value	3	16.000000	33443	37	0
 engine-21-page-0	SYNTH	1	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-21-page-0	SYNTH	1	knob	5	VELOCITY	1	sound	value	4	1.000000	33444	55	0
+engine-21-page-0	SYNTH	1	knob	5	MOTION	1	sound	value	4	0.000000	33444	43	0
 engine-21-page-0	SYNTH	1	button	6	TRACK NAME	1	sound	execute	5		0	72	0
 engine-21-page-0	SYNTH	1	knob	6		0	sound	value	5	0.000000	0	0	0
 engine-21-page-0	SYNTH	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
@@ -6339,9 +6371,9 @@ engine-21-page-1	SYNTH	0	button	1	GENERATOR	1	sound	selection	0		0	66	0
 engine-21-page-1	SYNTH	0	knob	1	LEVEL	1	sound	value	0	0.350000	1	36	0
 engine-21-page-1	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
 engine-21-page-1	SYNTH	0	knob	2	PAN	1	sound	value	1	0.000000	2	23	0
-engine-21-page-1	SYNTH	0	button	3		0	sound	empty	2		0	0	0
+engine-21-page-1	SYNTH	0	button	3	ENVELOPE	1	sound	selection	2		0	59	0
 engine-21-page-1	SYNTH	0	knob	3	CUTOFF	1	sound	value	2	1.000000	3	44	0
-engine-21-page-1	SYNTH	0	button	4		0	sound	empty	3		0	0	0
+engine-21-page-1	SYNTH	0	button	4	DETAILS	1	sound	selection	3		0	47	0
 engine-21-page-1	SYNTH	0	knob	4	DRIVE	1	sound	value	3	0.000000	4	34	0
 engine-21-page-1	SYNTH	0	button	5	ENGINE	1	sound	exit	4		0	60	0
 engine-21-page-1	SYNTH	0	knob	5	DELAY SEND	1	sound	value	4	0.000000	5	70	0
@@ -6355,9 +6387,9 @@ engine-21-page-1	SYNTH	1	button	1	GENERATOR	1	sound	selection	0		0	66	0
 engine-21-page-1	SYNTH	1	knob	1	LEVEL	1	sound	value	0	0.350000	1	36	0
 engine-21-page-1	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
 engine-21-page-1	SYNTH	1	knob	2	PAN	1	sound	value	1	0.000000	2	23	0
-engine-21-page-1	SYNTH	1	button	3		0	sound	empty	2		0	0	0
+engine-21-page-1	SYNTH	1	button	3	ENVELOPE	1	sound	selection	2		0	59	0
 engine-21-page-1	SYNTH	1	knob	3	CUTOFF	1	sound	value	2	1.000000	3	44	0
-engine-21-page-1	SYNTH	1	button	4		0	sound	empty	3		0	0	0
+engine-21-page-1	SYNTH	1	button	4	DETAILS	1	sound	selection	3		0	47	0
 engine-21-page-1	SYNTH	1	knob	4	DRIVE	1	sound	value	3	0.000000	4	34	0
 engine-21-page-1	SYNTH	1	button	5	ENGINE	1	sound	exit	4		0	60	0
 engine-21-page-1	SYNTH	1	knob	5	DELAY SEND	1	sound	value	4	0.000000	5	70	0
@@ -6367,16 +6399,80 @@ engine-21-page-1	SYNTH	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
 engine-21-page-1	SYNTH	1	knob	7	LFO DEPTH	1	sound	value	6	0.000000	7	62	0
 engine-21-page-1	SYNTH	1	button	8	BAKE PRESET	1	sound	execute	7		0	95	0
 engine-21-page-1	SYNTH	1	knob	8	LFO HZ	1	sound	value	7	1.000000	8	40	0
+engine-21-page-2	SYNTH	0	button	1	GENERATOR	1	sound	selection	0		0	66	0
+engine-21-page-2	SYNTH	0	knob	1		0	sound	value	0	120.000000	0	0	0
+engine-21-page-2	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
+engine-21-page-2	SYNTH	0	knob	2		0	sound	value	1	0.000000	0	0	0
+engine-21-page-2	SYNTH	0	button	3	ENVELOPE	1	sound	selection	2		0	59	0
+engine-21-page-2	SYNTH	0	knob	3	ATTACK	1	sound	value	2	0.005000	33445	43	0
+engine-21-page-2	SYNTH	0	button	4	DETAILS	1	sound	selection	3		0	47	0
+engine-21-page-2	SYNTH	0	knob	4	DECAY	1	sound	value	3	0.300000	33446	37	0
+engine-21-page-2	SYNTH	0	button	5	ENGINE	1	sound	exit	4		0	60	0
+engine-21-page-2	SYNTH	0	knob	5	SUSTAIN	1	sound	value	4	0.650000	33447	48	0
+engine-21-page-2	SYNTH	0	button	6	MODULATION	1	sound	exit	5		0	90	0
+engine-21-page-2	SYNTH	0	knob	6	RELEASE	1	sound	value	5	0.400000	33448	51	0
+engine-21-page-2	SYNTH	0	button	7	STORE POOL	1	sound	execute	6		0	87	0
+engine-21-page-2	SYNTH	0	knob	7	LEVEL	1	sound	value	6	0.350000	1	36	0
+engine-21-page-2	SYNTH	0	button	8		0	sound	empty	7		0	0	0
+engine-21-page-2	SYNTH	0	knob	8		0	sound	value	7	60.000000	0	0	0
+engine-21-page-2	SYNTH	1	button	1	GENERATOR	1	sound	selection	0		0	66	0
+engine-21-page-2	SYNTH	1	knob	1		0	sound	value	0	120.000000	0	0	0
+engine-21-page-2	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
+engine-21-page-2	SYNTH	1	knob	2		0	sound	value	1	65535.000000	0	0	0
+engine-21-page-2	SYNTH	1	button	3	ENVELOPE	1	sound	selection	2		0	59	0
+engine-21-page-2	SYNTH	1	knob	3	ATTACK	1	sound	value	2	0.005000	33445	43	0
+engine-21-page-2	SYNTH	1	button	4	DETAILS	1	sound	selection	3		0	47	0
+engine-21-page-2	SYNTH	1	knob	4	DECAY	1	sound	value	3	0.300000	33446	37	0
+engine-21-page-2	SYNTH	1	button	5	ENGINE	1	sound	exit	4		0	60	0
+engine-21-page-2	SYNTH	1	knob	5	SUSTAIN	1	sound	value	4	0.650000	33447	48	0
+engine-21-page-2	SYNTH	1	button	6	TRACK NAME	1	sound	execute	5		0	72	0
+engine-21-page-2	SYNTH	1	knob	6	RELEASE	1	sound	value	5	0.400000	33448	51	0
+engine-21-page-2	SYNTH	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
+engine-21-page-2	SYNTH	1	knob	7	LEVEL	1	sound	value	6	0.350000	1	36	0
+engine-21-page-2	SYNTH	1	button	8	BAKE PRESET	1	sound	execute	7		0	95	0
+engine-21-page-2	SYNTH	1	knob	8		0	sound	value	7	16.000000	0	0	0
+engine-21-page-3	SYNTH	0	button	1	GENERATOR	1	sound	selection	0		0	66	0
+engine-21-page-3	SYNTH	0	knob	1	HARMONIC 1	1	sound	value	0	1.000000	33449	69	0
+engine-21-page-3	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
+engine-21-page-3	SYNTH	0	knob	2	HARMONIC 2	1	sound	value	1	1.000000	33450	69	0
+engine-21-page-3	SYNTH	0	button	3	ENVELOPE	1	sound	selection	2		0	59	0
+engine-21-page-3	SYNTH	0	knob	3	HARMONIC 3	1	sound	value	2	1.000000	33451	69	0
+engine-21-page-3	SYNTH	0	button	4	DETAILS	1	sound	selection	3		0	47	0
+engine-21-page-3	SYNTH	0	knob	4	HARMONIC 4	1	sound	value	3	1.000000	33452	69	0
+engine-21-page-3	SYNTH	0	button	5	ENGINE	1	sound	exit	4		0	60	0
+engine-21-page-3	SYNTH	0	knob	5	HARMONIC 5	1	sound	value	4	1.000000	33453	69	0
+engine-21-page-3	SYNTH	0	button	6	MODULATION	1	sound	exit	5		0	90	0
+engine-21-page-3	SYNTH	0	knob	6	HARMONIC 6	1	sound	value	5	1.000000	33454	69	0
+engine-21-page-3	SYNTH	0	button	7	STORE POOL	1	sound	execute	6		0	87	0
+engine-21-page-3	SYNTH	0	knob	7	HARMONIC 7	1	sound	value	6	1.000000	33455	69	0
+engine-21-page-3	SYNTH	0	button	8		0	sound	empty	7		0	0	0
+engine-21-page-3	SYNTH	0	knob	8	HARMONIC 8	1	sound	value	7	1.000000	33456	69	0
+engine-21-page-3	SYNTH	1	button	1	GENERATOR	1	sound	selection	0		0	66	0
+engine-21-page-3	SYNTH	1	knob	1	HARMONIC 1	1	sound	value	0	1.000000	33449	69	0
+engine-21-page-3	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
+engine-21-page-3	SYNTH	1	knob	2	HARMONIC 2	1	sound	value	1	1.000000	33450	69	0
+engine-21-page-3	SYNTH	1	button	3	ENVELOPE	1	sound	selection	2		0	59	0
+engine-21-page-3	SYNTH	1	knob	3	HARMONIC 3	1	sound	value	2	1.000000	33451	69	0
+engine-21-page-3	SYNTH	1	button	4	DETAILS	1	sound	selection	3		0	47	0
+engine-21-page-3	SYNTH	1	knob	4	HARMONIC 4	1	sound	value	3	1.000000	33452	69	0
+engine-21-page-3	SYNTH	1	button	5	ENGINE	1	sound	exit	4		0	60	0
+engine-21-page-3	SYNTH	1	knob	5	HARMONIC 5	1	sound	value	4	1.000000	33453	69	0
+engine-21-page-3	SYNTH	1	button	6	TRACK NAME	1	sound	execute	5		0	72	0
+engine-21-page-3	SYNTH	1	knob	6	HARMONIC 6	1	sound	value	5	1.000000	33454	69	0
+engine-21-page-3	SYNTH	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
+engine-21-page-3	SYNTH	1	knob	7	HARMONIC 7	1	sound	value	6	1.000000	33455	69	0
+engine-21-page-3	SYNTH	1	button	8	BAKE PRESET	1	sound	execute	7		0	95	0
+engine-21-page-3	SYNTH	1	knob	8	HARMONIC 8	1	sound	value	7	1.000000	33456	69	0
 engine-22-page-0	SYNTH	0	button	1	GENERATOR	1	sound	selection	0		0	66	0
-engine-22-page-0	SYNTH	0	knob	1	BRIGHTNESS	1	sound	value	0	0.600000	33472	71	0
+engine-22-page-0	SYNTH	0	knob	1	WAVE	1	sound	value	0	0.000000	33472	31	0
 engine-22-page-0	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
-engine-22-page-0	SYNTH	0	knob	2	ODD / EVEN	1	sound	value	1	0.500000	33473	66	0
+engine-22-page-0	SYNTH	0	knob	2	DISTORTION	1	sound	value	1	0.300000	33473	67	0
 engine-22-page-0	SYNTH	0	button	3	ENVELOPE	1	sound	selection	2		0	59	0
-engine-22-page-0	SYNTH	0	knob	3	FOCUS	1	sound	value	2	1.000000	33474	37	0
-engine-22-page-0	SYNTH	0	button	4	DETAILS	1	sound	selection	3		0	47	0
-engine-22-page-0	SYNTH	0	knob	4	WIDTH	1	sound	value	3	16.000000	33475	37	0
+engine-22-page-0	SYNTH	0	knob	3	ENV DEPTH	1	sound	value	2	0.400000	33474	63	0
+engine-22-page-0	SYNTH	0	button	4		0	sound	empty	3		0	0	0
+engine-22-page-0	SYNTH	0	knob	4	MOTION	1	sound	value	3	0.000000	33475	43	0
 engine-22-page-0	SYNTH	0	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-22-page-0	SYNTH	0	knob	5	MOTION	1	sound	value	4	0.000000	33476	43	0
+engine-22-page-0	SYNTH	0	knob	5	RATE	1	sound	value	4	0.300000	33476	29	0
 engine-22-page-0	SYNTH	0	button	6	MODULATION	1	sound	exit	5		0	90	0
 engine-22-page-0	SYNTH	0	knob	6		0	sound	value	5	0.000000	0	0	0
 engine-22-page-0	SYNTH	0	button	7	STORE POOL	1	sound	execute	6		0	87	0
@@ -6384,15 +6480,15 @@ engine-22-page-0	SYNTH	0	knob	7		0	sound	value	6	0.000000	0	0	0
 engine-22-page-0	SYNTH	0	button	8		0	sound	empty	7		0	0	0
 engine-22-page-0	SYNTH	0	knob	8		0	sound	value	7	0.000000	0	0	0
 engine-22-page-0	SYNTH	1	button	1	GENERATOR	1	sound	selection	0		0	66	0
-engine-22-page-0	SYNTH	1	knob	1	BRIGHTNESS	1	sound	value	0	0.600000	33472	71	0
+engine-22-page-0	SYNTH	1	knob	1	WAVE	1	sound	value	0	0.000000	33472	31	0
 engine-22-page-0	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
-engine-22-page-0	SYNTH	1	knob	2	ODD / EVEN	1	sound	value	1	0.500000	33473	66	0
+engine-22-page-0	SYNTH	1	knob	2	DISTORTION	1	sound	value	1	0.300000	33473	67	0
 engine-22-page-0	SYNTH	1	button	3	ENVELOPE	1	sound	selection	2		0	59	0
-engine-22-page-0	SYNTH	1	knob	3	FOCUS	1	sound	value	2	1.000000	33474	37	0
-engine-22-page-0	SYNTH	1	button	4	DETAILS	1	sound	selection	3		0	47	0
-engine-22-page-0	SYNTH	1	knob	4	WIDTH	1	sound	value	3	16.000000	33475	37	0
+engine-22-page-0	SYNTH	1	knob	3	ENV DEPTH	1	sound	value	2	0.400000	33474	63	0
+engine-22-page-0	SYNTH	1	button	4		0	sound	empty	3		0	0	0
+engine-22-page-0	SYNTH	1	knob	4	MOTION	1	sound	value	3	0.000000	33475	43	0
 engine-22-page-0	SYNTH	1	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-22-page-0	SYNTH	1	knob	5	MOTION	1	sound	value	4	0.000000	33476	43	0
+engine-22-page-0	SYNTH	1	knob	5	RATE	1	sound	value	4	0.300000	33476	29	0
 engine-22-page-0	SYNTH	1	button	6	TRACK NAME	1	sound	execute	5		0	72	0
 engine-22-page-0	SYNTH	1	knob	6		0	sound	value	5	0.000000	0	0	0
 engine-22-page-0	SYNTH	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
@@ -6405,7 +6501,7 @@ engine-22-page-1	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
 engine-22-page-1	SYNTH	0	knob	2	PAN	1	sound	value	1	0.000000	2	23	0
 engine-22-page-1	SYNTH	0	button	3	ENVELOPE	1	sound	selection	2		0	59	0
 engine-22-page-1	SYNTH	0	knob	3	CUTOFF	1	sound	value	2	1.000000	3	44	0
-engine-22-page-1	SYNTH	0	button	4	DETAILS	1	sound	selection	3		0	47	0
+engine-22-page-1	SYNTH	0	button	4		0	sound	empty	3		0	0	0
 engine-22-page-1	SYNTH	0	knob	4	DRIVE	1	sound	value	3	0.000000	4	34	0
 engine-22-page-1	SYNTH	0	button	5	ENGINE	1	sound	exit	4		0	60	0
 engine-22-page-1	SYNTH	0	knob	5	DELAY SEND	1	sound	value	4	0.000000	5	70	0
@@ -6421,7 +6517,7 @@ engine-22-page-1	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
 engine-22-page-1	SYNTH	1	knob	2	PAN	1	sound	value	1	0.000000	2	23	0
 engine-22-page-1	SYNTH	1	button	3	ENVELOPE	1	sound	selection	2		0	59	0
 engine-22-page-1	SYNTH	1	knob	3	CUTOFF	1	sound	value	2	1.000000	3	44	0
-engine-22-page-1	SYNTH	1	button	4	DETAILS	1	sound	selection	3		0	47	0
+engine-22-page-1	SYNTH	1	button	4		0	sound	empty	3		0	0	0
 engine-22-page-1	SYNTH	1	knob	4	DRIVE	1	sound	value	3	0.000000	4	34	0
 engine-22-page-1	SYNTH	1	button	5	ENGINE	1	sound	exit	4		0	60	0
 engine-22-page-1	SYNTH	1	knob	5	DELAY SEND	1	sound	value	4	0.000000	5	70	0
@@ -6437,7 +6533,7 @@ engine-22-page-2	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
 engine-22-page-2	SYNTH	0	knob	2		0	sound	value	1	0.000000	0	0	0
 engine-22-page-2	SYNTH	0	button	3	ENVELOPE	1	sound	selection	2		0	59	0
 engine-22-page-2	SYNTH	0	knob	3	ATTACK	1	sound	value	2	0.005000	33477	43	0
-engine-22-page-2	SYNTH	0	button	4	DETAILS	1	sound	selection	3		0	47	0
+engine-22-page-2	SYNTH	0	button	4		0	sound	empty	3		0	0	0
 engine-22-page-2	SYNTH	0	knob	4	DECAY	1	sound	value	3	0.300000	33478	37	0
 engine-22-page-2	SYNTH	0	button	5	ENGINE	1	sound	exit	4		0	60	0
 engine-22-page-2	SYNTH	0	knob	5	SUSTAIN	1	sound	value	4	0.650000	33479	48	0
@@ -6453,7 +6549,7 @@ engine-22-page-2	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
 engine-22-page-2	SYNTH	1	knob	2		0	sound	value	1	65535.000000	0	0	0
 engine-22-page-2	SYNTH	1	button	3	ENVELOPE	1	sound	selection	2		0	59	0
 engine-22-page-2	SYNTH	1	knob	3	ATTACK	1	sound	value	2	0.005000	33477	43	0
-engine-22-page-2	SYNTH	1	button	4	DETAILS	1	sound	selection	3		0	47	0
+engine-22-page-2	SYNTH	1	button	4		0	sound	empty	3		0	0	0
 engine-22-page-2	SYNTH	1	knob	4	DECAY	1	sound	value	3	0.300000	33478	37	0
 engine-22-page-2	SYNTH	1	button	5	ENGINE	1	sound	exit	4		0	60	0
 engine-22-page-2	SYNTH	1	knob	5	SUSTAIN	1	sound	value	4	0.650000	33479	48	0
@@ -6463,77 +6559,45 @@ engine-22-page-2	SYNTH	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
 engine-22-page-2	SYNTH	1	knob	7	LEVEL	1	sound	value	6	0.350000	1	36	0
 engine-22-page-2	SYNTH	1	button	8	BAKE PRESET	1	sound	execute	7		0	95	0
 engine-22-page-2	SYNTH	1	knob	8		0	sound	value	7	16.000000	0	0	0
-engine-22-page-3	SYNTH	0	button	1	GENERATOR	1	sound	selection	0		0	66	0
-engine-22-page-3	SYNTH	0	knob	1	HARMONIC 1	1	sound	value	0	1.000000	33481	69	0
-engine-22-page-3	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
-engine-22-page-3	SYNTH	0	knob	2	HARMONIC 2	1	sound	value	1	1.000000	33482	69	0
-engine-22-page-3	SYNTH	0	button	3	ENVELOPE	1	sound	selection	2		0	59	0
-engine-22-page-3	SYNTH	0	knob	3	HARMONIC 3	1	sound	value	2	1.000000	33483	69	0
-engine-22-page-3	SYNTH	0	button	4	DETAILS	1	sound	selection	3		0	47	0
-engine-22-page-3	SYNTH	0	knob	4	HARMONIC 4	1	sound	value	3	1.000000	33484	69	0
-engine-22-page-3	SYNTH	0	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-22-page-3	SYNTH	0	knob	5	HARMONIC 5	1	sound	value	4	1.000000	33485	69	0
-engine-22-page-3	SYNTH	0	button	6	MODULATION	1	sound	exit	5		0	90	0
-engine-22-page-3	SYNTH	0	knob	6	HARMONIC 6	1	sound	value	5	1.000000	33486	69	0
-engine-22-page-3	SYNTH	0	button	7	STORE POOL	1	sound	execute	6		0	87	0
-engine-22-page-3	SYNTH	0	knob	7	HARMONIC 7	1	sound	value	6	1.000000	33487	69	0
-engine-22-page-3	SYNTH	0	button	8		0	sound	empty	7		0	0	0
-engine-22-page-3	SYNTH	0	knob	8	HARMONIC 8	1	sound	value	7	1.000000	33488	69	0
-engine-22-page-3	SYNTH	1	button	1	GENERATOR	1	sound	selection	0		0	66	0
-engine-22-page-3	SYNTH	1	knob	1	HARMONIC 1	1	sound	value	0	1.000000	33481	69	0
-engine-22-page-3	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
-engine-22-page-3	SYNTH	1	knob	2	HARMONIC 2	1	sound	value	1	1.000000	33482	69	0
-engine-22-page-3	SYNTH	1	button	3	ENVELOPE	1	sound	selection	2		0	59	0
-engine-22-page-3	SYNTH	1	knob	3	HARMONIC 3	1	sound	value	2	1.000000	33483	69	0
-engine-22-page-3	SYNTH	1	button	4	DETAILS	1	sound	selection	3		0	47	0
-engine-22-page-3	SYNTH	1	knob	4	HARMONIC 4	1	sound	value	3	1.000000	33484	69	0
-engine-22-page-3	SYNTH	1	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-22-page-3	SYNTH	1	knob	5	HARMONIC 5	1	sound	value	4	1.000000	33485	69	0
-engine-22-page-3	SYNTH	1	button	6	TRACK NAME	1	sound	execute	5		0	72	0
-engine-22-page-3	SYNTH	1	knob	6	HARMONIC 6	1	sound	value	5	1.000000	33486	69	0
-engine-22-page-3	SYNTH	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
-engine-22-page-3	SYNTH	1	knob	7	HARMONIC 7	1	sound	value	6	1.000000	33487	69	0
-engine-22-page-3	SYNTH	1	button	8	BAKE PRESET	1	sound	execute	7		0	95	0
-engine-22-page-3	SYNTH	1	knob	8	HARMONIC 8	1	sound	value	7	1.000000	33488	69	0
-engine-23-page-0	SYNTH	0	button	1	GENERATOR	1	sound	selection	0		0	66	0
-engine-23-page-0	SYNTH	0	knob	1	WAVE	1	sound	value	0	0.000000	33504	31	0
+engine-23-page-0	SYNTH	0	button	1	LAYER	1	sound	selection	0		0	36	0
+engine-23-page-0	SYNTH	0	knob	1	TRACK	1	sound	value	0	6.000000	0	38	0
 engine-23-page-0	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
-engine-23-page-0	SYNTH	0	knob	2	DISTORTION	1	sound	value	1	0.300000	33505	67	0
-engine-23-page-0	SYNTH	0	button	3	ENVELOPE	1	sound	selection	2		0	59	0
-engine-23-page-0	SYNTH	0	knob	3	ENV DEPTH	1	sound	value	2	0.400000	33506	63	0
-engine-23-page-0	SYNTH	0	button	4		0	sound	empty	3		0	0	0
-engine-23-page-0	SYNTH	0	knob	4	MOTION	1	sound	value	3	0.000000	33507	43	0
+engine-23-page-0	SYNTH	0	knob	2	CHILD	1	sound	value	1	1.000000	0	34	0
+engine-23-page-0	SYNTH	0	button	3	USE CHILD	1	sound	execute	2		0	59	1
+engine-23-page-0	SYNTH	0	knob	3	POOL SLOT	1	sound	value	2	1.000000	0	62	0
+engine-23-page-0	SYNTH	0	button	4	REMOVE	1	sound	execute	3		0	64	1
+engine-23-page-0	SYNTH	0	knob	4	LEVEL	1	sound	value	3	0.000000	0	36	0
 engine-23-page-0	SYNTH	0	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-23-page-0	SYNTH	0	knob	5	RATE	1	sound	value	4	0.300000	33508	29	0
+engine-23-page-0	SYNTH	0	knob	5	PAN	1	sound	value	4	0.000000	0	23	0
 engine-23-page-0	SYNTH	0	button	6	MODULATION	1	sound	exit	5		0	90	0
-engine-23-page-0	SYNTH	0	knob	6		0	sound	value	5	0.000000	0	0	0
+engine-23-page-0	SYNTH	0	knob	6	DETUNE ct	1	sound	value	5	0.000000	0	60	0
 engine-23-page-0	SYNTH	0	button	7	STORE POOL	1	sound	execute	6		0	87	0
 engine-23-page-0	SYNTH	0	knob	7		0	sound	value	6	0.000000	0	0	0
 engine-23-page-0	SYNTH	0	button	8		0	sound	empty	7		0	0	0
-engine-23-page-0	SYNTH	0	knob	8		0	sound	value	7	0.000000	0	0	0
-engine-23-page-0	SYNTH	1	button	1	GENERATOR	1	sound	selection	0		0	66	0
-engine-23-page-0	SYNTH	1	knob	1	WAVE	1	sound	value	0	0.000000	33504	31	0
+engine-23-page-0	SYNTH	0	knob	8	EDIT PAGE	1	sound	value	7	0.000000	0	59	0
+engine-23-page-0	SYNTH	1	button	1	LAYER	1	sound	selection	0		0	36	0
+engine-23-page-0	SYNTH	1	knob	1	TRACK	1	sound	value	0	6.000000	0	38	0
 engine-23-page-0	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
-engine-23-page-0	SYNTH	1	knob	2	DISTORTION	1	sound	value	1	0.300000	33505	67	0
-engine-23-page-0	SYNTH	1	button	3	ENVELOPE	1	sound	selection	2		0	59	0
-engine-23-page-0	SYNTH	1	knob	3	ENV DEPTH	1	sound	value	2	0.400000	33506	63	0
-engine-23-page-0	SYNTH	1	button	4		0	sound	empty	3		0	0	0
-engine-23-page-0	SYNTH	1	knob	4	MOTION	1	sound	value	3	0.000000	33507	43	0
+engine-23-page-0	SYNTH	1	knob	2	CHILD	1	sound	value	1	1.000000	0	34	0
+engine-23-page-0	SYNTH	1	button	3	USE CHILD	1	sound	execute	2		0	59	1
+engine-23-page-0	SYNTH	1	knob	3	POOL SLOT	1	sound	value	2	1.000000	0	62	0
+engine-23-page-0	SYNTH	1	button	4	REMOVE	1	sound	execute	3		0	64	1
+engine-23-page-0	SYNTH	1	knob	4	LEVEL	1	sound	value	3	0.000000	0	36	0
 engine-23-page-0	SYNTH	1	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-23-page-0	SYNTH	1	knob	5	RATE	1	sound	value	4	0.300000	33508	29	0
+engine-23-page-0	SYNTH	1	knob	5	PAN	1	sound	value	4	0.000000	0	23	0
 engine-23-page-0	SYNTH	1	button	6	TRACK NAME	1	sound	execute	5		0	72	0
-engine-23-page-0	SYNTH	1	knob	6		0	sound	value	5	0.000000	0	0	0
+engine-23-page-0	SYNTH	1	knob	6	DETUNE ct	1	sound	value	5	0.000000	0	60	0
 engine-23-page-0	SYNTH	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
 engine-23-page-0	SYNTH	1	knob	7		0	sound	value	6	0.000000	0	0	0
 engine-23-page-0	SYNTH	1	button	8	BAKE PRESET	1	sound	execute	7		0	95	0
-engine-23-page-0	SYNTH	1	knob	8		0	sound	value	7	0.000000	0	0	0
-engine-23-page-1	SYNTH	0	button	1	GENERATOR	1	sound	selection	0		0	66	0
+engine-23-page-0	SYNTH	1	knob	8	EDIT PAGE	1	sound	value	7	0.000000	0	59	0
+engine-23-page-1	SYNTH	0	button	1	LAYER	1	sound	selection	0		0	36	0
 engine-23-page-1	SYNTH	0	knob	1	LEVEL	1	sound	value	0	0.350000	1	36	0
 engine-23-page-1	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
 engine-23-page-1	SYNTH	0	knob	2	PAN	1	sound	value	1	0.000000	2	23	0
-engine-23-page-1	SYNTH	0	button	3	ENVELOPE	1	sound	selection	2		0	59	0
+engine-23-page-1	SYNTH	0	button	3		0	sound	empty	8		0	0	0
 engine-23-page-1	SYNTH	0	knob	3	CUTOFF	1	sound	value	2	1.000000	3	44	0
-engine-23-page-1	SYNTH	0	button	4		0	sound	empty	3		0	0	0
+engine-23-page-1	SYNTH	0	button	4		0	sound	empty	8		0	0	0
 engine-23-page-1	SYNTH	0	knob	4	DRIVE	1	sound	value	3	0.000000	4	34	0
 engine-23-page-1	SYNTH	0	button	5	ENGINE	1	sound	exit	4		0	60	0
 engine-23-page-1	SYNTH	0	knob	5	DELAY SEND	1	sound	value	4	0.000000	5	70	0
@@ -6543,13 +6607,13 @@ engine-23-page-1	SYNTH	0	button	7	STORE POOL	1	sound	execute	6		0	87	0
 engine-23-page-1	SYNTH	0	knob	7	LFO DEPTH	1	sound	value	6	0.000000	7	62	0
 engine-23-page-1	SYNTH	0	button	8		0	sound	empty	7		0	0	0
 engine-23-page-1	SYNTH	0	knob	8	LFO HZ	1	sound	value	7	1.000000	8	40	0
-engine-23-page-1	SYNTH	1	button	1	GENERATOR	1	sound	selection	0		0	66	0
+engine-23-page-1	SYNTH	1	button	1	LAYER	1	sound	selection	0		0	36	0
 engine-23-page-1	SYNTH	1	knob	1	LEVEL	1	sound	value	0	0.350000	1	36	0
 engine-23-page-1	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
 engine-23-page-1	SYNTH	1	knob	2	PAN	1	sound	value	1	0.000000	2	23	0
-engine-23-page-1	SYNTH	1	button	3	ENVELOPE	1	sound	selection	2		0	59	0
+engine-23-page-1	SYNTH	1	button	3		0	sound	empty	8		0	0	0
 engine-23-page-1	SYNTH	1	knob	3	CUTOFF	1	sound	value	2	1.000000	3	44	0
-engine-23-page-1	SYNTH	1	button	4		0	sound	empty	3		0	0	0
+engine-23-page-1	SYNTH	1	button	4		0	sound	empty	8		0	0	0
 engine-23-page-1	SYNTH	1	knob	4	DRIVE	1	sound	value	3	0.000000	4	34	0
 engine-23-page-1	SYNTH	1	button	5	ENGINE	1	sound	exit	4		0	60	0
 engine-23-page-1	SYNTH	1	knob	5	DELAY SEND	1	sound	value	4	0.000000	5	70	0
@@ -6559,77 +6623,45 @@ engine-23-page-1	SYNTH	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
 engine-23-page-1	SYNTH	1	knob	7	LFO DEPTH	1	sound	value	6	0.000000	7	62	0
 engine-23-page-1	SYNTH	1	button	8	BAKE PRESET	1	sound	execute	7		0	95	0
 engine-23-page-1	SYNTH	1	knob	8	LFO HZ	1	sound	value	7	1.000000	8	40	0
-engine-23-page-2	SYNTH	0	button	1	GENERATOR	1	sound	selection	0		0	66	0
-engine-23-page-2	SYNTH	0	knob	1		0	sound	value	0	120.000000	0	0	0
-engine-23-page-2	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
-engine-23-page-2	SYNTH	0	knob	2		0	sound	value	1	0.000000	0	0	0
-engine-23-page-2	SYNTH	0	button	3	ENVELOPE	1	sound	selection	2		0	59	0
-engine-23-page-2	SYNTH	0	knob	3	ATTACK	1	sound	value	2	0.005000	33509	43	0
-engine-23-page-2	SYNTH	0	button	4		0	sound	empty	3		0	0	0
-engine-23-page-2	SYNTH	0	knob	4	DECAY	1	sound	value	3	0.300000	33510	37	0
-engine-23-page-2	SYNTH	0	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-23-page-2	SYNTH	0	knob	5	SUSTAIN	1	sound	value	4	0.650000	33511	48	0
-engine-23-page-2	SYNTH	0	button	6	MODULATION	1	sound	exit	5		0	90	0
-engine-23-page-2	SYNTH	0	knob	6	RELEASE	1	sound	value	5	0.400000	33512	51	0
-engine-23-page-2	SYNTH	0	button	7	STORE POOL	1	sound	execute	6		0	87	0
-engine-23-page-2	SYNTH	0	knob	7	LEVEL	1	sound	value	6	0.350000	1	36	0
-engine-23-page-2	SYNTH	0	button	8		0	sound	empty	7		0	0	0
-engine-23-page-2	SYNTH	0	knob	8		0	sound	value	7	60.000000	0	0	0
-engine-23-page-2	SYNTH	1	button	1	GENERATOR	1	sound	selection	0		0	66	0
-engine-23-page-2	SYNTH	1	knob	1		0	sound	value	0	120.000000	0	0	0
-engine-23-page-2	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
-engine-23-page-2	SYNTH	1	knob	2		0	sound	value	1	65535.000000	0	0	0
-engine-23-page-2	SYNTH	1	button	3	ENVELOPE	1	sound	selection	2		0	59	0
-engine-23-page-2	SYNTH	1	knob	3	ATTACK	1	sound	value	2	0.005000	33509	43	0
-engine-23-page-2	SYNTH	1	button	4		0	sound	empty	3		0	0	0
-engine-23-page-2	SYNTH	1	knob	4	DECAY	1	sound	value	3	0.300000	33510	37	0
-engine-23-page-2	SYNTH	1	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-23-page-2	SYNTH	1	knob	5	SUSTAIN	1	sound	value	4	0.650000	33511	48	0
-engine-23-page-2	SYNTH	1	button	6	TRACK NAME	1	sound	execute	5		0	72	0
-engine-23-page-2	SYNTH	1	knob	6	RELEASE	1	sound	value	5	0.400000	33512	51	0
-engine-23-page-2	SYNTH	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
-engine-23-page-2	SYNTH	1	knob	7	LEVEL	1	sound	value	6	0.350000	1	36	0
-engine-23-page-2	SYNTH	1	button	8	BAKE PRESET	1	sound	execute	7		0	95	0
-engine-23-page-2	SYNTH	1	knob	8		0	sound	value	7	16.000000	0	0	0
-engine-24-page-0	SYNTH	0	button	1	LAYER	1	sound	selection	0		0	36	0
-engine-24-page-0	SYNTH	0	knob	1	TRACK	1	sound	value	0	6.000000	0	38	0
+engine-24-page-0	SYNTH	0	button	1	GENERATOR	1	sound	selection	0		0	66	0
+engine-24-page-0	SYNTH	0	knob	1	MODE	1	sound	value	0	0.000000	33536	31	0
 engine-24-page-0	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
-engine-24-page-0	SYNTH	0	knob	2	CHILD	1	sound	value	1	1.000000	0	34	0
-engine-24-page-0	SYNTH	0	button	3	USE CHILD	1	sound	execute	2		0	59	1
-engine-24-page-0	SYNTH	0	knob	3	POOL SLOT	1	sound	value	2	1.000000	0	62	0
-engine-24-page-0	SYNTH	0	button	4	REMOVE	1	sound	execute	3		0	64	1
-engine-24-page-0	SYNTH	0	knob	4	LEVEL	1	sound	value	3	0.000000	0	36	0
+engine-24-page-0	SYNTH	0	knob	2	VOWEL	1	sound	value	1	0.400000	33537	39	0
+engine-24-page-0	SYNTH	0	button	3	ENVELOPE	1	sound	selection	2		0	59	0
+engine-24-page-0	SYNTH	0	knob	3	FORMANT SHIFT	1	sound	value	2	0.000000	33538	90	0
+engine-24-page-0	SYNTH	0	button	4		0	sound	empty	3		0	0	0
+engine-24-page-0	SYNTH	0	knob	4	SHAPE	1	sound	value	3	0.500000	33539	37	0
 engine-24-page-0	SYNTH	0	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-24-page-0	SYNTH	0	knob	5	PAN	1	sound	value	4	0.000000	0	23	0
+engine-24-page-0	SYNTH	0	knob	5	MOD DEPTH	1	sound	value	4	0.100000	33540	64	0
 engine-24-page-0	SYNTH	0	button	6	MODULATION	1	sound	exit	5		0	90	0
-engine-24-page-0	SYNTH	0	knob	6	DETUNE ct	1	sound	value	5	0.000000	0	60	0
+engine-24-page-0	SYNTH	0	knob	6		0	sound	value	5	0.000000	0	0	0
 engine-24-page-0	SYNTH	0	button	7	STORE POOL	1	sound	execute	6		0	87	0
 engine-24-page-0	SYNTH	0	knob	7		0	sound	value	6	0.000000	0	0	0
 engine-24-page-0	SYNTH	0	button	8		0	sound	empty	7		0	0	0
-engine-24-page-0	SYNTH	0	knob	8	EDIT PAGE	1	sound	value	7	0.000000	0	59	0
-engine-24-page-0	SYNTH	1	button	1	LAYER	1	sound	selection	0		0	36	0
-engine-24-page-0	SYNTH	1	knob	1	TRACK	1	sound	value	0	6.000000	0	38	0
+engine-24-page-0	SYNTH	0	knob	8		0	sound	value	7	0.000000	0	0	0
+engine-24-page-0	SYNTH	1	button	1	GENERATOR	1	sound	selection	0		0	66	0
+engine-24-page-0	SYNTH	1	knob	1	MODE	1	sound	value	0	0.000000	33536	31	0
 engine-24-page-0	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
-engine-24-page-0	SYNTH	1	knob	2	CHILD	1	sound	value	1	1.000000	0	34	0
-engine-24-page-0	SYNTH	1	button	3	USE CHILD	1	sound	execute	2		0	59	1
-engine-24-page-0	SYNTH	1	knob	3	POOL SLOT	1	sound	value	2	1.000000	0	62	0
-engine-24-page-0	SYNTH	1	button	4	REMOVE	1	sound	execute	3		0	64	1
-engine-24-page-0	SYNTH	1	knob	4	LEVEL	1	sound	value	3	0.000000	0	36	0
+engine-24-page-0	SYNTH	1	knob	2	VOWEL	1	sound	value	1	0.400000	33537	39	0
+engine-24-page-0	SYNTH	1	button	3	ENVELOPE	1	sound	selection	2		0	59	0
+engine-24-page-0	SYNTH	1	knob	3	FORMANT SHIFT	1	sound	value	2	0.000000	33538	90	0
+engine-24-page-0	SYNTH	1	button	4		0	sound	empty	3		0	0	0
+engine-24-page-0	SYNTH	1	knob	4	SHAPE	1	sound	value	3	0.500000	33539	37	0
 engine-24-page-0	SYNTH	1	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-24-page-0	SYNTH	1	knob	5	PAN	1	sound	value	4	0.000000	0	23	0
+engine-24-page-0	SYNTH	1	knob	5	MOD DEPTH	1	sound	value	4	0.100000	33540	64	0
 engine-24-page-0	SYNTH	1	button	6	TRACK NAME	1	sound	execute	5		0	72	0
-engine-24-page-0	SYNTH	1	knob	6	DETUNE ct	1	sound	value	5	0.000000	0	60	0
+engine-24-page-0	SYNTH	1	knob	6		0	sound	value	5	0.000000	0	0	0
 engine-24-page-0	SYNTH	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
 engine-24-page-0	SYNTH	1	knob	7		0	sound	value	6	0.000000	0	0	0
 engine-24-page-0	SYNTH	1	button	8	BAKE PRESET	1	sound	execute	7		0	95	0
-engine-24-page-0	SYNTH	1	knob	8	EDIT PAGE	1	sound	value	7	0.000000	0	59	0
-engine-24-page-1	SYNTH	0	button	1	LAYER	1	sound	selection	0		0	36	0
+engine-24-page-0	SYNTH	1	knob	8		0	sound	value	7	0.000000	0	0	0
+engine-24-page-1	SYNTH	0	button	1	GENERATOR	1	sound	selection	0		0	66	0
 engine-24-page-1	SYNTH	0	knob	1	LEVEL	1	sound	value	0	0.350000	1	36	0
 engine-24-page-1	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
 engine-24-page-1	SYNTH	0	knob	2	PAN	1	sound	value	1	0.000000	2	23	0
-engine-24-page-1	SYNTH	0	button	3		0	sound	empty	8		0	0	0
+engine-24-page-1	SYNTH	0	button	3	ENVELOPE	1	sound	selection	2		0	59	0
 engine-24-page-1	SYNTH	0	knob	3	CUTOFF	1	sound	value	2	1.000000	3	44	0
-engine-24-page-1	SYNTH	0	button	4		0	sound	empty	8		0	0	0
+engine-24-page-1	SYNTH	0	button	4		0	sound	empty	3		0	0	0
 engine-24-page-1	SYNTH	0	knob	4	DRIVE	1	sound	value	3	0.000000	4	34	0
 engine-24-page-1	SYNTH	0	button	5	ENGINE	1	sound	exit	4		0	60	0
 engine-24-page-1	SYNTH	0	knob	5	DELAY SEND	1	sound	value	4	0.000000	5	70	0
@@ -6639,13 +6671,13 @@ engine-24-page-1	SYNTH	0	button	7	STORE POOL	1	sound	execute	6		0	87	0
 engine-24-page-1	SYNTH	0	knob	7	LFO DEPTH	1	sound	value	6	0.000000	7	62	0
 engine-24-page-1	SYNTH	0	button	8		0	sound	empty	7		0	0	0
 engine-24-page-1	SYNTH	0	knob	8	LFO HZ	1	sound	value	7	1.000000	8	40	0
-engine-24-page-1	SYNTH	1	button	1	LAYER	1	sound	selection	0		0	36	0
+engine-24-page-1	SYNTH	1	button	1	GENERATOR	1	sound	selection	0		0	66	0
 engine-24-page-1	SYNTH	1	knob	1	LEVEL	1	sound	value	0	0.350000	1	36	0
 engine-24-page-1	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
 engine-24-page-1	SYNTH	1	knob	2	PAN	1	sound	value	1	0.000000	2	23	0
-engine-24-page-1	SYNTH	1	button	3		0	sound	empty	8		0	0	0
+engine-24-page-1	SYNTH	1	button	3	ENVELOPE	1	sound	selection	2		0	59	0
 engine-24-page-1	SYNTH	1	knob	3	CUTOFF	1	sound	value	2	1.000000	3	44	0
-engine-24-page-1	SYNTH	1	button	4		0	sound	empty	8		0	0	0
+engine-24-page-1	SYNTH	1	button	4		0	sound	empty	3		0	0	0
 engine-24-page-1	SYNTH	1	knob	4	DRIVE	1	sound	value	3	0.000000	4	34	0
 engine-24-page-1	SYNTH	1	button	5	ENGINE	1	sound	exit	4		0	60	0
 engine-24-page-1	SYNTH	1	knob	5	DELAY SEND	1	sound	value	4	0.000000	5	70	0
@@ -6655,38 +6687,70 @@ engine-24-page-1	SYNTH	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
 engine-24-page-1	SYNTH	1	knob	7	LFO DEPTH	1	sound	value	6	0.000000	7	62	0
 engine-24-page-1	SYNTH	1	button	8	BAKE PRESET	1	sound	execute	7		0	95	0
 engine-24-page-1	SYNTH	1	knob	8	LFO HZ	1	sound	value	7	1.000000	8	40	0
+engine-24-page-2	SYNTH	0	button	1	GENERATOR	1	sound	selection	0		0	66	0
+engine-24-page-2	SYNTH	0	knob	1		0	sound	value	0	120.000000	0	0	0
+engine-24-page-2	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
+engine-24-page-2	SYNTH	0	knob	2		0	sound	value	1	0.000000	0	0	0
+engine-24-page-2	SYNTH	0	button	3	ENVELOPE	1	sound	selection	2		0	59	0
+engine-24-page-2	SYNTH	0	knob	3	ATTACK	1	sound	value	2	0.005000	33541	43	0
+engine-24-page-2	SYNTH	0	button	4		0	sound	empty	3		0	0	0
+engine-24-page-2	SYNTH	0	knob	4	DECAY	1	sound	value	3	0.200000	33542	37	0
+engine-24-page-2	SYNTH	0	button	5	ENGINE	1	sound	exit	4		0	60	0
+engine-24-page-2	SYNTH	0	knob	5	SUSTAIN	1	sound	value	4	0.700000	33543	48	0
+engine-24-page-2	SYNTH	0	button	6	MODULATION	1	sound	exit	5		0	90	0
+engine-24-page-2	SYNTH	0	knob	6	RELEASE	1	sound	value	5	0.300000	33544	51	0
+engine-24-page-2	SYNTH	0	button	7	STORE POOL	1	sound	execute	6		0	87	0
+engine-24-page-2	SYNTH	0	knob	7	LEVEL	1	sound	value	6	0.350000	1	36	0
+engine-24-page-2	SYNTH	0	button	8		0	sound	empty	7		0	0	0
+engine-24-page-2	SYNTH	0	knob	8		0	sound	value	7	60.000000	0	0	0
+engine-24-page-2	SYNTH	1	button	1	GENERATOR	1	sound	selection	0		0	66	0
+engine-24-page-2	SYNTH	1	knob	1		0	sound	value	0	120.000000	0	0	0
+engine-24-page-2	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
+engine-24-page-2	SYNTH	1	knob	2		0	sound	value	1	65535.000000	0	0	0
+engine-24-page-2	SYNTH	1	button	3	ENVELOPE	1	sound	selection	2		0	59	0
+engine-24-page-2	SYNTH	1	knob	3	ATTACK	1	sound	value	2	0.005000	33541	43	0
+engine-24-page-2	SYNTH	1	button	4		0	sound	empty	3		0	0	0
+engine-24-page-2	SYNTH	1	knob	4	DECAY	1	sound	value	3	0.200000	33542	37	0
+engine-24-page-2	SYNTH	1	button	5	ENGINE	1	sound	exit	4		0	60	0
+engine-24-page-2	SYNTH	1	knob	5	SUSTAIN	1	sound	value	4	0.700000	33543	48	0
+engine-24-page-2	SYNTH	1	button	6	TRACK NAME	1	sound	execute	5		0	72	0
+engine-24-page-2	SYNTH	1	knob	6	RELEASE	1	sound	value	5	0.300000	33544	51	0
+engine-24-page-2	SYNTH	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
+engine-24-page-2	SYNTH	1	knob	7	LEVEL	1	sound	value	6	0.350000	1	36	0
+engine-24-page-2	SYNTH	1	button	8	BAKE PRESET	1	sound	execute	7		0	95	0
+engine-24-page-2	SYNTH	1	knob	8		0	sound	value	7	16.000000	0	0	0
 engine-25-page-0	SYNTH	0	button	1	GENERATOR	1	sound	selection	0		0	66	0
-engine-25-page-0	SYNTH	0	knob	1	MODE	1	sound	value	0	0.000000	33568	31	0
+engine-25-page-0	SYNTH	0	knob	1	POSITION	1	sound	value	0	0.500000	33568	53	0
 engine-25-page-0	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
-engine-25-page-0	SYNTH	0	knob	2	VOWEL	1	sound	value	1	0.400000	33569	39	0
+engine-25-page-0	SYNTH	0	knob	2	SIZE	1	sound	value	1	0.500000	33569	25	0
 engine-25-page-0	SYNTH	0	button	3	ENVELOPE	1	sound	selection	2		0	59	0
-engine-25-page-0	SYNTH	0	knob	3	FORMANT SHIFT	1	sound	value	2	0.000000	33570	90	0
+engine-25-page-0	SYNTH	0	knob	3	DENSITY	1	sound	value	2	0.600000	33570	49	0
 engine-25-page-0	SYNTH	0	button	4		0	sound	empty	3		0	0	0
-engine-25-page-0	SYNTH	0	knob	4	SHAPE	1	sound	value	3	0.500000	33571	37	0
+engine-25-page-0	SYNTH	0	knob	4	TEXTURE	1	sound	value	3	0.500000	33571	52	0
 engine-25-page-0	SYNTH	0	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-25-page-0	SYNTH	0	knob	5	MOD DEPTH	1	sound	value	4	0.100000	33572	64	0
+engine-25-page-0	SYNTH	0	knob	5	SPREAD	1	sound	value	4	0.300000	33572	45	0
 engine-25-page-0	SYNTH	0	button	6	MODULATION	1	sound	exit	5		0	90	0
-engine-25-page-0	SYNTH	0	knob	6		0	sound	value	5	0.000000	0	0	0
+engine-25-page-0	SYNTH	0	knob	6	JITTER	1	sound	value	5	0.100000	33577	41	0
 engine-25-page-0	SYNTH	0	button	7	STORE POOL	1	sound	execute	6		0	87	0
-engine-25-page-0	SYNTH	0	knob	7		0	sound	value	6	0.000000	0	0	0
+engine-25-page-0	SYNTH	0	knob	7	FREEZE	1	sound	value	6	0.000000	33578	43	0
 engine-25-page-0	SYNTH	0	button	8		0	sound	empty	7		0	0	0
-engine-25-page-0	SYNTH	0	knob	8		0	sound	value	7	0.000000	0	0	0
+engine-25-page-0	SYNTH	0	knob	8	PITCH OFFSET	1	sound	value	7	0.000000	33579	80	0
 engine-25-page-0	SYNTH	1	button	1	GENERATOR	1	sound	selection	0		0	66	0
-engine-25-page-0	SYNTH	1	knob	1	MODE	1	sound	value	0	0.000000	33568	31	0
+engine-25-page-0	SYNTH	1	knob	1	POSITION	1	sound	value	0	0.500000	33568	53	0
 engine-25-page-0	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
-engine-25-page-0	SYNTH	1	knob	2	VOWEL	1	sound	value	1	0.400000	33569	39	0
+engine-25-page-0	SYNTH	1	knob	2	SIZE	1	sound	value	1	0.500000	33569	25	0
 engine-25-page-0	SYNTH	1	button	3	ENVELOPE	1	sound	selection	2		0	59	0
-engine-25-page-0	SYNTH	1	knob	3	FORMANT SHIFT	1	sound	value	2	0.000000	33570	90	0
+engine-25-page-0	SYNTH	1	knob	3	DENSITY	1	sound	value	2	0.600000	33570	49	0
 engine-25-page-0	SYNTH	1	button	4		0	sound	empty	3		0	0	0
-engine-25-page-0	SYNTH	1	knob	4	SHAPE	1	sound	value	3	0.500000	33571	37	0
+engine-25-page-0	SYNTH	1	knob	4	TEXTURE	1	sound	value	3	0.500000	33571	52	0
 engine-25-page-0	SYNTH	1	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-25-page-0	SYNTH	1	knob	5	MOD DEPTH	1	sound	value	4	0.100000	33572	64	0
+engine-25-page-0	SYNTH	1	knob	5	SPREAD	1	sound	value	4	0.300000	33572	45	0
 engine-25-page-0	SYNTH	1	button	6	TRACK NAME	1	sound	execute	5		0	72	0
-engine-25-page-0	SYNTH	1	knob	6		0	sound	value	5	0.000000	0	0	0
+engine-25-page-0	SYNTH	1	knob	6	JITTER	1	sound	value	5	0.100000	33577	41	0
 engine-25-page-0	SYNTH	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
-engine-25-page-0	SYNTH	1	knob	7		0	sound	value	6	0.000000	0	0	0
+engine-25-page-0	SYNTH	1	knob	7	FREEZE	1	sound	value	6	0.000000	33578	43	0
 engine-25-page-0	SYNTH	1	button	8	BAKE PRESET	1	sound	execute	7		0	95	0
-engine-25-page-0	SYNTH	1	knob	8		0	sound	value	7	0.000000	0	0	0
+engine-25-page-0	SYNTH	1	knob	8	PITCH OFFSET	1	sound	value	7	0.000000	33579	80	0
 engine-25-page-1	SYNTH	0	button	1	GENERATOR	1	sound	selection	0		0	66	0
 engine-25-page-1	SYNTH	0	knob	1	LEVEL	1	sound	value	0	0.350000	1	36	0
 engine-25-page-1	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
@@ -6752,44 +6816,44 @@ engine-25-page-2	SYNTH	1	knob	7	LEVEL	1	sound	value	6	0.350000	1	36	0
 engine-25-page-2	SYNTH	1	button	8	BAKE PRESET	1	sound	execute	7		0	95	0
 engine-25-page-2	SYNTH	1	knob	8		0	sound	value	7	16.000000	0	0	0
 engine-26-page-0	SYNTH	0	button	1	GENERATOR	1	sound	selection	0		0	66	0
-engine-26-page-0	SYNTH	0	knob	1	POSITION	1	sound	value	0	0.500000	33600	53	0
+engine-26-page-0	SYNTH	0	knob	1	TONGUE X	1	sound	value	0	0.750000	33600	56	0
 engine-26-page-0	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
-engine-26-page-0	SYNTH	0	knob	2	SIZE	1	sound	value	1	0.500000	33601	25	0
-engine-26-page-0	SYNTH	0	button	3	ENVELOPE	1	sound	selection	2		0	59	0
-engine-26-page-0	SYNTH	0	knob	3	DENSITY	1	sound	value	2	0.600000	33602	49	0
-engine-26-page-0	SYNTH	0	button	4		0	sound	empty	3		0	0	0
-engine-26-page-0	SYNTH	0	knob	4	TEXTURE	1	sound	value	3	0.500000	33603	52	0
+engine-26-page-0	SYNTH	0	knob	2	TONGUE Y	1	sound	value	1	0.500000	33601	56	0
+engine-26-page-0	SYNTH	0	button	3	ARTICULATION	1	sound	selection	2		0	82	0
+engine-26-page-0	SYNTH	0	knob	3	JAW	1	sound	value	2	0.500000	33602	25	0
+engine-26-page-0	SYNTH	0	button	4	VOICE	1	sound	selection	3		0	34	0
+engine-26-page-0	SYNTH	0	knob	4	LIP ROUND	1	sound	value	3	0.500000	33603	60	0
 engine-26-page-0	SYNTH	0	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-26-page-0	SYNTH	0	knob	5	SPREAD	1	sound	value	4	0.300000	33604	45	0
+engine-26-page-0	SYNTH	0	knob	5	BREATH	1	sound	value	4	0.500000	33604	44	0
 engine-26-page-0	SYNTH	0	button	6	MODULATION	1	sound	exit	5		0	90	0
-engine-26-page-0	SYNTH	0	knob	6	JITTER	1	sound	value	5	0.100000	33609	41	0
+engine-26-page-0	SYNTH	0	knob	6	LEVEL	1	sound	value	5	0.350000	1	36	0
 engine-26-page-0	SYNTH	0	button	7	STORE POOL	1	sound	execute	6		0	87	0
-engine-26-page-0	SYNTH	0	knob	7	FREEZE	1	sound	value	6	0.000000	33610	43	0
+engine-26-page-0	SYNTH	0	knob	7	PAN	1	sound	value	6	0.000000	2	23	0
 engine-26-page-0	SYNTH	0	button	8		0	sound	empty	7		0	0	0
-engine-26-page-0	SYNTH	0	knob	8	PITCH OFFSET	1	sound	value	7	0.000000	33611	80	0
+engine-26-page-0	SYNTH	0	knob	8		0	sound	value	7	0.000000	0	0	0
 engine-26-page-0	SYNTH	1	button	1	GENERATOR	1	sound	selection	0		0	66	0
-engine-26-page-0	SYNTH	1	knob	1	POSITION	1	sound	value	0	0.500000	33600	53	0
+engine-26-page-0	SYNTH	1	knob	1	TONGUE X	1	sound	value	0	0.750000	33600	56	0
 engine-26-page-0	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
-engine-26-page-0	SYNTH	1	knob	2	SIZE	1	sound	value	1	0.500000	33601	25	0
-engine-26-page-0	SYNTH	1	button	3	ENVELOPE	1	sound	selection	2		0	59	0
-engine-26-page-0	SYNTH	1	knob	3	DENSITY	1	sound	value	2	0.600000	33602	49	0
-engine-26-page-0	SYNTH	1	button	4		0	sound	empty	3		0	0	0
-engine-26-page-0	SYNTH	1	knob	4	TEXTURE	1	sound	value	3	0.500000	33603	52	0
+engine-26-page-0	SYNTH	1	knob	2	TONGUE Y	1	sound	value	1	0.500000	33601	56	0
+engine-26-page-0	SYNTH	1	button	3	ARTICULATION	1	sound	selection	2		0	82	0
+engine-26-page-0	SYNTH	1	knob	3	JAW	1	sound	value	2	0.500000	33602	25	0
+engine-26-page-0	SYNTH	1	button	4	VOICE	1	sound	selection	3		0	34	0
+engine-26-page-0	SYNTH	1	knob	4	LIP ROUND	1	sound	value	3	0.500000	33603	60	0
 engine-26-page-0	SYNTH	1	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-26-page-0	SYNTH	1	knob	5	SPREAD	1	sound	value	4	0.300000	33604	45	0
+engine-26-page-0	SYNTH	1	knob	5	BREATH	1	sound	value	4	0.500000	33604	44	0
 engine-26-page-0	SYNTH	1	button	6	TRACK NAME	1	sound	execute	5		0	72	0
-engine-26-page-0	SYNTH	1	knob	6	JITTER	1	sound	value	5	0.100000	33609	41	0
+engine-26-page-0	SYNTH	1	knob	6	LEVEL	1	sound	value	5	0.350000	1	36	0
 engine-26-page-0	SYNTH	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
-engine-26-page-0	SYNTH	1	knob	7	FREEZE	1	sound	value	6	0.000000	33610	43	0
+engine-26-page-0	SYNTH	1	knob	7	PAN	1	sound	value	6	0.000000	2	23	0
 engine-26-page-0	SYNTH	1	button	8	BAKE PRESET	1	sound	execute	7		0	95	0
-engine-26-page-0	SYNTH	1	knob	8	PITCH OFFSET	1	sound	value	7	0.000000	33611	80	0
+engine-26-page-0	SYNTH	1	knob	8		0	sound	value	7	0.000000	0	0	0
 engine-26-page-1	SYNTH	0	button	1	GENERATOR	1	sound	selection	0		0	66	0
 engine-26-page-1	SYNTH	0	knob	1	LEVEL	1	sound	value	0	0.350000	1	36	0
 engine-26-page-1	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
 engine-26-page-1	SYNTH	0	knob	2	PAN	1	sound	value	1	0.000000	2	23	0
-engine-26-page-1	SYNTH	0	button	3	ENVELOPE	1	sound	selection	2		0	59	0
+engine-26-page-1	SYNTH	0	button	3	ARTICULATION	1	sound	selection	2		0	82	0
 engine-26-page-1	SYNTH	0	knob	3	CUTOFF	1	sound	value	2	1.000000	3	44	0
-engine-26-page-1	SYNTH	0	button	4		0	sound	empty	3		0	0	0
+engine-26-page-1	SYNTH	0	button	4	VOICE	1	sound	selection	3		0	34	0
 engine-26-page-1	SYNTH	0	knob	4	DRIVE	1	sound	value	3	0.000000	4	34	0
 engine-26-page-1	SYNTH	0	button	5	ENGINE	1	sound	exit	4		0	60	0
 engine-26-page-1	SYNTH	0	knob	5	DELAY SEND	1	sound	value	4	0.000000	5	70	0
@@ -6803,9 +6867,9 @@ engine-26-page-1	SYNTH	1	button	1	GENERATOR	1	sound	selection	0		0	66	0
 engine-26-page-1	SYNTH	1	knob	1	LEVEL	1	sound	value	0	0.350000	1	36	0
 engine-26-page-1	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
 engine-26-page-1	SYNTH	1	knob	2	PAN	1	sound	value	1	0.000000	2	23	0
-engine-26-page-1	SYNTH	1	button	3	ENVELOPE	1	sound	selection	2		0	59	0
+engine-26-page-1	SYNTH	1	button	3	ARTICULATION	1	sound	selection	2		0	82	0
 engine-26-page-1	SYNTH	1	knob	3	CUTOFF	1	sound	value	2	1.000000	3	44	0
-engine-26-page-1	SYNTH	1	button	4		0	sound	empty	3		0	0	0
+engine-26-page-1	SYNTH	1	button	4	VOICE	1	sound	selection	3		0	34	0
 engine-26-page-1	SYNTH	1	knob	4	DRIVE	1	sound	value	3	0.000000	4	34	0
 engine-26-page-1	SYNTH	1	button	5	ENGINE	1	sound	exit	4		0	60	0
 engine-26-page-1	SYNTH	1	knob	5	DELAY SEND	1	sound	value	4	0.000000	5	70	0
@@ -6816,165 +6880,69 @@ engine-26-page-1	SYNTH	1	knob	7	LFO DEPTH	1	sound	value	6	0.000000	7	62	0
 engine-26-page-1	SYNTH	1	button	8	BAKE PRESET	1	sound	execute	7		0	95	0
 engine-26-page-1	SYNTH	1	knob	8	LFO HZ	1	sound	value	7	1.000000	8	40	0
 engine-26-page-2	SYNTH	0	button	1	GENERATOR	1	sound	selection	0		0	66	0
-engine-26-page-2	SYNTH	0	knob	1		0	sound	value	0	120.000000	0	0	0
+engine-26-page-2	SYNTH	0	knob	1	TIP X	1	sound	value	0	0.000000	33611	30	0
 engine-26-page-2	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
-engine-26-page-2	SYNTH	0	knob	2		0	sound	value	1	0.000000	0	0	0
-engine-26-page-2	SYNTH	0	button	3	ENVELOPE	1	sound	selection	2		0	59	0
-engine-26-page-2	SYNTH	0	knob	3	ATTACK	1	sound	value	2	0.005000	33605	43	0
-engine-26-page-2	SYNTH	0	button	4		0	sound	empty	3		0	0	0
-engine-26-page-2	SYNTH	0	knob	4	DECAY	1	sound	value	3	0.200000	33606	37	0
+engine-26-page-2	SYNTH	0	knob	2	TIP Y	1	sound	value	1	0.000000	33612	30	0
+engine-26-page-2	SYNTH	0	button	3	ARTICULATION	1	sound	selection	2		0	82	0
+engine-26-page-2	SYNTH	0	knob	3	TIP CURL	1	sound	value	2	0.000000	33613	52	0
+engine-26-page-2	SYNTH	0	button	4	VOICE	1	sound	selection	3		0	34	0
+engine-26-page-2	SYNTH	0	knob	4	TONGUE ROOT	1	sound	value	3	0.000000	33614	78	0
 engine-26-page-2	SYNTH	0	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-26-page-2	SYNTH	0	knob	5	SUSTAIN	1	sound	value	4	0.700000	33607	48	0
+engine-26-page-2	SYNTH	0	knob	5	LIP APERTURE	1	sound	value	4	0.000000	33615	81	0
 engine-26-page-2	SYNTH	0	button	6	MODULATION	1	sound	exit	5		0	90	0
-engine-26-page-2	SYNTH	0	knob	6	RELEASE	1	sound	value	5	0.300000	33608	51	0
+engine-26-page-2	SYNTH	0	knob	6	LIP PROTRUSION	1	sound	value	5	0.000000	33616	93	0
 engine-26-page-2	SYNTH	0	button	7	STORE POOL	1	sound	execute	6		0	87	0
-engine-26-page-2	SYNTH	0	knob	7	LEVEL	1	sound	value	6	0.350000	1	36	0
+engine-26-page-2	SYNTH	0	knob	7	LIP WIDTH	1	sound	value	6	0.000000	33617	58	0
 engine-26-page-2	SYNTH	0	button	8		0	sound	empty	7		0	0	0
-engine-26-page-2	SYNTH	0	knob	8		0	sound	value	7	60.000000	0	0	0
+engine-26-page-2	SYNTH	0	knob	8	LIP TO TEETH	1	sound	value	7	0.000000	33618	76	0
 engine-26-page-2	SYNTH	1	button	1	GENERATOR	1	sound	selection	0		0	66	0
-engine-26-page-2	SYNTH	1	knob	1		0	sound	value	0	120.000000	0	0	0
+engine-26-page-2	SYNTH	1	knob	1	TIP X	1	sound	value	0	0.000000	33611	30	0
 engine-26-page-2	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
-engine-26-page-2	SYNTH	1	knob	2		0	sound	value	1	65535.000000	0	0	0
-engine-26-page-2	SYNTH	1	button	3	ENVELOPE	1	sound	selection	2		0	59	0
-engine-26-page-2	SYNTH	1	knob	3	ATTACK	1	sound	value	2	0.005000	33605	43	0
-engine-26-page-2	SYNTH	1	button	4		0	sound	empty	3		0	0	0
-engine-26-page-2	SYNTH	1	knob	4	DECAY	1	sound	value	3	0.200000	33606	37	0
+engine-26-page-2	SYNTH	1	knob	2	TIP Y	1	sound	value	1	0.000000	33612	30	0
+engine-26-page-2	SYNTH	1	button	3	ARTICULATION	1	sound	selection	2		0	82	0
+engine-26-page-2	SYNTH	1	knob	3	TIP CURL	1	sound	value	2	0.000000	33613	52	0
+engine-26-page-2	SYNTH	1	button	4	VOICE	1	sound	selection	3		0	34	0
+engine-26-page-2	SYNTH	1	knob	4	TONGUE ROOT	1	sound	value	3	0.000000	33614	78	0
 engine-26-page-2	SYNTH	1	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-26-page-2	SYNTH	1	knob	5	SUSTAIN	1	sound	value	4	0.700000	33607	48	0
+engine-26-page-2	SYNTH	1	knob	5	LIP APERTURE	1	sound	value	4	0.000000	33615	81	0
 engine-26-page-2	SYNTH	1	button	6	TRACK NAME	1	sound	execute	5		0	72	0
-engine-26-page-2	SYNTH	1	knob	6	RELEASE	1	sound	value	5	0.300000	33608	51	0
+engine-26-page-2	SYNTH	1	knob	6	LIP PROTRUSION	1	sound	value	5	0.000000	33616	93	0
 engine-26-page-2	SYNTH	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
-engine-26-page-2	SYNTH	1	knob	7	LEVEL	1	sound	value	6	0.350000	1	36	0
+engine-26-page-2	SYNTH	1	knob	7	LIP WIDTH	1	sound	value	6	0.000000	33617	58	0
 engine-26-page-2	SYNTH	1	button	8	BAKE PRESET	1	sound	execute	7		0	95	0
-engine-26-page-2	SYNTH	1	knob	8		0	sound	value	7	16.000000	0	0	0
-engine-27-page-0	SYNTH	0	button	1	GENERATOR	1	sound	selection	0		0	66	0
-engine-27-page-0	SYNTH	0	knob	1	TONGUE X	1	sound	value	0	0.750000	33632	56	0
-engine-27-page-0	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
-engine-27-page-0	SYNTH	0	knob	2	TONGUE Y	1	sound	value	1	0.500000	33633	56	0
-engine-27-page-0	SYNTH	0	button	3	ARTICULATION	1	sound	selection	2		0	82	0
-engine-27-page-0	SYNTH	0	knob	3	JAW	1	sound	value	2	0.500000	33634	25	0
-engine-27-page-0	SYNTH	0	button	4	VOICE	1	sound	selection	3		0	34	0
-engine-27-page-0	SYNTH	0	knob	4	LIP ROUND	1	sound	value	3	0.500000	33635	60	0
-engine-27-page-0	SYNTH	0	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-27-page-0	SYNTH	0	knob	5	BREATH	1	sound	value	4	0.500000	33636	44	0
-engine-27-page-0	SYNTH	0	button	6	MODULATION	1	sound	exit	5		0	90	0
-engine-27-page-0	SYNTH	0	knob	6	LEVEL	1	sound	value	5	0.350000	1	36	0
-engine-27-page-0	SYNTH	0	button	7	STORE POOL	1	sound	execute	6		0	87	0
-engine-27-page-0	SYNTH	0	knob	7	PAN	1	sound	value	6	0.000000	2	23	0
-engine-27-page-0	SYNTH	0	button	8		0	sound	empty	7		0	0	0
-engine-27-page-0	SYNTH	0	knob	8		0	sound	value	7	0.000000	0	0	0
-engine-27-page-0	SYNTH	1	button	1	GENERATOR	1	sound	selection	0		0	66	0
-engine-27-page-0	SYNTH	1	knob	1	TONGUE X	1	sound	value	0	0.750000	33632	56	0
-engine-27-page-0	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
-engine-27-page-0	SYNTH	1	knob	2	TONGUE Y	1	sound	value	1	0.500000	33633	56	0
-engine-27-page-0	SYNTH	1	button	3	ARTICULATION	1	sound	selection	2		0	82	0
-engine-27-page-0	SYNTH	1	knob	3	JAW	1	sound	value	2	0.500000	33634	25	0
-engine-27-page-0	SYNTH	1	button	4	VOICE	1	sound	selection	3		0	34	0
-engine-27-page-0	SYNTH	1	knob	4	LIP ROUND	1	sound	value	3	0.500000	33635	60	0
-engine-27-page-0	SYNTH	1	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-27-page-0	SYNTH	1	knob	5	BREATH	1	sound	value	4	0.500000	33636	44	0
-engine-27-page-0	SYNTH	1	button	6	TRACK NAME	1	sound	execute	5		0	72	0
-engine-27-page-0	SYNTH	1	knob	6	LEVEL	1	sound	value	5	0.350000	1	36	0
-engine-27-page-0	SYNTH	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
-engine-27-page-0	SYNTH	1	knob	7	PAN	1	sound	value	6	0.000000	2	23	0
-engine-27-page-0	SYNTH	1	button	8	BAKE PRESET	1	sound	execute	7		0	95	0
-engine-27-page-0	SYNTH	1	knob	8		0	sound	value	7	0.000000	0	0	0
-engine-27-page-1	SYNTH	0	button	1	GENERATOR	1	sound	selection	0		0	66	0
-engine-27-page-1	SYNTH	0	knob	1	LEVEL	1	sound	value	0	0.350000	1	36	0
-engine-27-page-1	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
-engine-27-page-1	SYNTH	0	knob	2	PAN	1	sound	value	1	0.000000	2	23	0
-engine-27-page-1	SYNTH	0	button	3	ARTICULATION	1	sound	selection	2		0	82	0
-engine-27-page-1	SYNTH	0	knob	3	CUTOFF	1	sound	value	2	1.000000	3	44	0
-engine-27-page-1	SYNTH	0	button	4	VOICE	1	sound	selection	3		0	34	0
-engine-27-page-1	SYNTH	0	knob	4	DRIVE	1	sound	value	3	0.000000	4	34	0
-engine-27-page-1	SYNTH	0	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-27-page-1	SYNTH	0	knob	5	DELAY SEND	1	sound	value	4	0.000000	5	70	0
-engine-27-page-1	SYNTH	0	button	6	MODULATION	1	sound	exit	5		0	90	0
-engine-27-page-1	SYNTH	0	knob	6	CRUSH	1	sound	value	5	0.000000	6	38	0
-engine-27-page-1	SYNTH	0	button	7	STORE POOL	1	sound	execute	6		0	87	0
-engine-27-page-1	SYNTH	0	knob	7	LFO DEPTH	1	sound	value	6	0.000000	7	62	0
-engine-27-page-1	SYNTH	0	button	8		0	sound	empty	7		0	0	0
-engine-27-page-1	SYNTH	0	knob	8	LFO HZ	1	sound	value	7	1.000000	8	40	0
-engine-27-page-1	SYNTH	1	button	1	GENERATOR	1	sound	selection	0		0	66	0
-engine-27-page-1	SYNTH	1	knob	1	LEVEL	1	sound	value	0	0.350000	1	36	0
-engine-27-page-1	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
-engine-27-page-1	SYNTH	1	knob	2	PAN	1	sound	value	1	0.000000	2	23	0
-engine-27-page-1	SYNTH	1	button	3	ARTICULATION	1	sound	selection	2		0	82	0
-engine-27-page-1	SYNTH	1	knob	3	CUTOFF	1	sound	value	2	1.000000	3	44	0
-engine-27-page-1	SYNTH	1	button	4	VOICE	1	sound	selection	3		0	34	0
-engine-27-page-1	SYNTH	1	knob	4	DRIVE	1	sound	value	3	0.000000	4	34	0
-engine-27-page-1	SYNTH	1	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-27-page-1	SYNTH	1	knob	5	DELAY SEND	1	sound	value	4	0.000000	5	70	0
-engine-27-page-1	SYNTH	1	button	6	TRACK NAME	1	sound	execute	5		0	72	0
-engine-27-page-1	SYNTH	1	knob	6	CRUSH	1	sound	value	5	0.000000	6	38	0
-engine-27-page-1	SYNTH	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
-engine-27-page-1	SYNTH	1	knob	7	LFO DEPTH	1	sound	value	6	0.000000	7	62	0
-engine-27-page-1	SYNTH	1	button	8	BAKE PRESET	1	sound	execute	7		0	95	0
-engine-27-page-1	SYNTH	1	knob	8	LFO HZ	1	sound	value	7	1.000000	8	40	0
-engine-27-page-2	SYNTH	0	button	1	GENERATOR	1	sound	selection	0		0	66	0
-engine-27-page-2	SYNTH	0	knob	1	TIP X	1	sound	value	0	0.000000	33643	30	0
-engine-27-page-2	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
-engine-27-page-2	SYNTH	0	knob	2	TIP Y	1	sound	value	1	0.000000	33644	30	0
-engine-27-page-2	SYNTH	0	button	3	ARTICULATION	1	sound	selection	2		0	82	0
-engine-27-page-2	SYNTH	0	knob	3	TIP CURL	1	sound	value	2	0.000000	33645	52	0
-engine-27-page-2	SYNTH	0	button	4	VOICE	1	sound	selection	3		0	34	0
-engine-27-page-2	SYNTH	0	knob	4	TONGUE ROOT	1	sound	value	3	0.000000	33646	78	0
-engine-27-page-2	SYNTH	0	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-27-page-2	SYNTH	0	knob	5	LIP APERTURE	1	sound	value	4	0.000000	33647	81	0
-engine-27-page-2	SYNTH	0	button	6	MODULATION	1	sound	exit	5		0	90	0
-engine-27-page-2	SYNTH	0	knob	6	LIP PROTRUSION	1	sound	value	5	0.000000	33648	93	0
-engine-27-page-2	SYNTH	0	button	7	STORE POOL	1	sound	execute	6		0	87	0
-engine-27-page-2	SYNTH	0	knob	7	LIP WIDTH	1	sound	value	6	0.000000	33649	58	0
-engine-27-page-2	SYNTH	0	button	8		0	sound	empty	7		0	0	0
-engine-27-page-2	SYNTH	0	knob	8	LIP TO TEETH	1	sound	value	7	0.000000	33650	76	0
-engine-27-page-2	SYNTH	1	button	1	GENERATOR	1	sound	selection	0		0	66	0
-engine-27-page-2	SYNTH	1	knob	1	TIP X	1	sound	value	0	0.000000	33643	30	0
-engine-27-page-2	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
-engine-27-page-2	SYNTH	1	knob	2	TIP Y	1	sound	value	1	0.000000	33644	30	0
-engine-27-page-2	SYNTH	1	button	3	ARTICULATION	1	sound	selection	2		0	82	0
-engine-27-page-2	SYNTH	1	knob	3	TIP CURL	1	sound	value	2	0.000000	33645	52	0
-engine-27-page-2	SYNTH	1	button	4	VOICE	1	sound	selection	3		0	34	0
-engine-27-page-2	SYNTH	1	knob	4	TONGUE ROOT	1	sound	value	3	0.000000	33646	78	0
-engine-27-page-2	SYNTH	1	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-27-page-2	SYNTH	1	knob	5	LIP APERTURE	1	sound	value	4	0.000000	33647	81	0
-engine-27-page-2	SYNTH	1	button	6	TRACK NAME	1	sound	execute	5		0	72	0
-engine-27-page-2	SYNTH	1	knob	6	LIP PROTRUSION	1	sound	value	5	0.000000	33648	93	0
-engine-27-page-2	SYNTH	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
-engine-27-page-2	SYNTH	1	knob	7	LIP WIDTH	1	sound	value	6	0.000000	33649	58	0
-engine-27-page-2	SYNTH	1	button	8	BAKE PRESET	1	sound	execute	7		0	95	0
-engine-27-page-2	SYNTH	1	knob	8	LIP TO TEETH	1	sound	value	7	0.000000	33650	76	0
-engine-27-page-3	SYNTH	0	button	1	GENERATOR	1	sound	selection	0		0	66	0
-engine-27-page-3	SYNTH	0	knob	1	BODY	1	sound	value	0	0.000000	33637	30	0
-engine-27-page-3	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
-engine-27-page-3	SYNTH	0	knob	2	VIBRATO DEPTH	1	sound	value	1	0.000000	33638	88	0
-engine-27-page-3	SYNTH	0	button	3	ARTICULATION	1	sound	selection	2		0	82	0
-engine-27-page-3	SYNTH	0	knob	3	VIBRATO RATE	1	sound	value	2	6.000000	33639	80	0
-engine-27-page-3	SYNTH	0	button	4	VOICE	1	sound	selection	3		0	34	0
-engine-27-page-3	SYNTH	0	knob	4	GLIDE	1	sound	value	3	12.000000	33640	33	0
-engine-27-page-3	SYNTH	0	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-27-page-3	SYNTH	0	knob	5	PRESSURE	1	sound	value	4	0.000000	33641	59	0
-engine-27-page-3	SYNTH	0	button	6	MODULATION	1	sound	exit	5		0	90	0
-engine-27-page-3	SYNTH	0	knob	6	BREATHINESS	1	sound	value	5	0.000000	33642	78	0
-engine-27-page-3	SYNTH	0	button	7	STORE POOL	1	sound	execute	6		0	87	0
-engine-27-page-3	SYNTH	0	knob	7	MODE	1	sound	value	6	0.000000	33657	31	0
-engine-27-page-3	SYNTH	0	button	8		0	sound	empty	7		0	0	0
-engine-27-page-3	SYNTH	0	knob	8	SPECIES	1	sound	value	7	0.000000	33658	48	0
-engine-27-page-3	SYNTH	1	button	1	GENERATOR	1	sound	selection	0		0	66	0
-engine-27-page-3	SYNTH	1	knob	1	BODY	1	sound	value	0	0.000000	33637	30	0
-engine-27-page-3	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
-engine-27-page-3	SYNTH	1	knob	2	VIBRATO DEPTH	1	sound	value	1	0.000000	33638	88	0
-engine-27-page-3	SYNTH	1	button	3	ARTICULATION	1	sound	selection	2		0	82	0
-engine-27-page-3	SYNTH	1	knob	3	VIBRATO RATE	1	sound	value	2	6.000000	33639	80	0
-engine-27-page-3	SYNTH	1	button	4	VOICE	1	sound	selection	3		0	34	0
-engine-27-page-3	SYNTH	1	knob	4	GLIDE	1	sound	value	3	12.000000	33640	33	0
-engine-27-page-3	SYNTH	1	button	5	ENGINE	1	sound	exit	4		0	60	0
-engine-27-page-3	SYNTH	1	knob	5	PRESSURE	1	sound	value	4	0.000000	33641	59	0
-engine-27-page-3	SYNTH	1	button	6	TRACK NAME	1	sound	execute	5		0	72	0
-engine-27-page-3	SYNTH	1	knob	6	BREATHINESS	1	sound	value	5	0.000000	33642	78	0
-engine-27-page-3	SYNTH	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
-engine-27-page-3	SYNTH	1	knob	7	MODE	1	sound	value	6	0.000000	33657	31	0
-engine-27-page-3	SYNTH	1	button	8	BAKE PRESET	1	sound	execute	7		0	95	0
-engine-27-page-3	SYNTH	1	knob	8	VOICE MODE	1	sound	value	7	0.000000	33659	68	0
+engine-26-page-2	SYNTH	1	knob	8	LIP TO TEETH	1	sound	value	7	0.000000	33618	76	0
+engine-26-page-3	SYNTH	0	button	1	GENERATOR	1	sound	selection	0		0	66	0
+engine-26-page-3	SYNTH	0	knob	1	BODY	1	sound	value	0	0.000000	33605	30	0
+engine-26-page-3	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
+engine-26-page-3	SYNTH	0	knob	2	VIBRATO DEPTH	1	sound	value	1	0.000000	33606	88	0
+engine-26-page-3	SYNTH	0	button	3	ARTICULATION	1	sound	selection	2		0	82	0
+engine-26-page-3	SYNTH	0	knob	3	VIBRATO RATE	1	sound	value	2	6.000000	33607	80	0
+engine-26-page-3	SYNTH	0	button	4	VOICE	1	sound	selection	3		0	34	0
+engine-26-page-3	SYNTH	0	knob	4	GLIDE	1	sound	value	3	12.000000	33608	33	0
+engine-26-page-3	SYNTH	0	button	5	ENGINE	1	sound	exit	4		0	60	0
+engine-26-page-3	SYNTH	0	knob	5	PRESSURE	1	sound	value	4	0.000000	33609	59	0
+engine-26-page-3	SYNTH	0	button	6	MODULATION	1	sound	exit	5		0	90	0
+engine-26-page-3	SYNTH	0	knob	6	BREATHINESS	1	sound	value	5	0.000000	33610	78	0
+engine-26-page-3	SYNTH	0	button	7	STORE POOL	1	sound	execute	6		0	87	0
+engine-26-page-3	SYNTH	0	knob	7	MODE	1	sound	value	6	0.000000	33625	31	0
+engine-26-page-3	SYNTH	0	button	8		0	sound	empty	7		0	0	0
+engine-26-page-3	SYNTH	0	knob	8	SPECIES	1	sound	value	7	0.000000	33626	48	0
+engine-26-page-3	SYNTH	1	button	1	GENERATOR	1	sound	selection	0		0	66	0
+engine-26-page-3	SYNTH	1	knob	1	BODY	1	sound	value	0	0.000000	33605	30	0
+engine-26-page-3	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
+engine-26-page-3	SYNTH	1	knob	2	VIBRATO DEPTH	1	sound	value	1	0.000000	33606	88	0
+engine-26-page-3	SYNTH	1	button	3	ARTICULATION	1	sound	selection	2		0	82	0
+engine-26-page-3	SYNTH	1	knob	3	VIBRATO RATE	1	sound	value	2	6.000000	33607	80	0
+engine-26-page-3	SYNTH	1	button	4	VOICE	1	sound	selection	3		0	34	0
+engine-26-page-3	SYNTH	1	knob	4	GLIDE	1	sound	value	3	12.000000	33608	33	0
+engine-26-page-3	SYNTH	1	button	5	ENGINE	1	sound	exit	4		0	60	0
+engine-26-page-3	SYNTH	1	knob	5	PRESSURE	1	sound	value	4	0.000000	33609	59	0
+engine-26-page-3	SYNTH	1	button	6	TRACK NAME	1	sound	execute	5		0	72	0
+engine-26-page-3	SYNTH	1	knob	6	BREATHINESS	1	sound	value	5	0.000000	33610	78	0
+engine-26-page-3	SYNTH	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
+engine-26-page-3	SYNTH	1	knob	7	MODE	1	sound	value	6	0.000000	33625	31	0
+engine-26-page-3	SYNTH	1	button	8	BAKE PRESET	1	sound	execute	7		0	95	0
+engine-26-page-3	SYNTH	1	knob	8	VOICE MODE	1	sound	value	7	0.000000	33627	68	0
 layer-edit-0	SYNTH	0	button	1	LAYER	1	sound	selection	0		0	36	0
 layer-edit-0	SYNTH	0	knob	1	TRACK	1	sound	value	0	6.000000	0	38	0
 layer-edit-0	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
@@ -7232,9 +7200,9 @@ synth-adsr	SYNTH	1	knob	7	LEVEL	1	sound	value	6	0.350000	1	36	0
 synth-adsr	SYNTH	1	button	8	BAKE PRESET	1	sound	execute	7		0	95	0
 synth-adsr	SYNTH	1	knob	8		0	sound	value	7	16.000000	0	0	0
 synth-folder	SYNTH	0	button	1	GENERATOR	1	sound	selection	0		0	66	0
-synth-folder	SYNTH	0	knob	1	FOLD	1	sound	value	0	0.750000	33088	29	0
+synth-folder	SYNTH	0	knob	1	FOLD	1	sound	value	0	0.750000	33056	29	0
 synth-folder	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0
-synth-folder	SYNTH	0	knob	2	LPG DECAY	1	sound	value	1	0.500000	33091	62	0
+synth-folder	SYNTH	0	knob	2	LPG DECAY	1	sound	value	1	0.500000	33059	62	0
 synth-folder	SYNTH	0	button	3	FOLD / LPG	1	sound	selection	2		0	64	0
 synth-folder	SYNTH	0	knob	3		0	sound	value	2	0.750000	0	0	0
 synth-folder	SYNTH	0	button	4	ENGINE LAB	1	sound	selection	3		0	68	0
@@ -7248,9 +7216,9 @@ synth-folder	SYNTH	0	knob	7	LEVEL	1	sound	value	6	0.350000	1	36	0
 synth-folder	SYNTH	0	button	8		0	sound	empty	7		0	0	0
 synth-folder	SYNTH	0	knob	8		0	sound	value	7	60.000000	0	0	0
 synth-folder	SYNTH	1	button	1	GENERATOR	1	sound	selection	0		0	66	0
-synth-folder	SYNTH	1	knob	1	FOLD	1	sound	value	0	0.750000	33088	29	0
+synth-folder	SYNTH	1	knob	1	FOLD	1	sound	value	0	0.750000	33056	29	0
 synth-folder	SYNTH	1	button	2	TONE	1	sound	selection	1		0	30	0
-synth-folder	SYNTH	1	knob	2	LPG DECAY	1	sound	value	1	0.500000	33091	62	0
+synth-folder	SYNTH	1	knob	2	LPG DECAY	1	sound	value	1	0.500000	33059	62	0
 synth-folder	SYNTH	1	button	3	FOLD / LPG	1	sound	selection	2		0	64	0
 synth-folder	SYNTH	1	knob	3		0	sound	value	2	0.750000	0	0	0
 synth-folder	SYNTH	1	button	4	ENGINE LAB	1	sound	selection	3		0	68	0

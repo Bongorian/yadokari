@@ -211,6 +211,8 @@ bool CUpdateRuntime::Remote(SerialCommand command){
  if(m_DiagnosticBusy)return false;
  if(command==SerialCommand::Ethernet && m_Remote && m_Ready && m_Identity && !m_Active){if(m_NetworkWifi)return false;StartNetwork(false,true);return m_ControlListener!=nullptr;}
  if((command==SerialCommand::Efficiency || command==SerialCommand::EfficiencyTail || command==SerialCommand::EfficiencySampler)){if(!m_Remote || !m_Ready || !m_Identity || m_Active || m_NetworkWifi)return false;StartNetwork(false,true);return m_ControlListener && m_BenchmarkRequests.request(command==SerialCommand::Efficiency?22:command==SerialCommand::EfficiencyTail?23:24);}
+ if(command==SerialCommand::DspPeak){return m_Remote && m_Ready && m_Identity && !m_Active && m_BenchmarkRequests.request(31);}
+ if(command==SerialCommand::DspThermal){return m_Remote && m_Ready && m_Identity && !m_Active && m_BenchmarkRequests.request(30);}
  if(command==SerialCommand::DspWavetable){return m_Remote && m_Ready && m_Identity && !m_Active && m_BenchmarkRequests.request(29);}
  if(command==SerialCommand::DeployCheck || command==SerialCommand::OptimizationTest){if(!m_Remote || !m_Ready || !m_Identity || m_Active)return false;return m_BenchmarkRequests.request(command==SerialCommand::DeployCheck?25:26);}
  if(command==SerialCommand::ClockState || command==SerialCommand::RenderHash){if(!m_Remote || !m_Ready || !m_Identity || m_Active)return false;return m_BenchmarkRequests.request(command==SerialCommand::ClockState?27:28);}

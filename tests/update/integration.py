@@ -114,6 +114,10 @@ with tempfile.TemporaryDirectory(prefix='groove-update-') as temp:
         extracted_cmdline = directory / f'cmdline-{partition}.txt'
         run(binary, 'get', provisioned, f'{partition}:/cmdline.txt', extracted_cmdline)
         assert extracted_cmdline.read_text() == profile
+        for name in ('config.txt', 'tryboot.txt'):
+            config_file = directory / f'pi4-{partition}-{name}'
+            run(binary, 'get', provisioned, f'{partition}:/{name}', config_file)
+            assert ('[pi4]\narm_boost=1\n[all]' in config_file.read_text()) == (partition in (1, 2))
     print('provisioning: selected audio profile preserved in all boot partitions PASS')
     pi5_boot = directory / 'boot-pi5'
     (pi5_boot / 'overlays').mkdir(parents=True)

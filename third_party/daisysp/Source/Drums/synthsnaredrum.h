@@ -34,6 +34,7 @@ namespace daisysp
 class SyntheticSnareDrum
 {
   public:
+    void SetNoiseSeed(unsigned seed) { noise_seed_ = seed ? seed : 1u; }
     SyntheticSnareDrum() {}
     ~SyntheticSnareDrum() {}
 
@@ -81,6 +82,7 @@ class SyntheticSnareDrum
     void SetSnappy(float snappy);
 
   private:
+    unsigned noise_seed_ = 0x5a17b4e3u;
     inline float DistortedSine(float phase);
 
     float sample_rate_;

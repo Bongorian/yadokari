@@ -30,6 +30,7 @@
 #define CLOUDS_DSP_PVOC_FRAME_TRANSFORMATION_H_
 
 #include "stmlib/stmlib.h"
+#include "clouds/dsp/frame.h"
 
 #include "clouds/dsp/pvoc/stft.h"
 
@@ -47,8 +48,11 @@ class FrameTransformation {
   FrameTransformation() { }
   ~FrameTransformation() { }
   
-  void Init(float* buffer, int32_t fft_size, int32_t num_textures);
+  void Init(float* buffer, int32_t fft_size, int32_t num_textures, RandomStream& random);
   void Reset();
+  uint32_t FrameRandomState() const { return frame_stream_.state; }
+  void UseFrameSeed(uint32_t seed) { frame_stream_.state = seed; }
+  uint32_t ReserveRandom(const Parameters& parameters) const;
   
   void Process(
       const Parameters& parameters,
@@ -79,6 +83,8 @@ class FrameTransformation {
     *im = magnitude * lut_sin[angle];
   }
   
+  RandomStream* stream_;
+  RandomStream frame_stream_;
   int32_t fft_size_;
   int32_t num_textures_;
   int32_t size_;

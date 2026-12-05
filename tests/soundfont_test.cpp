@@ -13,6 +13,27 @@
 #include <unistd.h>
 using namespace groove;
 int main(){
+ {
+  // Storage constructs its cache before boot identifies the installed RAM.
+  const auto original=hardware::active_profile;
+  SoundFontCache cache;
+  SoundFontCache capped(1024);
+  const auto pi4=hardware::decode(0xd03115);
+  assert(pi4.cpu_heap_bytes==uint64_t(5056)*1024*1024 && pi4.budget_scale_permille==1000);
+  hardware::set_active_profile(pi4);
+  constexpr uint64_t mib=1024*1024;
+  assert(hardware::resident_wav_budget_bytes()==4800*mib);
+  assert(hardware::resident_wav_fits(4288*mib,512*mib));
+  assert(!hardware::resident_wav_fits(4288*mib+1,512*mib));
+  assert(!hardware::resident_wav_fits(0,512*mib+1));
+  assert(!hardware::resident_wav_fits(UINT64_MAX,1));
+  assert(cache.budget()==size_t(2048)*1024*1024 && capped.budget()==1024);
+  hardware::set_active_profile(hardware::decode(0xc03115));
+  assert(hardware::resident_wav_budget_bytes()==256ull*1024*1024);
+  assert(cache.budget()==size_t(512)*1024*1024);
+  hardware::set_active_profile(original);
+ }
+
  auto cwd=std::filesystem::current_path();char root[]="/tmp/mk3-sf2-XXXXXX";assert(mkdtemp(root) && chdir(root)==0);DesktopFiles fs;assert(fs.write("debug.sf2",0,kSoundFontFixture,sizeof kSoundFontFixture,true));struct DeferredFonts:DesktopSampleAssets {bool incremental=false,active=false;unsigned cancellations=0,polls=0;char pending[96]{};bool supports_incremental_load()const override{return incremental;}bool begin_incremental_load(const char* path,uint32_t)override{if(active || !copy_text(pending,sizeof pending,path))return false;active=true;polls=0;return true;}SampleLoadProgress poll_incremental_load(WavView& view)override{if(!active)return SampleLoadProgress::Failed;if(polls++<2)return SampleLoadProgress::Working;active=false;return load(pending,view)?SampleLoadProgress::Ready:SampleLoadProgress::Failed;}void cancel_incremental_load()override{active=false;++cancellations;}} library;library.files(&fs);WavView view;assert(library.load("debug.sf2",view) && view.soundfont);assert(soundfont_name(view.soundfont,128,10) && !soundfont_name(view.soundfont,0,127));
  {
   SoundFontCache cache;WavView pinned;assert(cache.load(fs,"debug.sf2",pinned));SoundFontVoice sounding;sounding.init(0,48000);assert(sounding.trigger(pinned.soundfont,440,100,SoundFontState{}));

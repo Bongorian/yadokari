@@ -28,8 +28,9 @@ public:
  static constexpr unsigned kModFrames=2048,kModFloats=kModFrames*2;
  void bind_modulation(float* storage){mod_buffer_=storage;mod_write_=mod_age_=0;}
  void init(unsigned rate){rate_=rate?rate:48000;inverse_rate_=1.0f/float(rate_);attack_=1-expf(-inverse_rate_/0.002f);vocoder_.init(rate_);pitch_.init(rate_);rotary_.init(rate_);reset();}
- void reset(){mode_=0;wet_=phase_=0;counter_=0;clear_extra();cached_a_=cached_b_=-1;for(auto& f:filter_)f.Init(float(rate_));folder_.Init();}
+ void reset(){mode_=0;wet_=phase_=0;counter_=0;cached_a_=cached_b_=-1;folder_.Init();}
  float activity()const{return idle()?0:activity_;}
+ void bind_talk(TrackTalkGroups& groups,unsigned index){talk_groups_=&groups;talk_index_=index;}
  void talk_pressure(float pressure){talk_pressure_=pressure;}
  void vocoder_levels(float* out)const{if(mode_==19 && wet_>.00001f)vocoder_.levels(out);else for(unsigned i=0;i<16;++i)out[i]=0;}
  bool reserves_talk(unsigned requested)const{return requested==kTalkFx || mode_==kTalkFx;}
@@ -38,7 +39,7 @@ public:
   // Exact dry bypass: no coefficient, fade, validation or DSP work.
   if(!requested && !mode_ && wet_==0)return;
   if(!fx_descriptor(requested))requested=0;
-  if(mode_!=requested){wet_+=(0-wet_)*0.025f;if(wet_<0.001f){mode_=requested;wet_=phase_=0;counter_=0;clear_extra();cached_a_=cached_b_=-1;for(auto& f:filter_)f.Init(float(rate_));}}
+  if(mode_!=requested){wet_+=(0-wet_)*0.025f;if(wet_<0.001f){mode_=requested;wet_=phase_=0;counter_=0;reset_mode();cached_a_=cached_b_=-1;}}
   else wet_+=((mode_?mix:0)-wet_)*0.01f;
   if(!mode_ || wet_<0.00001f)return;
   if(!counter_){if(mode_<=4){bool change_a=a!=cached_a_,change_b=b!=cached_b_,first=cached_a_<0;if(change_a || change_b || first){float hz=20+(float(rate_)*0.30f-20)*a*a;auto& f=filter_[0];if(change_a)f.SetFreq(hz);if(change_b)f.SetRes(b*0.85f);if(first)f.SetDrive(0);filter_[1].CopyCoefficientsFrom(f);cached_a_=a;cached_b_=b;}}else if(mode_==6 && a!=cached_a_){folder_.SetGain(1+8*a);folder_.SetOffset(0);cached_a_=a;}else if(mode_==10){hold_period_=1+unsigned(a*a*96);quant_=float(1u<<(1+unsigned((1-b)*14)));inverse_quant_=1/quant_;}else if(mode_==12 && b!=cached_b_){coefficient_=1-expf(-inverse_rate_/(0.01f+b*b));cached_b_=b;}else if(mode_==13 && b!=cached_b_){float hz=200+7800*b*b;coefficient_=1-expf(-6.2831853f*hz*inverse_rate_);cached_b_=b;}else if(mode_>=16 && mode_<=18){mod_increment_=(0.1f+5*a*a)*inverse_rate_;mod_depth_parameter_=b;if(mode_<=17){mod_base_=float(rate_)*(mode_==16?0.012f:0.002f);mod_depth_=float(rate_)*(mode_==16?0.007f:0.0015f)*b;mod_needs_clip_=mod_base_-mod_depth_<1 || mod_base_+mod_depth_>kModFrames-2;}else{float p=phase_+mod_increment_;if(p>=1)p-=1;float q=p+0.25f;if(q>=1)q-=1;float t[2]={1-4*__builtin_fabsf(p-0.5f),1-4*__builtin_fabsf(q-0.5f)};for(unsigned ch=0;ch<2;++ch)mod_target_[ch]=modulation_decay(6.2831853f*(300+(200+4500*b)*(0.5f+0.5f*t[ch]))*inverse_rate_);}}counter_=64;}--counter_;
@@ -60,7 +61,10 @@ public:
   else if(mode_==14){float mid=(safe_l+safe_r)*0.5f,side=(safe_l-safe_r)*a;out_l=(mid+side)*(b<=0.5f?1:2*(1-b));out_r=(mid-side)*(b>=0.5f?1:2*b);}
   else if(mode_==15){float limit=1-0.9f*b,gain=1+7*a;out_l=__builtin_fmaxf(-limit,__builtin_fminf(limit,safe_l*gain));out_r=__builtin_fmaxf(-limit,__builtin_fminf(limit,safe_r*gain));}
   else if(mode_==19){input_l=isfinite(input_l)?finite_insert_clip(input_l,4):0;input_r=isfinite(input_r)?finite_insert_clip(input_r,4):0;unsigned mod=fx_choice_index(a,3),carrier=fx_choice_index(b,4);float input_mod=mod==0?input_l:mod==1?input_r:(input_l+input_r)*.5f;if(carrier){out_l=carrier==1?input_l:carrier==2?input_r:input_l;out_r=carrier==1?input_l:carrier==2?input_r:input_r;}vocoder_.process(out_l,out_r,input_mod);}
-  else if(mode_==kTalkFx)out_l=out_r=talk_.process((safe_l+safe_r)*(.5f+.35f*talk_pressure_),a,b);
+  else if(mode_==kTalkFx){
+   const float excitation=(safe_l+safe_r)*(.5f+.35f*talk_pressure_);
+   out_l=out_r=talk_groups_?talk_groups_->collect(talk_index_,excitation,a,b):talk_.process(excitation,a,b);
+  }
   else if(mode_==21)rotary_.process(mod_buffer_,out_l,out_r,fx_choice_index(a,3),b);
   else if(mode_==20)pitch_.process(out_l,out_r,int(fx_choice_index(a,25))-12);
   else process_modulation(safe_l,safe_r,out_l,out_r);
@@ -75,18 +79,42 @@ private:
   if(mode_<=17){if(!mod_buffer_)return;float q=phase_+0.25f;if(q>=1)q-=1;float tl=1-4*__builtin_fabsf(phase_-0.5f),tr=1-4*__builtin_fabsf(q-0.5f);float dl=mod_read(0,mod_base_+mod_depth_*tl),dr=mod_read(1,mod_base_+mod_depth_*tr);float feedback=mode_==16?0.12f:0.55f*mod_depth_parameter_;mod_buffer_[mod_write_*2]=l+dl*feedback;mod_buffer_[mod_write_*2+1]=r+dr*feedback;mod_write_=(mod_write_+1)&(kModFrames-1);if(mod_age_<kModFrames)++mod_age_;out_l=(l+dl)*0.5f;out_r=(r+dr)*0.5f;}
   else{float input[2]={l,r},out[2]{};for(unsigned ch=0;ch<2;++ch){mod_coefficient_[ch]+=(mod_target_[ch]-mod_coefficient_[ch])*0.02f;float x=input[ch]+mod_feedback_[ch]*0.35f*mod_depth_parameter_;for(unsigned stage=0;stage<4;++stage){float y=mod_state_[ch][stage]-mod_coefficient_[ch]*x;mod_state_[ch][stage]=x+mod_coefficient_[ch]*y;x=y;}mod_feedback_[ch]=x;out[ch]=(input[ch]+x)*0.5f;}out_l=out[0];out_r=out[1];}
  }
- void clear_extra(){talk_.reset();pitch_.reset();rotary_.reset();vocoder_.reset();hold_count_=0;hold_period_=1;held_l_=held_r_=low_l_=low_r_=gate_=0;gate_open_=false;coefficient_=0;quant_=inverse_quant_=1;mod_write_=mod_age_=0;for(unsigned ch=0;ch<2;++ch){mod_target_[ch]=mod_coefficient_[ch]=0;mod_feedback_[ch]=0;for(float& v:mod_state_[ch])v=0;}}
+ // State is private to each algorithm. Clear it on entry, after the old
+ // processor has faded out; never walk a dormant vocoder or talk tract.
+ void reset_mode(){
+  switch(mode_){
+  case 1:case 2:case 3:case 4:
+   for(auto& f:filter_)f.Init(float(rate_));
+   break;
+  case 10:hold_count_=0;break;
+  case 12:gate_=0;gate_open_=false;break;
+  case 13:low_l_=low_r_=0;break;
+  case 16:case 17:mod_write_=mod_age_=0;break;
+  case 18:
+   for(unsigned ch=0;ch<2;++ch){
+    mod_target_[ch]=mod_coefficient_[ch]=mod_feedback_[ch]=0;
+    for(float& stage:mod_state_[ch])stage=0;
+   }
+   break;
+  case 19:vocoder_.reset();break;
+  case 20:pitch_.reset();break;
+  case 21:rotary_.reset();break;
+  case kTalkFx:if(talk_groups_)talk_groups_->reset(talk_index_);else talk_.reset();break;
+  }
+ }
  float activity_=0;
  unsigned rate_=48000,mode_=0,counter_=0,hold_count_=0,hold_period_=1;float inverse_rate_=1.0f/48000,wet_=0,phase_=0,cached_a_=-1,cached_b_=-1;
  float held_l_=0,held_r_=0,low_l_=0,low_r_=0,gate_=0,coefficient_=0,quant_=1,inverse_quant_=1,attack_=0;bool gate_open_=false;
  float* mod_buffer_=nullptr;unsigned mod_write_=0,mod_age_=0;bool mod_needs_clip_=false;float mod_increment_=0,mod_base_=0,mod_depth_=0,mod_depth_parameter_=0;float mod_target_[2]{},mod_coefficient_[2]{},mod_feedback_[2]{},mod_state_[2][4]{};
+ TrackTalkGroups* talk_groups_=nullptr;unsigned talk_index_=0;
  float talk_pressure_=0;TalkTract talk_;Rotary rotary_;PitchShiftStereo pitch_;Vocoder vocoder_;daisysp::Svf filter_[2];daisysp::Wavefolder folder_;DaisyTrackDrive drive_;
 };
-inline const char* track_insert_name(unsigned type){if(auto* d=fx_descriptor(type))return d->name;static const char* names[]={"BYPASS","LOW PASS","HIGH PASS","BAND PASS","NOTCH","OVERDRIVE","FOLDER","TREMOLO","AUTO PAN","RING MOD","DECIMATOR","SOFT CLIP","NOISE GATE","TILT EQ","STEREO WIDTH","HARD CLIP","CHORUS","FLANGER","PHASER"};return names[type<=18?type:0];}
+inline const char* track_insert_name(unsigned type){
+ const auto* d=fx_descriptor(type);
+ return d?d->name:fx_descriptor(0)->name;
+}
 inline const char* track_insert_control_name(unsigned type,unsigned field){
- if(auto* d=fx_descriptor(type))return field>=1 && field<=2?d->controls[field-1].name:"";
- static const char* a[]={"","CUTOFF","CUTOFF","CUTOFF","CUTOFF","DRIVE","FOLD","RATE","RATE","RATE","RATE REDUCE","DRIVE","THRESHOLD","TILT","WIDTH","DRIVE","RATE","RATE","RATE"};
- static const char* b[]={"","RESONANCE","RESONANCE","RESONANCE","RESONANCE","","","DEPTH","DEPTH","","BIT CRUSH","OUTPUT","RELEASE","FREQUENCY","BALANCE","CEILING","DEPTH","DEPTH","DEPTH"};
- return type<19?(field==1?a[type]:field==2?b[type]:""):"";
+ const auto* d=fx_descriptor(type);
+ return d && field>=1 && field<=2?d->controls[field-1].name:"";
 }
 }

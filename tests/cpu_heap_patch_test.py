@@ -10,7 +10,7 @@ if not (circle/'.git').exists():
  print('CPU heap patch replay skipped: configure CIRCLEHOME for the pinned Circle integration check')
  raise SystemExit(0)
 pin='7a81e1b480fe7d19fc1fc695b89bff0a0848f44b'
-paths=['include/circle/heapallocator.h','lib/heapallocator.cpp','include/circle/memory.h','include/circle/memorymap64.h','lib/memory64.cpp','lib/translationtable64.cpp']
+paths=['include/circle/heapallocator.h','lib/heapallocator.cpp','include/circle/memory.h','include/circle/memorymap64.h','lib/memory64.cpp','lib/translationtable64.cpp','lib/koptions.cpp','lib/cputhrottle.cpp']
 with tempfile.TemporaryDirectory() as directory:
  d=Path(directory)
  for p in paths:
@@ -31,6 +31,24 @@ with tempfile.TemporaryDirectory() as directory:
  before={p:(d/p).read_bytes() for p in paths}
  subprocess.run(['python3',str(root/'scripts/patch-circle-cpu-heap.py'),str(d)],check=True)
  assert before=={p:(d/p).read_bytes() for p in paths}
+ # Replay the Pi 4 build's two extra layers from the baseline and verify that
+ # the latest layer can be recognised on a second incremental build.
+ for filename in ['circle-pi4-8gb-cpu-heap.patch','circle-pi4-full-ram.patch']:
+  subprocess.run(['git','apply',str(root/'scripts'/filename)],cwd=d,check=True)
+ subprocess.run(['git','apply','--reverse','--check',str(root/'scripts/circle-pi4-full-ram.patch')],cwd=d,check=True)
+ thermal=root/'scripts/circle-pi4-thermal.patch'
+ subprocess.run(['git','apply',str(thermal)],cwd=d,check=True)
+ subprocess.run(['git','apply','--reverse','--check',str(thermal)],cwd=d,check=True)
+ layout = """
+ #include <circle/sysconfig.h>
+ static_assert(MEM_PI4_CPU_END - MEM_PI4_UPPER_START == 5056ULL * MEGABYTE);
+ static_assert(MEM_PI4_CPU_END - MEM_PI4_UPPER_END == MEM_CPU_HEAP_END - MEM_CPU_HEAP_START);
+ static_assert(MEM_PI4_UPPER_END > MEM_CPU_HEAP_END);
+ static_assert(MEM_PI4_CPU_END < MEM_PCIE_RANGE_START_VIRTUAL);
+ """
+ subprocess.run(['g++','-fsyntax-only','-x','c++','-DAARCH=64','-DRASPPI=4','-DGROOVE_CPU_HEAP',
+                 '-I'+str(d/'include'),'-I'+str(circle/'include'),'-'],input=layout,text=True,check=True)
+ for p in paths:(d/p).write_bytes(before[p])
  # Partial patches must fail before writing any file.
  (d/'lib/memory64.cpp').write_bytes(subprocess.check_output(['git','-C',str(circle),'show',pin+':lib/memory64.cpp']))
  partial={p:(d/p).read_bytes() for p in paths}

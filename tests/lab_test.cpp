@@ -1,4 +1,4 @@
-// SCR-EDT-04 ENGINE LAB: one knob grammar for the five creative engines
+// SCR-EDT-04 ENGINE LAB: one knob grammar for the four creative engines
 // (EDIT_UI 1.3 / 6). Before the unification, instruments 13-16 put the
 // envelope follower on knobs 1-2 and had no lane editing at all, while
 // WaveSequence put lane/cell there and hid the follower behind Shift.
@@ -17,7 +17,6 @@ static int clampi(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v;
 int main() {
  // Descriptor tails for the creative engines; None elsewhere.
  assert(engine_page_descriptor(unsigned(Instrument::WaveSequence))->lab_tail == LabTail::SampleSlot); // WaveSequence
- assert(engine_page_descriptor(unsigned(Instrument::ChipClock))->lab_tail == LabTail::Tune);       // ChipClock
  assert(engine_page_descriptor(unsigned(Instrument::TapeMicrosound))->lab_tail == LabTail::SampleSlot); // TapeMicrosound
  assert(engine_page_descriptor(unsigned(Instrument::WestCoast))->lab_tail == LabTail::Fold);       // WestCoast
  assert(engine_page_descriptor(unsigned(Instrument::SpectralFreeze))->lab_tail == LabTail::SampleSlot); // SpectralFreeze
@@ -32,7 +31,7 @@ int main() {
  std::vector<float> out(512);
  engine->render(out.data(), 256);
  auto track = track_at(*project,0,0);
- const Instrument engines[] = {Instrument::WaveSequence, Instrument::ChipClock,
+ const Instrument engines[] = {Instrument::WaveSequence,
                                Instrument::TapeMicrosound, Instrument::WestCoast,
                                Instrument::SpectralFreeze};
  const char* shared[] = {"LANE", "CELL", "CELL VALUE", "LOOP LENGTH",
@@ -91,11 +90,6 @@ int main() {
    assert(ui.knob(7, 3000));
    assert(int(track.sample_slot) == clampi(slot_before + 3, 0, 63));
    assert(ui.knob_parameter(7) == 0);
-  } else if (tail == LabTail::Tune) {
-   assert(!std::strcmp(ui.knob_label(7), "TUNE NOTE"));
-   assert(ui.knob(7, 2000));
-   assert(ui.tuning_note() == 2);
-   assert(ui.knob_parameter(7) == 0);
   } else if (tail == LabTail::Fold) {
    assert(!std::strcmp(ui.knob_label(7), "FOLD"));
    assert(ui.knob_parameter(7) == 32);
@@ -104,6 +98,9 @@ int main() {
    assert(track_parameter(track, 32) > fold_before);
   }
   ui.set_shift(true);
+  assert(!std::strcmp(ui.knob_label(6),"TUNE NOTE"));
+  assert(ui.knob(6,1000) && ui.tuning_note()==1);
+  assert(ui.knob(6,-1000) && ui.tuning_note()==0);
   const float cents=project->tuning[ui.tuning_note()];
   assert(!std::strcmp(ui.knob_label(7),"CENTS") && ui.knob_parameter(7)==0);
   assert(ui.knob_value(7)==cents && ui.knob(7,1000));

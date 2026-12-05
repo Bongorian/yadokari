@@ -3,10 +3,10 @@
 import argparse,hashlib,json
 from pathlib import Path
 p=argparse.ArgumentParser();p.add_argument('root',type=Path);p.add_argument('output',type=Path);a=p.parse_args()
-name='clouds/dsp/pvoc/stft.cc';raw=(a.root/name).read_bytes();manifest=json.loads((a.root/'resonator-texture-sources.json').read_text());assert hashlib.sha256(raw).hexdigest()==manifest['files'][name]
+name='clouds/dsp/pvoc/stft.cc';raw=(a.root/name).read_bytes();manifest=json.loads((a.root/'resonator-texture-sources.json').read_text());assert hashlib.sha256(raw).hexdigest()==manifest['local_adaptations'][name]
 s=raw.decode();s='#include "native_window.h"\n'+s
-start=s.index('  for (size_t i = 0; i < fft_size_; ++i) {',s.index('void STFT::Buffer()'))
-end=s.index('  // Compute FFT.',start)
+start=s.index('  for (size_t i = 0; i < fft_size_; ++i) {',s.index('void STFT::Window()'))
+end=s.index('\n}',start)
 s=s[:start]+'''  size_t copied = 0;
   while (copied < fft_size_) {
     size_t n = std::min(fft_size_ - copied, buffer_size_ - source_ptr);

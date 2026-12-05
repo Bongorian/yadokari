@@ -105,8 +105,8 @@ def main() -> int:
     kits = json.loads(KIT_MANIFEST.read_text())
     all_guids = [e["guid128"] for e in presets.values()] + \
                 [e["guid128"] for e in kits.values()]
-    if len(presets) != 91:
-        problems.append(f"preset count {len(presets)} != 91")
+    if len(presets) != 90:
+        problems.append(f"preset count {len(presets)} != 90")
     if len(kits) != 24:
         problems.append(f"kit count {len(kits)} != 24")
     if len(set(all_guids)) != len(all_guids):

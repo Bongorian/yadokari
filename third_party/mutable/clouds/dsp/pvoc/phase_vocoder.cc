@@ -44,11 +44,12 @@ void PhaseVocoder::Init(
     size_t largest_fft_size,
     int32_t num_channels,
     int32_t resolution,
-    float sample_rate) {
+    float sample_rate, RandomStream& random) {
   num_channels_ = num_channels;
 
   size_t fft_size = largest_fft_size;
   size_t hop_ratio = 4;
+  max_scheduled_chunk_ = (fft_size / hop_ratio) / (5 * num_channels);
   
   BufferAllocator allocator_0(buffer[0], buffer_size[0]);
   BufferAllocator allocator_1(buffer[1], buffer_size[1]);
@@ -78,7 +79,7 @@ void PhaseVocoder::Init(
   for (int32_t i = 0; i < num_channels_; ++i) {
     float* texture_buffer = allocator[i]->Allocate<float>(
         num_textures * texture_size);
-    frame_transformation_[i].Init(texture_buffer, fft_size, num_textures);
+    frame_transformation_[i].Init(texture_buffer, fft_size, num_textures, random);
   }
 }
 
@@ -86,6 +87,13 @@ void PhaseVocoder::Process(
     const Parameters& parameters,
     const FloatFrame* input,
     FloatFrame* output, size_t size) {
+  // Other hosts can supply larger blocks than the 32-frame Clouds adapter.
+  // Finish this hop before their input can cross the synthesis read pointer.
+  if (size > max_scheduled_chunk_) {
+    for (int32_t i = 0; i < num_channels_; ++i) {
+      while (stft_[i].AdvanceFrame()) {}  // at most five bounded DSP stages
+    }
+  }
   const float* input_samples = &input[0].l;
   float* output_samples = &output[0].l;
   for (int32_t i = 0; i < num_channels_; ++i) {
@@ -100,7 +108,10 @@ void PhaseVocoder::Process(
 
 void PhaseVocoder::Buffer() {
   for (int32_t i = 0; i < num_channels_; ++i) {
-    stft_[i].Buffer();
+    stft_[i].BeginFrame();
+  }
+  for (int32_t i = 0; i < num_channels_; ++i) {
+    if (stft_[i].AdvanceFrame()) break;
   }
 }
 

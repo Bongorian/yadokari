@@ -9,6 +9,7 @@
 #include "wav_writer.h"
 namespace groove {
 inline constexpr unsigned kFactoryDemoCount=0; // Composition is deferred; never migrate songs into the pool.
+inline constexpr unsigned kTechnoKitRevision=2;
 struct FactoryInstallReport {unsigned checked=0,repaired=0,retired=0;};
 #include "generated/factory_synth_drums.inc"
 inline bool restore_factory_bytes(IFileAccess& fs,const char* path,const uint8_t* bytes,unsigned length,FactoryInstallReport& report){
@@ -55,19 +56,27 @@ inline bool install_factory_content(IFileAccess& fs,const uint8_t* sample,unsign
  for(const auto& entry:kFactorySynthDrums){if(!ok)break;ok=entry.bytes<=kFactorySynthDrumMaxBytes && entry.offset<=sizeof kFactorySynthDrumPacked && entry.packed<=sizeof kFactorySynthDrumPacked-entry.offset && unpack_factory_library(kFactorySynthDrumPacked+entry.offset,entry.packed,synth,entry.bytes,entry.sha256) && restore_factory_bytes(fs,entry.path,synth,entry.bytes,report);}
  delete[] synth;
  if(ok){
-  const char* drums[]={"808-Kick","808-Snare","Closed-Hat","Open-Hat","Clap","Noise-Rim","FM-Tom-Low","FM-Tom-High","FM-Cowbell","FM-Metal","Chip-Perc","Acid-Zap","VA-Hit","Noise-Sweep","909-Kick","909-Snare"};
-  make_empty_project(*project);project->content_kind=ContentKind::Kit;auto tr=track_at(*project,0,0);tr.instrument=Instrument::DrumKit;tr.preset_identity=builtin_factory_identity(0x302);copy_text(tr.preset_name,96,"Techno 01");bool available=true;
+  const char* drums[]={"808-Kick","808-Snare","Closed-Hat","Open-Hat","Clap","Noise-Rim","FM-Tom-Low","FM-Tom-High","FM-Cowbell","FM-Metal","Noise-Rim","Acid-Zap","VA-Hit","Noise-Sweep","909-Kick","909-Snare"};
+  make_empty_project(*project);project->content_kind=ContentKind::Kit;auto tr=track_at(*project,0,0);tr.instrument=Instrument::DrumKit;tr.preset_identity=builtin_factory_identity(0x302);tr.preset_identity.revision=kTechnoKitRevision;copy_text(tr.preset_name,96,"Techno 01");bool available=true;
   for(unsigned pad=0;pad<16 && available;++pad){auto& a=project->assets[pad];char name[64];copy_text(name,sizeof name,drums[pad]);unsigned n=0;while(name[n])++n;copy_text(name+n,sizeof name-n,".wav");join_path(a.path,sizeof a.path,"assets/factory",name);WavView view;uint64_t offset=0;
    available=sample_file_header(fs,a.path,view,offset) && file_checksum(fs,a.path,a.metadata.content_crc);if(!available)break;
    a.metadata.frames=view.frames;a.metadata.rate=view.rate;a.metadata.channels=uint8_t(view.channels);a.metadata.bits=view.bits;a.metadata.root=60;
-   auto& sound=tr.kit.pads[pad];static constexpr uint8_t gm[]={36,38,42,46,39,37,45,50,56,51,75,76,77,55,35,40};sound.gm_note=gm[pad];sound.sample[0]=uint8_t(pad);sound.level=pad==0?.6f:.4f;sound.edit.choke=pad==2 || pad==3?1:0;
+   auto& sound=tr.kit.pads[pad];static constexpr uint8_t gm[]={36,38,42,46,39,37,45,50,56,51,75,76,77,55,35,40};sound.gm_note=gm[pad];sound.sample[0]=uint8_t(pad);sound.level=pad==0?.6f:.4f;if(pad==10)sound.edit.speed=1.5f;sound.edit.choke=pad==2 || pad==3?1:0;
   }
   if(available)ok=restore_factory_project(fs,"FACTORY/KITS/Techno-01.mgxk",*project,report);
  }
  delete project;
  // Retire exact factory aliases only after their replacements are ready.
  // The renamed FluidR3 GM patch keeps its GUID; user shelf copies are untouched.
- if(ok){const char* aliases[]={"BENCH.MGX","FACTORY/DEBUG/Benchmark.mgx","FACTORY/DEBUG/Test-Tone.mgx","FACTORY/KITS/Techno-01.mgx","FACTORY/PRESETS/LIBRARY/M1 Piano.mgxp","FACTORY/PRESETS/LIBRARY/DX7 Lately Bass.mgxp"};
+ if(ok){const char* aliases[]={"BENCH.MGX","FACTORY/DEBUG/Benchmark.mgx","FACTORY/DEBUG/Test-Tone.mgx","FACTORY/KITS/Techno-01.mgx","FACTORY/PRESETS/LIBRARY/M1 Piano.mgxp","FACTORY/PRESETS/LIBRARY/DX7 Lately Bass.mgxp",
+   "FACTORY/PRESETS/LIBRARY/8bit PWM Bass.mgxp","FACTORY/PRESETS/LIBRARY/Game Boy Lead.mgxp",
+   "FACTORY/PRESETS/LIBRARY/Chip Arp Lead.mgxp","FACTORY/PRESETS/LIBRARY/Donk Stack.mgxp"};
+  const char* old_percussion="assets/factory/Chip-Perc.wav";
+  if(fs.exists(old_percussion) && fs.size(old_percussion)==192044){
+   uint32_t checksum=0;
+   if(!file_checksum(fs,old_percussion,checksum))return false;
+   if(checksum==0xfcac96e8u){if(!fs.remove(old_percussion))return false;++report.retired;}
+  }
   for(const char* path:aliases)if(fs.exists(path)){if(!fs.remove(path))return false;++report.retired;}
   for(unsigned kit=0;kit<kFactoryKitCount;++kit){char name[64],path[160];if(!copy_text(name,sizeof name,factory_kit_name(kit)))return false;unsigned n=0;while(name[n])++n;if(!copy_text(name+n,sizeof name-n,".mgx") || !join_path(path,sizeof path,"FACTORY/KITS",name))return false;if(fs.exists(path)){if(!fs.remove(path))return false;++report.retired;}}
  }

@@ -819,18 +819,6 @@
       }
     },
     {
-      "name": "Game Boy Lead",
-      "guid": "mk3.chipclock",
-      "signature": "PITCH FOLLOW 0.85 with NOISE MIX 0.04; CLOCK 0.26 = the Game Boy APU clock 4.194 MHz on the 0-16 MHz display map (audit 2026-11-08; confirm by ear)",
-      "params": {
-        "CLOCK": 0.26,
-        "PITCH FOLLOW": 0.85,
-        "RAW DIV": 0.2,
-        "NOISE MIX": 0.04,
-        "ARPEGGIO": 0
-      }
-    },
-    {
       "name": "Frozen Choir",
       "guid": "mk3.spectral",
       "signature": "FREEZE 0.92 and WET 0.85 over the pitched demo-slices material: a frozen spectrum wash",
@@ -1530,7 +1518,7 @@
     {
       "name": "Trance Rolling Bass",
       "guid": "mk3.va-dual",
-      "signature": "Rolling bass rebuilt on VA: tight saw pair, CUTOFF 750 with a fast-decaying FILTER ENV 2.6 oct (D 0.085, S 0) and drive 1.4 \u2014 the 16th-note filter chatter IS the sound; PolySaw had no filter envelope (audit 2026-11-08)",
+      "signature": "Rolling bass rebuilt on VA: tight saw pair, CUTOFF 750 with a fast-decaying FILTER ENV 2.6 oct (D 0.085, S 0) and drive 1.4 — the 16th-note filter chatter IS the sound; PolySaw had no filter envelope (audit 2026-11-08)",
       "params": {
         "OSC 1": 0,
         "OSC 2": 0,

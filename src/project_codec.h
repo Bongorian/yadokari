@@ -5,6 +5,9 @@
 #include "preserved_payload.h"
 #include <stddef.h>
 #include <stdint.h>
+#if defined(__aarch64__) && defined(__ARM_FEATURE_CRC32)
+#include <arm_acle.h>
+#endif
 namespace groove {
 inline constexpr uint32_t kChunkIpas=0x53415049u; // IPAS v1, Song-only IPA text
 inline constexpr uint32_t kChunkTwin=0x4e495754u; // TWIN v1, optional Song association
@@ -19,8 +22,23 @@ public:
  // Two four-bit steps use a small table instead of eight bitwise iterations.
  // This remains the same CRC-32/ISO-HDLC used by existing project and WAV data.
  void add(uint8_t x) {
+#if defined(__aarch64__) && defined(__ARM_FEATURE_CRC32)
+  crc_=__crc32b(crc_,x);
+#else
   static constexpr uint32_t table[16]={0x00000000u,0x1db71064u,0x3b6e20c8u,0x26d930acu,0x76dc4190u,0x6b6b51f4u,0x4db26158u,0x5005713cu,0xedb88320u,0xf00f9344u,0xd6d6a3e8u,0xcb61b38cu,0x9b64c2b0u,0x86d3d2d4u,0xa00ae278u,0xbdbdf21cu};
   crc_^=x;crc_=(crc_>>4)^table[crc_&15];crc_=(crc_>>4)^table[crc_&15];
+#endif
+ }
+ void add(const uint8_t* bytes,size_t n){
+#if defined(__aarch64__) && defined(__ARM_FEATURE_CRC32) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+  while(n>=8){
+   uint64_t word;
+   __builtin_memcpy(&word,bytes,sizeof(word));
+   crc_=__crc32d(crc_,word);
+   bytes+=8;n-=8;
+  }
+#endif
+  while(n){add(*bytes++);--n;}
  }
  uint32_t value() const { return crc_^0xffffffffu; }
 private: uint32_t crc_=0xffffffffu;
@@ -95,7 +113,7 @@ public:
  bool u16(uint16_t x){uint8_t b[2]={uint8_t(x),uint8_t(x>>8)};for(uint8_t v:b)crc_.add(v);return s_.write(b,2);}
  bool u32(uint32_t x){uint8_t b[4]={uint8_t(x),uint8_t(x>>8),uint8_t(x>>16),uint8_t(x>>24)};for(uint8_t v:b)crc_.add(v);return s_.write(b,4);}
  bool f32(float x){uint32_t bits;__builtin_memcpy(&bits,&x,4);return u32(bits);}
- bool block(const uint8_t* p,uint32_t n){for(uint32_t i=0;i<n;++i)crc_.add(p[i]);return s_.write(p,n);}
+ bool block(const uint8_t* p,uint32_t n){crc_.add(p,n);return s_.write(p,n);}
  bool finish(){uint32_t x=crc_.value();for(unsigned i=0;i<4;++i)if(!raw(uint8_t(x>>(8*i))))return false;return true;}
 private: Sink& s_; ProjectCrc crc_;
 };
@@ -107,7 +125,7 @@ public:
  bool u16(uint16_t& x){uint8_t b[2];if(!s_.read(b,2))return false;for(uint8_t v:b)crc_.add(v);x=uint16_t(b[0])|(uint16_t(b[1])<<8);return true;}
  bool u32(uint32_t& x){uint8_t b[4];if(!s_.read(b,4))return false;for(uint8_t v:b)crc_.add(v);x=uint32_t(b[0])|(uint32_t(b[1])<<8)|(uint32_t(b[2])<<16)|(uint32_t(b[3])<<24);return true;}
  bool f32(float& x){uint32_t bits;if(!u32(bits))return false;__builtin_memcpy(&x,&bits,4);return true;}
- bool block(uint8_t* p,uint32_t n){if(!s_.read(p,n))return false;for(uint32_t i=0;i<n;++i)crc_.add(p[i]);return true;}
+ bool block(uint8_t* p,uint32_t n){if(!s_.read(p,n))return false;crc_.add(p,n);return true;}
  // Memory sources lend a bounded view. Streaming sources still own a
  // temporary payload; neither path skips CRC or semantic validation.
  bool payload(uint32_t n,ChunkSource& out,ChunkBuffer& storage){return payload_from(s_,n,out,storage,0);}

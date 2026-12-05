@@ -35,7 +35,7 @@
 
 #include "stmlib/dsp/filter.h"
 #include "stmlib/dsp/delay_line.h"
-#include "stmlib/utils/random.h"
+#include "stmlib/utils/random_stream.h"
 
 namespace rings {
 
@@ -48,7 +48,8 @@ class Plucker {
     svf_.Init();
     comb_filter_.Init();
     remaining_samples_ = 0;
-    comb_filter_period_ = 0.0f;
+    comb_filter_gain_ = 0.0f;
+    comb_filter_period_ = -1.0f;  // No trigger has configured the delay.
   }
   
   void Trigger(float frequency, float cutoff, float position) {
@@ -63,13 +64,17 @@ class Plucker {
     svf_.set_f_q<FREQUENCY_DIRTY>(std::min(cutoff, 0.499f), 1.0f);
   }
   
-  void Process(float* out, size_t size) {
+  void Process(float* out, size_t size, stmlib::RandomStream& random) {
+    if (comb_filter_period_ < 0.0f) {
+      std::fill(out, out + size, 0.0f);
+      return;
+    }
     const float comb_gain = comb_filter_gain_;
     const float comb_delay = comb_filter_period_;
     for (size_t i = 0; i < size; ++i) {
       float in = 0.0f;
       if (remaining_samples_) {
-        in = 2.0f * Random::GetFloat() - 1.0f;
+        in = 2.0f * random.GetFloat() - 1.0f;
         --remaining_samples_;
       }
       out[i] = in + comb_gain * comb_filter_.Read(comb_delay);

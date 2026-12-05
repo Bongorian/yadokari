@@ -34,11 +34,11 @@ Long rhythm edits under VARIATION keep a bounded snapshot of the one target Trac
 
 `Engine::render_ports` is the sole owner of the canonical audio state. It performs no allocation, file I/O, or blocking locks inside render. UI/MIDI commands are received through a bounded queue, and stale notifications are quarantined by project generation. Sample views and metadata are published together. Plaits' upstream shared RNG is not safe for simultaneous rendering on multiple cores.
 
-On the Pi, core 0 handles USB/UI/storage control, core 1 the display diff, core 2 the private VA helper plus project encode/decode, SoundFont decode, sample analysis, and live visual analysis, and core 3 the audio worker. The USB side consumes the worker's PCM ring; underruns become silence and a counter. On stop, disconnect, or project exchange, ownership is returned only after waiting for the worker-stop acknowledgement. Even on fallback paths, two DSP owners never run at the same time.
+On the Pi, core 0 handles USB/UI/storage control, core 1 the display diff, core 2 the CHIMERA anatomy and VA helpers plus project encode/decode, SoundFont decode, sample analysis, and live visual analysis, and core 3 the audio worker. On Pi 4, cores 1 and 2 also render independent 24-frame voice sub-blocks ahead of core 3. The display has priority on core 1. A job belongs to one helper for its entire lifetime. Core 3 checks the published checkpoint and renders locally if it is late. The USB side consumes the worker's PCM ring; underruns become silence and a counter. On stop, disconnect, or project exchange, ownership is returned only after waiting for the worker-stop acknowledgement. Even on fallback paths, two DSP owners never run at the same time.
 
-The VA helper publishes value-only voice snapshots into [fixed 32 job slots](../src/va_sample_slot.h). The private shadow is kept per fixed key — 16 main + 32 shared — and voices are not re-copied when the selection order changes. When the target is fewer than 12 voices, at most 8 jobs are used; at 12 voices or more, the earliest 3 voices remain on the canonical side and at most 32 jobs are selected. It computes only samples that use no shared math cache or coefficient updates. An empty candidate order is invalidated on command/trigger/shared-voice-ownership changes and rebuilt at the next quantum. While VA candidates exist, the order is rebuilt every quantum as before. On unchanged blocks without VA, not all voices are scanned every time; each sample still verifies the live instrument kind, env, and gate. FPCR, generation, allocation age, sample/voice/gate/frequency, and completion are checked and the result is adopted at the original render position; a late job is not waited for and is computed canonically. Mix/FX order and sounding count follow the canonical render; the VA16 guarantee and the shared 32 best effort hold. Plaits, Clouds/Rings, the shared RNG, the Sampler reader, and serial FX remain on core 3. The shadow is reused only across consecutive adoptions of the same voice and is resynchronized at gaps. The Pi 4's CPU-only heap is the 960MiB at C0000000..FBFFFFFF, separated from the DMA LOW/HIGH areas, and I/O goes through LOW scratch.
+The VA helper publishes value-only voice snapshots into [fixed 32 job slots](../src/va_sample_slot.h). The private shadow is kept per fixed key — 16 main + 32 shared — and voices are not re-copied when the selection order changes. When the target is fewer than 12 voices, at most 8 jobs are used; at 12 voices or more, the earliest 3 voices remain on the canonical side and at most 32 jobs are selected. It computes only samples that use no shared math cache or coefficient updates. An empty candidate order is invalidated on command/trigger/shared-voice-ownership changes and rebuilt at the next quantum. While VA candidates exist, the order is rebuilt every quantum as before. On unchanged blocks without VA, not all voices are scanned every time; each sample still verifies the live instrument kind, env, and gate. FPCR, generation, allocation age, sample/voice/gate/frequency, and completion are checked and the result is adopted at the original render position; a late job is not waited for and is computed canonically. Mix/FX order and sounding count follow the canonical render; the VA16 guarantee and the shared 32 best effort hold. Plaits, Clouds/Rings, the shared RNG, the Sampler reader, and serial FX remain on core 3. The shadow is reused only across consecutive adoptions of the same voice and is resynchronized at gaps. The Pi 4 CPU-only heap covers 5,056 MiB on the 8 GB board and 960 MiB on the 4 GB board. Storage uses DMA-accessible scratch.
 
-Core 2 also runs 192-frame [render-ahead bundles](../src/render_bundle_slot.h) for already-sounding Additive, PhaseDist, Formant, Wavetable and VA voices, VA Layer children included. The owner builds a bundle only when the voice's parameters resolve to clamped bases and no gate end, step, retrigger or clip follow falls inside the window; it adopts the worker's checkpoint at each 24-frame sub-block, validates generation/epoch/instance/frequency/gate per sample, falls back to the canonical render of the same samples on any change or lateness, and cross-checks sub-blocks bit-exactly. A bundled VA copy runs without the owner's trigger-bank memo (same results, no shared writes); Layer gain/pan/detune and leaf FX stay on the owner. A voice with a bundle is not also given to the per-sample VA helper.
+Core 2 also runs 192-frame [render-ahead bundles](../src/render_bundle_slot.h) for already-sounding Additive, PhaseDist, Formant, Wavetable and VA voices, VA Layer children included. The owner builds a bundle only when the voice's parameters resolve to clamped bases and no gate end, step, retrigger or clip follow falls inside the window; it adopts the worker's checkpoint at each 24-frame sub-block, validates generation/epoch/instance/frequency/gate per sample, falls back to the canonical render of the same samples on any change or lateness, and cross-checks sub-blocks bit-exactly. A bundled VA copy runs without the owner's trigger-bank memo (same results, no shared writes); Layer gain/pan/detune and leaf FX stay on the owner. At the 24-frame device quantum, the owner spreads new VA bundle starts across the eight quanta they cover. A rotating voice cursor gives each sounding VA slot a turn. Other eligible engines publish immediately so their workers have the full render-ahead interval. Each helper owns a ready bitmap and chooses the earliest sample deadline after each 24-frame checkpoint. Long voice bundles share the lane with other voices and TEXTURE conversion work. Ordinary polyphonic notes use the same checks as track voices. Composite and kit contexts stay on the audio owner for the non-VA engines. Voices render locally until their first checkpoint. A voice with a bundle is not also given to the per-sample VA helper.
 
 The Sampler is called directly from the render loop into a [dedicated render function](../src/engine_synth.cpp) and does not pass through the large frame and branching of the common all-engine function. Pitch and the conventional 5 controls are updated through a common helper, preserving the order of sampler processing, gain, kit watch, and profiling. The Sampler's bin/activity metadata is assembled only for blocks that are actually measured.
 
@@ -100,11 +100,22 @@ The canonical sources for update raw-write boundaries, keys, and trials are [upd
 
 `ResonatorDsp` isolates original resource macros and owns a control-time allocated Part and 32,768-word reverb memory per track. Rendering and reset allocate nothing. The single DSP owner restores per-instance upstream RNG state; this is not a multicore safety guarantee. A native 24-frame quantum runs at 48 kHz. MIDI strums serialize simultaneous notes (four-note chord spread at most 1.5 ms); analog onset detection/debounce is outside this MIDI boundary. Original internal 1/2/4 voice allocation and tails remain. Frequency-knob transpose (0–60 semitones) and FM apply to the original tonic/note fields; the bonus-only chord control is not exposed.
 
+Track TALK inserts collect the current mouth output in track and insert order.
+After the track mix, each group advances up to four independent tracts on
+AArch64 NEON. A mask preserves paused lanes. Kit, Layer and group inserts can
+advance a single tract using four adjacent junctions per vector.
+
+The USB diagnostic `DSPPEAK` compares VA with 0, 16 and 31 TALK inserts, the
+dense mono-granular TEXTURE setting, and the drum/FX chain. Its last condition
+times every track and insert on the same slowest measured block. Insert times
+are included in their enclosing stage. The paired chain condition runs without
+the extra clock reads.
+
 ### Native texture adapter
 
-`TextureDsp` owns its processor and original 118,784 + 65,408 byte buffers through `alloc_new`, allocated once per track at Engine construction. Original 32-frame/32kHz processing, 4 modes, 4 quality combinations and μ-law low-fidelity storage remain. One `Prepare` call precedes each Process on the single owner; unlike the original asynchronous hardware foreground loop, this cadence is deterministic. Each instance preserves upstream RNG state. DSP state, freeze memory and tails are reset on project load and Panic and are not serialized.
+`TextureDsp` owns its processor and original 118,784 + 65,408 byte buffers through `alloc_new`, allocated once per track at Engine construction. Original 32-frame/32kHz processing, 4 modes, 4 quality combinations and μ-law low-fidelity storage remain. One `Prepare` call precedes each Process on the single owner; unlike the original asynchronous hardware foreground loop, this cadence is deterministic. Each processor owns its grain and spectral random stream. Each pending FFT frame reserves its draws before a note can reseed that stream. The input block closes on the same sample for all tracks. The processor finishes 16 native output frames at a time, so the diffusion, filters, reverb and wet/dry mix for the second half run in the following USB quantum. Granular mode schedules grains and reserves their random draws for the full native block, then renders their envelopes, overlaps and gain normalization in the two output ranges. DSP state, freeze memory and tails are reset on project load and Panic and are not serialized.
 
-`TextureVoice` uses a 193-tap Kaiser FIR on the 96kHz common grid, rational 2:3 / 3:2 conversion and native int16 codec quantization. The fixed buffering is 48 host frames plus 1 ms FIR delay at each boundary (about 3 ms before native-mode latency). There is no extra amplitude envelope or native-buffer shortening. Input selection uses capture source IDs 0–60. Line In is the current sanitized frame; all internal sources use the previous completed frame. Separate next/previous arrays make track order irrelevant, including feedback routes. Source changes retain native recorded memory; mode/quality changes follow upstream resets. Texture runs continuously when selected, including stopped transport; Panic suspends it until Start, a trigger or instrument selection.
+`TextureVoice` uses a 193-tap Kaiser FIR on the 96kHz common grid, rational 2:3 / 3:2 conversion and native int16 codec quantization. The fixed buffering is 48 host frames plus 1 ms FIR delay at each boundary (about 3 ms before native-mode latency). There is no extra amplitude envelope or native-buffer shortening. Input selection uses capture source IDs 0–60. Line In is the current sanitized frame; all internal sources use the previous completed frame. The audio owner swaps the two bus banks after every sample. This preserves feedback and track order without copying 60 stereo frames each time. Both 24-frame input halves and both 16-frame native output halves of a TEXTURE block can be converted on a render helper. The last output of a 24:16 conversion uses input 22. The owner publishes the second input half as soon as that sample arrives and appends input 23 to the history for the following half. Each job owns its FIR history and carries the sample deadline for consumption. At that deadline the audio owner immediately computes any missing result with identical tap order. Source changes retain native recorded memory; mode/quality changes follow upstream resets. Texture runs continuously when selected, including stopped transport; Panic suspends it until Start, a trigger or instrument selection.
 
 Freeze/Trigger controls use edges. Upstream Prepare can release Freeze after mode/quality reset without changing persistent parameter bases; the display reports actual BUFFER FROZEN/RECORDING telemetry. Toggle Freeze off/on to latch again. All 15 IDs use the standard resolver. The Cortex-M shift, unsigned fixed-point and table-endpoint safety overlays are generated outside immutable vendored sources; see the host validation JSON and provenance.
 
@@ -114,8 +125,15 @@ automation, gesture, macro, lock or Control All targets the bank, the standard
 per-parameter resolver still runs in its original order. Otherwise clamped base
 values (including a locked Sound snapshot) are copied without a persistent cache.
 The texture boundary FIR uses the original 193 coefficients and tap order,
-phase-packed coefficient vectors, mirrored history and AArch64 stereo-pair NEON
-FMAs. The fixed 48/32-frame interface and latency apply throughout.
+mirrored history and AArch64 NEON FMAs. The converter groups input history
+by phase so each coefficient feeds eight stereo outputs in the same tap order.
+A scalar loop handles the remainder of a partial tile. The fixed 48/32-frame interface and latency apply throughout.
+
+### Mixer control evaluation
+
+At a control boundary the audio owner reads each track's 27 mixer, compressor and insert controls together. It applies scene morph, automation, gestures, macro routes, step locks and Control All in that order. Ordered rows within a layer retain their order. The scene interpolation cache belongs to the track and checks both endpoints and the mix position. Dynamic sources are sampled on every refresh. Shared group and performance FX arbitrate between the tracks that address each control. The strongest layer wins and the lowest track index breaks ties.
+
+The group mixer visits buses with assigned tracks, an enabled insert or tail, or moving gain, send or parallel controls. A control refresh can wake an empty group on the same sample. An unused track return skips its gain and pan products once both the strip send and the independent voice sends are zero. Pre/post fader smoothing and downstream delay and reverb tails keep advancing. Track and master continuous controls stop repeating the one-pole update once a sample leaves the entire bank bit-identical. A target edit wakes the bank on that sample. An inactive track insert synchronizes its bypassed controls on the next live sample and continues processing while its tail is active.
 
 ## Looper / Song audio lanes
 
@@ -170,7 +188,7 @@ The recording Circle FAT backend pre-allocates `.part` up to the maximum length 
 
 Fallible allocation for mounting and file processing looks at the reusable amount of the Circle heap buckets and a diagnostic headroom and refuses in advance. Preset mount Undo holds the before/after of an independent Track rather than a whole Pattern. Large SF2 payloads go to high RAM with a resident cache of at most 512MiB; voices sounding pin them. Only unpinned old cache entries are evicted, and a non-resident sound is refused with a reason until reloaded. A resource mount failure does not partially replace the original Track.
 
-The RESONATOR/TEXTURE descriptors carry average/burst costs per model/quality. The single DSP owner admits the 16-Track total within a budget of 300µs average / 1,200µs burst and refuses excess requests as `DSP budget`. When a high-cost change to an already accepted engine is refused, the previously accepted value is kept. The Texture mode0/q1 declaration is 21/81µs and Resonator model2 is 21/80µs. Quality and upstream internal voice counts are not changed automatically. Rings String's coefficient cache and Clouds' integer popcount and windowed SIMD match the original computation and retain the provenance of generated derivative files.
+The RESONATOR/TEXTURE descriptors carry average/burst costs per model/quality. The audio owner maintains the total by subtracting a track’s previous reservation and adding its requested cost. A refused edit retains that track’s admitted parameters. Changing instrument releases the previous reservation and refusal indicator. The owner admits the 16-Track total within a budget of 300µs average / 1,200µs burst and refuses excess requests as `DSP budget`. When a high-cost change to an already accepted engine is refused, the previously accepted value is kept. The Texture mode0/q1 declaration is 21/81µs and Resonator model2 is 21/80µs. Quality and upstream internal voice counts are not changed automatically. Rings String’s coefficient cache lives in the compiled string_core port. Host tests compare the port directly with the pinned upstream string.cc. Clouds uses integer popcount and windowed SIMD for correlation.
 
 The dynamic UI computes 30Hz release slots from a monotonic clock and allows drawing/packet preparation from 8ms before. USB submission and clean-frame completion wait until release, and late slots do not accumulate. The immediate frame on context change and the immutable ownership while blocked are preserved. Core 1 handles diff rectangles; core 0 handles frame drawing and USB submission. Reflection into the USB shadow and completion of the full-screen diff scan are counted per screen; rectangle counts are not converted into fps. Unchanged pixels are not transferred.
 
@@ -257,7 +275,7 @@ Step SLIDE/ACCENT are saved into phrases as common 2-bit attributes, and STEP/TR
 
 The [common source inventory](../src/engine_sources.mk) is shared between the host and Circle. Engine generation/resources are in engine.cpp, parameter resolution in engine_parameters.cpp, sequencer timing in engine_sequence.cpp, voice allocation in engine_voice.cpp, recording/freeze in engine_recording.cpp, launch/song in engine_launch.cpp, commands in engine_command.cpp, engine DSP in engine_synth.cpp, and sample render/mix in engine_render.cpp. The translation-unit split does not change the sole DSP owner or the parameter resolution order.
 
-The 96 Pitch states are reserved in bulk in an Engine-internal fallible Pool before audio starts and bound exclusively to each slot. The Pool is constructed before the slots and destroyed after them. No reservation happens on automation-driven FX selection, reset, or render. A pool failure connects to the existing stage_project refusal and does not report success with partial sounding. Initialization of a standalone slot fixture uses an independent fallible reservation. See [allocation policy](allocation-policy.md).
+The 160 stereo pitch histories are reserved in bulk in an Engine-internal fallible Pool before audio starts and bound exclusively to each slot. The Pool is constructed before the slots and destroyed after them. No reservation happens on automation-driven FX selection, reset, or render. A pool failure connects to the existing stage_project refusal and does not report success with partial sounding. Initialization of a standalone slot fixture uses an independent fallible reservation. See [allocation policy](allocation-policy.md).
 
 Asynchronous SoundFont loading hands decoding to core 2 via [SoundFontLoadSlot](../src/soundfont_load_slot.h). The worker does not touch the real filesystem and requests reads of at most 64KiB from the task. Even on cancel, scratch is not freed before the read response. The Browser's SF2/Preset OPEN proceeds while retaining the original sound, and does not mount if the original Track/generation/asset dependencies have changed. The synchronous API is kept for boot and host/probe. UI/input and the DSP stay in the normal loop, and no render owner is added for decoding.
 
@@ -306,3 +324,63 @@ The existing attachment path exchanges it at a bar boundary, retires source
 voices, retriggers held keys and applies a 64-sample output transition. No source
 engine continues rendering while the Sampler is active; heavy per-step sound
 locks and clip overrides are bypassed until return. Track strip FX remain live.
+
+
+Spectral Freeze uses a shared prepared 256-point real PFFFT plan and Hann window.
+The render owner supplies disjoint aligned transform data and scratch in the
+voice's tape workspace. Each voice retains its own overlap-add, held spectrum,
+phase and meters. Tape primes individual playback and overdub cells from
+resident PCM, the nonblocking page reader or the note's original fallback
+oscillator. CHIMERA voices in an engine share one immutable set of seven
+resting geometries. Each running tract owns its waveguide state. The control owner constructs all seven bodies into that tract’s arena and retains the occupied bytes for each initial state. A species change restores the corresponding bytes at the same address. The audio owner never enters the Rust constructor or its build lock.
+
+CHIMERA allocates one prebuilt model arena per admissible tract, with one
+arena retained for the instrument editor on boards without playback capacity.
+The anatomical solver reuses the shared endpoint between consecutive contour
+segments while preserving vertex crossings and their order.
+
+The CHIMERA geometry worker owns its own three human-body models and point
+buffers. Core 3 predicts the next articulator posture using the same dynamics
+as the voice and offers it to core 2 through one bounded job. At the control
+tick the audio owner compares the full posture, body and area law. A match
+supplies the contour, grid and contact normals. A miss runs the original
+geometry solver immediately. Core 3 always advances the acoustic network,
+contacts, envelopes and score on the original timeline. At each acoustic control
+boundary it identifies sections with changing areas or lengths. Stationary
+sections reuse their half-section coefficients and series-branch loads.
+Flow, momentum, moving boundaries, radiation and pressure continue at the
+original internal sample rate. Independent raw
+geometry targets permit reuse of an unchanged posture while area slew and
+wall motion continue. DSP diagnostics count submitted and adopted jobs.
+
+When staging a project, the control owner prepares the requested Clouds layout
+in a spare buffer for each TEXTURE track. ApplySnapshot transfers its ownership
+to the audio thread. A lock that changes the requested mode or quality before
+the first native quantum selects the normal seeded initialization. The spare
+is allocated on the control thread and retained for the next exchange.
+
+TEXTURE converts 24 host frames to 16 native frames at a time. Clouds still
+receives 32 native frames per process call. The audio owner upsamples the first
+output half when its first host frame is requested and the second half after
+the native tail finishes. Both play at the original sample positions. AArch64
+packs and unpacks the signed 16-bit stereo codec four frames at a time, with
+half-away-from-zero rounding, saturation and zero for nonfinite input. In spectral mode each 4096-point
+hop captures its controls and reserves the original random stream in channel
+order. Windowing, forward FFT, spectral modification, inverse FFT and
+overlap-add run across successive quanta. A stereo hop uses ten of the
+32 available calls before the synthesis ring reads the result. This keeps
+the existing analysis window, hop size, output sample position and reseed
+behavior.
+
+
+The 16 track and 32 polyphonic slots each capture the patch of the active engine in shared storage. Texture can process an external signal before receiving a note, so it owns an independent input state. The VA SAW, DAISY VA, VA DUAL, FM 2 OP and FM6 models share one oscillator backend per sounding slot. The FM tables and VA trigger templates are prepared before playback. The synthesizer names and parameter IDs select their respective models when loading a patch.
+
+ACID uses a PolyBLEP saw/pulse morph, a two-times oversampled Open303 four-stage ladder and a 150 Hz high-pass in the resonance loop. The sequencer drives separate amplitude and filter envelopes. Analog and synthetic drum banks share the track clock and mix path. The analog hat uses six square oscillators and a swing VCA. The synthetic hat uses ring modulation and a linear VCA. Both respond to note pitch and TUNE.
+
+The Rings modal bank updates filter coefficients when frequency, structure, brightness, damping or resolution changes. Pickup position and all resonating filter states continue updating during playback. Each Rings Part owns the excitation stream used by its pluckers and strings. Until a string first receives nonzero input, its delay lines and filter histories contain only zero. During this interval the engine advances the dispersion noise, native clock and parameter ramps in the same order as an excited string. From the first input onward it renders the full feedback path, including every decay sample.
+
+Clouds grains at their original pitch read contiguous samples up to the ring wrap. At integer phase the Hermite reader uses its second tap and the linear and zero-order readers use their first. The stretch search uses a sliding sign count for a uniform reference window and evaluates four adjacent candidate offsets per NEON vector for mixed signs. The two halves of a native block share the work of packing the next search. The earlier half of this work observes the completed recording and stores target words separately until the next Prepare. A change of layout discards them. A packed word with one sign throughout its interpolation neighbourhood bypasses sample interpolation. Each search interval keeps its original quota and updates equal-score ties in the same order, so the player can read the partial best position at every native block boundary.
+
+On project adoption the audio owner schedules the 16 polyphonic Plaits slot resets across subsequent render calls. Each slot initializes all 24 upstream models. A note that needs a pending slot initializes it before setting its parameters and triggering it. The project seed and slot number determine the initialization seed in both paths.
+
+The device queues 192 output frames in normal operation. While preparing a project with multiple TEXTURE tracks, it can queue up to 384 frames. The render core retains this limit for 64 quanta after adoption, then lets the USB reader drain the additional lead in order. At 48 kHz the extra lead is at most 4 ms during that transition.

@@ -27,8 +27,14 @@ int main(int argc,char** argv){using namespace groove;assert(argc==2);
  assert(fs.write("PRESETS/M1 Piano.mgxp",0,retired,sizeof retired,true));
  assert(fs.write("FACTORY/PRESETS/LIBRARY/DX7 Lately Bass.mgxp",0,retired,sizeof retired,true));
  assert(fs.write("PRESETS/DX7 Lately Bass.mgxp",0,retired,sizeof retired,true));
- FactoryInstallReport again;assert(install_factory_content(fs,sample.data(),unsigned(sample.size()),again) && again.repaired==0 && again.retired==4);assert(!fs.exists("FACTORY/DEMOS/01-Neon-House.mgx") && !fs.exists("FACTORY/DEBUG/Benchmark.mgx"));
+ for(const char* name:{"8bit PWM Bass","Game Boy Lead","Chip Arp Lead","Donk Stack"}){
+  char path[128];std::snprintf(path,sizeof path,"FACTORY/PRESETS/LIBRARY/%s.mgxp",name);
+  assert(fs.write(path,0,retired,sizeof retired,true));
+ }
+ assert(fs.write("PRESETS/Game Boy Lead.mgxp",0,retired,sizeof retired,true));
+ FactoryInstallReport again;assert(install_factory_content(fs,sample.data(),unsigned(sample.size()),again) && again.repaired==0 && again.retired==8);assert(!fs.exists("FACTORY/DEMOS/01-Neon-House.mgx") && !fs.exists("FACTORY/DEBUG/Benchmark.mgx"));
  assert(!fs.exists("FACTORY/PRESETS/LIBRARY/M1 Piano.mgxp") && fs.exists("FACTORY/PRESETS/LIBRARY/GM Grand Piano.mgxp"));
+ assert(!fs.exists("FACTORY/PRESETS/LIBRARY/Game Boy Lead.mgxp") && fs.size("PRESETS/Game Boy Lead.mgxp")==sizeof retired);
  assert(fs.size("PRESETS/M1 Piano.mgxp")==sizeof retired);assert(fs.size("PRESETS/DX7 Lately Bass.mgxp")==sizeof retired);assert(!fs.exists("FACTORY/PRESETS/LIBRARY/DX7 Lately Bass.mgxp"));
  // A modified factory original and a corrupted factory WAV recover, user
  // edits persist. The supplied demo is staged content, not an installer

@@ -3,6 +3,7 @@
 import argparse
 import sys
 import time
+from remote import decode_log_chunk
 from usb_remote import UsbLink
 
 
@@ -25,9 +26,7 @@ def main():
                     break
                 time.sleep(0.25)
                 continue
-            data = bytes.fromhex(text)
-            if len(data) > 64:
-                raise ValueError('Oversized device log chunk')
+            data = decode_log_chunk(text)
             output.write(data)
             output.flush()
     except KeyboardInterrupt:

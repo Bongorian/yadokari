@@ -214,8 +214,8 @@ VoiceRefusal Performance::layer_chimera_warning(unsigned* talk_slots)const{
  const auto& mix=visual_.chimera_mix;
  for(unsigned k=0;k<t.layer.count;++k)for(unsigned v=0;v<t.layer.count;++v){
   uint8_t selected=0;layer_note_cost(t.layer,t.layer.parts[k].key_low,t.layer.parts[v].velocity_low,&selected);
-  unsigned talk=mix.talk;const unsigned need=layer_chimera_tracts(t.layer,selected,talk);
-  const auto reason=chimera_refusal(need,talk,visual_.sample?visual_.chimera_available:true);
+  unsigned talk=mix.talk,models=0;const unsigned need=layer_chimera_tracts(t.layer,selected,talk,&models);
+  const auto reason=chimera_refusal(need,talk,visual_.sample?visual_.chimera_available:true,models);
   if(reason!=VoiceRefusal::None){if(talk_slots)*talk_slots=talk;return reason;}
   if(need && mix.tracts && need+mix.tracts>chimera_capacity(talk))return VoiceRefusal::Busy;
  }

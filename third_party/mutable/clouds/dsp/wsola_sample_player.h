@@ -71,6 +71,7 @@ class WSOLASamplePlayer {
 
     next_pitch_ratio_ = 1.0f;
     correlator_loaded_ = true;
+    staged_words_ = 0;
     search_source_ = 0;
     search_target_ = 0;
     
@@ -127,98 +128,94 @@ class WSOLASamplePlayer {
     }
   }
   
-  template<int32_t num_channels, Resolution resolution>
-  int32_t ReadSignBits(
-      const AudioBuffer<resolution>* buffer,
-      int32_t phase_increment,
-      int32_t source,
-      int32_t size,
-      uint32_t* destination) {
-    int32_t phase = 0;
-    uint32_t bits = 0;
-    uint32_t bit_counter = 0;
-    int32_t num_samples = 0;
-    if (source < 0) {
-      source += buffer->size();
-    }
-    while ((phase >> 16) < size) {
-      int32_t integral = source + (phase >> 16);
-      uint16_t fractional = phase & 0xffff;
-      float s = buffer[0].ReadLinear(integral, fractional);
-      if (num_channels == 2) {
-        s += buffer[1].ReadLinear(integral, fractional);
-      }
-      bits |= s > 0.0f ? 1 : 0;
-      if ((bit_counter & 0x1f) == 0x1f) {
-        destination[bit_counter >> 5] = bits;
-        num_samples += 32;
-      }
-      ++bit_counter;
-      bits <<= 1;
-      phase += phase_increment;
-    }
-    while (bit_counter & 0x1f) {
-      if ((bit_counter & 0x1f) == 0x1f) {
-        destination[bit_counter >> 5] = bits;
-        num_samples += 32;
-      }
-      ++bit_counter;
-      bits <<= 1;
-    }
-    return num_samples;
+  void DiscardStagedSearch() { staged_words_ = 0; }
+
+  // After Play the next search geometry and recorded input are both final.
+  // In split rendering half the sign-packing work can run in the other USB
+  // quantum. Keep it private until Prepare commits to the same layout.
+  template<Resolution resolution>
+  void StageSearch(const AudioBuffer<resolution>* buffer) {
+    if (correlator_loaded_ || staged_words_) return;
+    const int32_t increment = SearchIncrement();
+    const int32_t target_samples = SampleCount(window_size_ * 2, increment);
+    staged_words_ = (target_samples * 3 / 4) / 32;
+    PackChannels(buffer, increment, search_target_ - window_size_, 0,
+                 staged_words_ * 32, staged_target_);
   }
-  
+
   template<Resolution resolution>
   void LoadCorrelator(const AudioBuffer<resolution>* buffer) {
-    if (correlator_loaded_) {
-      return;
-    }
-    float stride = window_size_ / 2048.0f;
-    CONSTRAIN(stride, 1.0f, 2.0f);
-    stride *= 65536.0f;
-    int32_t increment = static_cast<int32_t>(
-          stride * (next_pitch_ratio_ < 1.25f ? 1.25f : next_pitch_ratio_));
-    int32_t num_samples = 0;
-    if (num_channels_ == 1) {
-      num_samples = ReadSignBits<1>(
-          buffer,
-          increment,
-          search_source_,
-          window_size_,
-          correlator_->source());
-      ReadSignBits<1>(
-          buffer,
-          increment,
-          search_target_ - window_size_,
-          window_size_ * 2,
-          correlator_->destination());
-    } else {
-      num_samples = ReadSignBits<2>(
-          buffer,
-          increment,
-          search_source_,
-          window_size_,
-          correlator_->source());
-      ReadSignBits<2>(
-          buffer,
-          increment,
-          search_target_ - window_size_,
-          window_size_ * 2,
-          correlator_->destination());
-    }
-    correlator_->StartSearch(
-        num_samples,
-        search_target_ - window_size_ + (window_size_ >> 1),
-        increment);
+    if (correlator_loaded_) return;
+    const int32_t increment = SearchIncrement();
+    const int32_t samples = SampleCount(window_size_, increment);
+    const int32_t target_samples = SampleCount(window_size_ * 2, increment);
+    PackChannels(buffer, increment, search_source_, 0, samples, correlator_->source());
+    uint32_t* target = correlator_->destination();
+    for (int32_t w = 0; w < staged_words_; ++w) target[w] = staged_target_[w];
+    PackChannels(buffer, increment, search_target_ - window_size_, staged_words_ * 32,
+                 target_samples, target + staged_words_);
+    correlator_->StartSearch((samples + 31) & ~31,
+        search_target_ - window_size_ + (window_size_ >> 1), increment);
+    staged_words_ = 0;
     correlator_loaded_ = true;
   }
+
+  // Sample ordinals are relative to the same fixed-point phase origin in
+  // both quanta. Start at a whole output word; zero-pad only the final word.
+  template<int32_t channels, Resolution resolution>
+  static void PackSigns(const AudioBuffer<resolution>* buffer, int32_t increment,
+                        int32_t source, int32_t begin, int32_t end, uint32_t* dest) {
+    if (source < 0) source += buffer->size();
+    int32_t phase = begin * increment;
+    while (begin < end) {
+      const int32_t n = std::min(end - begin, 32);
+      const int32_t first = source + (phase >> 16);
+      const int32_t last = source + ((phase + (n - 1) * increment) >> 16);
+      const int32_t span = last - first + 2;
+      const bool positive = buffer[0].ReadZOH(first, 0) > 0.0f;
+      uint32_t word = 0;
+      if (span <= 128 && buffer[0].HasOneSign(first, span, positive)
+          && (channels == 1 || buffer[1].HasOneSign(first, span, positive))) {
+        word = positive ? UINT32_MAX : 0;
+        phase += n * increment;
+      } else {
+        for (int32_t i = 0; i < n; ++i, phase += increment) {
+          const int32_t index = source + (phase >> 16);
+          const uint16_t frac = static_cast<uint16_t>(phase);
+          float sample = buffer[0].ReadLinear(index, frac);
+          if (channels == 2) sample += buffer[1].ReadLinear(index, frac);
+          word = (word << 1) | uint32_t(sample > 0.0f);
+        }
+      }
+      *dest++ = word << (32 - n);
+      begin += n;
+    }
+  }
+
  private:
+  static int32_t SampleCount(int32_t size, int32_t increment) {
+    return ((size << 16) + increment - 1) / increment;
+  }
+  int32_t SearchIncrement() const {
+    float stride = window_size_ / 2048.0f;
+    CONSTRAIN(stride, 1.0f, 2.0f);
+    return static_cast<int32_t>((stride * 65536.0f)
+        * (next_pitch_ratio_ < 1.25f ? 1.25f : next_pitch_ratio_));
+  }
+  template<Resolution resolution>
+  void PackChannels(const AudioBuffer<resolution>* buffer, int32_t increment,
+                    int32_t source, int32_t begin, int32_t end, uint32_t* dest) {
+    if (num_channels_ == 1) PackSigns<1>(buffer, increment, source, begin, end, dest);
+    else PackSigns<2>(buffer, increment, source, begin, end, dest);
+  }
+
   template<Resolution resolution>
   void ScheduleAlignedWindow(
       const AudioBuffer<resolution>* buffer,
       Window* window) {
     int32_t next_window_position = correlator_->best_match();
     correlator_loaded_ = false;
+    staged_words_ = 0;
     window->Start(
         buffer->size(),
         next_window_position - (window_size_ >> 1),
@@ -275,6 +272,9 @@ class WSOLASamplePlayer {
   
   float next_pitch_ratio_;
   bool correlator_loaded_;
+  int32_t staged_words_;
+  // Target span <= 2 * kMaxWSOLASize and the sampling step is at least 1.
+  uint32_t staged_target_[kMaxWSOLASize * 3 / (2 * 32)];
   int32_t search_source_;
   int32_t search_target_;
   

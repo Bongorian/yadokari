@@ -13,6 +13,7 @@ public:
  ~CMk3Audio(){if(m_WorkerStarted){m_RenderSlot->request_stop();while(!m_RenderSlot->stopped()){} }}
  bool start() override {if(m_RenderSlot){m_WorkerStarted=m_RenderSlot->start(this,[](void* ctx,float* main,float* cue,unsigned n){static_cast<CMk3Audio*>(ctx)->RenderOnWorker(main,cue,n);});if(!m_WorkerStarted)return false;unsigned t=CTimer::GetClockTicks();while(m_RenderSlot->available()<groove::AudioRenderSlot::target && uint32_t(CTimer::GetClockTicks()-t)<500000u){} if(m_RenderSlot->available()<groove::AudioRenderSlot::block)return false;}m_Started=Start();return m_Started;}
  void EfficiencyMeter(groove::EfficiencyAudioMeter* meter){__atomic_store_n(&m_Efficiency,meter,__ATOMIC_RELEASE);}
+ unsigned worker_available()const{return m_WorkerStarted?m_RenderSlot->available():0;}
  unsigned worker_missing()const{return m_WorkerStarted?m_RenderSlot->missing():0;}
  struct WorkerWindow {u64 total_us;u32 blocks,max_us,over500,debt_max_us;};
  void BeginWorkerWindow(){__atomic_store_n(&m_WorkerWindowEnabled,0u,__ATOMIC_RELEASE);__atomic_store_n(&m_WorkerWindowTotal,u64(0),__ATOMIC_RELAXED);__atomic_store_n(&m_WorkerWindowBlocks,0u,__ATOMIC_RELAXED);__atomic_store_n(&m_WorkerWindowMax,0u,__ATOMIC_RELAXED);__atomic_store_n(&m_WorkerWindowOver500,0u,__ATOMIC_RELAXED);__atomic_store_n(&m_WorkerDebt,0u,__ATOMIC_RELAXED);__atomic_store_n(&m_WorkerDebtMax,0u,__ATOMIC_RELAXED);__atomic_store_n(&m_WorkerWindowEnabled,1u,__ATOMIC_RELEASE);}

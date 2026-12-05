@@ -3,7 +3,7 @@
   "origin": "MGXC13 Factory normalization content/factory-normalization 2f1ab70d: 182 exact replacements (158 Preset + 24 Kit), 5 Presets unchanged; shared assets unchanged.",
   "format": 13,
   "codec_commit": "eda8742fa151b04d9891c1bdaf0d1aa466141e7f",
-  "presets": 182,
+  "presets": 178,
   "kits": 24,
   "files": [
     {
@@ -132,11 +132,6 @@
       "sha256": "1f48366c6e80111861014dd611ce25f5933ac55d596a525cfb9136764835297f"
     },
     {
-      "path": "PRESETS/8bit PWM Bass.mgxp",
-      "bytes": 7665,
-      "sha256": "2f425701d0565ace309e811b2e25fa004a30d621f7cb3eb550d94b843b28f12c"
-    },
-    {
       "path": "PRESETS/909 Clap.mgxp",
       "bytes": 7910,
       "sha256": "065577d45032676be69e0c31737069c16fe93276bf7fdb5af6ff7d36a5706d2e"
@@ -195,11 +190,6 @@
       "path": "PRESETS/Casio CZ-101 Pad.mgxp",
       "bytes": 7610,
       "sha256": "134678e22e1d0602c4e5e25e628ead5f8f6c6ea3f5584ff83da8a93add6d6937"
-    },
-    {
-      "path": "PRESETS/Chip Arp Lead.mgxp",
-      "bytes": 7665,
-      "sha256": "7ca12426c3e28a813562413d6595f257c848117b9f83ba0bde2e5dce7d712263"
     },
     {
       "path": "PRESETS/Chiptune Chord Arp.mgxp",
@@ -275,11 +265,6 @@
       "path": "PRESETS/Digital Glass Keys.mgxp",
       "bytes": 7607,
       "sha256": "88ace572e6fdbf97acc9bfdc93c99b1fffd33c52e554981407067703224b8e51"
-    },
-    {
-      "path": "PRESETS/Donk Stack.mgxp",
-      "bytes": 8117,
-      "sha256": "f1db95bc105446cbe3fe73c19522958355ac26451a78fd80ddc009f9c15e1fec"
     },
     {
       "path": "PRESETS/Dub Chord Stab.mgxp",
@@ -380,11 +365,6 @@
       "path": "PRESETS/GM Synth Brass.mgxp",
       "bytes": 7592,
       "sha256": "31ef140a3b68d2476ceda1f5111d3f1c4d3f98a5e96b9c0babcbc2ec9030f226"
-    },
-    {
-      "path": "PRESETS/Game Boy Lead.mgxp",
-      "bytes": 7665,
-      "sha256": "4aae6bc8d3b209c9efd09e5470a7f1ff3ab3fa958df9e50663c073e36f30dee8"
     },
     {
       "path": "PRESETS/Genesis FM Bass.mgxp",

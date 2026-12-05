@@ -32,6 +32,9 @@
 #define CLOUDS_DSP_CORRELATOR_H_
 
 #include "stmlib/stmlib.h"
+#if defined(__aarch64__)
+#include <arm_neon.h>
+#endif
 
 namespace clouds {
   
@@ -49,11 +52,55 @@ class Correlator {
   }
 
   inline void EvaluateSomeCandidates() {
-    size_t num_candidates = (size_ >> 2) + 16;
-    while (num_candidates) {
-      EvaluateNextCandidate();
-      --num_candidates;
+    if (done_) return;
+    const int32_t available = size_ - candidate_;
+    const int32_t quota = (size_ >> 2) + 16;
+    int32_t remaining = available < quota ? available : quota;
+    const int32_t end = candidate_ + remaining;
+    const int32_t bits = size_ & ~31;
+    if (bits && best_score_ < uint32_t(bits)) {
+      EvaluateUniformReference(end, bits);
     }
+    // No later candidate can improve a perfect match. Still expose exactly
+    // the original number of candidates at this Prepare boundary.
+    if (best_score_ == uint32_t(bits)) candidate_ = end;
+    remaining = end - candidate_;
+#if defined(__aarch64__)
+    // Four neighbouring bit shifts share every input load. Keep a lane per
+    // candidate and visit the candidates in order to preserve tie breaking.
+    while (remaining >= 4) {
+      const int32_t shift = candidate_ & 31;
+      if (shift > 28) {
+        EvaluateNextCandidate();
+        --remaining;
+        continue;
+      }
+      const uint32_t* target = destination_ + (candidate_ >> 5);
+      const int32x4_t shifts = {shift, shift + 1, shift + 2, shift + 3};
+      const int32x4_t right = vsubq_s32(shifts, vdupq_n_s32(32));
+      uint32x4_t scores = vdupq_n_u32(0);
+      for (int32_t i = 0; i < (size_ >> 5); ++i) {
+        const uint32x4_t aligned = vorrq_u32(
+            vshlq_u32(vdupq_n_u32(target[i]), shifts),
+            vshlq_u32(vdupq_n_u32(target[i + 1]), right));
+        const uint32x4_t equal = vmvnq_u32(veorq_u32(vdupq_n_u32(source_[i]), aligned));
+        const uint8x16_t bits = vcntq_u8(vreinterpretq_u8_u32(equal));
+        scores = vpadalq_u16(scores, vpaddlq_u8(bits));
+      }
+      uint32_t score[4];
+      vst1q_u32(score, scores);
+      for (int32_t j = 0; j < 4; ++j) {
+        if (score[j] > best_score_) {
+          best_match_ = candidate_ + j;
+          best_score_ = score[j];
+        }
+      }
+      candidate_ += 4;
+      remaining -= 4;
+    }
+#endif
+    while (remaining-- > 0) EvaluateNextCandidate();
+    done_ = candidate_ >= size_;
   }
 
   void EvaluateNextCandidate();
@@ -65,6 +112,39 @@ class Correlator {
   inline bool done() { return done_; }
   
  private:
+  void EvaluateUniformReference(int32_t end, int32_t bits) {
+    const uint32_t reference = source_[0];
+    if (reference != 0 && reference != UINT32_MAX) return;
+    const int32_t words = bits / 32;
+    for (int32_t i = 1; i < words; ++i)
+      if (source_[i] != reference) return;
+
+    // Every offset matches a sliding count of one sign. Compute the first
+    // score, then replace only the departing and arriving bits.
+    const uint32_t* window = destination_ + candidate_ / 32;
+    const unsigned shift = unsigned(candidate_) & 31;
+    uint32_t score = 0;
+    for (int32_t i = 0; i < words; ++i) {
+      uint32_t aligned = window[i] << shift;
+      if (shift) aligned |= window[i + 1] >> (32 - shift);
+      score += __builtin_popcount(~(reference ^ aligned));
+    }
+    while (candidate_ < end) {
+      if (score > best_score_) {
+        best_score_ = score;
+        best_match_ = candidate_;
+        if (score == uint32_t(bits)) break;
+      }
+      const int32_t word = candidate_ / 32;
+      const unsigned bit = 31 - (unsigned(candidate_) & 31);
+      // Matching a zero subtracts a one when a one enters the window.
+      const uint32_t remove = (destination_[word] ^ ~reference) >> bit;
+      const uint32_t add = (destination_[word + words] ^ ~reference) >> bit;
+      score += (add & 1u) - (remove & 1u);
+      ++candidate_;
+    }
+  }
+
   uint32_t* source_;
   uint32_t* destination_;
   

@@ -78,39 +78,75 @@ float wavetable_spectral_sample(WavetablePhaseMap map,float step,float carrier,f
   for(int i=1;i<=length;++i){center[i]=center[i-1].times(unit);center[-i]={center[i].re,-center[i].im};}
  };
  powers(c+kWarpHarmonics,kWarpHarmonics,rotation(carrier));
- powers(m+kPmSidebands,kPmSidebands,rotation(modulator));
- // Jacobi-Anger expansion. The modulation index is at most 0.35*2*pi.
- // Four terms of each Bessel series suffice over that bounded interval.
- const float x=1.09955743f*map.pm,q=x*x;
- const float j[]={1-q*(1-q*(.25f-q*(1.f/36-q/576))),
-  x*(1-q*(.5f-q*(1.f/12-q*(1.f/144-q/2880)))),
-  q*(.5f-q*(1.f/6-q*(1.f/48-q/720))),
-  x*q*(1.f/6-q*(1.f/24-q*(1.f/240-q/4320)))};
- const float side[]={-j[3],j[2],-j[1],j[0],j[1],j[2],j[3]};
- // If every retained sideband is in the flat passband, the phase
- // modulation is common to all harmonics. Factor it out of the sum.
- const bool full_band=(kWarpHarmonics+(map.pm>0?kPmSidebands*map.ratio:0))*step<=.43f;
- const WavetableQuadrature common={j[0]+2*j[2]*m[kPmSidebands+2].re,
-                                   2*(j[1]*m[kPmSidebands+1].im+j[3]*m[kPmSidebands+3].im)};
+ auto carrier_term=[&](int harmonic){
+  const unsigned k=unsigned(harmonic+kWarpHarmonics);
+  return spectra[0].harmonic[k].mix(spectra[1].harmonic[k],depth-bin).times(c[k]);
+ };
  WavetableQuadrature result{};
- for(int h=-kWarpHarmonics;h<=kWarpHarmonics;++h){
-  const unsigned k=unsigned(h+kWarpHarmonics);
-  const auto a=spectra[0].harmonic[k].mix(spectra[1].harmonic[k],depth-bin);
-  auto term=a.times(c[k]);
-  if(!full_band){
-   WavetableQuadrature pm{};
-   const int extent=map.pm>0?kPmSidebands:0;
-   for(int n=-extent;n<=extent;++n){
-    const float frequency=fabsf((h+n*map.ratio)*step);
-    if(frequency>=.48f)continue;
-    const float gain=side[n+kPmSidebands]*fminf(1,(.48f-frequency)*20);
-    pm.re+=gain*m[n+kPmSidebands].re;pm.im+=gain*m[n+kPmSidebands].im;
-   }
-   term=term.times(pm);
+ if(map.pm==0){
+  // The centre band has unit amplitude even when the high-note limiter
+  // removes PM. Only the carrier harmonics still need their Nyquist taper.
+  const bool full_band=kWarpHarmonics*step<=.43f;
+  for(int h=-kWarpHarmonics;h<=kWarpHarmonics;++h){
+   const float frequency=fabsf(h*step);
+   if(frequency>=.48f)continue;
+   const float gain=full_band?1:fminf(1,(.48f-frequency)*20);
+   const auto term=carrier_term(h);
+   result.re+=term.re*gain;result.im+=term.im*gain;
   }
-  result.re+=term.re;result.im+=term.im;
+ }else{
+  powers(m+kPmSidebands,kPmSidebands,rotation(modulator));
+  // Jacobi-Anger expansion. The modulation index is at most 0.35*2*pi.
+  // Four terms of each Bessel series suffice over that bounded interval.
+  const float x=1.09955743f*map.pm,q=x*x;
+  const float j[]={1-q*(1-q*(.25f-q*(1.f/36-q/576))),
+   x*(1-q*(.5f-q*(1.f/12-q*(1.f/144-q/2880)))),
+   q*(.5f-q*(1.f/6-q*(1.f/48-q/720))),
+   x*q*(1.f/6-q*(1.f/24-q*(1.f/240-q/4320)))};
+  const float side[]={-j[3],j[2],-j[1],j[0],j[1],j[2],j[3]};
+  // If every retained sideband is in the flat passband, the phase
+  // modulation is common to all harmonics. Factor it out of the sum.
+  const bool full_band=(kWarpHarmonics+kPmSidebands*map.ratio)*step<=.43f;
+  // At the default 1:1 PM ratio, positive and negative sidebands at the
+  // same absolute harmonic have exactly the same anti-aliasing gain.
+  float gain_by_harmonic[kWarpHarmonics+kPmSidebands+1];
+  int last_harmonic=0;
+  const bool integer_bands=!full_band && map.ratio==1.f;
+  if(integer_bands){
+   for(int i=0;i<=kWarpHarmonics+kPmSidebands;++i){
+    const float frequency=i*step;
+    if(frequency>=.48f)break;
+    gain_by_harmonic[i]=fminf(1,(.48f-frequency)*20);
+    last_harmonic=i;
+   }
+  }
+  const WavetableQuadrature common={j[0]+2*j[2]*m[kPmSidebands+2].re,
+                                    2*(j[1]*m[kPmSidebands+1].im+j[3]*m[kPmSidebands+3].im)};
+  for(int h=-kWarpHarmonics;h<=kWarpHarmonics;++h){
+   auto term=carrier_term(h);
+   if(!full_band){
+    WavetableQuadrature pm{};
+    if(integer_bands){
+     const int first=-last_harmonic-h, last=last_harmonic-h;
+     for(int n=first>-kPmSidebands?first:-kPmSidebands;n<=last && n<=kPmSidebands;++n){
+      const int harmonic=h+n;
+      const float gain=side[n+kPmSidebands]*gain_by_harmonic[harmonic<0?-harmonic:harmonic];
+      pm.re+=gain*m[n+kPmSidebands].re;pm.im+=gain*m[n+kPmSidebands].im;
+     }
+    }else{
+     for(int n=-kPmSidebands;n<=kPmSidebands;++n){
+      const float frequency=fabsf((h+n*map.ratio)*step);
+      if(frequency>=.48f)continue;
+      const float gain=side[n+kPmSidebands]*fminf(1,(.48f-frequency)*20);
+      pm.re+=gain*m[n+kPmSidebands].re;pm.im+=gain*m[n+kPmSidebands].im;
+     }
+    }
+    term=term.times(pm);
+   }
+   result.re+=term.re;result.im+=term.im;
+  }
+  if(full_band)result=result.times(common);
  }
- if(full_band)result=result.times(common);
  const unsigned count=bank?bank->frames:kWavetableWaves;
  const unsigned a=unsigned(position),b=a+1<count?a+1:a;
  const float mix=position-a;

@@ -8,6 +8,14 @@
 #include "instrument_math.h"
 #include <math.h>
 namespace groove {
+void Engine::prepare_poly_plaits(unsigned slot){
+ const unsigned bit=1u<<slot;
+ if(!(plaits_reset_pending_&bit))return;
+ plaits_reset_pending_&=uint16_t(~bit);
+ auto& dsp=poly_plaits_[slot];
+ dsp.seed(plaits_reset_seed_^(0x6a09e667u+slot*123u));
+ dsp.init();
+}
 PlaitsVoice* Engine::plaits_dsp(unsigned t,Voice& v){
  if(v.instrument!=unsigned(Instrument::PlaitsMacro) || !plaits_)return nullptr;
  if(&v==&voices_[t])return &plaits_[t];
@@ -54,7 +62,7 @@ unsigned Engine::chimera_talk_slots(uint32_t victims,ChimeraMix* detail)const{
   if(detail && v.instrument==unsigned(Instrument::Chimera)){detail->layer=v.composite;detail->owner=p.owner;detail->tracts+=v.tract_count;}
   if(v.kit_pad<16){
    if(v.kit_insert.reserves_talk(unsigned(v.kit_insert_target[0])))++talk;
-   else if(detail && !v.sound_locked && !v.kit_fx_locks[0].enabled && v.sampler_source_epoch==sampler_source_epoch_[p.owner])++detail->pad_extra[p.owner][v.kit_pad];
+   else if(detail && !v.sound_locked && v.kit_hit_locks[0]==255 && v.sampler_source_epoch==sampler_source_epoch_[p.owner])++detail->pad_extra[p.owner][v.kit_pad];
   }
   if(v.composite)talk+=layer_talk_slots(v.leaf->fx);
  }
@@ -165,11 +173,11 @@ void Engine::release_shared(const SharedVoicePlan& victims){
  }
 }
 bool Engine::note_off_main(unsigned t) {
- auto& v=voices_[t]; ++v.voice_epoch;v.step_mono=v.tie_pending=false;v.step_pitch.reset();capture_voice_off(v);if(v.instrument==unsigned(Instrument::Sampler) && (v.looping || v.sample_mode==SampleMode::Gate))v.sampler.release(); v.daisy.note_off(); if(v.instrument==unsigned(Instrument::PolySaw) || v.instrument==unsigned(Instrument::PlaitsMacro) || v.instrument==unsigned(Instrument::FM) || v.instrument==unsigned(Instrument::Acid) || v.instrument>=unsigned(Instrument::WaveSequence))v.released=true;if(auto* dsp=plaits_dsp(t,v))dsp->release(); v.off_at=0;
+ auto& v=voices_[t]; ++v.voice_epoch;v.step_mono=v.tie_pending=false;v.step_pitch.reset();capture_voice_off(v);if(v.instrument==unsigned(Instrument::Sampler) && (v.looping || v.sample_mode==SampleMode::Gate))v.sampler.release(); v.oscillator.release_daisy(); if(v.instrument==unsigned(Instrument::PolySaw) || v.instrument==unsigned(Instrument::PlaitsMacro) || v.instrument==unsigned(Instrument::FM) || v.instrument==unsigned(Instrument::Acid) || v.instrument>=unsigned(Instrument::WaveSequence))v.released=true;if(auto* dsp=plaits_dsp(t,v))dsp->release(); v.off_at=0;
  if(v.midi_note && !midi(uint8_t(0x80|v.channel),v.note,0)){pending_midi_off_|=uint16_t(1u<<t);return false;}
  v.midi_note=false;pending_midi_off_&=uint16_t(~(1u<<t));return true;
 }
-bool Engine::release_poly(PolyVoice& p,bool immediate){va_candidates_dirty_=true;auto& v=p.voice;if(p.owner>=16)return true;++v.voice_epoch;capture_voice_off(v);if(v.midi_note){if(!midi(uint8_t(0x80|v.channel),v.note,0)){p.pending=true;return false;}v.midi_note=false;p.pending=false;set_poly_owner(p,255);return true;}if(immediate){if(chimera_dsp(v))for(unsigned n=0;n<v.tract_count;++n)chimeras_[v.tract_slots[n]].stop();if(auto* dsp=plaits_dsp(p.owner,v))dsp->stop();v.sampler.stop();v.daisy.note_off();v.env=0;set_poly_owner(p,255);return true;}if(v.instrument==unsigned(Instrument::Sampler) && (v.looping || v.sample_mode==SampleMode::Gate))v.sampler.release();v.daisy.note_off();if(auto* dsp=plaits_dsp(p.owner,v))dsp->release();v.released=true;v.off_at=0;return true;}
+bool Engine::release_poly(PolyVoice& p,bool immediate){va_candidates_dirty_=true;auto& v=p.voice;if(p.owner>=16)return true;++v.voice_epoch;capture_voice_off(v);if(v.midi_note){if(!midi(uint8_t(0x80|v.channel),v.note,0)){p.pending=true;return false;}v.midi_note=false;p.pending=false;set_poly_owner(p,255);return true;}if(immediate){if(chimera_dsp(v))for(unsigned n=0;n<v.tract_count;++n)chimeras_[v.tract_slots[n]].stop();if(auto* dsp=plaits_dsp(p.owner,v))dsp->stop();v.sampler.stop();v.oscillator.release_daisy();v.env=0;set_poly_owner(p,255);return true;}if(v.instrument==unsigned(Instrument::Sampler) && (v.looping || v.sample_mode==SampleMode::Gate))v.sampler.release();v.oscillator.release_daisy();if(auto* dsp=plaits_dsp(p.owner,v))dsp->release();v.released=true;v.off_at=0;return true;}
 bool Engine::note_off(unsigned t){kit_midi_release(255,t);bool ok=true;for(uint32_t mask=poly_track_mask_[t];mask;mask&=mask-1)if(!release_poly(poly_voices_[unsigned(__builtin_ctz(mask))]))ok=false;return note_off_main(t) && ok;}
 bool Engine::release_sequence(unsigned t){bool ok=true;for(auto& p:poly_voices_)if(p.owner==t && p.sequenced && !p.voice.released && !release_poly(p))ok=false;return ok;}
 void Engine::clear_poly(unsigned t){for(uint32_t mask=poly_track_mask_[t];mask;mask&=mask-1)release_poly(poly_voices_[unsigned(__builtin_ctz(mask))],true);}
@@ -224,7 +232,7 @@ void Engine::repeat_tick(){
   unsigned selected=choices[position].index;octave=choices[position].pitch-input(selected).note;order[0]=uint8_t(selected);++repeat_index_;count=1;
  }
  uint64_t duration=quarter/(uint64_t(bpm_)*divisions[repeat_rate_]);uint64_t gate=duration*project_->ui.repeat_gate/100;if(!gate)gate=1;
- for(unsigned n=0;n<count;++n){unsigned i=order[n];if(!released[i])continue;auto& pad=input(i);if(audio_muted(pad.track) || (audio_has_solo() && !audio_solo_track(pad.track)))continue;const auto state=track_views_.at(pad.pattern,pad.track);unsigned note=pad.note+(repeat_mode_==2?octave:0);incoming_midi_=pad.native_drum || pad.kit_pad<16;Voice* v=trigger(pad.track,pad.velocity,int(note),nullptr,&state,0,false,true,pad.slice,pad.kit_pad<16?int(pad.kit_pad):-1,nullptr,-1,nullptr,nullptr,nullptr,pad.chromatic);incoming_midi_=false;if(pad.kit_pad<16)record_kit_hit(pad.track,pad.kit_pad,pad.velocity);if(v){for(auto* child=v;child;child=child->layer_peer){child->received_channel=pad.channel;child->input_note=pad.note;child->daisy.hold();}if(pad.kit_pad>=16)record_note(pad.track,note,pad.velocity,pad.channel,true,pad.chromatic,pad.native_drum);pad.recorded_note=uint8_t(note);pad.gate_due=sample_count_+gate;}}
+ for(unsigned n=0;n<count;++n){unsigned i=order[n];if(!released[i])continue;auto& pad=input(i);if(audio_muted(pad.track) || (audio_has_solo() && !audio_solo_track(pad.track)))continue;const auto state=track_views_.at(pad.pattern,pad.track);unsigned note=pad.note+(repeat_mode_==2?octave:0);incoming_midi_=pad.native_drum || pad.kit_pad<16;Voice* v=trigger(pad.track,pad.velocity,int(note),nullptr,&state,0,false,true,pad.slice,pad.kit_pad<16?int(pad.kit_pad):-1,nullptr,-1,nullptr,nullptr,nullptr,pad.chromatic);incoming_midi_=false;if(pad.kit_pad<16)record_kit_hit(pad.track,pad.kit_pad,pad.velocity);if(v){for(auto* child=v;child;child=child->layer_peer){child->received_channel=pad.channel;child->input_note=pad.note;child->oscillator.hold_daisy();}if(pad.kit_pad>=16)record_note(pad.track,note,pad.velocity,pad.channel,true,pad.chromatic,pad.native_drum);pad.recorded_note=uint8_t(note);pad.gate_due=sample_count_+gate;}}
  refresh_repeat_gate();
 }
 
@@ -345,8 +353,8 @@ LayerReason Engine::layer_admission(unsigned t,const LayerState& layer,unsigned 
  const unsigned ch=unsigned(VoiceResource::Chimera);
  if(need_shared[ch]){
   unsigned talk=0;
-  layer_chimera_tracts(layer,selected,talk);
-  if(shared[ch]+need_shared[ch]>chimera_tract_limit(talk,victims)){gate=LayerGate::Shared;return LayerReason::Voices;}
+  unsigned models=0;layer_chimera_tracts(layer,selected,talk,&models);
+  if(!chimera_models_supported(models) || shared[ch]+need_shared[ch]>chimera_tract_limit(talk,victims)){gate=LayerGate::Shared;return LayerReason::Voices;}
  }
  // Perf port (item 1, decision A 2026-11-15): layer admission uses the
  // scaled budgets. This deliberately gives up the option-(a) portability
@@ -363,8 +371,8 @@ LayerReason Engine::layer_admission(unsigned t,const LayerState& layer,unsigned 
 Engine::Voice* Engine::trigger(unsigned t,unsigned velocity,int note,const StepState* step,const TrackView* source,int accumulator,bool degrees,bool live_poly,int slice_override,int kit_pad,const KitStepState* kit_step,int kit_layer,Voice* protected_voice,const LayerPart* layer_part,const float* layer_mix,bool chromatic,bool anticipatory) {
  va_candidates_dirty_=true;
  RenderEventScope audit(render_audit_,event_work_,RenderAudit::TriggerWork);
- if(audio_lane_mask_&(1u<<t))return nullptr;
- if(t>=16 || ((t==twin_prepare_track_ || (twin_isolated_ && t==freeze_track_)) && !twin_capture_triggering_))return nullptr;
+ if(t>=16 || (audio_lane_mask_&(1u<<t)))return nullptr;
+ if((t==twin_prepare_track_ || (twin_isolated_ && t==freeze_track_)) && !twin_capture_triggering_)return nullptr;
  runtime_[t].last_velocity=velocity>127?1.0f:float(velocity)/127.0f;ModRuntime mod=mod_runtime(t);
  const int original_note=note;const unsigned original_velocity=velocity;
  const ConstTrackView base=source?*source:track(t);const bool step_sound=step && step->sound<kPresetSlots;const ConstTrackView state=layer_part?ConstTrackView(base,layer_part->sound):step_sound?ConstTrackView(base,project_->sounds[step->sound]):base;int kit_input_note=note;if(state.instrument==Instrument::DrumKit && kit_pad<0){if(note>=int(state.root_note) && note<int(state.root_note)+16)kit_pad=note-state.root_note;else if(note>=36 && note<52)kit_pad=note-36;else kit_pad=0;}
@@ -430,11 +438,11 @@ Engine::Voice* Engine::trigger(unsigned t,unsigned velocity,int note,const StepS
   tract_limit=chimera_tract_limit();
   // A reused mono/legato or anticipated singing note must also pass the
   // current insert budget before updating its score or held-key stack.
-  if(units>tract_limit){
+  resolved_model=announcing_?unsigned(state.chimera.values[ChimeraBody-kChimeraMacroCount]):chimera_model(state.chimera);
+  if(units>tract_limit || !chimera_models_supported(1u<<resolved_model)){
    ++poly_steals_.refused;__atomic_add_fetch(&probe_steals_refused_,1,__ATOMIC_RELAXED);return nullptr;
   }
   const unsigned program=announcing_?unsigned(ChimeraSpeak):unsigned(state.chimera.values[ChimeraProgram-kChimeraMacroCount]);
-  resolved_model=announcing_?unsigned(state.chimera.values[ChimeraBody-kChimeraMacroCount]):chimera_model(state.chimera);
   const unsigned mode=chimera_voice_mode(state.chimera);
   const auto& runtime=runtime_[t];
   const int raw=note>=0?note:state.root_note;
@@ -478,24 +486,60 @@ Engine::Voice* Engine::trigger(unsigned t,unsigned velocity,int note,const StepS
  if(audition_triggering_ && actual==Instrument::Granular && shared_victims.count)return nullptr;
  if(poly)release_shared(shared_victims);
  if(reused){chosen=&reused->voice;reused->age=sample_count_;capture_voice_off(*chosen);}
- else if(poly){PolyVoice* slot=nullptr;for(auto& p:poly_voices_)if(p.owner==255){slot=&p;break;}if(!slot && !audition_triggering_){for(auto& p:poly_voices_)if(!p.pending && !p.voice.composite && !layer_launching_ && (!twin_capture_triggering_ || p.owner==t) && &p.voice!=protected_voice && (!slot || (p.voice.released && !slot->voice.released) || (p.voice.released==slot->voice.released && p.age<slot->age)))slot=&p;}if(!slot){++poly_steals_.refused;__atomic_add_fetch(&probe_steals_refused_,1,__ATOMIC_RELAXED);return nullptr;}bool occupied=slot->owner<16,released=slot->voice.released;if(occupied && !release_poly(*slot,true)){++poly_steals_.refused;__atomic_add_fetch(&probe_steals_refused_,1,__ATOMIC_RELAXED);return nullptr;}++poly_steals_.triggered;__atomic_add_fetch(&probe_steals_triggered_,1,__ATOMIC_RELAXED);if(occupied){if(released){++poly_steals_.released;__atomic_add_fetch(&probe_steals_released_,1,__ATOMIC_RELAXED);}else{++poly_steals_.held;__atomic_add_fetch(&probe_steals_held_,1,__ATOMIC_RELAXED);}}slot->voice.sampler.stop();slot->voice.daisy.note_off();set_poly_owner(*slot,t);slot->age=sample_count_;slot->sequenced=step!=nullptr || kit_step!=nullptr;slot->pending=false;chosen=&slot->voice;chosen->pitch_bend=voices_[t].pitch_bend;}else if(!note_off_main(t))return nullptr;
+ else if(poly){PolyVoice* slot=nullptr;for(auto& p:poly_voices_)if(p.owner==255){slot=&p;break;}if(!slot && !audition_triggering_){for(auto& p:poly_voices_)if(!p.pending && !p.voice.composite && !layer_launching_ && (!twin_capture_triggering_ || p.owner==t) && &p.voice!=protected_voice && (!slot || (p.voice.released && !slot->voice.released) || (p.voice.released==slot->voice.released && p.age<slot->age)))slot=&p;}if(!slot){++poly_steals_.refused;__atomic_add_fetch(&probe_steals_refused_,1,__ATOMIC_RELAXED);return nullptr;}bool occupied=slot->owner<16,released=slot->voice.released;if(occupied && !release_poly(*slot,true)){++poly_steals_.refused;__atomic_add_fetch(&probe_steals_refused_,1,__ATOMIC_RELAXED);return nullptr;}++poly_steals_.triggered;__atomic_add_fetch(&probe_steals_triggered_,1,__ATOMIC_RELAXED);if(occupied){if(released){++poly_steals_.released;__atomic_add_fetch(&probe_steals_released_,1,__ATOMIC_RELAXED);}else{++poly_steals_.held;__atomic_add_fetch(&probe_steals_held_,1,__ATOMIC_RELAXED);}}slot->voice.sampler.stop();slot->voice.oscillator.release_daisy();set_poly_owner(*slot,t);slot->age=sample_count_;slot->sequenced=step!=nullptr || kit_step!=nullptr;slot->pending=false;chosen=&slot->voice;chosen->pitch_bend=voices_[t].pitch_bend;}else if(!note_off_main(t))return nullptr;
  if(!poly)release_shared(shared_victims);
 
+ // Initialize before the new voice receives its parameters, even for a chord
+ // queued in the same render call as a project switch.
+ if(actual==Instrument::PlaitsMacro && poly && shared_slot<kSharedVoiceCapacity)
+  prepare_poly_plaits(shared_slot);
  auto& v=*chosen;++v.voice_epoch;++v.voice_instance;v.kit_watch_lane=uint8_t(watch_lane);v.layer_peer=nullptr;v.composite=layer_part!=nullptr;v.layer_cost=layer_part?uint8_t(layer_part_cost(*layer_part)):0;v.layer_gain=layer_mix?layer_mix[0]:1;v.layer_pan=layer_mix?layer_mix[1]:0;v.layer_detune=layer_mix?layer_mix[2]/100:0;v.pitch_bend+=v.layer_detune;v.shared_slot=shared_slot;v.tract_count=uint8_t(units);v.scene_speech=announcing_!=nullptr;if(!reused)for(unsigned n=0;n<units;++n)v.tract_slots[n]=shared_victims.slots[n];if(layer_part){v.leaf->fx=layer_part->fx;for(auto& insert:v.leaf->inserts)insert.reset();}
  if(velocity>127) velocity=127;
- v.instrument=uint8_t(actual);v.kit_pad=kit?uint8_t(kit_pad):255;if(kit){v.kit_insert.reset();v.kit_fx_locked=false;for(unsigned i=0;i<4;++i){auto& lock=v.kit_fx_locks[i];lock.enabled=kit_step && kit_step->fx_lock[i]!=255;lock.id=uint16_t(320+kit_pad*4+i);lock.value=lock.enabled?(i?float(kit_step->fx_lock[i])/127:float(kit_step->fx_lock[i])):0;v.kit_fx_locked|=lock.enabled;}auto& rt=runtime_[t];for(unsigned i=0;i<4;++i)v.kit_insert_target[i]=resolve_parameter(*project_,state,t,uint16_t(320+kit_pad*4+i),rt.active_locks,unsigned(rt.automation_cell),control_all_,control_all_id_,control_all_delta_,nullptr,rt.automation_live,&gesture_overlay_,rt.pattern,nullptr,v.kit_fx_locks,&mod).value;for(unsigned i=0;i<3;++i)v.kit_insert_current[i]=v.kit_insert_target[i+1];}if(kit){const unsigned fields[]={0,2,3,4};const uint8_t values[]={uint8_t(kit_step?kit_step->level_lock:255),uint8_t(kit_step?kit_step->filter_lock:255),uint8_t(kit_step?kit_step->delay_lock:255),uint8_t(kit_step?kit_step->reverb_lock:255)};v.kit_mix_locked=false;for(unsigned i=0;i<4;++i){auto& lock=v.kit_mix_locks[i];lock.id=kit_mix_parameter_id(unsigned(kit_pad),fields[i]);lock.enabled=values[i]<128;lock.value=lock.enabled?float(values[i])/127:0;v.kit_mix_locked|=lock.enabled;}auto& rt=runtime_[t];for(unsigned i=0;i<5;++i)v.kit_mix_target[i]=resolve_parameter(*project_,state,t,kit_mix_parameter_id(unsigned(kit_pad),i),rt.active_locks,unsigned(rt.automation_cell),control_all_,control_all_id_,control_all_delta_,nullptr,rt.automation_live,&gesture_overlay_,rt.pattern,nullptr,v.kit_mix_locks,&mod).value;v.kit_mix.reset(v.kit_mix_target[2],v.kit_mix_target[0],v.kit_mix_target[1],v.kit_mix_target[3],v.kit_mix_target[4]);} unsigned model=state.plaits_model; float params[5]; for(unsigned i=0;i<5;++i) params[i]=state.engine_parameters[i];
+ v.oscillator.select(actual,rate_,va_triggers_);
+ v.instrument=uint8_t(actual);v.kit_pad=kit?uint8_t(kit_pad):255;
+ if(kit){
+  v.kit_insert.reset();
+  for(unsigned i=0;i<4;++i)v.kit_hit_locks[i]=kit_step?kit_step->fx_lock[i]:255;
+  v.kit_hit_locks[4]=kit_step?kit_step->level_lock:255;
+  v.kit_hit_locks[5]=255; // Pan has no per-hit lock.
+  v.kit_hit_locks[6]=kit_step?kit_step->filter_lock:255;
+  v.kit_hit_locks[7]=kit_step?kit_step->delay_lock:255;
+  v.kit_hit_locks[8]=kit_step?kit_step->reverb_lock:255;
+  refresh_kit_targets(t,v,state,mod);
+  for(unsigned i=0;i<3;++i)v.kit_insert_current[i]=v.kit_insert_target[i+1];
+  v.kit_mix.reset(v.kit_mix_target[2],v.kit_mix_target[0],v.kit_mix_target[1],v.kit_mix_target[3],v.kit_mix_target[4]);
+ }
+ unsigned model=state.plaits_model; float params[5]; for(unsigned i=0;i<5;++i) params[i]=state.engine_parameters[i];
  if(!kit && step && step->sound<kPresetSlots) { const auto& sound=project_->sounds[step->sound]; v.instrument=uint8_t(sound.instrument); model=sound.model; for(unsigned i=0;i<5;++i) params[i]=sound.parameters[i]; }
- if(!kit){v.creative_state=(step && step->sound<kPresetSlots)?project_->sounds[step->sound].creative:state.creative;if(v.instrument>=unsigned(Instrument::WaveSequence) && v.instrument<=unsigned(Instrument::SpectralFreeze)){if(layer_part)v.leaf->creative.trigger_leaf(v.creative_state,v.instrument);else creative_[t].trigger(v.creative_state,v.instrument);}}
  v.sampler_source_epoch=sampler_source_epoch_[t];
  model=resolved_model;v.model=uint8_t(model);for(unsigned p=0;p<kPatterns;++p)if(&track_views_.at(p,t).steps==&state.steps){v.source_pattern=uint8_t(p);break;}
- v.texture_state=state.texture;v.texture_state.values[12]=base.texture.values[12];
- v.soundfont.stop();v.soundfont_base=step && step->sound<kPresetSlots?project_->sounds[step->sound].soundfont:state.soundfont;
- v.additive_base=state.additive;
- v.phase_dist_base=state.phase_dist;v.formant_base=state.formant;v.granular_base=state.granular;v.chimera_base=state.chimera;
- v.fm6_base=step && step->sound<kPresetSlots?project_->sounds[step->sound].fm6:state.fm6;
- v.va_base=step && step->sound<kPresetSlots?project_->sounds[step->sound].virtual_analog:state.virtual_analog;
- v.wavetable_base=step && step->sound<kPresetSlots?project_->sounds[step->sound].wavetable:state.wavetable;
- v.resonator_state=step && step->sound<kPresetSlots?project_->sounds[step->sound].resonator:state.resonator;
+ // ConstTrackView already resolves step presets and Layer leaves. Construct
+ // only this instrument's captured state. Bundle checkpoints own DSP, not
+ // these parameter references, and are invalidated by voice_instance above.
+ v.soundfont.stop();
+ switch(actual){
+ case Instrument::WaveSequence:
+ case Instrument::TapeMicrosound:
+ case Instrument::WestCoast:
+ case Instrument::SpectralFreeze:
+  new (&v.creative_state) CreativeState(state.creative);
+  if(layer_part)v.leaf->creative.trigger_leaf(v.creative_state,v.instrument);
+  else creative_[t].trigger(v.creative_state,v.instrument);
+  break;
+ case Instrument::Texture:
+  v.texture_state=state.texture;v.texture_state.values[12]=base.texture.values[12];break;
+ case Instrument::Resonator: new (&v.resonator_state) ResonatorState(state.resonator);break;
+ case Instrument::SoundFont: new (&v.soundfont_base) SoundFontState(state.soundfont);break;
+ case Instrument::Additive: new (&v.additive_base) AdditiveState(state.additive);break;
+ case Instrument::PhaseDist: new (&v.phase_dist_base) PhaseDistState(state.phase_dist);break;
+ case Instrument::Formant: new (&v.formant_base) FormantState(state.formant);break;
+ case Instrument::Granular: new (&v.granular_base) GranularState(state.granular);break;
+ case Instrument::Chimera: new (&v.chimera_base) ChimeraState(state.chimera);break;
+ case Instrument::Fm6: new (&v.fm6_base) Fm6State(state.fm6);break;
+ case Instrument::VirtualAnalog: new (&v.va_base) VirtualAnalogState(state.virtual_analog);break;
+ case Instrument::Wavetable: new (&v.wavetable_base) WavetableState(state.wavetable);break;
+ default:break;
+ }
  v.sound_locked=layer_part || step_sound;if(v.sound_locked)v.locked_routes=*routes;if(!kit)for(unsigned i=0;i<5;++i)v.base_parameters[i]=params[i];
  if(note<0) note=kit?project_->assets[kit_slot].metadata.root:state.root_note;
  if(kit_step)note+=kit_step->pitch_lock;
@@ -517,9 +561,9 @@ Engine::Voice* Engine::trigger(unsigned t,unsigned velocity,int note,const StepS
  const float tuning=twin_capture?0:project_->tuning[note%12]/100;
  v.note=uint8_t(note);v.channel=state.midi_channel;
  if(!kit){v.frequency=440.0f*powf(2.0f,(float(note)+tuning+v.pitch_bend-69.0f)/12.0f);
-  float hz=v.frequency<float(rate_)*0.45f?v.frequency:float(rate_)*0.45f;v.saw.set_frequency(hz);v.daisy.set_note_float(float(v.note)+tuning+v.pitch_bend);
+  float hz=v.frequency<float(rate_)*0.45f?v.frequency:float(rate_)*0.45f;v.oscillator.pitch(hz,float(v.note)+tuning+v.pitch_bend);
   for(unsigned i=0;i<5;++i)v.parameters[i]=params[i];
-  for(unsigned i=0;i<5;++i){v.parameters[i]=(i<macro_controls(v.instrument)?resolve_target_value(*project_,state,t,engine_target(Instrument(v.instrument),i),v.base_parameters[i],runtime_[t].active_locks,unsigned(runtime_[t].automation_cell),control_all_,control_all_id_,control_all_delta_,runtime_[t].automation_live,&gesture_overlay_,runtime_[t].pattern,nullptr,&mod,routes).value:v.base_parameters[i]);}const auto* descriptor=engine_descriptor(v.instrument);unsigned declared=descriptor?descriptor->instrument.macro_controls:0;if(declared)descriptor->bind(descriptor->parameters,v.parameters,declared,{v.targets});for(unsigned i=declared;i<5;++i)v.targets[i]=v.parameters[i];v.saw.reset();
+  for(unsigned i=0;i<5;++i){v.parameters[i]=(i<macro_controls(v.instrument)?resolve_target_value(*project_,state,t,engine_target(Instrument(v.instrument),i),v.base_parameters[i],runtime_[t].active_locks,unsigned(runtime_[t].automation_cell),control_all_,control_all_id_,control_all_delta_,runtime_[t].automation_live,&gesture_overlay_,runtime_[t].pattern,nullptr,&mod,routes).value:v.base_parameters[i]);}const auto* descriptor=engine_descriptor(v.instrument);unsigned declared=descriptor?descriptor->instrument.macro_controls:0;if(declared)descriptor->bind(descriptor->parameters,v.parameters,declared,{v.targets});for(unsigned i=declared;i<5;++i)v.targets[i]=v.parameters[i];v.oscillator.reset_saw();
  }
  // Seeded instruments draw exactly one event seed per note-on, computed
  // lazily so unseeded instruments never consume an ordinal.
@@ -530,8 +574,8 @@ Engine::Voice* Engine::trigger(unsigned t,unsigned velocity,int note,const StepS
  if(actual==Instrument::PhaseDist){float values[9];resolve_voice_bank(t,actual,v.phase_dist_base.values,values,routes);v.phase_dist.trigger(float(velocity)/127,values);}
  if(actual==Instrument::Granular){float values[kGranularParameterCount];resolve_voice_bank(t,actual,v.granular_base.values,values,routes);if(v.shared_slot>=kSharedVoiceCapacity || !granular_[v.shared_slot].trigger(samples_[state.sample_slot],project_->assets[state.sample_slot].metadata.root,float(velocity)/127,values,event_seed_for())){v.env=0;for(auto& p:poly_voices_)if(&p.voice==&v)set_poly_owner(p,255);return nullptr;}}
  if(actual==Instrument::Formant){float values[9];resolve_voice_bank(t,actual,v.formant_base.values,values,routes);v.formant.trigger(float(velocity)/127,values);}
- if(actual==Instrument::Fm6){auto state=v.fm6_base;resolve_voice_bank(t,actual,v.fm6_base.values,state.values,routes);v.fm6.trigger(v.frequency,velocity,state);}
- if(actual==Instrument::VirtualAnalog){auto clock=dsp_profile_.control_clock();unsigned start=clock?clock():0;float values[kVirtualAnalogParameterCount];resolve_voice_bank(t,actual,v.va_base.values,values,routes);v.va.trigger(float(velocity)/127,values,event_seed_for());if(clock)dsp_profile_.va_trigger(clock()-start);}
+ if(actual==Instrument::Fm6){auto state=v.fm6_base;resolve_voice_bank(t,actual,v.fm6_base.values,state.values,routes);v.oscillator.fm6.trigger(v.frequency,velocity,state);}
+ if(actual==Instrument::VirtualAnalog){auto clock=dsp_profile_.control_clock();unsigned start=clock?clock():0;float values[kVirtualAnalogParameterCount];resolve_voice_bank(t,actual,v.va_base.values,values,routes);v.oscillator.dual.trigger(float(velocity)/127,values,event_seed_for());if(clock)dsp_profile_.va_trigger(clock()-start);}
  if(actual==Instrument::Wavetable){
   v.wt_reserved=wt;
   if(layer_part)v.layer_cost=uint8_t(v.layer_cost-wavetable_load(state.wavetable.values).cost()+wt.cost());
@@ -550,16 +594,18 @@ Engine::Voice* Engine::trigger(unsigned t,unsigned velocity,int note,const StepS
   for(unsigned n=0;n<units;++n){auto& dsp=chimeras_[v.tract_slots[n]];if(!reused)dsp.stop();dsp.trigger(v.note,keep_score);}
  }
  if(auto* dsp=plaits_dsp(t,v)){if(&v!=&voices_[t])dsp->seed(event_seed_for());dsp->set_model(model);dsp->set_note_float(float(v.note)+tuning+v.pitch_bend);for(unsigned i=0;i<5;++i)dsp->set_parameter(i,v.parameters[i]);dsp->trigger(uint8_t(velocity),live_poly || step!=nullptr);}
- if(actual==Instrument::DaisySynth){float adsr[4];for(unsigned i=0;i<4;++i)adsr[i]=resolve_target_value(*project_,state,t,engine_target(Instrument::DaisySynth,i),engine_parameter_value(state,i),runtime_[t].active_locks,unsigned(runtime_[t].automation_cell),control_all_,control_all_id_,control_all_delta_,runtime_[t].automation_live,&gesture_overlay_,runtime_[t].pattern,nullptr,&mod,routes).value;v.daisy.set_adsr(adsr[0],adsr[1],adsr[2],adsr[3]);v.daisy.trigger(uint8_t(velocity));}
- if(v.instrument==unsigned(Instrument::FM))v.fm.Reset();
- if(v.instrument==unsigned(Instrument::DaisyAnalogDrums) || v.instrument==unsigned(Instrument::DaisySyntheticDrums))public_drums_[t].trigger(v.instrument-unsigned(Instrument::DaisyAnalogDrums),v.parameters,float(velocity)/127.0f,v.frequency);
+ if(actual==Instrument::DaisySynth){float adsr[4];for(unsigned i=0;i<4;++i)adsr[i]=resolve_target_value(*project_,state,t,engine_target(Instrument::DaisySynth,i),engine_parameter_value(state,i),runtime_[t].active_locks,unsigned(runtime_[t].automation_cell),control_all_,control_all_id_,control_all_delta_,runtime_[t].automation_live,&gesture_overlay_,runtime_[t].pattern,nullptr,&mod,routes).value;v.oscillator.daisy_adsr(adsr[0],adsr[1],adsr[2],adsr[3]);v.oscillator.daisy.trigger(uint8_t(velocity));}
+ if(v.instrument==unsigned(Instrument::FM))v.oscillator.fm2.Reset();
+ if(v.instrument==unsigned(Instrument::DaisyAnalogDrums) || v.instrument==unsigned(Instrument::DaisySyntheticDrums))public_drums_[t].trigger(v.instrument-unsigned(Instrument::DaisyAnalogDrums),v.parameters,float(velocity)/127.0f,v.frequency,event_seed_for());
  unsigned base_sample_slot=kit?kit_slot:(step && step->sound<kPresetSlots)?project_->sounds[step->sound].sample_slot:state.sample_slot;v.sample_slot=uint8_t(base_sample_slot);if(v.instrument==unsigned(Instrument::Sampler) && step && !kit)for(const auto& lock:step->locks)if(lock.enabled && lock.id==300 && valid_step_sample_lock(lock.id,lock.value))v.sample_slot=uint8_t(lock.value);v.sample=samples_[v.sample_slot];v.sample_root=project_->assets[v.sample_slot].metadata.root;
  if(v.instrument==unsigned(Instrument::Sampler)){SampleEdit edit=kit?kit->edit:step && step->sound<kPresetSlots?project_->sounds[step->sound].sample_edit:state.sample_edit;if(!kit){const auto& descriptor=*engine_descriptor(unsigned(Instrument::Sampler));float values[7];for(unsigned i=0;i<descriptor.parameters.count;++i)values[i]=resolve_target_value(*project_,state,t,engine_target(Instrument::Sampler,i),edit.*sample_parameter_member(descriptor.parameters.declarations[i].offset),runtime_[t].active_locks,unsigned(runtime_[t].automation_cell),control_all_,control_all_id_,control_all_delta_,runtime_[t].automation_live,&gesture_overlay_,runtime_[t].pattern,nullptr,&mod,routes).value;descriptor.bind(descriptor.parameters,values,7,{nullptr,nullptr,&edit});}
   if(edit.end<=edit.start)edit.end=edit.start+0.00001f;
   if(edit.end>1){edit.end=1;edit.start=0.9999f;}
   unsigned slice=slice_override>=0?unsigned(slice_override):source_slice;bool reverse=kit?kit->reverse:source_reverse,locked_slice=false;if(kit_step && kit_step->reverse_lock<2)reverse=kit_step->reverse_lock!=0;if(step)for(const auto& lock:step->locks)if(lock.enabled && valid_step_sample_lock(lock.id,lock.value)){if(lock.id==301){slice=unsigned(lock.value);locked_slice=true;}else if(lock.id==302)reverse=lock.value>0;}if(edit.zone_count){if(v.sample_slot!=base_sample_slot){edit.zone_count=0;edit.slice_count=0;}else{if(slice_override<0 && !locked_slice)slice=select_sample_zone(edit,unsigned(note),velocity,sample_zone_round_robin_[t]++);slice%=edit.zone_count;v.sample_root=edit.zones[slice].root;}}if(edit.slice_count){slice%=edit.slice_count;float length=edit.end-edit.start,origin=edit.start;edit.start=origin+length*edit.markers[slice];edit.end=origin+length*edit.markers[slice+1];}else if(!kit && source_slices>1){slice%=source_slices;float length=edit.end-edit.start;float origin=edit.start;edit.start=origin+length*slice/source_slices;edit.end=origin+length*(slice+1)/source_slices;}
   if(kit_step && kit_step->start_lock<255){float length=edit.end-edit.start;edit.start+=length*float(kit_step->start_lock)/255.0f;}
-  v.base_sample_edit=kit?kit->edit:sampler_sound?sampler_sound->sample_edit:state.sample_edit;v.sample_speed=edit.speed;v.sample_mode=!kit && source_loop?SampleMode::Loop:edit.mode;v.looping=v.sample_mode==SampleMode::Loop || v.sample_mode==SampleMode::PingPong || v.sample_mode==SampleMode::Stretch;v.sample_origin=0;v.sample_extent=1;v.choke_group=edit.choke;if(edit.choke && kit_layer<0 && !layer_part){for(auto& other:voices_)if(&other!=&v && other.instrument==unsigned(Instrument::Sampler) && other.choke_group==edit.choke)other.sampler.release();for(auto& p:poly_voices_)if(p.owner<16 && &p.voice!=&v && p.voice.instrument==unsigned(Instrument::Sampler) && p.voice.choke_group==edit.choke){p.voice.sampler.release();p.voice.released=true;}}
+  const auto& base_edit=kit?kit->edit:sampler_sound?sampler_sound->sample_edit:state.sample_edit;
+  for(unsigned i=0;i<7;++i)v.locked_sample_parameters[i]=base_edit.*sample_parameter_member(i);
+  v.sample_speed=edit.speed;v.sample_mode=!kit && source_loop?SampleMode::Loop:edit.mode;v.looping=v.sample_mode==SampleMode::Loop || v.sample_mode==SampleMode::PingPong || v.sample_mode==SampleMode::Stretch;v.sample_origin=0;v.sample_extent=1;v.choke_group=edit.choke;if(edit.choke && kit_layer<0 && !layer_part){for(auto& other:voices_)if(&other!=&v && other.instrument==unsigned(Instrument::Sampler) && other.choke_group==edit.choke)other.sampler.release();for(auto& p:poly_voices_)if(p.owner<16 && &p.voice!=&v && p.voice.instrument==unsigned(Instrument::Sampler) && p.voice.choke_group==edit.choke){p.voice.sampler.release();p.voice.released=true;}}
   float warp_factor=1;if((edit.slice_count || (!kit && source_slices>1)) && slice<64 && edit.slice_warp[slice] && base_sample_slot<kSampleAssets){unsigned asset_bpm=project_->assets[base_sample_slot].metadata.bpm;if(asset_bpm>=40 && asset_bpm<=300){warp_factor=float(bpm_)/float(asset_bpm);if(warp_factor<0.5f)warp_factor=0.5f;if(warp_factor>2.0f)warp_factor=2.0f;}}
   float stretch_ratio=1;if(edit.mode==SampleMode::Stretch && base_sample_slot<kSampleAssets){unsigned asset_bpm=project_->assets[base_sample_slot].metadata.bpm;if(asset_bpm>=40 && asset_bpm<=300){stretch_ratio=float(asset_bpm)/float(bpm_);if(stretch_ratio<0.5f)stretch_ratio=0.5f;if(stretch_ratio>2.0f)stretch_ratio=2.0f;}}float pitch=edit.mode==SampleMode::Stretch?1.0f:warp_factor*powf(2,(float(note)+tuning+v.pitch_bend-v.sample_root)/12);if(pitch<0.015625f)pitch=0.015625f;if(pitch>64)pitch=64;v.sampler.start_edit(v.sample,rate_,pitch,!kit && source_loop,reverse,edit,stretch_ratio);if(kit){v.kit_speed_bend=v.pitch_bend;v.kit_speed_tuning=project_->tuning[v.note%12];v.kit_speed_value=edit.speed;}
   if(watch_lane<2 && v.sampler.active())__atomic_add_fetch(&kit_watch_hits_[watch_lane],1,__ATOMIC_RELEASE);

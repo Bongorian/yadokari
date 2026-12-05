@@ -9,7 +9,7 @@ MSFA_SOURCES := $(wildcard third_party/msfa/*.cc)
 MSFA_OBJECTS := $(patsubst third_party/msfa/%.cc,build/msfa/%.o,$(MSFA_SOURCES))
 TEXTURE_SOURCES := third_party/mutable/clouds/dsp/correlator.cc third_party/mutable/clouds/dsp/granular_processor.cc third_party/mutable/clouds/dsp/mu_law.cc third_party/mutable/clouds/dsp/pvoc/frame_transformation.cc third_party/mutable/clouds/dsp/pvoc/phase_vocoder.cc third_party/mutable/clouds/dsp/pvoc/stft.cc third_party/mutable/clouds/resources.cc third_party/mutable/stmlib/dsp/atan.cc
 TEXTURE_OBJECTS := $(patsubst third_party/mutable/%.cc,build/plaits/%.o,$(TEXTURE_SOURCES)) build/texture-dsp.o
-RING_SOURCES := third_party/mutable/rings/dsp/part.cc third_party/mutable/rings/dsp/resonator.cc third_party/mutable/rings/dsp/string.cc third_party/mutable/rings/dsp/fm_voice.cc third_party/mutable/rings/resources.cc
+RING_SOURCES := third_party/mutable/rings/dsp/part.cc third_party/mutable/rings/dsp/resonator.cc third_party/mutable/rings/dsp/string_core.cc third_party/mutable/rings/dsp/fm_voice.cc third_party/mutable/rings/resources.cc
 RING_OBJECTS := $(patsubst third_party/mutable/%.cc,build/plaits/%.o,$(RING_SOURCES)) build/resonator-dsp.o $(TEXTURE_OBJECTS)
 PL_SOURCES := $(TEXTURE_SOURCES) $(RING_SOURCES) $(shell find third_party/mutable/plaits/dsp -name '*.cc') third_party/mutable/plaits/resources.cc third_party/mutable/stmlib/dsp/units.cc third_party/mutable/stmlib/utils/random.cc
 PL_OBJECTS := $(patsubst third_party/mutable/%.cc,build/plaits/%.o,$(PL_SOURCES)) build/resonator-dsp.o build/texture-dsp.o
@@ -479,7 +479,7 @@ build/test-rtp-midi: tests/rtp_midi_test.cpp src/rtp_midi.h src/rtp_midi_journal
 	$(CXX) -std=c++17 -Isrc -Wall -Wextra -Werror -fsanitize=address,undefined tests/rtp_midi_test.cpp -o build/test-rtp-midi
 build/test-plaits-stress-project: tests/plaits_stress_project_test.cpp $(UI_BASE_ARCHIVE)
 	$(CXX) -std=c++17 -Isrc -O1 -Wall -Wextra -Werror -fsanitize=address,undefined tests/plaits_stress_project_test.cpp -o build/test-plaits-stress-project $(UI_BASE_ARCHIVE)
-build/test-benchmark-project: tests/benchmark_project_test.cpp $(UI_BASE_ARCHIVE)
+build/test-benchmark-project: tests/benchmark_project_test.cpp src/benchmark_project.h src/project_codec.h $(UI_BASE_ARCHIVE)
 	$(CXX) -std=c++17 -Isrc -Wall -Wextra -Werror -fsanitize=address,undefined tests/benchmark_project_test.cpp -o build/test-benchmark-project $(UI_BASE_ARCHIVE)
 build/test-clean-save: tests/clean_save_test.cpp $(UI_BASE_ARCHIVE)
 	$(CXX) -std=c++17 -DGROOVE_PLAITS -DTEST -Isrc -Ithird_party/mutable -Ithird_party/daisysp/Source -Ithird_party/daisysp/Source/Utility -Wall -Wextra -Werror -Wno-unused-parameter -Wno-unused-variable -Wno-unused-local-typedefs -fsanitize=address,undefined tests/clean_save_test.cpp -o build/test-clean-save $(UI_BASE_ARCHIVE)
@@ -1180,7 +1180,7 @@ build/plaits/clouds/dsp/correlator.o: build/mutable-port/correlator.cc
 	@mkdir -p $(dir $@)
 	$(CXX) $(HOST_FLAGS) $(SAN) -g -O1 -MMD -MP -c $< -o $@
 
-build/mutable-port/clouds/dsp/looping_sample_player.h: third_party/mutable/clouds/dsp/looping_sample_player.h tools/mutable/portable_loop.py
+build/mutable-port/clouds/dsp/looping_sample_player.h: third_party/mutable/clouds/dsp/looping_sample_player.h tools/mutable/portable_loop.py third_party/mutable/clouds/dsp/granular_sample_player.h third_party/mutable/clouds/dsp/grain.h
 	python3 tools/mutable/portable_loop.py $< $@
 $(TEXTURE_OBJECTS): build/mutable-port/clouds/dsp/looping_sample_player.h
 
@@ -1192,7 +1192,7 @@ build/plaits/clouds/dsp/granular_processor.o: build/mutable-port/granular_proces
 
 
 # Use production optimization so the scalar baseline has Circle's fused MAC semantics.
-build/test-texture-rate: tests/texture_rate_test.cpp src/texture_voice.h src/texture_rate_coefficients.h $(UI_BASE_ARCHIVE)
+build/test-texture-rate: tests/texture_rate_test.cpp src/texture_pcm.h src/texture_dsp.h src/texture_fir.h src/texture_rate_coefficients.h $(UI_BASE_ARCHIVE)
 	$(CXX) $(HOST_FLAGS) -O2 $(SAN) $< -o $@ $(UI_BASE_ARCHIVE)
 build/test-native-parameter-range: tests/native_parameter_range_test.cpp $(wildcard src/*.h src/*.inc) $(UI_BASE_ARCHIVE)
 	$(CXX) $(HOST_FLAGS) -O1 $(SAN) $< -o $@ $(UI_BASE_ARCHIVE)
@@ -1352,7 +1352,7 @@ test-run-wavetable-engine: build/test-wavetable-engine
 wavetable-bank:
 	python3 tools/content/generate-wavetable.py
 build/test-wavetable-alias: tests/wavetable_alias_test.cpp src/dsp_wavetable_fixture.h src/generated/wavetable_probe.inc src/wavetable_voice.h src/wavetable_warp.h src/wavetable_spectrum.h src/wavetable_state.h build/host-support/src/wavetable_bank.o build/host-support/third_party/daisysp/Source/Control/adsr.o $(UI_BASE_ARCHIVE)
-	$(CXX) $(HOST_FLAGS) $(SAN) -O2 -Wall -Wextra -Werror $< $(filter %.o,$^) -o $@ $(UI_BASE_ARCHIVE)
+	$(CXX) $(HOST_FLAGS) $(SAN) -fopenmp -O2 -Wall -Wextra -Werror $< $(filter %.o,$^) -o $@ $(UI_BASE_ARCHIVE)
 .PHONY: test-run-wavetable-alias
 test-run-wavetable-alias: build/test-wavetable-alias
 	UBSAN_OPTIONS=halt_on_error=1 ./build/test-wavetable-alias
@@ -1464,16 +1464,11 @@ build/test-backend-audio: tests/integration/backends_test.cpp build/test-core-en
 backend-audio-test: build/test-backend-audio
 	UBSAN_OPTIONS=halt_on_error=1 ./build/test-backend-audio
 
-# Memoized Rings coefficients: header and implementation must be paired.
-build/mutable-port/rings/dsp/string.h build/mutable-port/rings/dsp/string.cc &: tools/mutable/cached_string.py third_party/mutable/rings/dsp/string.h third_party/mutable/rings/dsp/string.cc
-	python3 tools/mutable/cached_string.py third_party/mutable build/mutable-port
-build/resonator-dsp.o $(filter build/plaits/rings/%,$(PL_OBJECTS)): build/mutable-port/rings/dsp/string.h
-build/plaits/rings/dsp/string.o: build/mutable-port/rings/dsp/string.cc
-	$(CXX) $(HOST_FLAGS) $(SAN) -g -O1 -MMD -MP -c $< -o $@
-build/reference-string.o: third_party/mutable/rings/dsp/string.cc
+# Compile the original string independently for sample-by-sample comparisons.
+build/reference-string.o: third_party/mutable/rings/dsp/string.cc third_party/mutable/rings/dsp/string.h
 	$(CXX) -std=c++17 -O1 $(SAN) -Ithird_party/mutable -DString=ReferenceString -DDampingFilter=ReferenceDampingFilter -DkDelayLineSize=ReferenceDelayLineSize -c $< -o $@
-build/test-native-string-cache: tests/native_string_cache_test.cpp build/mutable-port/rings/dsp/string.cc build/mutable-port/rings/dsp/string.h build/reference-string.o $(UI_BASE_ARCHIVE)
-	$(CXX) $(HOST_FLAGS) -O1 $(SAN) $< build/mutable-port/rings/dsp/string.cc build/reference-string.o third_party/mutable/rings/resources.cc third_party/mutable/stmlib/utils/random.cc third_party/mutable/stmlib/dsp/units.cc -o $@ $(UI_BASE_ARCHIVE)
+build/test-native-string-cache: tests/native_string_cache_test.cpp third_party/mutable/rings/dsp/string_core.cc third_party/mutable/rings/dsp/string_core.h build/reference-string.o $(UI_BASE_ARCHIVE)
+	$(CXX) $(HOST_FLAGS) -O1 $(SAN) $< third_party/mutable/rings/dsp/string_core.cc build/reference-string.o third_party/mutable/rings/resources.cc third_party/mutable/stmlib/utils/random.cc third_party/mutable/stmlib/dsp/units.cc -o $@ $(UI_BASE_ARCHIVE)
 .PHONY: test-run-native-string-cache test-run-native-budget
 test-run-native-string-cache: build/test-native-string-cache
 	UBSAN_OPTIONS=halt_on_error=1 ./build/test-native-string-cache
@@ -1819,7 +1814,16 @@ $(CHIMERA_HOST_ARCHIVE): $(CHIMERA_DIR)/Cargo.toml $(CHIMERA_DIR)/Cargo.lock $(C
 
 # Keep a single archive on the existing host link paths. ar MRI merges the
 # Rust archive's object members so unrelated tools only link what they use.
-build/ui-base.a: build/engine-core/software_canvas.o build/engine-core/software_widgets.o build/engine-core/state_defaults.o $(CHIMERA_HOST_ARCHIVE)
+# PFFFT is compiled as C. Keep sanitizer objects out of offline release tools.
+PFFFT_SOURCES := pffft pffft_common
+build/host-fft/%.o: third_party/pffft/src/%.c
+	@mkdir -p $(@D)
+	$(CC) $(SAN) -O2 -DNDEBUG -DPFFFT_COMMON_NO_DOUBLE -Ithird_party/pffft/include/pffft -MMD -MP -c $< -o $@
+build/tool-fft/%.o: third_party/pffft/src/%.c
+	@mkdir -p $(@D)
+	$(CC) -O2 -DNDEBUG -DPFFFT_COMMON_NO_DOUBLE -Ithird_party/pffft/include/pffft -MMD -MP -c $< -o $@
+-include $(wildcard build/host-fft/*.d build/tool-fft/*.d)
+build/ui-base.a: $(addprefix build/host-fft/,$(addsuffix .o,$(PFFFT_SOURCES))) build/engine-core/software_canvas.o build/engine-core/software_widgets.o build/engine-core/state_defaults.o $(CHIMERA_HOST_ARCHIVE)
 	@rm -f $@.tmp
 	@{ printf 'create %s\n' '$@.tmp'; printf 'addmod %s\n' $(filter %.o,$^); printf 'addlib %s\nsave\nend\n' '$(CHIMERA_HOST_ARCHIVE)'; } | $(AR) -M
 	@mv $@.tmp $@
@@ -1828,7 +1832,7 @@ build/ui-base.a: build/engine-core/software_canvas.o build/engine-core/software_
 build/ui-tool/%.o: src/%.cpp Makefile
 	@mkdir -p $(@D)
 	$(CXX) $(HOST_FLAGS) -O2 -MMD -MP -Wall -Wextra -Werror -Wno-unused-parameter -Wno-unused-variable -Wno-unused-local-typedefs -c $< -o $@
-build/ui-tool.a: build/ui-tool/software_canvas.o build/ui-tool/software_widgets.o build/ui-tool/state_defaults.o $(CHIMERA_HOST_ARCHIVE)
+build/ui-tool.a: $(addprefix build/tool-fft/,$(addsuffix .o,$(PFFFT_SOURCES))) build/ui-tool/software_canvas.o build/ui-tool/software_widgets.o build/ui-tool/state_defaults.o $(CHIMERA_HOST_ARCHIVE)
 	@rm -f $@.tmp
 	@{ printf 'create %s\n' '$@.tmp'; printf 'addmod %s\n' $(filter %.o,$^); printf 'addlib %s\nsave\nend\n' '$(CHIMERA_HOST_ARCHIVE)'; } | $(AR) -M
 	@mv $@.tmp $@
@@ -1836,14 +1840,14 @@ build/ui-tool.a: build/ui-tool/software_canvas.o build/ui-tool/software_widgets.
 
 -include build/test-display-rectangle.d build/test-display-job-slot.d
 
-# One explicitly authorized endpoint fix; preserve vendor files and provenance.
+# Build the bounded modal DSP and its independent, uncached reference.
 build/mutable-port/rings/dsp/resonator.cc: tools/mutable/bounded_resonator.py third_party/mutable/rings/dsp/resonator.cc third_party/mutable/resonator-texture-sources.json
 	python3 tools/mutable/bounded_resonator.py third_party/mutable $@
 build/plaits/rings/dsp/resonator.o: build/mutable-port/rings/dsp/resonator.cc src/resonator_boundary.h
 	$(CXX) $(HOST_FLAGS) $(SAN) -g -O1 -MMD -MP -c $< -o $@
-build/fx-profile/rings/dsp/resonator.o: build/mutable-port/rings/dsp/resonator.cc src/resonator_boundary.h
+build/fx-profile/rings/dsp/resonator.o: build/mutable-port/rings/dsp/resonator.cc third_party/mutable/rings/dsp/resonator.h src/resonator_boundary.h
 	$(CXX) $(HOST_FLAGS) -O2 -g -pg -c $< -o $@
-build/reference-resonator.o: third_party/mutable/rings/dsp/resonator.cc Makefile
+build/reference-resonator.o: third_party/mutable/rings/dsp/resonator.cc third_party/mutable/rings/dsp/resonator.h Makefile
 	$(CXX) $(HOST_FLAGS) $(SAN) -O1 -DResonator=ReferenceResonator -DkMaxModes=kReferenceMaxModes -c $< -o $@
 build/test-resonator-boundary: tests/resonator_boundary_test.cpp build/plaits/rings/dsp/resonator.o build/reference-resonator.o build/plaits/rings/resources.o
 	$(CXX) $(HOST_FLAGS) $(SAN) -O1 -Wall -Wextra -Werror $^ -o $@
@@ -2033,8 +2037,8 @@ build/render-project: tools/content/render_project.cpp build/test-core-engine.o 
 
 # External review: every maintained runner is registered and checked as a set.
 test-all: test-run-device-settings test-run-device-workflow test-run-wave4-ui test-run-wave4-workload test-run-review-dsp test-run-review-workflow test-run-review-recovery-http test-run-py-test-inventory test-run-py-catalog-environment
-build/test-review-dsp: tests/review_dsp_test.cpp $(wildcard src/*.h) $(PL_OBJECTS) build/host-support/third_party/daisysp/Source/Effects/wavefolder.o
-	$(CXX) $(HOST_FLAGS) $(SAN) -O1 -Wall -Wextra -Werror -Wno-unused-parameter -Wno-unused-local-typedefs $< $(PL_OBJECTS) build/host-support/third_party/daisysp/Source/Effects/wavefolder.o -o $@
+build/test-review-dsp: tests/review_dsp_test.cpp $(wildcard src/*.h) $(PL_OBJECTS) build/host-support/third_party/daisysp/Source/Effects/wavefolder.o $(UI_BASE_ARCHIVE)
+	$(CXX) $(HOST_FLAGS) $(SAN) -O1 -Wall -Wextra -Werror -Wno-unused-parameter -Wno-unused-local-typedefs $< $(PL_OBJECTS) build/host-support/third_party/daisysp/Source/Effects/wavefolder.o -o $@ $(UI_BASE_ARCHIVE)
 build/test-review-workflow: tests/review_workflow_test.cpp $(DEMO_HEADERS) build/test-core-engine.o $(HOST_SUPPORT_OBJECTS) $(PL_OBJECTS) $(UI_BASE_ARCHIVE)
 	$(CXX) $(HOST_FLAGS) $(SAN) -O1 -Wall -Wextra -Werror -Wno-unused-parameter -Wno-unused-variable -Wno-unused-local-typedefs $< build/test-core-engine.o $(HOST_SUPPORT_OBJECTS) $(PL_OBJECTS) -o $@ $(UI_BASE_ARCHIVE)
 build/test-review-recovery-http: tests/review_recovery_http_test.cpp src/file_http_deadline.h src/display_frame_gate.h src/recovery_frame.h
@@ -2227,3 +2231,25 @@ build/test-sound-mod-routes: tests/sound_mod_routes_test.cpp build/test-core-eng
 test-run-sound-mod-routes: build/test-sound-mod-routes
 	UBSAN_OPTIONS=halt_on_error=1 ./build/test-sound-mod-routes
 test-all: test-run-sound-mod-routes
+
+build/test-acid-ladder: tests/acid_ladder_test.cpp src/acid_ladder.h src/polyblep_saw.h
+	@mkdir -p build
+	$(CXX) -std=c++17 -O2 -Isrc $(SAN) -Wall -Wextra -Werror $< -o $@
+.PHONY: test-run-acid-ladder
+test-run-acid-ladder: build/test-acid-ladder
+	UBSAN_OPTIONS=halt_on_error=1 ./build/test-acid-ladder
+test-all: test-run-acid-ladder
+
+build/test-chimera-geometry-worker: tests/chimera_geometry_worker_test.cpp src/chimera_voice.h src/chimera_geometry_worker.h $(CHIMERA_HOST_ARCHIVE)
+	$(CXX) $(HOST_FLAGS) $(SAN) -O2 $< $(CHIMERA_HOST_ARCHIVE) -o $@
+.PHONY: test-run-chimera-geometry-worker
+test-run-chimera-geometry-worker: build/test-chimera-geometry-worker
+	UBSAN_OPTIONS=halt_on_error=1 ./build/test-chimera-geometry-worker
+test-all: test-run-chimera-geometry-worker
+
+build/test-strip-parameters: tests/strip_parameters_test.cpp $(DEMO_HEADERS) $(UI_BASE_ARCHIVE)
+	$(CXX) $(HOST_FLAGS) $(SAN) -O2 $< -o $@ $(UI_BASE_ARCHIVE)
+.PHONY: test-run-strip-parameters
+test-run-strip-parameters: build/test-strip-parameters
+	UBSAN_OPTIONS=halt_on_error=1 ./build/test-strip-parameters
+test-all: test-run-strip-parameters
