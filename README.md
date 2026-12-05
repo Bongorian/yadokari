@@ -67,7 +67,7 @@ leaves no trace on the controller.
 1. **Download** the latest Pi image from [Releases](https://github.com/Bongorian/yadokari/releases/latest).
 2. **Flash** the extracted board-specific .img to the entire microSD card. This replaces its contents.
 3. **Insert** the card into a Raspberry Pi 4 or 5 (4 GB RAM or more) matching the image, connect the MK3 to the Pi's USB-A port (USB-B on the MK3), power on.
-4. **Play.** The factory library (187 presets & kits, level-normalised) is built in. 🎶
+4. **Play.** The factory library (202 presets & kits, level-normalised) is built in. 🎶
 
 The image includes the FluidR3 GM bank and the shared samples used by the factory originals. Add other banks over Ethernet or USB-C.
 

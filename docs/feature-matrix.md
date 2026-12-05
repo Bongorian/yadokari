@@ -128,7 +128,7 @@ What the instrument does, area by area. File formats are specified in
   the selected item on the card. FILE opens FILES for folders, WAV
   waveform and Cue preview, sample/kit/preset assignment, IPA import,
   and Rename/Delete/New Folder. Pending operations show PROCESSING.
-- Factory library: 187 items (163 Presets + 24 Kits), level-normalised.
+- Factory library: 202 items (178 Presets + 24 Kits), level-normalised.
   See [factory-library.md](factory-library.md).
 - Projects: SAVE AS and current-song SAVE, FILES OPEN, name/type case
   handling, per-song COLLECT that gathers referenced materials, and

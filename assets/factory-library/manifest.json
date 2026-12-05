@@ -1324,14 +1324,14 @@
       "bytes": 60938,
       "crc32": 883970615,
       "sha256": "98268483a21392ca643125670b9a22da55f169a693a002357950af03d4fc9545",
-      "source": "assets/factory/vcsl/snare/F-Snare2-HitNS-v2-rr2-Mid-VCSL-snare-0309.wav"
+      "source": "assets/factory-library/ASSETS/SAMPLES/F-Snare2-HitNS-v2-rr2-Mid-VCSL-snare-0309.wav"
     },
     {
       "path": "ASSETS/SAMPLES/F-Snare2-HitNS-v5-rr2-Mid-VCSL-snare-0310.wav",
       "bytes": 80792,
       "crc32": 2818714505,
       "sha256": "0978dcbbe35fc1993e8b0b9eb367fe11d57192a9d75b10f8b394e776b4225b3b",
-      "source": "assets/factory/vcsl/snare/F-Snare2-HitNS-v5-rr2-Mid-VCSL-snare-0310.wav"
+      "source": "assets/factory-library/ASSETS/SAMPLES/F-Snare2-HitNS-v5-rr2-Mid-VCSL-snare-0310.wav"
     },
     {
       "path": "ASSETS/SAMPLES/F-Tumba-HitFM-v3-rr2-Sum-VCSL-conga-0308.wav",

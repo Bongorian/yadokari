@@ -18,7 +18,7 @@ python3 "$root/tools/update/pi_boot.py" --cache "$cache" --revision "$firmware_r
 # factory-catalog is the maintained distribution generator
 # (provenance-locked); the legacy canonical-catalog tool read
 # uncommitted fixture shelves and is not part of assembly.
-make -C "$root" factory-library factory-content factory-check factory-catalog
+make -C "$root" factory-library factory-check factory-catalog
 make -C "$root" build/mount-factory
 mkdir -p "$cache" "$destination/ASSETS/SAMPLES" "$destination/GROOVE"
 for file in start4.elf fixup4.dat bcm2711-rpi-4-b.dtb LICENCE.broadcom COPYING.linux; do
@@ -46,6 +46,8 @@ cp "$root/third_party/msfa/LICENSE" "$destination/LICENSES/msfa-Apache-2.txt"
 cp "$root/third_party/tinysoundfont/LICENSE" "$destination/LICENSES/TinySoundFont-MIT.txt"
 cp "$root/third_party/mutable/LICENSE-MIT.txt" "$destination/LICENSES/Mutable-MIT.txt"
 cp "$root/third_party/akwf/LICENSE" "$destination/LICENSES/AKWF.txt"
+cp "$root/third_party/pffft/LICENSE.txt" "$destination/LICENSES/PFFFT.txt"
+cp "$root/third_party/open303/LICENSE" "$destination/LICENSES/Open303.txt"
 cp "$root/THIRD_PARTY_NOTICES.md" "$destination/LICENSES/Third-Party-Notices.md"
 for directory in ASSETS FACTORY PROJECTS PRESETS KITS RECORDINGS; do
  python3 "$root/tools/copy-boot-assets.py" "$root/build/factory-data/$directory" "$destination/$directory"

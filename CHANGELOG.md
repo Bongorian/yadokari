@@ -4,6 +4,23 @@ YADOKARI's public releases start here. Versions use the packed
 semver numbering described in the release notes
 (0.9.0 → 900, 1.0.0 → 10000, monotonic).
 
+## 1.2.0
+
+Firmware version code **10200**.
+
+- Audio scheduling uses 24-frame render-ahead jobs on the helper cores,
+  reduces sequencer polling between events, and offloads TEXTURE FIR work.
+  RESONATOR skips idle excitation work. Spectral Freeze uses PFFFT and ACID
+  uses an Open303-derived ladder.
+- CHIMERA separates tract geometry from the sample loop and uses a bounded
+  geometry worker. See the [performance limits](docs/known-limitations.md)
+  for the board-specific admission rules.
+- Pi 4 with 8 GB has a 5056 MiB CPU-only arena and a 2048 MiB SoundFont
+  budget. Fresh Pi 4 images request the board-supported clock boost.
+- Factory content uses catalog revision 17. CHIP CLOCK and its four presets
+  and percussion sample have been removed. Existing Factory identities
+  for the retained presets and kits are preserved.
+
 ## 1.1.0
 
 - ACID separates its envelopes: the amplifier holds while a note is

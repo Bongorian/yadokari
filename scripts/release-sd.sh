@@ -2,6 +2,7 @@
 # Package a fresh regular image for each board from completed signed-update builds.
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
+export FIRMWARE_VERSION=${FIRMWARE_VERSION:-10200}
 out=${1:?Usage: release-sd.sh NEW_OUTPUT_DIRECTORY [both|pi4|pi5]}
 if (( $# > 2 )); then echo "Unexpected release arguments" >&2; exit 2; fi
 case ${2-both} in
@@ -10,6 +11,16 @@ case ${2-both} in
  both) boards=(pi4 pi5) ;;
  *) echo "Expected both, pi4 or pi5" >&2; exit 2 ;;
 esac
+for dependency in ffmpeg zip; do
+ if ! command -v "$dependency" >/dev/null; then
+  echo "Release assembly requires $dependency (see BUILDING.md)" >&2
+  exit 1
+ fi
+done
+if ! python3 -c 'import numpy; import scipy.io'; then
+ echo "Release assembly requires NumPy and SciPy (see BUILDING.md)" >&2
+ exit 1
+fi
 mkdir -p "$(dirname "$out")"
 mkdir "$out"
 out=$(cd "$out" && pwd)

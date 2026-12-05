@@ -103,7 +103,7 @@ story, kept current per release.
   retire CHIMERA and its Layer siblings. With a sounding CHIMERA and four
   TALK carriers, a multi-track scene restart can exceed the 500 µs audio
   worker deadline. Pi 4B revision 1.5 with 8 GB and the official 1.8 GHz clock
-  admits one BESTIARY / SONGBIRD tract with zero TALK slots. A clock or
+  admits one SONGBIRD tract with zero TALK slots. A clock or
   power limit withdraws this reservation, including a sounding Layer.
   Even a single SONGBIRD can occasionally exceed the 500 µs worker deadline.
   Denser arrangements compete for the same block time. The other six bodies

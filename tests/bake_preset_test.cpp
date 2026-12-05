@@ -26,6 +26,16 @@ int main(){
  assert(ui->soft_key(7));assert(ui->set_instrument(Instrument::VirtualAnalog));run(1);assert(files.load_preset(collected));run(1);assert(p->tracks[0].instrument==Instrument::Sampler && p->tracks[0].sample_edit.zones[0].root==61);
  assert(fs.directory("GROOVE"));assert(fs.directory("FACTORY"));assert(fs.directory("FACTORY/DEBUG"));assert(fs.write("FACTORY/DEBUG/Sine.sf2",0,kSoundFontFixture,sizeof kSoundFontFixture,true));{auto fixture=std::make_unique<ProjectState>();make_empty_project(*fixture);fixture->content_kind=ContentKind::Preset;fixture->tracks[0].preset_identity=builtin_factory_identity(1);fixture->tracks[0].instrument=Instrument::SoundFont;copy_text(fixture->assets[0].path,96,"Sine.sf2");assert(file_checksum(fs,"FACTORY/DEBUG/Sine.sf2",fixture->assets[0].metadata.content_crc));assert(save_recoverable(fs,"FACTORY/DEBUG/SF2-Sine.mgxp",*fixture));}{auto tone=std::make_unique<ProjectState>(*saved);assert(project_paths(*tone,"FACTORY/DEBUG/Test-Tone.mgxp",false));assert(save_recoverable(fs,"FACTORY/DEBUG/Test-Tone.mgxp",*tone));}assert(copy_file(fs,saved->assets[slot].path,"FACTORY/DEBUG/440Hz.wav"));auto before_check=std::make_unique<ProjectState>(*p);PresetFunctionalCheck check(files,fs,*engine,*p,*ui);assert(check.start());for(unsigned i=0;i<6000 && check.busy();++i){run(64);check.service();}unsigned passed=0;bool checked=false;bool ready=check.result(passed,checked);std::fprintf(stderr,"Preset check: ready=%u ok=%u passed=%u busy=%u progress=%u status=%s\n",unsigned(ready),unsigned(checked),passed,unsigned(check.busy()),check.progress(),ui->browser().status);assert(ready && checked && passed==PresetFunctionalCheck::kCases);assert(!__builtin_memcmp(p->sounds,before_check->sounds,sizeof p->sounds) && !__builtin_memcmp(p->assets,before_check->assets,sizeof p->assets));
  // The hardware probe must also qualify a synth-only song with no assets.
+ // Qualify the release paths as well as the small developer fixtures.
+ assert(fs.directory("FACTORY/DRUMS"));
+ assert(fs.directory("FACTORY/PRESETS"));
+ assert(fs.directory("FACTORY/PRESETS/LIBRARY"));
+ assert(copy_file(fs,"FACTORY/DEBUG/440Hz.wav","FACTORY/DRUMS/Circuit-Kick.wav"));
+ assert(copy_file(fs,"FACTORY/DEBUG/Sine.sf2","FACTORY/PRESETS/LIBRARY/Sine.sf2"));
+ assert(copy_file(fs,"FACTORY/DEBUG/SF2-Sine.mgxp","FACTORY/PRESETS/LIBRARY/GM Grand Piano.mgxp"));
+ assert(fs.remove("FACTORY/DEBUG/440Hz.wav"));
+ assert(fs.remove("FACTORY/DEBUG/Test-Tone.mgxp"));
+ assert(fs.remove("FACTORY/DEBUG/SF2-Sine.mgxp"));
  auto populated=std::make_unique<ProjectState>(*p);auto bindings=std::make_unique<WavView[]>(kSampleAssets);files.copy_bindings(bindings.get());auto empty=std::make_unique<ProjectState>();make_empty_project(*empty);empty->tracks[0].instrument=Instrument::FM;
  assert(engine->stage_project(*empty));*p=*empty;files.set_bindings(nullptr);ui->project_loaded();run(1);
  PresetFunctionalCheck no_assets(files,fs,*engine,*p,*ui);assert(no_assets.start());for(unsigned i=0;i<6000 && no_assets.busy();++i){run(64);no_assets.service();}passed=0;checked=false;ready=no_assets.result(passed,checked);std::fprintf(stderr,"No-assets preset check: ready=%u ok=%u passed=%u\n",unsigned(ready),unsigned(checked),passed);assert(ready && checked && passed==PresetFunctionalCheck::kCases);

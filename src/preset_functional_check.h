@@ -15,6 +15,65 @@ class PresetFunctionalCheck {
  static constexpr const char* checkpoint_path_="GROOVE/PresetCheck.chk";
  void release(){delete original_;delete original_store_;delete[] original_bindings_;delete expected_;original_=nullptr;original_store_=nullptr;original_bindings_=nullptr;expected_=nullptr;}
  void finish(){fs_.remove(checkpoint_path_);if(fs_.exists(path_))fs_.remove(path_);release();stage_=0;ready_=true;}
+ bool load_case(){
+  static constexpr const char* sample="FACTORY/DRUMS/Circuit-Kick.wav";
+  if(which_==0 && representative_[0])return files_.load_preset(representative_);
+  if(which_==4){
+   const char* gm="FACTORY/PRESETS/LIBRARY/GM Grand Piano.mgxp";
+   return files_.load_preset(fs_.exists(gm)?gm:"FACTORY/DEBUG/SF2-Sine.mgxp");
+  }
+  if(which_==10){
+   const bool loaded=fs_.exists(sample)?files_.load_sample_path(sample):
+       files_.load_preset("FACTORY/DEBUG/Test-Tone.mgxp");
+   return loaded && ui_.set_instrument(Instrument::Granular);
+  }
+  auto* candidate=alloc_new<ProjectState>();
+  if(!candidate)return false;
+  bool ok=true;
+  PresetFxSnapshot fx;
+  if(which_==2){
+   make_empty_project(*candidate);
+   auto t=track_at(*candidate,0,0);
+   ok=files_.load_sample_path(fs_.exists(sample)?sample:"FACTORY/DEBUG/440Hz.wav");
+   const unsigned slot=project_.tracks[selected_].sample_slot;
+   ok=ok && slot<kSampleAssets;
+   if(ok){
+    t.instrument=Instrument::Sampler;
+    t.sample_slot=uint8_t(slot);
+    t.sample_edit.slice_count=t.sample_edit.zone_count=1;
+    t.sample_edit.markers[0]=0;
+    t.sample_edit.markers[1]=1;
+    t.sample_edit.zones[0].key_low=0;
+    t.sample_edit.zones[0].key_high=127;
+    t.sample_edit.zones[0].velocity_low=1;
+    t.sample_edit.zones[0].velocity_high=127;
+    t.sample_edit.zones[0].root=60;
+   }
+  }else if(which_==8 || which_==9){
+   make_empty_project(*candidate);
+   candidate->tracks[0].instrument=Instrument::Formant;
+   candidate->tracks[0].formant.values[0]=float(which_-8);
+  }else if(which_==11){
+   ok=make_future_factory_preset(*candidate,4);
+   auto& track=candidate->tracks[0];
+   track.insert_fx[0]=20;
+   track.insert_fx[1]=19.f/24;
+   track.insert_fx[4]=21;
+   track.insert_fx[5]=.5f;
+   track.delay_send=.3f;
+   track.reverb_send=.4f;
+   fx.capture(track_at(*candidate,0,0));
+  }else{
+   constexpr unsigned future[]={0,4,0,8,0,11,13,15};
+   ok=make_future_factory_preset(*candidate,future[which_]);
+  }
+  const auto track=track_at(*candidate,0,0);
+  if(which_>=8)ok=ok && ui_.apply_preset_track(track,nullptr,nullptr,nullptr,&fx);
+  else ok=ok && ui_.apply_preset_track(track);
+  delete candidate;
+  return ok;
+ }
+
 public:
  static constexpr unsigned kCases=12;
  PresetFunctionalCheck(SessionFiles& f,IFileAccess& fs,Engine& e,ProjectState& p,Performance& ui):files_(f),fs_(fs),engine_(e),project_(p),ui_(ui){}
@@ -27,7 +86,10 @@ public:
   bool ok=true;
   if(checkpoint_!=progress()){checkpoint_=progress();uint32_t marker=0x57430000u|checkpoint_;if(!fs_.write(checkpoint_path_,0,&marker,sizeof marker,true)){failed_=true;stage_=8;return;}}
   switch(stage_){
-   case 1:{if(which_==0 && representative_[0]){ok=files_.load_preset(representative_);stage_=2;break;}if(which_>=8){if(which_==10)ok=files_.load_preset("FACTORY/DEBUG/Test-Tone.mgxp") && ui_.set_instrument(Instrument::Granular);else{auto* candidate=alloc_new<ProjectState>();ok=candidate!=nullptr;if(ok){if(which_==11){ok=make_future_factory_preset(*candidate,4);candidate->tracks[0].insert_fx[0]=20;candidate->tracks[0].insert_fx[1]=19.f/24;candidate->tracks[0].insert_fx[4]=21;candidate->tracks[0].insert_fx[5]=.5f;candidate->tracks[0].delay_send=.3f;candidate->tracks[0].reverb_send=.4f;}else{make_empty_project(*candidate);candidate->tracks[0].instrument=Instrument::Formant;candidate->tracks[0].formant.values[0]=float(which_-8);}PresetFxSnapshot fx;if(which_==11)fx.capture(track_at(*candidate,0,0));ok=ok && ui_.apply_preset_track(track_at(*candidate,0,0),nullptr,nullptr,nullptr,&fx);}delete candidate;}stage_=2;break;}auto* candidate=alloc_new<ProjectState>();ok=candidate!=nullptr;if(ok){if(which_<2 || which_==3 || which_>=5)ok=make_future_factory_preset(*candidate,which_==5?11:which_==6?13:which_==7?15:which_==3?8:which_?4:0);else if(which_==4){ok=files_.load_preset("FACTORY/DEBUG/SF2-Sine.mgxp");}else{make_empty_project(*candidate);auto t=track_at(*candidate,0,0);/* Use a known WAV: the live song may have no assets or only SF2. */ok=files_.load_sample_path("FACTORY/DEBUG/440Hz.wav");unsigned slot=project_.tracks[selected_].sample_slot;ok=ok && slot<kSampleAssets;if(ok){t.instrument=Instrument::Sampler;t.sample_slot=uint8_t(slot);t.sample_edit.slice_count=t.sample_edit.zone_count=1;t.sample_edit.markers[0]=0;t.sample_edit.markers[1]=1;t.sample_edit.zones[0].key_low=0;t.sample_edit.zones[0].key_high=127;t.sample_edit.zones[0].velocity_low=1;t.sample_edit.zones[0].velocity_high=127;t.sample_edit.zones[0].root=60;}}if(ok && which_!=4)ok=ui_.apply_preset_track(track_at(*candidate,0,0));}delete candidate;stage_=2;break;}
+   case 1:
+    ok=load_case();
+    stage_=2;
+    break;
    case 2:if(ui_.visual().attached_instrument[selected_]!=unsigned(project_.tracks[selected_].instrument))return;if(which_==0 && representative_[0]){LibraryEntry entry;representative_mounted_=read_library_entry(fs_,representative_,entry) && same_preset_revision(project_.tracks[selected_].preset_identity,entry.identity) && project_.tracks[selected_].instrument==entry.instrument;if(!representative_mounted_){failed_=true;stage_=8;break;}}ok=files_.save_preset(path_,selected_,which_==11);if(ok){*expected_=track_at(project_,project_.active_pattern,selected_);copy_text(expected_->preset_name,96,filename(path_));data_strip_mgx_suffix(expected_->preset_name);}stage_=3;break;
    case 3:ok=ui_.set_instrument(Instrument::Empty);if(which_==11)ok=ui_.set_parameter(94,0) && ui_.set_parameter(98,0) && ui_.set_parameter(5,0) && ui_.set_parameter(10,0) && ok;stage_=4;break;
    case 4:if(ui_.visual().attached_instrument[selected_]!=unsigned(Instrument::Empty))return;ok=files_.load_preset(path_);stage_=5;break;
