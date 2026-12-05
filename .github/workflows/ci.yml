@@ -208,7 +208,7 @@ jobs:
           # The key covers the patch scripts' contents: the restored
           # checkout carries their applied state, so a patch change
           # must never restore a tree patched by an older script.
-          key: circle-7a81e1b480fe7d19fc1fc695b89bff0a0848f44b-${{ hashFiles('scripts/patch-*.py', 'scripts/circle-pi5-cdc.patch') }}
+          key: circle-7a81e1b480fe7d19fc1fc695b89bff0a0848f44b-${{ hashFiles('scripts/patch-*.py', 'scripts/circle-pi5-cdc.patch', 'scripts/circle-pi4-8gb-cpu-heap.patch', 'scripts/circle-pi4-full-ram.patch', 'scripts/circle-pi4-thermal.patch') }}
       - name: Throwaway CI update key (CI builds are never official)
         run: head -c 32 /dev/urandom > "$RUNNER_TEMP/ci-update-key.pub"
       - name: Build firmware (inside the pinned dev container)
