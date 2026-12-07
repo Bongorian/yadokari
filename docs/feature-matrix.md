@@ -67,8 +67,11 @@ What the instrument does, area by area. File formats are specified in
 - CHIMERA: human voice, Beatbox, IPA Speak and Sing, and four Bestiary
   species with live airway cross-sections. Male, female and child bodies
   share five performance macros and detailed articulation and voice controls.
-  At 48 kHz, tracks and Layer leaves share up to two voices on Pi 4
-  and three on Pi 5 subject to the model cost budget. Voice modes are
+  At 48 kHz, admission is priced from measured cost per board:
+  Pi 5 sounds one tract with up to four TALK inserts alongside, and
+  the 8 GB Pi 4B revision 1.5 at its official 1.8 GHz clock sounds
+  one SONGBIRD tract with no TALK alongside; other Pi 4 profiles
+  offer editing and TALK only. Voice modes are
   Poly, Mono and Legato. Presets carry optional IPA text, with a Song
   track assignment taking priority.
 - PHYSICAL groups RESONATOR, TEXTURE and CHIMERA. SAMPLER groups
@@ -134,7 +137,7 @@ What the instrument does, area by area. File formats are specified in
   handling, per-song COLLECT that gathers referenced materials, and
   boot-song memory.
 - File transfer: Ethernet, or Wi-Fi in AP or STATION mode (selected
-  explicitly; Wi-Fi is disabled in the 0.9.0 build),
+  explicitly; Wi-Fi is disabled in release builds),
   with shelves, capacity display, add/download/delete, code
   authentication, length / SHA-256 / type verification, reference
   protection, and timeout/interruption cleanup; plus the wired
