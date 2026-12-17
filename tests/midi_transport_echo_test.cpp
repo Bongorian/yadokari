@@ -1,4 +1,7 @@
 #include "engine.h"
+#include "live_arp.h"
+#include <algorithm>
+#include <vector>
 #include <memory>
 #include <cassert>
 #include <cstdio>
@@ -148,7 +151,38 @@ static void live_controller_reset(){
  expect(25,true);
 }
 
+static void live_arp_order(){
+ // Compare every rank with the sorted (pitch, slot) sequence. Include
+ // octave collisions, repeated pitches, non-contiguous slots and MIDI 127.
+ uint8_t slots[144],notes[144];
+ for(unsigned count:{1u,7u,72u,144u})for(unsigned octaves=1;octaves<=4;++octaves){
+  LiveArp arp;
+  std::vector<std::pair<unsigned,unsigned>> expected;
+  for(unsigned i=0;i<count;++i){
+   unsigned slot=slots[i]=uint8_t(count<100?2*i:i);
+   unsigned key=notes[slot]=uint8_t(i%5==0?(count==1?48:127):i%5==1?60:i%5==2?72:(i*31)%91);
+   arp.add(key,octaves);
+   for(unsigned o=0;o<octaves && key+12*o<=127;++o)expected.emplace_back(key+12*o,slot);
+  }
+  std::sort(expected.begin(),expected.end());
+  unsigned n=unsigned(expected.size());
+  for(unsigned direction=0;direction<4;++direction){
+   uint32_t seed=12345,reference=seed;
+   for(unsigned i=0;i<=2*n;++i){
+    unsigned rank=i%n;
+    if(direction==1)rank=n-1-rank;
+    if(direction==2 && n>1){rank=i%(2*n-2);if(rank>=n)rank=2*n-2-rank;}
+    if(direction==3)rank=next_random(reference)%n;
+    unsigned slot=0,offset=0;
+    assert(arp.select(slots,count,[&](unsigned s){return notes[s];},octaves,direction,i,seed,slot,offset));
+    assert(seed==reference && slot==expected[rank].second && notes[slot]+offset==expected[rank].first);
+   }
+  }
+ }
+}
+
 int main(){
+ live_arp_order();
  reload_controllers();controller_backpressure();locked_program_controls();live_controller_reset();
  auto p=std::make_unique<ProjectState>();make_empty_project(*p);auto e=std::make_unique<Engine>(8000);assert(e->stage_project(*p));float frame[2];e->render(frame,0);MidiEvent packet;while(e->pop_midi(packet)){}EngineEvent event;while(e->pop_event(event)){}
  for(auto command:{CommandType::Start,CommandType::Stop,CommandType::Continue}){

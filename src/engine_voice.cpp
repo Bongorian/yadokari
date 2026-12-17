@@ -1,5 +1,6 @@
 #include "drum_gm.h"
 #include "engine.h"
+#include "live_arp.h"
 #include "alloc_policy.h"
 #include "hardware_profile.h"
 #include "pcm_output.h"
@@ -190,7 +191,14 @@ bool Engine::note_off_main(unsigned t) {
 }
 bool Engine::release_poly(PolyVoice& p,bool immediate){va_candidates_dirty_=true;auto& v=p.voice;if(p.owner>=16)return true;++v.voice_epoch;capture_voice_off(v);if(v.midi_note){if(!midi(uint8_t(0x80|v.channel),v.note,0)){p.pending=true;return false;}v.midi_note=false;p.pending=false;set_poly_owner(p,255);return true;}if(immediate){if(chimera_dsp(v))for(unsigned n=0;n<v.tract_count;++n)chimeras_[v.tract_slots[n]].stop();if(auto* dsp=plaits_dsp(p.owner,v))dsp->stop();v.sampler.stop();v.oscillator.release_daisy();v.env=0;set_poly_owner(p,255);return true;}if(v.instrument==unsigned(Instrument::Sampler) && (v.looping || v.sample_mode==SampleMode::Gate))v.sampler.release();v.oscillator.release_daisy();if(auto* dsp=plaits_dsp(p.owner,v))dsp->release();v.released=true;v.off_at=0;return true;}
 bool Engine::note_off(unsigned t){kit_midi_release(255,t);bool ok=true;for(uint32_t mask=poly_track_mask_[t];mask;mask&=mask-1)if(!release_poly(poly_voices_[unsigned(__builtin_ctz(mask))]))ok=false;return note_off_main(t) && ok;}
-bool Engine::release_sequence(unsigned t){bool ok=true;for(auto& p:poly_voices_)if(p.owner==t && p.sequenced && !p.voice.released && !release_poly(p))ok=false;return ok;}
+bool Engine::release_sequence(unsigned t){
+ bool ok=true;
+ for(uint32_t mask=poly_track_mask_[t];mask;mask&=mask-1){
+  auto& p=poly_voices_[unsigned(__builtin_ctz(mask))];
+  if(p.sequenced && !p.voice.released && !release_poly(p))ok=false;
+ }
+ return ok;
+}
 void Engine::clear_poly(unsigned t){for(uint32_t mask=poly_track_mask_[t];mask;mask&=mask-1)release_poly(poly_voices_[unsigned(__builtin_ctz(mask))],true);}
 bool Engine::release_poly_key(PolyVoice& poly,unsigned note,uint16_t channel,bool immediate){
  auto& voice=poly.voice;
@@ -212,7 +220,10 @@ bool Engine::release_poly_key(PolyVoice& poly,unsigned note,uint16_t channel,boo
 }
 bool Engine::release_note(unsigned t,uint8_t note,uint16_t channel){
  bool ok=true;
- for(auto& poly:poly_voices_)if(poly.owner==t && !poly.sequenced && !release_poly_key(poly,note,channel))ok=false;
+ for(uint32_t mask=poly_track_mask_[t];mask;mask&=mask-1){
+  auto& poly=poly_voices_[unsigned(__builtin_ctz(mask))];
+  if(!poly.sequenced && !release_poly_key(poly,note,channel))ok=false;
+ }
  auto& voice=voices_[t];
  if(!live_poly_capable(Instrument(voice.instrument)) && voice.instrument!=unsigned(Instrument::ExternalMidi) &&
     voice.input_note==note && voice.received_channel==channel && !note_off_main(t))ok=false;
@@ -235,12 +246,20 @@ void Engine::repeat_tick(){
  if(!count){refresh_repeat_gate();return;}
  unsigned octave=0;
  if(repeat_mode_==2){
-  for(unsigned i=1;i<count;++i){uint8_t key=order[i];unsigned j=i;while(j && (input(order[j-1]).note>input(key).note || (input(order[j-1]).note==input(key).note && order[j-1]>key))){order[j]=order[j-1];--j;}order[j]=key;}
-  struct Choice{uint8_t index,pitch;};Choice choices[(16*kStepNotes+16)*4];unsigned nchoices=0;for(unsigned o=0;o<project_->ui.arp_octaves;++o)for(unsigned i=0;i<count;++i){unsigned pitch=input(order[i]).note+12*o;if(pitch<=127)choices[nchoices++]={order[i],uint8_t(pitch)};}
-  if(!nchoices){refresh_repeat_gate();return;}
-  for(unsigned i=1;i<nchoices;++i){Choice key=choices[i];unsigned j=i;while(j && (choices[j-1].pitch>key.pitch || (choices[j-1].pitch==key.pitch && choices[j-1].index>key.index))){choices[j]=choices[j-1];--j;}choices[j]=key;}
-  unsigned position=0;switch(project_->ui.arp_direction){case 1:position=nchoices-1-repeat_index_%nchoices;break;case 2:if(nchoices>1){unsigned phase=repeat_index_%(2*nchoices-2);position=phase<nchoices?phase:2*nchoices-2-phase;}break;case 3:position=next_random(repeat_random_)%nchoices;break;default:position=repeat_index_%nchoices;break;}
-  unsigned selected=choices[position].index;octave=choices[position].pitch-input(selected).note;order[0]=uint8_t(selected);++repeat_index_;count=1;
+  static_assert(sizeof order<=255,"LiveArp counts one entry per held input per pitch");
+  const auto& ui=project_->ui;
+  LiveArp arp;
+  auto note=[&](unsigned i){return input(i).note;};
+  for(unsigned i=0;i<count;++i)arp.add(note(order[i]),ui.arp_octaves);
+  unsigned selected;
+  if(!arp.select(order,count,note,ui.arp_octaves,ui.arp_direction,repeat_index_,
+                 repeat_random_,selected,octave)){
+   refresh_repeat_gate();
+   return;
+  }
+  order[0]=uint8_t(selected);
+  ++repeat_index_;
+  count=1;
  }
  uint64_t duration=quarter/(uint64_t(bpm_)*divisions[repeat_rate_]);uint64_t gate=duration*project_->ui.repeat_gate/100;if(!gate)gate=1;
  for(unsigned n=0;n<count;++n){unsigned i=order[n];if(!released[i])continue;auto& pad=input(i);if(audio_muted(pad.track) || (audio_has_solo() && !audio_solo_track(pad.track)))continue;const auto state=track_views_.at(pad.pattern,pad.track);unsigned note=pad.note+(repeat_mode_==2?octave:0);incoming_midi_=pad.native_drum || pad.kit_pad<16;Voice* v=trigger(pad.track,pad.velocity,int(note),nullptr,&state,0,false,true,pad.slice,pad.kit_pad<16?int(pad.kit_pad):-1,nullptr,-1,nullptr,nullptr,nullptr,pad.chromatic);incoming_midi_=false;if(pad.kit_pad<16)record_kit_hit(pad.track,pad.kit_pad,pad.velocity);if(v){for(auto* child=v;child;child=child->layer_peer){child->received_channel=pad.channel;child->input_note=pad.note;child->oscillator.hold_daisy();}if(pad.kit_pad>=16)record_note(pad.track,note,pad.velocity,pad.channel,true,pad.chromatic,pad.native_drum);pad.recorded_note=uint8_t(note);pad.gate_due=sample_count_+gate;}}
@@ -248,7 +267,10 @@ void Engine::repeat_tick(){
 }
 
 void Engine::release_midi_channel(unsigned t,uint16_t channel,bool immediate){
- for(auto& poly:poly_voices_)if(poly.owner==t && !poly.sequenced)release_poly_key(poly,255,channel,immediate);
+ for(uint32_t mask=poly_track_mask_[t];mask;mask&=mask-1){
+  auto& poly=poly_voices_[unsigned(__builtin_ctz(mask))];
+  if(!poly.sequenced)release_poly_key(poly,255,channel,immediate);
+ }
  auto& voice=voices_[t];
  if(voice.received_channel==channel){note_off_main(t);if(immediate){voice.sampler.stop();voice.env=0;}}
 }
