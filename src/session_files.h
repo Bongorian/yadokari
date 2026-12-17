@@ -72,6 +72,8 @@ class SessionFiles {
  uint8_t* live_write_buffer_=nullptr;
  bool prepare_record_buffer(){if(!live_write_buffer_)live_write_buffer_=alloc_array<uint8_t>(LiveWriteFrames*4);return live_write_buffer_!=nullptr;}
  void (*save_observer_)(void*,unsigned,bool)=nullptr;void* save_observer_context_=nullptr;
+ uint64_t autosave_seen_=0,autosave_due_=0,autosave_retry_=0,project_save_revision_=0;
+ bool project_save_auto_=false,autosave_target_=false;
  AsyncProjectSave* project_save_=nullptr;bool project_save_probe_=false,project_save_report_probe_=false;uint8_t project_save_report_=0;
  PreservedStore preserved_;PreservedStore kit_store_;DefinitionExtensions definitions_;
  bool adopt_definition_extensions(ProjectState& p,PreservedStore& store,DefinitionExtensions* replacement=nullptr){
@@ -607,10 +609,98 @@ public:
  char project_save_path_[160]{};uint32_t project_save_generation_=0;
  bool ensure_project_parent(const char* path){if(factory_path(path))return false;char parent[160];if(!copy_text(parent,sizeof parent,path))return false;parent_path(parent);return !parent[0] || fs_.directory(parent);}
  enum class ProbeFile {Remove,KeepForReadback};
- bool start_project_save(const char* path,bool probe=false,ProbeFile probe_file=ProbeFile::Remove){if(!ensure_project_parent(path) || !project_save_available() || project_save_busy() || kit_load_busy() || !ui_.require_project_save_safe())return false;ui_.sync_ui_settings();if(!ui_.prepare_preset_references() || !synchronize_definition_extensions())return false;if(!project_save_->start(project_,path,probe && probe_file==ProbeFile::Remove,&preserved_,true))return false;project_save_generation_=engine_.staged_generation();project_save_probe_=probe;copy_text(project_save_path_,sizeof project_save_path_,path);if(!probe)ui_.notify(UiNotice::Saving);sync_recording_controls();return true;}
+ // One global recovery pair, separate from the user's projects and CURRENT.TXT.
+ // The presence of the selector names B. Do not switch it until the inactive
+ // snapshot has been read back, verified and promoted by AsyncProjectSave.
+ static constexpr const char* autosave_path(bool b){return b?"GROOVE/AUTO_B.RSC":"GROOVE/AUTO_A.RSC";}
+ static constexpr const char* autosave_selector="GROOVE/AUTO.B";
+ bool select_autosave(bool b){
+  if(fs_.exists(autosave_selector)==b)return true;
+  const char marker='B';
+  if(b)return fs_.write(autosave_selector,0,&marker,1,true);
+  return fs_.remove(autosave_selector);
+ }
+ bool autosave_tick(uint64_t now){
+  const auto revision=ui_.edit_revision();
+  if(revision==ui_.saved_revision() || !project_save_available())return false;
+  if(autosave_seen_!=revision){
+   autosave_seen_=revision;
+   autosave_due_=now+30000;
+   return false;
+  }
+  if(now<autosave_due_ || now<autosave_retry_ || !ui_.autosave_idle() ||
+     transfer_busy() || !ui_.project_save_safe() || ui_.browser().previewing)return false;
+  autosave_retry_=now+60000;
+  autosave_target_=!fs_.exists(autosave_selector);
+  const char* path=autosave_path(autosave_target_);
+  // A stale partial in the inactive slot must not block future writes.
+  const char* temp=autosave_target_?"GROOVE/AUTO_B.RSC.tmp":"GROOVE/AUTO_A.RSC.tmp";
+  // Leave a verified orphan for prepare_project_save to promote first.
+  if(fs_.exists(temp) && !valid_project_file(fs_,temp) && !fs_.remove(temp))
+   return ui_.composition_notice("Autosave failed / check storage",true);
+  if(start_project_save(path,false,ProbeFile::Remove,true))return true;
+  return ui_.composition_notice("Autosave failed / check storage",true);
+ }
+ bool recover_autosave(){
+  if(transfer_busy() || !ui_.autosave_idle())return ui_.composition_notice("Stop and finish file jobs first",true);
+  const bool active=fs_.exists(autosave_selector);
+  for(unsigned n=0;n<2;++n){
+   const bool slot=n?!active:active;
+   if(!load(autosave_path(slot),false,false,true))continue;
+   // Keep the recovered copy unnamed. SAVE must ask for a fresh name.
+   ui_.project_path(kUserProject);
+   ui_.new_project_name();
+   ui_.browser().missing=false;
+   if(n && !select_autosave(slot)){
+    autosave_retry_=~uint64_t(0);
+    ui_.composition_notice("Recovered / autosave off / Save As",true);
+   }else ui_.composition_notice(n?"Older autosave recovered / Save As":"Autosave recovered / Save As");
+   return true;
+  }
+  return ui_.composition_notice("No usable autosave / session kept",true);
+ }
+ bool start_project_save(const char* path,bool probe=false,ProbeFile probe_file=ProbeFile::Remove,bool automatic=false){
+  if(!ensure_project_parent(path) || !project_save_available() || project_save_busy() ||
+     kit_load_busy() || !ui_.require_project_save_safe())return false;
+  ui_.sync_ui_settings();
+  if(!ui_.prepare_preset_references() || !synchronize_definition_extensions())return false;
+  if(!project_save_->start(project_,path,probe && probe_file==ProbeFile::Remove,&preserved_,true))return false;
+  project_save_generation_=engine_.staged_generation();
+  project_save_revision_=ui_.edit_revision();
+  project_save_probe_=probe;
+  project_save_auto_=automatic;
+  copy_text(project_save_path_,sizeof project_save_path_,path);
+  if(!probe && !automatic)ui_.notify(UiNotice::Saving);
+  sync_recording_controls();
+  return true;
+ }
  bool take_project_save_result(bool& success,bool& probe){if(!project_save_report_)return false;success=project_save_report_==1;probe=project_save_report_probe_;project_save_report_=0;return true;}
  void set_project_save_observer(void (*fn)(void*,unsigned,bool),void* context){save_observer_=fn;save_observer_context_=context;}
- void service_project_save(){if(!project_save_ || !project_save_->busy())return;unsigned phase=project_save_->service_phase();if(save_observer_)save_observer_(save_observer_context_,phase,true);project_save_->service(engine_.project_snapshot_safe(),engine_.project_event_loss(),project_save_generation_==engine_.staged_generation()?project_.assets:nullptr);if(save_observer_)save_observer_(save_observer_context_,phase,false);auto outcome=project_save_->take_outcome();if(outcome==AsyncProjectSave::Outcome::None)return;bool lost=engine_.project_event_loss();bool ok=outcome==AsyncProjectSave::Outcome::Saved && !lost;bool remembered=!ok || project_save_probe_ || remember_project(project_save_path_);project_save_report_=ok?1:2;project_save_report_probe_=project_save_probe_;if(!project_save_probe_)ui_.notify(lost?UiNotice::ProjectUnsynced:ok?(remembered?UiNotice::SnapshotSaved:UiNotice::SavedLocationFailed):UiNotice::SaveFailed);project_save_probe_=false;}
+ void service_project_save(){
+  if(!project_save_busy())return;
+  const unsigned phase=project_save_->service_phase();
+  if(save_observer_)save_observer_(save_observer_context_,phase,true);
+  const bool same=project_save_generation_==engine_.staged_generation();
+  project_save_->service(engine_.project_snapshot_safe(),engine_.project_event_loss(),
+                         same && !project_save_auto_?project_.assets:nullptr);
+  if(save_observer_)save_observer_(save_observer_context_,phase,false);
+  const auto outcome=project_save_->take_outcome();
+  if(outcome==AsyncProjectSave::Outcome::None)return;
+  const bool lost=engine_.project_event_loss();
+  const bool ok=outcome==AsyncProjectSave::Outcome::Saved && !lost;
+  if(project_save_auto_){
+   project_save_auto_=false;
+   if(!ok || !select_autosave(autosave_target_))ui_.composition_notice("Autosave failed / check storage",true);
+   else if(same)ui_.saved_revision(project_save_revision_);
+   return;
+  }
+  const bool remembered=!ok || !same || project_save_probe_ || remember_project(project_save_path_);
+  if(ok && same && !project_save_probe_)ui_.saved_revision(project_save_revision_);
+  project_save_report_=ok?1:2;
+  project_save_report_probe_=project_save_probe_;
+  if(!project_save_probe_)ui_.notify(lost?UiNotice::ProjectUnsynced:ok?(remembered?UiNotice::SnapshotSaved:UiNotice::SavedLocationFailed):UiNotice::SaveFailed);
+  project_save_probe_=false;
+ }
 
  bool start_loopback_probe(){if(probe_recording_ || live_active_ || !begin_live(engine_.sample_rate(),1,false))return false;probe_result_=LoopbackRecordResult{};probe_input_dropped_=engine_.input_audio_dropped();probe_recording_=true;return true;}
  bool start_sample_workflow_probe(){return !live_active_ && begin_live(engine_.sample_rate(),1,false);}
@@ -679,7 +769,7 @@ public:
  // Restore a diagnostic's in-RAM snapshot through the same definition ownership
  // boundary as a file load. Does not write a song or change its persistent locator.
  bool restore_probe_snapshot(ProjectState& snapshot,const WavView* prepared,const PreservedStore& original){PreservedOwner imported;DefinitionExtensions replacement;if(!imported || !imported->copy_from(original) || !adopt_definition_extensions(snapshot,*imported,&replacement) || !engine_.stage_project(snapshot,prepared))return false;for(unsigned i=0;i<kSampleAssets;++i)bindings_[i]=prepared[i];project_=snapshot;preserved_.steal_from(*imported);definitions_.steal_from(replacement);ui_.project_loaded();update_preset_status();return true;}
- bool load(const char* path,bool kit=false,bool remember=true){content_error_[0]=0;if(kit || data_content_kind(fs_,path)==2 || data_content_kind(fs_,path)==3)return load_preset(path);if(!supported_container(path))return false;ProjectState* candidate=nullptr;unsigned version=0;RecoverySource source;
+ bool load(const char* path,bool kit=false,bool remember=true,bool recovery=false){content_error_[0]=0;if(!recovery && (kit || data_content_kind(fs_,path)==2 || data_content_kind(fs_,path)==3))return load_preset(path);if(!recovery && !supported_container(path))return false;ProjectState* candidate=nullptr;unsigned version=0;RecoverySource source;
  auto validate=[&](ProjectState& attempt,unsigned,const PreservedStore& store){return validate_loaded_candidate(attempt,path,true,&store);};
  PreservedOwner loaded_owner;if(!loaded_owner)return false;auto& loaded_store=*loaded_owner;WavView prepared[kSampleAssets]{};const char* decode_error=nullptr;bool ok=load_recoverable_candidate_checked(fs_,path,candidate,&version,&source,validate,&loaded_store,&decode_error);
  if(ok)ok=library_.prepare(*candidate,prepared);
@@ -845,7 +935,7 @@ public:
   delete copy;return ok;
  }
 
- bool save(const char* path){if(!ensure_project_parent(path) || !ui_.require_project_save_safe())return false;ui_.sync_ui_settings();if(!ui_.prepare_preset_references() || !heal_save_assets() || !synchronize_definition_extensions())return false;auto* copy=alloc_new<ProjectState>(project_);bool ok=copy && project_paths(*copy,path,false) && save_recoverable_checked(fs_,path,*copy,[&](){return engine_.project_snapshot_safe();},&preserved_);if(!ok)ui_.require_project_save_safe();delete copy;if(ok)remember_project(path);return ok;}
+ bool save(const char* path){if(!ensure_project_parent(path) || !ui_.require_project_save_safe())return false;ui_.sync_ui_settings();if(!ui_.prepare_preset_references() || !heal_save_assets() || !synchronize_definition_extensions())return false;auto* copy=alloc_new<ProjectState>(project_);bool ok=copy && project_paths(*copy,path,false) && save_recoverable_checked(fs_,path,*copy,[&](){return engine_.project_snapshot_safe();},&preserved_);if(!ok)ui_.require_project_save_safe();delete copy;if(ok){remember_project(path);ui_.saved_revision(ui_.edit_revision());}return ok;}
  bool save_kit(const char* path){return track_at(project_,project_.active_pattern,ui_.selected_track()).instrument==Instrument::DrumKit && save_preset(path,ui_.selected_track(),track_at(project_,project_.active_pattern,ui_.selected_track()).preset_fx.present);}
 
  bool mutate_browser_file(FileAction action){

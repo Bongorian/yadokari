@@ -427,6 +427,7 @@ auto Performance::page_top_key(unsigned index) -> bool{NavigationScope navigatio
   if(mode_==UiMode::Project && index<4){switch(project_button(index,shifted(),false,midi_capture_state_!=0,history_cursor_,history_size_).action){
    case ProjectTopAction::MidiRecord:return request_file(FileAction::MidiRecord);
    case ProjectTopAction::Save:request_save();return true;
+   case ProjectTopAction::Recover:request_project(ProjectAction::Recover);return pending_project_==ProjectAction::Recover;
    case ProjectTopAction::Open:return open_project_browser();
    case ProjectTopAction::New:request_project(ProjectAction::New);return true;
    case ProjectTopAction::SaveAs:return begin_project_save_as();

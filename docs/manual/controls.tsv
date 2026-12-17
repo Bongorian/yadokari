@@ -3793,7 +3793,7 @@ project	PROJECT	0	button	8	REDO	0	selection	execute	7		0	48	0
 project	PROJECT	0	knob	8		0	selection	value	7	0.000000	0	0	0
 project	PROJECT	1	button	1	SAVE	1	selection	execute	0		0	47	0
 project	PROJECT	1	knob	1	ASSET	1	selection	value	0	1.000000	0	36	0
-project	PROJECT	1	button	2	OPEN	1	selection	execute	1		0	49	0
+project	PROJECT	1	button	2	RECOVER	1	selection	execute	1		0	70	0
 project	PROJECT	1	knob	2	TRACK	1	selection	value	1	6.000000	0	38	0
 project	PROJECT	1	button	3	NEW	1	selection	execute	2		0	44	0
 project	PROJECT	1	knob	3	PATTERN	1	selection	value	2	1.000000	0	51	0
@@ -3825,7 +3825,7 @@ midi-export	PROJECT	0	button	8	REDO	0	selection	execute	7		0	48	0
 midi-export	PROJECT	0	knob	8		0	selection	value	7	0.000000	0	0	0
 midi-export	PROJECT	1	button	1	SAVE	1	selection	execute	0		0	47	0
 midi-export	PROJECT	1	knob	1	ASSET	1	selection	value	0	1.000000	0	36	0
-midi-export	PROJECT	1	button	2	OPEN	1	selection	execute	1		0	49	0
+midi-export	PROJECT	1	button	2	RECOVER	1	selection	execute	1		0	70	0
 midi-export	PROJECT	1	knob	2	TRACK	1	selection	value	1	6.000000	0	38	0
 midi-export	PROJECT	1	button	3	NEW	1	selection	execute	2		0	44	0
 midi-export	PROJECT	1	knob	3	PATTERN	1	selection	value	2	1.000000	0	51	0

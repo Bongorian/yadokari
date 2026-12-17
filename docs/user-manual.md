@@ -576,7 +576,15 @@ On LOOPER, **Top2 TIMELINE** opens linear audio placement. Select an empty Track
 5. After completion, SAVE updates that song itself. Open the current song's folder with **Top2 OPEN / Top6 FILES**, and when you OPEN a different song in FILES, subsequent saves go to that song as well. Uppercase and mixed-case MGX/MGK/MGP are also handled.
 6. After a successful save/load, the startup song is remembered in `GROOVE/CURRENT.TXT`. If the startup reference is invalid or missing, it tries `FACTORY/DEMOS/Startup.mgxs`. After a reboot, check the song name, notes, sounds, Song, and assets. The Undo history and temporary states during performance are not resumed.
 
-PROJECT's Tops are **SAVE / OPEN / NEW / SAVE AS / COLLECT / FILES / STORE POOL / RECALL POOL**. The asset number is **K1 ASSET**. The internal format of the MGX family is MGXC. `.mgx` / `.mgxs` / `.mgxk` / `.mgxp` are all loadable, and even if the name and contents differ, a file is opened by its internal kind. A normal SAVE keeps the existing name, and SAVE AS aligns it to the standard extension. A normal save creates no history backup, and switches over from a verified `.tmp`. OPEN also checks a same-name `.tmp` only when the original file is unusable, and displays `Recovered .tmp` when recovering. If a corrupt original file and tmp remain and SAVE is refused, recover with OPEN and save under a new name. Past `.bak` files and numbered generations are not read. There is no guarantee against power being cut during writing. Do not treat a save failure or sync warning as success; wait for completion.
+PROJECT's Tops are **SAVE / OPEN / NEW / SAVE AS / COLLECT / FILES / UNDO / REDO**. The asset number is **K1 ASSET**. The internal format of the MGX family is MGXC. `.mgx` / `.mgxs` / `.mgxk` / `.mgxp` are all loadable, and even if the name and contents differ, a file is opened by its internal kind. A normal SAVE keeps the existing name, and SAVE AS aligns it to the standard extension. A normal save creates no history backup, and switches over from a verified `.tmp`. OPEN also checks a same-name `.tmp` only when the original file is unusable, and displays `Recovered .tmp` when recovering. If a corrupt original file and tmp remain and SAVE is refused, recover with OPEN and save under a new name. Past `.bak` files and numbered generations are not read. There is no guarantee against power being cut during writing. Do not treat a save failure or sync warning as success; wait for completion.
+
+### Recover an autosaved song
+
+After 30 seconds without an edit in the undo history (including Undo and Redo), autosave runs while playback, recording and file jobs are idle. Attempts are at least 60 seconds apart. All songs share two alternating copies in `GROOVE/AUTO_A.RSC` and `GROOVE/AUTO_B.RSC`. Autosave leaves named songs and the startup selection unchanged.
+
+1. Save any changes you want to keep in the current song first.
+2. While stopped, press **FILE → SHIFT + Top2 RECOVER**. Press **Top1 CONFIRM** to replace the current song or **Top2 CANCEL** to go back. If the latest copy cannot be opened, RECOVER tries the other copy. If both fail, the current song stays open.
+3. The recovered song is unnamed. Press **SAVE** and enter a new name.
 
 ### Taking it out with its assets: COLLECT
 

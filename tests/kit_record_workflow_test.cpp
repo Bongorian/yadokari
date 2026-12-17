@@ -17,11 +17,78 @@ public:
  bool active=false;unsigned steps=0,starts=0,polls=0,cancels=0;char name[192]{};
 };
 
+static void autosave_test(){
+ using namespace groove;
+ struct FaultFiles:DesktopFiles{
+  bool fail_move=false;
+  bool move(const char* a,const char* b)override{return !fail_move && DesktopFiles::move(a,b);}
+ } fs;
+ DesktopSampleAssets assets;
+ auto p=std::make_unique<ProjectState>();make_empty_project(*p);
+ p->tracks[0].instrument=Instrument::PolySaw;
+ auto engine=std::make_unique<Engine>(8000);
+ assert(engine->stage_project(*p));
+ Performance ui(*engine,*p);
+ ProjectEncodeSlot worker;
+ SessionFiles files(fs,assets,*engine,*p,ui);
+ files.set_project_save_worker(&worker);
+ files.project_locator("GROOVE/CURRENT.TXT");
+ assert(fs.directory("GROOVE") && fs.directory("PROJECTS"));
+ auto pump=[&](){float out[48];engine->render(out,24);ui.poll();};
+ auto drain=[&](){
+  for(unsigned i=0;i<20000 && files.project_save_busy();++i){worker.process_one();files.service();}
+  bool ok,probe;
+  assert(!files.project_save_busy() && !files.take_project_save_result(ok,probe));
+ };
+ pump();
+ const char* path="PROJECTS/Original.mgxs";
+ const float original=p->tracks[0].level;
+ assert(files.save(path));
+ assert(!files.autosave_tick(100));
+ assert(ui.set_parameter(1,.3f));pump();
+ assert(!files.autosave_tick(1000) && !files.autosave_tick(30999));
+ assert(ui.play());pump();assert(!files.autosave_tick(31000));
+ assert(ui.stop());pump();
+ assert(files.autosave_tick(32000));
+ assert(ui.set_parameter(1,.6f));pump();
+ drain();
+ assert(fs.exists("GROOVE/AUTO_B.RSC") && fs.exists("GROOVE/AUTO.B"));
+ assert(ui.edit_revision()!=ui.saved_revision());
+ assert(!files.autosave_tick(33000) && !files.autosave_tick(91999));
+ assert(fs.write("GROOVE/AUTO_A.RSC.tmp",0,"bad",3,true));
+ assert(files.autosave_tick(92000));drain();
+ assert(!fs.exists("GROOVE/AUTO.B") && fs.exists("GROOVE/AUTO_A.RSC"));
+ assert(ui.edit_revision()==ui.saved_revision());
+ assert(ui.undo());pump();assert(!files.autosave_tick(93000));
+ fs.fail_move=true;
+ assert(files.autosave_tick(153000));drain();
+ fs.fail_move=false;
+ assert(ui.edit_revision()!=ui.saved_revision() && !fs.exists("GROOVE/AUTO.B"));
+ assert(!strcmp(ui.project_path(),path));
+ ui.set_mode(UiMode::Project);ui.set_shift(true);assert(ui.soft_key(1));ui.set_shift(false);
+ assert(ui.pending_project()==Performance::ProjectAction::Recover && ui.confirm_project());
+ assert(ui.take_project_action()==Performance::ProjectAction::Recover);
+ assert(files.recover_autosave());pump();
+ assert(fabsf(p->tracks[0].level-.6f)<.001f);
+ char location[192];
+ assert(read_project_location(fs,"GROOVE/CURRENT.TXT",location,sizeof location) && !strcmp(path,location));
+ assert(fs.write("GROOVE/AUTO_A.RSC",0,"bad",3,true));
+ assert(files.recover_autosave());pump();
+ assert(fabsf(p->tracks[0].level-.3f)<.001f);
+ assert(files.load(path));pump();assert(p->tracks[0].level==original);
+ assert(files.recover_autosave());pump();
+ assert(fs.remove("GROOVE/AUTO_B.RSC.tmp") && fs.remove("GROOVE/AUTO_B.RSC"));
+ assert(!files.recover_autosave() && fabsf(p->tracks[0].level-.3f)<.001f);
+ ui.request_save();assert(ui.browser_editing());
+}
+
 int main(){
  using namespace groove;
  char directory[]="/tmp/mk3-kit-record-XXXXXX";
  assert(mkdtemp(directory));
  char previous[4096];assert(getcwd(previous,sizeof previous));assert(chdir(directory)==0);
+ assert(std::filesystem::create_directory("autosave") && chdir("autosave")==0);
+ autosave_test();assert(chdir("..")==0);
  DesktopFiles fs;IncrementalAssets assets;
  auto project=std::make_unique<ProjectState>();make_empty_project(*project);
  auto engine=std::make_unique<Engine>(8000);

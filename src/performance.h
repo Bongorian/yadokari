@@ -439,6 +439,15 @@ public:
  bool solo_modifier()const{return controls_[4]&0x10;}
  void animate(uint64_t ms);
  void warning(bool on){warning_=on;}
+ uint64_t edit_revision()const{return edit_serial_;}
+ uint64_t saved_revision()const{return saved_revision_;}
+ void saved_revision(uint64_t serial){saved_revision_=serial;}
+ bool autosave_idle()const{
+  return !playing_ && !counting_in_ && !note_recording_ && !note_finish_pending_ &&
+         !gesture_recording_ && !save_requested_ && !modal_active() &&
+         pending_project_==ProjectAction::None && project_action_==ProjectAction::None &&
+         !transfer_view_.active && !update_confirm_ && !update_requested_ && !knob_turning_mask();
+ }
  bool project_save_safe()const{return engine_.project_snapshot_safe();}
  bool require_project_save_safe(){if(project_save_safe())return true;notify(engine_.project_event_loss()?UiNotice::ProjectUnsynced:UiNotice::ProjectPending);return false;}
  void request_save(){if(project_unnamed_ || factory_path(project_path_)){set_mode(UiMode::Project);begin_project_save_as();return;}save_requested_=true;}
@@ -661,7 +670,7 @@ public:
  unsigned dropped() const { return dropped_; }
  uint16_t held_pad_mask()const{uint16_t mask=0;for(unsigned i=0;i<16;++i)if(held_[i])mask|=uint16_t(1u<<i);return mask;}
   ~Performance(){clear_history();delete[] history_;delete[] rotation_revisions_;delete phrase_clipboard_;delete pattern_clipboard_;delete lock_point_;delete reload_point_;}
- enum class ProjectAction:uint8_t { None,New,Load };
+ enum class ProjectAction:uint8_t { None,New,Load,Recover };
  void request_project(ProjectAction action){if(recording_file_busy_ || file_action_pending() || modal_active()){notify(UiNotice::Failed);return;}if(action==ProjectAction::New && composition_file_service_){request_file(FileAction::NewProjectMenu);return;}set_mode(UiMode::Project);pending_project_=action;}
  ProjectAction pending_project()const{return pending_project_;}
  ProjectAction take_project_action(){auto result=project_action_;project_action_=ProjectAction::None;return result;}
@@ -824,7 +833,7 @@ private:
  bool performance_fx_tail_=true;uint8_t fx_page_=0,fx_focus_slot_=0,performance_fx_quantize_=0,live_repeat_rate_=1,performance_fx_bank_=0;uint8_t repeat_mode_=0,repeat_rate_=2;bool repeat_release_pending_=false,repeat_latch_=false,repeat_ignore_release_=false;
  enum class HistoryTrimNotice {Unused,Pending,Shown};
  HistoryTrimNotice history_trim_notice_=HistoryTrimNotice::Unused;
- uint64_t edit_serial_=0;
+ uint64_t edit_serial_=0,saved_revision_=0;
  class EditGroup {
   Performance& ui_;uint32_t previous_;uint64_t serial_;bool finished_=false;
  public:

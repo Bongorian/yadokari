@@ -701,7 +701,10 @@ __attribute__((noinline,optimize("Os"))) TShutdownMode CKernel::Run() {
   else if(performance.diagnostics().connected)performance.diagnostics().disconnected();
   service_input();
   auto project_action=performance.take_project_action();
-  if(project_action!=groove::Performance::ProjectAction::None){
+  if(project_action==groove::Performance::ProjectAction::Recover){
+   if(updater->active() || file_transfer->active() || updater->diagnostic_busy())performance.notify(groove::UiNotice::FilesBusy);
+   else files.recover_autosave();
+  }else if(project_action!=groove::Performance::ProjectAction::None){
    auto* candidate=groove::alloc_cpu_new<groove::ProjectState>();groove::RecoverySource source;bool ok=candidate!=nullptr;if(ok && project_action==groove::Performance::ProjectAction::New)groove::make_empty_project(*candidate);else if(ok)ok=m_Storage.Load(*candidate,&source);
    groove::WavView prepared[groove::kSampleAssets]{};if(ok)ok=m_Storage.prepare(*candidate,prepared);
    if(ok && audio){audio->Cancel();unsigned start=CTimer::GetClockTicks();while(audio->IsActive() && CTimer::GetClockTicks()-start<2000000)m_Timer.MsDelay(1);if(audio->IsActive())ok=false;else{delete audio;audio=nullptr;}}
@@ -723,6 +726,12 @@ __attribute__((noinline,optimize("Os"))) TShutdownMode CKernel::Run() {
    if(files.recording_busy()){performance.notify(groove::UiNotice::Failed);m_Logger.Write(FromKernel,LogWarning,"Stop and finish recording before update");continue;}
    CPrepareUpdate preparation(audio,*engine,performance,m_Storage,*project,*updater);
    if(!preparation.run())m_Logger.Write(FromKernel,LogWarning,"Update blocked: audio stop or project save failed");
+  }
+  if(!updater->active() && !file_transfer->active() && !updater->diagnostic_busy() &&
+     !ui_probe.busy() && !deployment_check.busy() && !(efficiency_probe && efficiency_probe->busy()) &&
+     !(dsp_probe && dsp_probe->busy()) && !preset_check.busy() && !kit_check.busy() &&
+     !wave4_original && !native_running && !fx_stress_running && !(final_check && final_check->busy())){
+   files.autosave_tick(performance.ui_time());
   }
   unsigned now=m_Timer.GetTicks();bool stalled=audio_drain.update(audio!=nullptr,audio && audio->IsActive(),audio && audio->operational(),now,MSEC2HZ(3000));if(stalled!=performance.diagnostics().audio_drain_stalled){performance.diagnostics().audio_drain_stalled=stalled;performance.mark_dirty();if(stalled)m_Logger.Write(FromKernel,LogWarning,"USB audio drain stalled; restart may be required");}
   performance.diagnostics().audio_active=audio && audio->operational();if(audio){performance.diagnostics().tx_channels=audio->tx_channels();performance.diagnostics().rx_channels=audio->rx_channels();}else if(!hid){performance.diagnostics().tx_channels=performance.diagnostics().rx_channels=0;}performance.audio_available(audio && audio->operational());if(!audio && !updater->active() && !file_transfer->active()){float maintenance[2];engine->render(maintenance,0);performance.poll();}

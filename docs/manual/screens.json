@@ -744,7 +744,7 @@
       "title": "RECORDING",
       "theme": "cyber-2",
       "file": "recording.png",
-      "sha256": "89fa48a4184fbe3c0ade5ad6eda7212b0aa125757593ca3496b58ced1eb1531e"
+      "sha256": "040b77e8677fd20fcce71057a3330f6431adbc7d67d457b5a5efd4e783648ea9"
     },
     {
       "page": "fx-map",
@@ -1204,7 +1204,7 @@
       "title": "PROJECT",
       "theme": "cyber-2",
       "file": "midi-export.png",
-      "sha256": "8ed1fbe74dcf767666d6d209b9c969863e564992310e86c77b74bb4200276cfb"
+      "sha256": "1beb92b019a77f880f6093973d7ab56cf886bf2829cd8201441fa95031f498ab"
     },
     {
       "page": "new-confirm",
