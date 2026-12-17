@@ -284,9 +284,17 @@ void Engine::render_ports(float* output,float* cue,const float* input,size_t fra
    r.pressure+=(r.pressure_target-r.pressure)*0.005f;r.pressure_depth+=(r.pressure_depth_target-r.pressure_depth)*0.005f;r.strip_mod_current+=(r.strip_mod-r.strip_mod_current)*0.005f;float lfo_depth=r.current[6]+r.strip_mod_current;if(lfo_depth>1)lfo_depth=1;cutoff=modulated_cutoff(r.current[2],lfo_depth,r.lfo_phase,r.pressure,r.pressure_depth);
    const auto& follower=state.creative;follower_amount_[t]+=(float(follower.follower_amount)/100-follower_amount_[t])*0.005f;if(follower_amount_[t]!=0)cutoff=clamp_cutoff(cutoff+(follower.follower_source?follower_[follower.follower_source-1]:follower_master_)*follower_amount_[t]*2);
    {DspTimingScope timer(dsp_profile_,DspProfile::system_base+DspProfile::Filter);if(cutoff<0.999f) { float coefficient=0.001f+cutoff*cutoff*0.95f; r.filter_l+=(l-r.filter_l)*coefficient; r.filter_r+=(rr-r.filter_r)*coefficient; l=r.filter_l; rr=r.filter_r; } else { r.filter_l=l; r.filter_r=rr; }}
-   node(0);{DspTimingScope timer(dsp_profile_,DspProfile::system_base+DspProfile::Drive);l=r.drive.process(l,r.current[3]); rr=r.drive.process(rr,r.current[3]);}node(1);
+   node(0);{DspTimingScope timer(dsp_profile_,DspProfile::system_base+DspProfile::Drive);r.drive.process_stereo(l,rr,r.current[3]);}node(1);
    if(r.current[5]>0.001f) { if(r.crush_steps==0 || __builtin_fabsf(r.current[5]-r.crush_amount)>0.0001f){r.crush_amount=r.current[5];r.crush_steps=powf(2.0f,16-r.current[5]*12);} l=__builtin_floorf(l*r.crush_steps+0.5f)/r.crush_steps; rr=__builtin_floorf(rr*r.crush_steps+0.5f)/r.crush_steps; }
-   node(2);auto& comp=r.compressor_current;if(comp[5]<=0.000001f && r.compressor_target[5]<=0.000001f){if(r.compressor_active){track_compressors_[t].reset();r.compressor_active=false;}for(unsigned p=0;p<7;++p)comp[p]=r.compressor_target[p];}
+   node(2);auto& comp=r.compressor_current;if(comp[5]<=0.000001f && r.compressor_target[5]<=0.000001f){
+    // A bypassed compressor follows edits on its next live sample. Preserve
+    // that starting point for a later wet ramp without copying every frame.
+    if(r.compressor_active || r.compressor_pending){
+     if(r.compressor_active)track_compressors_[t].reset();
+     r.compressor_active=r.compressor_pending=false;
+     for(unsigned p=0;p<7;++p)comp[p]=r.compressor_target[p];
+    }
+   }
    else{for(unsigned p=0;p<7;++p)if(p==6)comp[p]=r.compressor_target[p];else comp[p]+=(r.compressor_target[p]-comp[p])*0.005f;unsigned key_track=unsigned(comp[6]+0.5f);if(key_track>16)key_track=16;float detector=key_track?follower_[key_track-1]:-1;{DspTimingScope timer(dsp_profile_,DspProfile::system_base+DspProfile::TrackCompressor);track_compressors_[t].process(l,rr,detector,comp[0],comp[1],comp[2],comp[3],comp[4],comp[5]);}r.compressor_active=true;}
    node(3);
    if(!r.inserts_settled){

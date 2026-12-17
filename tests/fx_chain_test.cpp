@@ -81,13 +81,42 @@ static void switch_tail(){
   assert(l==x && r==y);
  }
 }
+// While dry, edits must still become the starting point of the next wet ramp.
+static void bypassed_compressor(){
+ auto project=std::make_unique<ProjectState>();make_empty_project(*project);
+ project->tracks[0].instrument=Instrument::PolySaw;
+ auto engine=std::make_unique<Engine>(8000);
+ assert(engine->stage_project(*project));
+ auto ui=std::make_unique<Performance>(*engine,*project);
+ float out[48];engine->render(out,0);
+ assert(engine->submit({CommandType::Trigger,0,0,100}));
+ auto frame=std::make_unique<AudioVisualFrame>();
+ auto render=[&](){
+  bool seen=false;
+  for(unsigned i=0;i<20;++i){
+   engine->render(out,24);
+   while(engine->pop_visual(*frame))seen=true;
+  }
+  assert(seen);
+ };
+ render();
+ for(float threshold:{.18f,.36f}){
+  assert(ui->set_parameter(87,threshold));render();
+  assert(frame->track_compressor[0][0]==threshold && frame->track_compressor[0][5]==0);
+ }
+ assert(ui->set_parameter(92,1));render();
+ assert(frame->track_compressor[0][0]==.36f && frame->track_compressor[0][5]>0);
+}
+
 int main(){
+ bypassed_compressor();
  switch_tail();
  external_vocoder(0);external_vocoder(1);
  // ENABLE parameters are registered, default to enabled (1).
  assert(parameter_descriptor(102) && parameter_descriptor(103));
  assert(std::strcmp(parameter_descriptor(102)->name,"FX1 ENABLE")==0);
- ProjectState project; make_empty_project(project);
+ auto original=std::make_unique<ProjectState>();auto& project=*original;
+ make_empty_project(project);
  assert(parameter_base(project,track_at(project,0,0),102)==1.0f);
  assert(parameter_base(project,track_at(project,0,0),103)==1.0f);
  // The morph index sentinel keeps ENABLE ids out of the morph tables.
@@ -100,12 +129,14 @@ int main(){
  assert(valid_project(project));
  // Codec round trip preserves the mask; validation accepts it.
  Sink sink; assert(encode_project(sink,project));
- ProjectState back; Source source{sink.bytes}; assert(decode_project(source,back));
+ auto decoded=std::make_unique<ProjectState>();auto& back=*decoded;
+ Source source{sink.bytes}; assert(decode_project(source,back));
  assert(track_at(back,0,0).insert_disabled==2);
  assert(valid_project(back));
  // CHAIN page navigation and actions through the real Performance surface.
- Engine engine(48000); ProjectState live; make_empty_project(live);
- Performance perf(engine,live);
+ auto engine=std::make_unique<Engine>(48000);
+ auto session=std::make_unique<ProjectState>();auto& live=*session;make_empty_project(live);
+ auto controls=std::make_unique<Performance>(*engine,live);auto& perf=*controls;
  perf.set_mode(UiMode::Effects);
  assert(perf.fx_page()==0);
  for(int i=0;i<4;++i) perf.encoder_direction(0x08); // +1 page step each

@@ -371,7 +371,7 @@ private:
   uint64_t automation_cell=0,automation_tick=0;uint16_t nrpn_sent[4]={65535,65535,65535,65535},nrpn_number[4]={65535,65535,65535,65535};uint8_t nrpn_channel=255,nrpn_type[4]={255,255,255,255};int16_t strip_pitch=0;float strip_mod=0,strip_mod_current=0;bool strip_pitch_active=false,strip_mod_active=false;uint16_t expression_bend=65535,expression_sent_bend=65535;uint8_t expression_sent_pressure=255,expression_channel=255;bool expression_held_bend=false,expression_held_pressure=false;uint8_t program_channel=255,program_sent=255,cc_channel=255,cc_sent[128]{};bool cc_held[128]{};uint64_t cc_hash=0;bool cc_primed=false,cc_dirty=true;uint64_t lane_triggers=0; StepState effective_step{}; int16_t accumulator_offset=0; bool accumulator_degrees=false;
   uint64_t period_q32=1,due=0;uint16_t timing_bpm=0;uint8_t timing_num=0,timing_den=0;uint32_t timing_tempo_q16=0;
   int64_t grid=0,last_grid=0;uint64_t last_period_q32=0,step_serial=0; uint32_t fraction=0;
-  MixerSmoothing strip_smoothing;bool inserts_settled=false,external_carrier=false,compressor_active=false;float compressor_target[7]={0.5f,4,10,120,0,0,0},compressor_current[7]={0.5f,4,10,120,0,0,0};
+  MixerSmoothing strip_smoothing;bool inserts_settled=false,external_carrier=false,compressor_active=false,compressor_pending=false;float compressor_target[7]={0.5f,4,10,120,0,0,0},compressor_current[7]={0.5f,4,10,120,0,0,0};
   float target[kTrackParameters+1]={0.8f,0,1,0,0,0,0,1,0},current[kTrackParameters+1]={0.8f,0,1,0,0,0,0,1,0};
   ParameterLock active_locks[kLocks]{};uint64_t step_fp=0;bool step_fp_valid=false;float crush_amount=-1,crush_steps=0;
   TempoLfo tempo_lfo{};
