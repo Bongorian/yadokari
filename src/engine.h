@@ -1,5 +1,6 @@
 #pragma once
 #include "wavetable_unison.h"
+#include "live_mix.h"
 #include "stem_capture.h"
 #include "audio_timeline_clock.h"
 #include "wavetable_voice.h"
@@ -60,7 +61,7 @@ struct QueuedEngineEvent { EngineEventType type; uint64_t sample; uint8_t track,
 // attached_sound is consumer scratch, valid until the next pop_event call.
 struct EngineEvent:QueuedEngineEvent {StepState prior_step{};const SoundState* attached_sound=nullptr;};
 enum class LaunchQuantization : uint8_t { Immediate, Bar };
-enum class CommandType : uint8_t { Trigger, SetStep, SetLength, SetTempo, SetMute, SetSolo, SetInstrument, SetProbability, SetVelocity, BindSample, SetSample, SetNote, SetEngineParameter, SetDx7Bank, ApplySnapshot, SetParameter, StoreMorph, SetStepLock, ClearStepLock, SetCondition, SetSoundLock, SetRatchet, SetGate, SetCycle, SetSampleRegion, SetMicrotiming, SetDirection, SetSpeed, SetFill, MidiInput, SetExternalClock, SetTranspose, SetScale, SetVelocityScale, SetMorph, SetMorphEnabled, LaunchClip, StopClip, LaunchScene, AppendChain, ClearChain, SetChainEnabled, SetStutter, SetPerformanceFx, SetDelayMix, SetDelayFeedback, SetDelayTime, RequestCapture, NoteOff, Continue, Start, Stop, SetControlAll, SetChainBars, SendMidiCC, Panic, SetAdvanced, SetFollow, SetGrooveSnapshot, SetAutomation, SetMacroValue, SetMacroRoute, ResetLive, SetScene, SetSound, ApplySound, ApplyPattern, SetMidiChannel, SetSwing, SetStepNote, SetChain, ResendMidiState, SetCreative, SetSampleSlot, SetTuning, GestureRecord, GesturePlay, GestureClear, SetSampleEdit, SetRouting, SetTrackBus, SetTrackSendMode, PreviewSample, StopPreview, DiagnosticTone, SetAssetPlayback, StartLiveRecord, StopLiveRecord, RestoreSampleAssignment, SetStepChord, SetRecordedStep, ArmNoteRecord, SetNoteInputQuantize, SetNoteReplace, SetClickSettings, StartCountIn, SetMutation, SetNoteRepeat, SetRepeatConfig, SetRepeatLatch, SetTrackArp, SeekSong, SetMidiInputRoute, StartMidiCapture, StopMidiCapture, SetNrpnConfig, SetChordConfig, ResendMidiTransport, SetMidiProgram, SetKitPad, SetKitStep, SetKitSolo, SetSongSection, SetSong, SetMorphSet, CaptureRetro, SceneTakeControl, SetClipFollow, StripExpression, SetAudioLane, SetSoundOverride, PreviewPreset, SetMultitimbral, SetInputGain, ReleaseLocal, LocalPad, SetStepAttributes, RegisterPreset, SetAssetFavorite, InstallTwin, ToggleTwin, SetSongFlag, ApplyBlockEdit };
+enum class CommandType : uint8_t { Trigger, SetStep, SetLength, SetTempo, SetMute, SetSolo, SetInstrument, SetProbability, SetVelocity, BindSample, SetSample, SetNote, SetEngineParameter, SetDx7Bank, ApplySnapshot, SetParameter, StoreMorph, SetStepLock, ClearStepLock, SetCondition, SetSoundLock, SetRatchet, SetGate, SetCycle, SetSampleRegion, SetMicrotiming, SetDirection, SetSpeed, SetFill, MidiInput, SetExternalClock, SetTranspose, SetScale, SetVelocityScale, SetMorph, SetMorphEnabled, LaunchClip, StopClip, LaunchScene, AppendChain, ClearChain, SetChainEnabled, SetStutter, SetPerformanceFx, SetDelayMix, SetDelayFeedback, SetDelayTime, RequestCapture, NoteOff, Continue, Start, Stop, SetControlAll, SetChainBars, SendMidiCC, Panic, SetAdvanced, SetFollow, SetGrooveSnapshot, SetAutomation, SetMacroValue, SetMacroRoute, ResetLive, SetScene, SetSound, ApplySound, ApplyPattern, SetMidiChannel, SetSwing, SetStepNote, SetChain, ResendMidiState, SetCreative, SetSampleSlot, SetTuning, GestureRecord, GesturePlay, GestureClear, SetSampleEdit, SetRouting, SetTrackBus, SetTrackSendMode, PreviewSample, StopPreview, DiagnosticTone, SetAssetPlayback, StartLiveRecord, StopLiveRecord, RestoreSampleAssignment, SetStepChord, SetRecordedStep, ArmNoteRecord, SetNoteInputQuantize, SetNoteReplace, SetClickSettings, StartCountIn, SetMutation, SetNoteRepeat, SetRepeatConfig, SetRepeatLatch, SetTrackArp, SeekSong, SetMidiInputRoute, StartMidiCapture, StopMidiCapture, SetNrpnConfig, SetChordConfig, ResendMidiTransport, SetMidiProgram, SetKitPad, SetKitStep, SetKitSolo, SetSongSection, SetSong, SetMorphSet, CaptureRetro, SceneTakeControl, SetClipFollow, StripExpression, SetAudioLane, SetSoundOverride, PreviewPreset, SetMultitimbral, SetInputGain, ReleaseLocal, LocalPad, SetStepAttributes, RegisterPreset, SetAssetFavorite, InstallTwin, ToggleTwin, SetSongFlag, ApplyBlockEdit, RecallMix };
 struct CommandState { CommandType type{}; uint8_t track=0; uint8_t step=0; uint16_t value=0; WavView sample{}; Dx7BankView bank{}; uint8_t pattern=255; uint16_t parameter=0; float scalar=0,scalar2=0,scalar3=0; AudioLane audio_lane{};ClipFollow clip_follow{};SampleMetadata metadata{};SampleEdit sample_edit{};RoutingState routing{};CreativeState creative{};GrooveState groove{};AutomationLane automation{};MacroRoute route{};SceneChain chain{};SceneState scene{};SongSection song_section{};SongState song_state{};uint32_t frames=0,pattern_revision=0; StepState recorded_step{};KitPadState kit_pad{};KitStepState kit_step{};bool restore_morph=false; };
 // Task-side envelope. Large preset state travels on its own bounded SPSC queue;
 // ordinary MIDI/parameter commands never copy it into the audio command ring.
@@ -251,7 +252,17 @@ public:
  static bool carries_sound(CommandType type){return type==CommandType::SetSound || type==CommandType::ApplySound || type==CommandType::RegisterPreset;}
  bool multitimbral()const{return __atomic_load_n(&module_route_,__ATOMIC_ACQUIRE)!=0;}
  uint32_t midi_route_epoch()const{return __atomic_load_n(&module_route_epoch_,__ATOMIC_ACQUIRE);}
+ // Publish the payload before the command. A full queue changes neither side.
+ bool recall_mix(const LiveMix& mix){
+  if(mix.morph_set>=4)return false;
+  auto* slot=commands_->push_begin();
+  if(!slot || !live_mixes_.push(mix))return false;
+  *slot=CommandState{CommandType::RecallMix};
+  commands_->push_commit();
+  return true;
+ }
  bool submit(const Command& c,uint8_t pattern=255) {
+  if(c.type==CommandType::RecallMix)return false;
   if(c.type==CommandType::SetMultitimbral && c.value>1)return false;
   if(c.type==CommandType::SetInputGain && (c.value>48 || c.step>2))return false;
   if((carries_sound(c.type) && !sound_commands_->free_space()) || (c.restore_morph && (!c.morph_payload() || !morph_commands_->free_space())))return false;
@@ -589,6 +600,7 @@ void resolve_voice_bank(unsigned track,Instrument engine,const float* bases,floa
  unsigned visual_requested_track_=0xff00,visual_tap_track_=0,visual_tap_source_=255;uint32_t visual_tap_generation_=0;float visual_taps_[3][512]{},visual_nodes_[6]{};
  SpscQueue<AudioVisualFrame,3> visual_frames_;AudioVisualFrame visual_build_{};unsigned visual_build_track_=0;bool visual_build_active_=false;
  struct TimedMidi {MidiPacket packet{};uint8_t track=0;uint32_t generation=0,epoch=0;};SpscQueue<TimedMidi,257> timed_midi_;uint64_t last_timed_=0;uint32_t midi_epoch_=0,last_timed_generation_=0,last_timed_epoch_=0;
+ SpscQueue<LiveMix,5> live_mixes_;
  SpscQueue<CommandState,256>* commands_;SpscQueue<SoundState,65>* sound_commands_;SoundState* sound_command_consumer_;SpscQueue<TrackMorphState,65>* morph_commands_;TrackMorphState* morph_command_consumer_; SpscQueue<ClockEvent,256> clock_events_; SpscQueue<MidiEvent,2048> midi_events_;SpscQueue<MidiCaptureEvent,2049>* midi_capture_events_;bool midi_capture_active_=false,midi_capture_internal_=false;uint16_t capture_bend_[16]{};uint8_t capture_pressure_[16]{};uint32_t midi_capture_failed_=0; SpscQueue<QueuedEngineEvent,1024> events_;
  uint32_t clock_dropped_=0,midi_dropped_=0,event_dropped_=0,visual_event_dropped_=0,project_event_loss_=0,project_events_pending_=0;
  // Append helper metadata without changing the established voice/runtime

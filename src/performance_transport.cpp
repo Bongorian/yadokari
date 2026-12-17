@@ -244,7 +244,7 @@ auto Performance::effects_controls()const -> EffectsContext{return {shifted(),fx
 auto Performance::perform_controls()const -> PerformContext{
  return {shifted(),performance_page_,performance_fx_quantize_,performance_fx_tail_,performance_fx_bank_!=0,
   track_const(selected_).mutation.frozen,gesture_recording_,gesture_playing_,control_all_,
-  history_cursor_>0,history_cursor_<history_size_,multitimbral(),recording_controls(),selected_group()};
+  history_cursor_>0,history_cursor_<history_size_,multitimbral(),recording_controls(),selected_group(),mix_stored_};
 }
 auto Performance::layer_use(bool remove) -> bool{if(track_const(selected_).instrument!=Instrument::Layer)return false;Command after{CommandType::ApplySound,selected_,0,0},before=after;snapshot_sound(before.sound(),track_const(selected_));after.sound()=before.sound();auto& layer=after.sound().layer;unsigned at=layer_cursor_<layer.count?layer_cursor_:layer.count;
   if(remove){if(at>=layer.count)return false;for(unsigned i=at+1;i<layer.count;++i)layer.parts[i-1]=layer.parts[i];if(layer.count)--layer.count;}
@@ -806,7 +806,7 @@ auto Performance::edit(Command after,Command before)  -> bool{
   mirror(after);
   if(old_state){new_state->assign(track_views_.at(after.pattern,after.track));capture_track_morph(new_state->morph,project_,after.track);Command history{CommandType::ApplyPattern,after.track,0,after.pattern};history.parameter=uint16_t(1u<<after.track);history.frames=after.type==CommandType::SetSample?1:0;push_history(history,history,nullptr,nullptr,old_state,new_state);}else push_history(before,after);return true;
  }
-auto Performance::dispose(History& h) -> void{if(h.block){h.block->release();h.block=nullptr;}delete h.pattern_before;delete h.pattern_after;delete h.track_before;delete h.track_after;h.track_before=h.track_after=nullptr;h.pattern_before=h.pattern_after=nullptr;h.before=Command{};h.after=Command{};}
+auto Performance::dispose(History& h) -> void{delete h.mix;h.mix=nullptr;if(h.block){h.block->release();h.block=nullptr;}delete h.pattern_before;delete h.pattern_after;delete h.track_before;delete h.track_after;h.track_before=h.track_after=nullptr;h.pattern_before=h.pattern_after=nullptr;h.before=Command{};h.after=Command{};}
 auto Performance::install_single_track(unsigned pattern,unsigned t,const TrackState& state,bool rebound) -> void{auto target=track_views_.at(pattern,t);if(target.instrument!=state.instrument || target.sample_slot!=state.sample_slot || rebound)++assignment_revision_[t];bool changed=target.instrument!=state.instrument;target=state;if(changed)reset_track_morph(project_,t);clear_record_ids(pattern,uint16_t(1u<<t));}
 auto Performance::remember_rotation(unsigned pattern,unsigned track,uint32_t from,uint32_t to,unsigned length,int direction) -> void{rotation_revisions_[rotation_cursor_]={from,to,uint16_t(length),uint8_t(pattern),uint8_t(track),int8_t(direction)};rotation_cursor_=(rotation_cursor_+1)%128;for(auto& r:record_ids_)if(r.id && r.pattern==pattern && r.track==track){if(r.step>=length){r.id=0;notify(UiNotice::RecordLost);}else r.step=uint8_t(direction>0?(r.step+1)%length:(r.step+length-1)%length);}}
 auto Performance::mirror(const Command& c)  -> void{

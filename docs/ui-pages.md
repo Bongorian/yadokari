@@ -39,7 +39,7 @@ TEXTURE: Top 1 GRAINS maps K1–K8 to Mode / Position / Size / Pitch / Density /
 
 POOL SLOT has 256 slots. In PROJECT, K4 POOL SLOT selects the target slot, and STORE POOL / RECALL POOL in the list are executed by a 4-D press. On sound-target faces, registration/mounting are also placed on the free Top7/8. Registration into the pool and named file saving in FILES are separate operations.
 
-**PERFORM → Top8 LOOPER** opens loop recording. Top2 TIMELINE opens linear audio placement. **PERFORM → SHIFT+Top8 LIVE TOOLS** opens the links to RECORDING, FX MAP and MIDI MODULE. The mode heading shows its family. DIAGNOSTICS is **SETTINGS → SYSTEM by 4-D left/right → Top7 DIAGNOSTICS**. Shortcuts from SONG and implicit diversion by audio role have been removed; STEP / SYNTH / SAMPLER / GENERATE open the designated screen. [Audio operation list](audio-tracks.md).
+**PERFORM → Top8 LOOPER** opens loop recording. Top2 TIMELINE opens linear audio placement. **PERFORM → SHIFT+Top8 LIVE TOOLS** opens the links to RECORDING, FX MAP and MIDI MODULE. On LIVE TOOLS, SHIFT+Top5 stores a mix and SHIFT+Top6 recalls it during playback. The mode heading shows its family. DIAGNOSTICS is **SETTINGS → SYSTEM by 4-D left/right → Top7 DIAGNOSTICS**. Shortcuts from SONG and implicit diversion by audio role have been removed; STEP / SYNTH / SAMPLER / GENERATE open the designated screen. [Audio operation list](audio-tracks.md).
 
 ## Common operation rules
 

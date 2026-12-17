@@ -185,6 +185,10 @@ auto UiRenderer::live_tools_page(const ProjectState& p,const Performance& perf) 
   centered_label(0,x,120,120,38,nodes[i],i==0?theme.accent:theme.text,Font::Body);
   if(i<2)wire(0,x+122,138,x+148,theme.secondary);
  }
+ if(perf.on_perform_page(PerformTools)){
+  label(0,24,180,perf.perform_controls().mix_stored?"MIX STORED":"NO MIX STORED",theme.teal,Font::Small,430);
+  label(0,24,201,"SHIFT + TOP 5 / 6   STORE / RECALL MIX",theme.secondary,Font::Small,430);
+ }
  label(1,24,82,"RECORD SOURCE",theme.text,Font::Heading,430);
  char source[32];label(1,24,112,audio_input_name(perf.capture_source(),source),theme.teal,Font::Body,430);
  label(1,24,143,perf.record_quantized()?"NEXT BAR":"IMMEDIATE",theme.secondary,Font::Small,430);

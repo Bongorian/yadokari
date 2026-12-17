@@ -80,6 +80,25 @@ void Engine::command(const CommandState& incoming,const SoundState* payload) {
   case CommandType::SetStep: state.steps[c.step].enabled=c.value!=0; break;
   case CommandType::SetLength: if(c.value>=1 && c.value<=kSteps) { state.length=c.value; if(&state==&track(c.track)) reset_track(c.track,false); } break;
   case CommandType::SetTempo: set_tempo(c.value); break;
+  case CommandType::RecallMix:{
+   const auto* mix=live_mixes_.peek_front();
+   if(!mix)break;
+   const auto muted=[&](unsigned t){return audio_muted(t) || (audio_has_solo() && !audio_solo_track(t));};
+   uint16_t silent=0;
+   for(unsigned t=0;t<kTracks;++t)if(muted(t))silent|=uint16_t(1u<<t);
+   mix->apply(*project_);
+   live_mixes_.pop_advance();
+   for(unsigned t=0;t<kTracks;++t)if(!(silent&(1u<<t)) && muted(t)){
+    runtime_[t].retriggers=0;
+    if(!(audio_lane_mask_&(1u<<t)))note_off(t);
+   }
+   arrangement_dirty_=true;
+   ++cc_generation_;
+   // Reuse the bounded macro refresh and existing strip smoothers.
+   control_refresh_mask_=0xffff;
+   refresh_effects();
+   break;
+  }
   case CommandType::SetMute:arrangement_dirty_=true;if(song_snapshot_ && (c.parameter!=1 || c.pattern==runtime_[c.track].pattern))set_track_mixer_flag(song_mute_mask_,c.track,c.value!=0); if(c.parameter==1){if(c.pattern<kPatterns)set_track_mixer_flag(project_->patterns[c.pattern].mute_mask,c.track,c.value!=0);}else set_track_mixer_flag(project_->muted_tracks,c.track,c.value!=0);if(audio_muted(c.track) && !(audio_lane_mask_&(1u<<c.track))){runtime_[c.track].retriggers=0;note_off(c.track);}break;
   case CommandType::SetSolo:arrangement_dirty_=true;if(song_snapshot_)set_track_mixer_flag(snapshot_solo_,c.track,c.value!=0); set_track_mixer_flag(project_->solo_tracks,c.track,c.value!=0);{bool solo=audio_has_solo();if(solo)for(unsigned i=0;i<16;++i)if(!audio_solo_track(i)){runtime_[i].retriggers=0;note_off(i);}}break;
   case CommandType::SetInstrument:

@@ -472,6 +472,10 @@ The pad map follows the hardware, with pad 1 at bottom left. Pads 1 and 2 trigge
 ![LIVE FX](manual/live-fx.png)
 ![GESTURE](manual/gesture.png)
 
+**Recall a mix during playback** — Open PERFORM → SHIFT+Top8 LIVE TOOLS and press SHIFT+Top5 `STORE MIX`. Change the mix, then use SHIFT+Top6 `RECALL MIX` on the same page to return to it without stopping playback. Press EVENTS once to undo the recall.
+
+The snapshot holds level, pan, delay and reverb sends for all 16 tracks, global mute and solo, and the values and active states of all eight macros. Recall also restores the mixer’s A/B endpoints, so select the same Morph set you used to store the mix. Notes, instruments, pattern mutes and automation stay in place. Storing again replaces the single snapshot. Loading a project or powering off clears it.
+
 If you forgot to arm recording during playback, use **PERFORM → Top3 GESTURE → SHIFT + Top6 RECALL NOTES**. This recalls the latest 128 notes and kit hits across all tracks within each track’s last 32 steps. Notes retain velocity and gate length. Held notes end at the moment of recall. Gates are limited to four steps and shared by notes on the same step. Recall consumes the captured events.
 
 The final value of a sound is generally decided in the order <strong>base → Morph → Automation → Gesture → Macro → Lock → Control All → smoothing/Modulation</strong>. Even if you change a knob's base value, if a Lock or Macro is overriding it, the sound at that moment may not change. `RESET LIVE` clears Morph, Macro, Control All and temporary FX, and stops Gesture recording and playback. Step automation and locks stay in place. External MIDI instruments receive the resulting CC values.

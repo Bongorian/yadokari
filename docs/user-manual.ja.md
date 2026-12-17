@@ -473,6 +473,10 @@ K4 **SONG FX TYPE** と K5 **SONG FX AMT** はソングに保存する設定で�
 ![LIVE FX](manual/live-fx.png)
 ![GESTURE](manual/gesture.png)
 
+**再生中にミックスを戻す** — PERFORM → SHIFT+Top8 LIVE TOOLS で、SHIFT+Top5 `STORE MIX` を押します。ミックスを変えた後、同じ画面の SHIFT+Top6 `RECALL MIX` で再生を続けたまま呼び戻せます。EVENTS を1回押すと呼び出し直前に戻ります。
+
+保存するのは、16トラックの音量、パン、ディレイとリバーブへのセンド、グローバルのミュートとソロ、8個のマクロの値と有効状態です。ミキサーのモーフ A/B の値も戻すため、保存時と同じモーフセットで呼び出してください。ノート、音色、パターン別のミュート、オートメーションはそのままです。保存枠は一つで、再度保存すると上書きされます。プロジェクトの読み込みや電源オフで消えます。
+
 再生中に録音を開始し忘れたときは、**PERFORM → Top3 GESTURE → SHIFT + Top6 RECALL NOTES** で直前の演奏を取り込めます。対象は各トラックの直近32ステップ以内、全体で最新128件のノートとキットの打音です。ノートの強さと長さを保持し、押したままの音は取り込み時点までの長さになります。ゲートの上限は4ステップで、同じステップの和音はゲートを共有します。取り込んだ演奏は履歴から消えます。
 
 音色の最終値は概ね <strong>基底→Morph→Automation→Gesture→Macro→Lock→Control All→平滑化／Modulation</strong>の順で決まります。ノブの基底を変えてもLockやMacroが上書きしていると、その瞬間の音は変わらないことがあります。`RESET LIVE`はMorph・Macro・Control All・一時FXを解除し、Gestureの録音と再生を停止します。StepのAutomationとLockは残ります。外部MIDI音源には解除後のCC値が送られます。

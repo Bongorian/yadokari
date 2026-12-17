@@ -112,7 +112,94 @@ static void live_tools(){
   CHECK(u->performance_page()==face);inspect_help();
  }
 }
+static void live_mix(){
+ auto p=std::make_unique<ProjectState>();make_empty_project(*p);
+ p->tracks[0].instrument=Instrument::PolySaw;
+ p->audio[15].kind=TrackKind::Audio;
+ auto e=std::make_unique<Engine>();CHECK(e->stage_project(*p));
+ auto u=std::make_unique<Performance>(*e,*p);
+ auto pump=[&](){
+  float audio[48];
+  for(unsigned i=0;i<16;++i)e->render(audio,24);
+  u->poll();
+ };
+ pump();CHECK(u->play());pump();
+ u->set_mode(UiMode::Perform);u->set_shift(true);CHECK(u->soft_key(7));
+ CHECK(u->on_perform_page(PerformTools));
+ CHECK(!perform_button_control(5,u->perform_controls()).enabled);
+ CHECK(u->soft_key(4));CHECK(perform_button_control(5,u->perform_controls()).enabled);
+ const float level=p->tracks[0].level;
+ CHECK(u->set_parameter(1,.2f));CHECK(u->set_parameter(2,-.4f));
+ CHECK(u->set_parameter(5,.3f));CHECK(u->set_parameter(10,.6f));
+ CHECK(u->macro_value(7,.85f,true));
+ CHECK(u->mute_or_solo(15,false));CHECK(u->mute_or_solo(0,true));
+ p->audio[15].gain=.125f;
+ track_at(*p,0,0).steps[3].enabled=true;
+ pump();
+ const auto before=e->samples_rendered();
+ CHECK(u->soft_key(5));pump();
+ CHECK(e->diagnostic_playing() && e->samples_rendered()==before+384);
+ CHECK(p->tracks[0].level==level && p->tracks[0].pan==0 && p->tracks[0].delay_send==0 && p->tracks[0].reverb_send==0);
+ CHECK(!p->muted_tracks && !p->solo_tracks && !p->macros[7].active);
+ CHECK(p->audio[15].gain==.8f && track_at(*p,0,0).steps[3].enabled);
+ CHECK(!std::strcmp(u->undo_target(),"MIX"));
+ CHECK(u->undo());pump();
+ CHECK(p->tracks[0].level==.2f && p->tracks[0].pan==-.4f && p->tracks[0].delay_send==.3f && p->tracks[0].reverb_send==.6f);
+ CHECK(p->muted_tracks==0x8000 && p->solo_tracks==1 && p->macros[7].active && p->macros[7].value==.85f);
+ CHECK(p->audio[15].gain==.125f);
+ CHECK(u->redo());pump();CHECK(p->tracks[0].level==level);
+ CHECK(u->set_parameter(1,.15f));
+ while(e->command_space())CHECK(e->submit({CommandType::SetTempo,0,0,120}));
+ CHECK(!u->soft_key(5));CHECK(p->tracks[0].level==.15f);
+ pump();CHECK(u->soft_key(5));pump();CHECK(p->tracks[0].level==level);
+ CHECK(e->diagnostic_playing());
+ // The payload queue can fill before the general command queue. A rejected
+ // recall must leave the previous edit at the top of the history.
+ for(unsigned i=0;i<4;++i)CHECK(u->soft_key(5));
+ CHECK(u->set_parameter(1,.3f));
+ CHECK(!u->soft_key(5) && p->tracks[0].level==.3f);
+ CHECK(!std::strcmp(u->undo_target(),"PARAMETER"));
+ pump();
+ constexpr unsigned row=morph_index(1);
+ p->morph_a[0].values[row]=.21f;
+ CHECK(u->soft_key(5));pump();
+ CHECK(u->morph_select_set(3));pump();
+ const float other=p->morph_a[0].values[row];
+ CHECK(!u->soft_key(5));
+ CHECK(u->undo());pump();
+ CHECK(p->morph_set==3 && p->morph_a[0].values[row]==other);
+ CHECK(p->morph_extra_a[0][0].values[row]==.21f);
+ CHECK(u->morph_select_set(0));pump();
+ CHECK(p->morph_a[0].values[row]==.21f);
+ CHECK(u->redo());pump();
+ CHECK(p->tracks[0].level==level);
+ u->project_loaded();CHECK(!u->perform_controls().mix_stored);
+}
+static void held_mix(){
+ auto p=std::make_unique<ProjectState>();make_empty_project(*p);
+ p->tracks[0].instrument=Instrument::PolySaw;
+ auto e=std::make_unique<Engine>();CHECK(e->stage_project(*p));
+ auto u=std::make_unique<Performance>(*e,*p);
+ auto peak=[&](){
+  float audio[48];float maximum=0;
+  for(unsigned i=0;i<200;++i){
+   e->render(audio,24);
+   if(i>=180)for(float x:audio)if(__builtin_fabsf(x)>maximum)maximum=__builtin_fabsf(x);
+  }
+  u->poll();return maximum;
+ };
+ peak();CHECK(u->play());peak();
+ u->set_mode(UiMode::Perform);u->set_shift(true);CHECK(u->soft_key(7));CHECK(u->soft_key(4));
+ Command key{CommandType::Trigger,0,0,105};key.scalar=60;key.parameter=2;
+ CHECK(e->submit(key));CHECK(peak()>.001f);
+ CHECK(u->set_parameter(1,0));CHECK(peak()<.0001f);
+ CHECK(u->soft_key(5));CHECK(peak()>.001f);
+ CHECK(u->undo());CHECK(peak()<.0001f);
+ CHECK(u->redo());CHECK(peak()>.001f);
+ CHECK(e->diagnostic_playing() && !e->event_dropped());
+}
 int main(){
+ held_mix();live_mix();
  auto p=std::make_unique<ProjectState>();make_empty_project(*p);p->tracks[0].instrument=Instrument::PlaitsMacro;p->ui.motion=0;
  auto e=std::make_unique<Engine>();CHECK(e->stage_project(*p));Performance u(*e,*p);uint64_t samples=0;
  auto advance=[&](unsigned frames=4800){float audio[128]{};while(frames){unsigned n=frames>64?64:frames;e->render(audio,n);samples+=n;u.animate(5000+samples/48);u.poll();frames-=n;}};

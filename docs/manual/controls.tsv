@@ -2263,9 +2263,9 @@ live-tools	PERFORM	1	button	3		0	performance	empty	2		0	0	0
 live-tools	PERFORM	1	knob	3		0	performance	value	2	1.000000	0	0	0
 live-tools	PERFORM	1	button	4	VOWELS	1	performance	selection	3		0	47	0
 live-tools	PERFORM	1	knob	4		0	performance	value	3	0.000000	0	0	0
-live-tools	PERFORM	1	button	5	RECORDING	1	performance	exit	4		0	64	0
+live-tools	PERFORM	1	button	5	STORE MIX	1	performance	execute	4		0	60	0
 live-tools	PERFORM	1	knob	5		0	performance	value	4	0.400000	0	0	0
-live-tools	PERFORM	1	button	6	FX MAP	1	performance	exit	5		0	42	0
+live-tools	PERFORM	1	button	6	RECALL MIX	0	performance	execute	5		0	67	0
 live-tools	PERFORM	1	knob	6		0	performance	value	5	0.000000	0	0	0
 live-tools	PERFORM	1	button	7	MIDI MODULE	1	performance	exit	6		0	73	0
 live-tools	PERFORM	1	knob	7		0	performance	value	6	0.000000	0	0	0
@@ -2295,9 +2295,9 @@ live-tools-help	PERFORM	1	button	3		0	performance	empty	2		0	0	0
 live-tools-help	PERFORM	1	knob	3		0	performance	value	2	1.000000	0	0	0
 live-tools-help	PERFORM	1	button	4	VOWELS	1	performance	selection	3		0	47	0
 live-tools-help	PERFORM	1	knob	4		0	performance	value	3	0.000000	0	0	0
-live-tools-help	PERFORM	1	button	5	RECORDING	1	performance	exit	4		0	64	0
+live-tools-help	PERFORM	1	button	5	STORE MIX	1	performance	execute	4		0	60	0
 live-tools-help	PERFORM	1	knob	5		0	performance	value	4	0.400000	0	0	0
-live-tools-help	PERFORM	1	button	6	FX MAP	1	performance	exit	5		0	42	0
+live-tools-help	PERFORM	1	button	6	RECALL MIX	0	performance	execute	5		0	67	0
 live-tools-help	PERFORM	1	knob	6		0	performance	value	5	0.000000	0	0	0
 live-tools-help	PERFORM	1	button	7	MIDI MODULE	1	performance	exit	6		0	73	0
 live-tools-help	PERFORM	1	knob	7		0	performance	value	6	0.000000	0	0	0
@@ -2327,9 +2327,9 @@ live-tools-help-controls	PERFORM	1	button	3		0	performance	empty	2		0	0	0
 live-tools-help-controls	PERFORM	1	knob	3		0	performance	value	2	1.000000	0	0	0
 live-tools-help-controls	PERFORM	1	button	4	VOWELS	1	performance	selection	3		0	47	0
 live-tools-help-controls	PERFORM	1	knob	4		0	performance	value	3	0.000000	0	0	0
-live-tools-help-controls	PERFORM	1	button	5	RECORDING	1	performance	exit	4		0	64	0
+live-tools-help-controls	PERFORM	1	button	5	STORE MIX	1	performance	execute	4		0	60	0
 live-tools-help-controls	PERFORM	1	knob	5		0	performance	value	4	0.400000	0	0	0
-live-tools-help-controls	PERFORM	1	button	6	FX MAP	1	performance	exit	5		0	42	0
+live-tools-help-controls	PERFORM	1	button	6	RECALL MIX	0	performance	execute	5		0	67	0
 live-tools-help-controls	PERFORM	1	knob	6		0	performance	value	5	0.000000	0	0	0
 live-tools-help-controls	PERFORM	1	button	7	MIDI MODULE	1	performance	exit	6		0	73	0
 live-tools-help-controls	PERFORM	1	knob	7		0	performance	value	6	0.000000	0	0	0

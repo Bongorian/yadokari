@@ -76,7 +76,7 @@ class Performance {
  PresetGuidIssuer preset_guids_;uint64_t asset_clone_pending_=0;uint8_t asset_clone_alias_[kSampleAssets]{};
  void mirror_track_install(const TrackInstall&,unsigned);
  struct TrackHistory : TrackState {TrackInstall install{};TrackMorphState morph{};bool phrase_only=false;explicit TrackHistory(const ConstTrackView& t):TrackState(t){}};
- struct History {Command before{},after{};uint32_t group=0;PatternState* pattern_before=nullptr;PatternState* pattern_after=nullptr;TrackHistory* track_before=nullptr;TrackHistory* track_after=nullptr;BlockEdit* block=nullptr;uint32_t take=0,note_id=0;bool incomplete_take=false;};
+ struct History {Command before{},after{};uint32_t group=0;PatternState* pattern_before=nullptr;PatternState* pattern_after=nullptr;TrackHistory* track_before=nullptr;TrackHistory* track_after=nullptr;BlockEdit* block=nullptr;uint32_t take=0,note_id=0;bool incomplete_take=false;LiveMixEdit* mix=nullptr;};
  struct RotationRevision {uint32_t from=0,to=0;uint16_t length=0;uint8_t pattern=0,track=0;int8_t direction=0;};
  static constexpr uint32_t kRotationHistory=0x524f5441u;
  struct NavigationScope {Performance& ui;explicit NavigationScope(Performance& p):ui(p){if(!ui.navigation_depth_++)ui.save_navigation();}~NavigationScope(){if(!--ui.navigation_depth_)ui.record_navigation();}};
@@ -772,6 +772,11 @@ private:
  const TrackView& track_const(unsigned index) const { return track_views_.at(project_.audio[index].kind==TrackKind::Instrument?project_.active_pattern:0,index); }
  bool set_step(unsigned step,bool enabled) ;
  bool edit(Command after,Command before) ;
+ LiveMix mix_point_{};
+ bool mix_stored_=false;
+ bool store_mix();
+ bool recall_mix();
+ bool apply_mix(const LiveMix& mix);
  void dispose(History& h);
  void clear_history(){trimmed_take_=0;history_trim_notice_=HistoryTrimNotice::Unused;if(notice_==UiNotice::HistoryTrimmed)notice_=UiNotice::None;for(unsigned i=0;i<64;++i)dispose(history_[i]);history_size_=history_cursor_=0;}
  void note_assignment_changes(unsigned pattern,const PatternState& before,const PatternState& after,uint16_t mask);
