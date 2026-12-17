@@ -4,6 +4,23 @@ YADOKARI's public releases start here. Versions use the packed
 semver numbering described in the release notes
 (0.9.0 → 900, 1.0.0 → 10000, monotonic).
 
+## 1.2.1
+
+Firmware version code **10201**.
+
+- Reduced idle audio processing and first-chord load. The Plaits FM engines
+  decode each selected patch on demand.
+- Stolen voices fade over 64 frames. Switching insert types keeps the old
+  effect's settings during its fade. Panic keeps external vocoder carriers
+  silent when another track changes instruments.
+- External MIDI tracks restore their controls after program changes. A
+  congested output retries controller state without ending MIDI capture.
+  The slave clock ignores duplicate ticks less than 1 ms apart.
+- Recordings are checked against the expected WAV header and length before
+  publication. An incomplete take leaves the previous assignment intact.
+- The MGXC13 song, kit and preset formats and factory catalog revision 17
+  are unchanged.
+
 ## 1.2.0
 
 Firmware version code **10200**.

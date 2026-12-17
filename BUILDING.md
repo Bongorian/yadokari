@@ -21,12 +21,12 @@ scripts/build-firmware.sh   # firmware: fetches Circle at a pinned
                             # commit and applies the patch series
 # Build board-specific BOOT/A/B/DATA images in a new directory.
 # Set UPDATE_PUBLIC_KEY to the trusted raw 32-byte public key.
-UPDATE_PUBLIC_KEY=/path/to/public.bin scripts/release-sd.sh build/release-10200 both
+UPDATE_PUBLIC_KEY=/path/to/public.bin scripts/release-sd.sh build/release-10201 both
 ```
 
 The host suite checks moving wavetable controls against both reference
 oscillators. Run `make wavetable-motion-gate` for that check alone. The
-release script defaults to firmware version code 10200. Set
+release script defaults to firmware version code 10201. Set
 `FIRMWARE_VERSION` to build a different signed-update version.
 
 The release builder verifies each factory asset against the locked SHA-256 in
