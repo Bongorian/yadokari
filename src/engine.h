@@ -1,6 +1,5 @@
 #pragma once
 #include "wavetable_unison.h"
-#include "live_mix.h"
 #include "stem_capture.h"
 #include "audio_timeline_clock.h"
 #include "wavetable_voice.h"
@@ -32,6 +31,7 @@
 #include "kit_voice_mix.h"
 #include "Synthesis/fm2.h"
 #include "project.h"
+#include "live_mix.h"
 #include "prepared_sound_queue.h"
 #include "scene_take.h"
 #include "group_routing_cache.h"
