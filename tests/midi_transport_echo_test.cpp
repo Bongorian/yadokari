@@ -31,6 +31,82 @@ static void reload_controllers(){
   assert(programs==1 && nrpn==6 && bends==1 && pressure==1);
  }
 }
+static void controller_backpressure(){
+ auto project=std::make_unique<ProjectState>();make_empty_project(*project);
+ auto track=track_at(*project,0,0);
+ track.instrument=Instrument::ExternalMidi;track.midi_channel=0;track.midi_program=2;
+ track.midi_cc_used[0]=0x81;track.midi_cc[0]=1;track.midi_cc[7]=25;
+ track.midi_cc_used[4]=1;track.midi_cc[32]=3;
+ track.expression_used=3;track.pitch_bend=9728;track.pressure=91;
+ track.nrpn[0]={123,512,true,false};
+ auto engine=std::make_unique<Engine>();assert(engine->stage_project(*project));
+ float audio[2];MidiEvent event;
+ auto render=[&](){engine->render(audio,1);};
+ render();while(engine->pop_midi(event)){}
+ // Reapply the controls after a program change, without resending the bank.
+ const uint8_t expected[][3]={
+  {0xb0,0,1},{0xb0,32,3},{0xc0,5,0},{0xb0,7,25},
+  {0xb0,99,0},{0xb0,98,123},{0xb0,6,4},{0xb0,38,0},{0xb0,101,127},{0xb0,100,127},
+  {0xe0,0,76},{0xd0,91,0}
+ };
+ auto check=[&](const MidiEvent& message,unsigned index){
+  assert(message.length==((index==2 || index==11)?2:3));
+  for(unsigned j=0;j<message.length;++j)assert(message.bytes[j]==expected[index][j]);
+ };
+ assert(engine->submit({CommandType::SetMidiProgram,0,0,5}));render();
+ for(unsigned i=2;i<12;++i){assert(engine->pop_midi(event));check(event,i);}
+ assert(!engine->pop_midi(event));
+ // Leave room for only Bank MSB before hitting the Note Off reserve.
+ for(unsigned batch=0;batch<8;++batch){
+  for(unsigned i=0;i<(batch?248u:247u);++i)assert(engine->submit({CommandType::SendMidiCC,0,9,1}));
+  render();
+ }
+ assert(engine->start_midi_capture());
+ assert(engine->submit({CommandType::ResendMidiState,0,0,0}));render();render();
+ assert(!engine->midi_capture_failed() && !engine->midi_dropped());
+ for(unsigned i=0;i<1983;++i){assert(engine->pop_midi(event));assert(event.bytes[1]==9);}
+ assert(engine->pop_midi(event));check(event,0);
+ assert(!engine->pop_midi(event));
+ render();render();
+ for(unsigned i=1;i<12;++i){assert(engine->pop_midi(event));check(event,i);}
+ assert(!engine->pop_midi(event));
+ assert(engine->stop_midi_capture());render();
+ MidiCaptureEvent captured;
+ assert(engine->pop_midi_capture(captured) && captured.kind==1);
+ for(unsigned i=0;i<12;++i){
+  assert(engine->pop_midi_capture(captured) && !captured.kind);
+  check(captured.event,i);
+ }
+ assert(engine->pop_midi_capture(captured) && captured.kind==2);
+ assert(!engine->pop_midi_capture(captured) && !engine->midi_capture_failed());
+}
+static void locked_program_controls(){
+ auto project=std::make_unique<ProjectState>();make_empty_project(*project);
+ auto track=track_at(*project,0,0);
+ track.instrument=Instrument::ExternalMidi;track.midi_channel=0;track.midi_program=2;
+ track.midi_cc_used[0]=128;track.midi_cc[7]=25;
+ auto& sound=project->sounds[0];
+ sound.instrument=Instrument::ExternalMidi;sound.midi_program=5;
+ sound.midi_cc_used[0]=128;sound.midi_cc[7]=25;
+ track.steps[0].enabled=true;track.steps[0].sound=0;
+ auto engine=std::make_unique<Engine>();assert(engine->stage_project(*project));
+ float audio[48];MidiEvent event;
+ engine->render(audio,0);while(engine->pop_midi(event)){}
+ assert(engine->submit({CommandType::Start,0,0,0}));
+ engine->render(audio,24);
+
+ // The locked patch needs its own volume even when the base patch used
+ // the same value. The first note must hear the new setting.
+ unsigned phase=0;
+ while(engine->pop_midi(event)){
+  if(event.bytes[0]>=0xf0)continue;
+  if(phase==0)assert(event.bytes[0]==0xc0 && event.bytes[1]==5);
+  if(phase==1)assert(event.bytes[0]==0xb0 && event.bytes[1]==7 && event.bytes[2]==25);
+  if(phase==2)assert(event.bytes[0]==0x90);
+  ++phase;
+ }
+ assert(phase==3);
+}
 static void live_controller_reset(){
  auto project=std::make_unique<ProjectState>();
  make_empty_project(*project);
@@ -73,7 +149,7 @@ static void live_controller_reset(){
 }
 
 int main(){
- reload_controllers();live_controller_reset();
+ reload_controllers();controller_backpressure();locked_program_controls();live_controller_reset();
  auto p=std::make_unique<ProjectState>();make_empty_project(*p);auto e=std::make_unique<Engine>(8000);assert(e->stage_project(*p));float frame[2];e->render(frame,0);MidiEvent packet;while(e->pop_midi(packet)){}EngineEvent event;while(e->pop_event(event)){}
  for(auto command:{CommandType::Start,CommandType::Stop,CommandType::Continue}){
   assert(e->submit({command,0,0,0}));unsigned transport=0;bool received=false;

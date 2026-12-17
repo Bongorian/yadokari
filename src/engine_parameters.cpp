@@ -22,17 +22,54 @@ void Engine::refresh_cc(unsigned t){
   for(unsigned i=0;i<kLocks;++i){const auto& l=r.active_locks[i];mix(l.id);mix(l.enabled?1:0);mixf(l.value);}
   bool gesture_live=gesture_overlay_.count || gesture_overlay_.morph_active;for(bool b:gesture_overlay_.macro_active)gesture_live=gesture_live||b;
   if(!gesture_live && r.cc_primed && !r.cc_dirty && h==r.cc_hash)return;
-  r.cc_hash=h;r.cc_primed=true;r.cc_dirty=false;}if(r.program_channel!=state.midi_channel){r.program_channel=state.midi_channel;r.program_sent=255;}if(r.cc_channel!=state.midi_channel){for(auto& value:r.cc_sent)value=255;r.cc_channel=state.midi_channel;}bool wanted[128]{};for(unsigned cc=0;cc<128;++cc)wanted[cc]=r.cc_held[cc] || (state.midi_cc_used[cc/8]&(1u<<(cc%8)));for(const auto& lock:r.active_locks)if(lock.enabled && lock.id>=128 && lock.id<256)wanted[lock.id-128]=true;for(const auto& lane:state.automation)if(r.automation_live && lane.enabled && lane.parameter>=128 && lane.parameter<256)wanted[lane.parameter-128]=true;for(unsigned mi=0;mi<8;++mi)if(project_->macros[mi].active || gesture_overlay_.macro_active[mi])for(const auto& route:project_->macros[mi].routes)if(route.enabled && route.parameter>=128 && route.parameter<256 && (route.tracks&(1u<<t)))wanted[route.parameter-128]=true;
+  r.cc_hash=h;r.cc_primed=true;r.cc_dirty=false;
+ }
+ if(r.program_channel!=state.midi_channel){r.program_channel=state.midi_channel;r.program_sent=255;}
+ if(r.cc_channel!=state.midi_channel){
+  for(auto& value:r.cc_sent)value=255;
+  r.cc_channel=state.midi_channel;
+ }
+ bool wanted[128]{};
+ for(unsigned cc=0;cc<128;++cc)
+  wanted[cc]=r.cc_held[cc] || (state.midi_cc_used[cc/8]&(1u<<(cc%8)));
+ for(const auto& lock:r.active_locks)if(lock.enabled && lock.id>=128 && lock.id<256)wanted[lock.id-128]=true;
+ for(const auto& lane:state.automation)if(r.automation_live && lane.enabled && lane.parameter>=128 && lane.parameter<256)wanted[lane.parameter-128]=true;
+ for(unsigned mi=0;mi<8;++mi)if(project_->macros[mi].active || gesture_overlay_.macro_active[mi])for(const auto& route:project_->macros[mi].routes)if(route.enabled && route.parameter>=128 && route.parameter<256 && (route.tracks&(1u<<t)))wanted[route.parameter-128]=true;
  for(unsigned i=0;i<gesture_overlay_.count;++i){const auto& p=gesture_overlay_.points[i];if(p.track==t && p.pattern==r.pattern && p.parameter>=128 && p.parameter<256)wanted[p.parameter-128]=true;}
  wanted[1]=wanted[1] || r.strip_mod_active;
- auto send_cc=[&](unsigned cc){if(!wanted[cc] && !(control_all_ && control_all_id_==128+cc))return true;auto value=resolve_parameter(*project_,state,t,uint16_t(128+cc),r.active_locks,unsigned(r.automation_cell),control_all_,control_all_id_,control_all_delta_,nullptr,r.automation_live,&gesture_overlay_,r.pattern);bool held=value.sources!=0 || (cc==1 && r.strip_mod_active);uint8_t v=cc==1 && r.strip_mod_active?uint8_t(r.strip_mod*127+0.5f):uint8_t(value.value);if(r.cc_sent[cc]!=v){if(!midi(uint8_t(0xb0|state.midi_channel),uint8_t(cc),v)){r.cc_held[cc]=true;r.cc_dirty=true;return false;}r.cc_sent[cc]=v;if(cc==0 || cc==32)r.program_sent=255;}r.cc_held[cc]=held;return true;};
- // Bank Select must precede Program Change, including a reconnect snapshot.
- bool bank_msb=send_cc(0),bank_lsb=send_cc(32);if(state.midi_program<128 && r.program_sent!=state.midi_program && bank_msb && bank_lsb){if(midi(uint8_t(0xc0|state.midi_channel),state.midi_program,0,2))r.program_sent=state.midi_program;else r.cc_dirty=true;}else if(state.midi_program==128)r.program_sent=255;
- for(unsigned cc=0;cc<128;++cc)if(cc!=0 && cc!=32)send_cc(cc);
+ // These controller values have a retry path. Leave the Note Off reserve
+ // intact without reporting a dropped event or aborting a MIDI recording.
+ auto send_cc=[&](unsigned cc){
+  if(!wanted[cc] && !(control_all_ && control_all_id_==128+cc))return true;
+  auto value=resolve_parameter(*project_,state,t,uint16_t(128+cc),r.active_locks,
+      unsigned(r.automation_cell),control_all_,control_all_id_,control_all_delta_,
+      nullptr,r.automation_live,&gesture_overlay_,r.pattern);
+  const bool strip=cc==1 && r.strip_mod_active;
+  const uint8_t v=strip?uint8_t(r.strip_mod*127+0.5f):uint8_t(value.value);
+  if(r.cc_sent[cc]!=v){
+   if(!midi_room() || !midi(uint8_t(0xb0|state.midi_channel),uint8_t(cc),v)){
+    r.cc_held[cc]=true;r.cc_dirty=true;return false;
+   }
+   r.cc_sent[cc]=v;
+   if(cc==0 || cc==32)r.program_sent=255;
+  }
+  r.cc_held[cc]=value.sources!=0 || strip;
+  return true;
+ };
+ // Never send an incomplete bank selection ahead of Program Change.
+ if(!send_cc(0) || !send_cc(32))return;
+ if(state.midi_program<128 && r.program_sent!=state.midi_program){
+  if(!midi_room() || !midi(uint8_t(0xc0|state.midi_channel),state.midi_program,0,2)){
+   r.cc_dirty=true;return;
+  }
+  r.program_delivered(state.midi_program);
+  expression_resend_mask_|=uint16_t(1u<<t);
+ }else if(state.midi_program==128)r.program_sent=255;
+ for(unsigned cc=1;cc<128;++cc)if(cc!=32 && !send_cc(cc))return;
  if(r.nrpn_channel!=state.midi_channel){for(auto& value:r.nrpn_sent)value=65535;r.nrpn_channel=state.midi_channel;}
  for(unsigned slot=0;slot<4;++slot){const auto& cfg=state.nrpn[slot];if(!cfg.enabled){r.nrpn_sent[slot]=65535;continue;}uint16_t id=uint16_t(256+slot);auto v=resolve_parameter(*project_,state,t,id,r.active_locks,unsigned(r.automation_cell),control_all_,control_all_id_,control_all_delta_,nullptr,r.automation_live,&gesture_overlay_,r.pattern);uint16_t value=uint16_t(v.value);if(r.nrpn_sent[slot]==value && r.nrpn_number[slot]==cfg.number && r.nrpn_type[slot]==unsigned(cfg.registered))continue;
   // Reserve a whole six-message transaction and the normal Note Off reserve.
-  if(midi_events_.free_space()<69 || (midi_capture_active_ && !midi_capture_internal_ && midi_capture_events_->free_space()<7)){r.cc_dirty=true;continue;}
+  if(!midi_room(6) || (midi_capture_active_ && !midi_capture_internal_ && midi_capture_events_->free_space()<7)){r.cc_dirty=true;continue;}
   uint8_t status=uint8_t(0xb0|state.midi_channel);midi(status,cfg.registered?101:99,uint8_t(cfg.number>>7));midi(status,cfg.registered?100:98,uint8_t(cfg.number&127));midi(status,6,uint8_t(value>>7));midi(status,38,uint8_t(value&127));midi(status,101,127);midi(status,100,127);r.nrpn_sent[slot]=value;r.nrpn_number[slot]=cfg.number;r.nrpn_type[slot]=uint8_t(cfg.registered);
  }
 }
@@ -154,7 +191,7 @@ void Engine::refresh_effects(){
 }
 ModRuntime Engine::mod_runtime(unsigned t) const {const auto& r=runtime_[t];ModRuntime m;m.lfo=0.5f+0.5f*sinf(r.lfo_phase*6.2831853f);m.pressure=r.pressure<0?0:r.pressure>1?1:r.pressure;m.envelope=voices_[t].env;for(uint32_t mask=poly_track_mask_[t];mask;mask&=mask-1){const auto& voice=poly_voices_[unsigned(__builtin_ctz(mask))].voice;if(voice.env>m.envelope)m.envelope=voice.env;}m.envelope=m.envelope<0?0:m.envelope>1?1:m.envelope;m.velocity=r.last_velocity;return m;}
 bool Engine::refresh_expression(unsigned t,bool base_only){
- bool sent=true;auto& r=runtime_[t];const auto& state=track(t);
+ auto& r=runtime_[t];const auto& state=track(t);
  ParameterValue bend{float(state.pitch_bend),0},pressure{float(state.pressure),0};
  if(!base_only){
   const auto mod=mod_runtime(t);
@@ -163,7 +200,24 @@ bool Engine::refresh_expression(unsigned t,bool base_only){
  }
  int bend_raw=int(bend.value)+r.strip_pitch;unsigned raw=unsigned(bend_raw<0?0:bend_raw>16383?16383:bend_raw);r.pressure_target=pressure.value/127.0f;if(r.expression_bend!=raw){r.expression_bend=uint16_t(raw);float shift=(float(raw)-8192)/4096;auto tune=[&](Voice& v){v.pitch_bend=shift+v.layer_detune;v.frequency=440*powf(2,(float(v.note)+project_->tuning[v.note%12]/100+v.pitch_bend-69)/12);float hz=v.frequency<float(rate_)*0.45f?v.frequency:float(rate_)*0.45f;v.oscillator.pitch(hz,float(v.note)+project_->tuning[v.note%12]/100+v.pitch_bend);if(auto* dsp=plaits_dsp(t,v))dsp->set_note_float(float(v.note)+project_->tuning[v.note%12]/100+v.pitch_bend);};tune(voices_[t]);for(auto& p:poly_voices_)if(p.owner==t)tune(p.voice);}
  if(midi_capture_active_ && midi_capture_internal_ && capture_internal_track(t)){if(capture_bend_[t]!=raw){if(capture_bend_[t]==65535 && raw==8192)capture_bend_[t]=8192;else if(capture_internal(uint8_t(0xe0|t),uint8_t(raw&127),uint8_t(raw>>7)))capture_bend_[t]=uint16_t(raw);}capture_pressure(t,uint8_t(pressure.value));}
- if(state.instrument==Instrument::ExternalMidi){if(r.expression_channel!=state.midi_channel){r.expression_channel=state.midi_channel;r.expression_sent_bend=65535;r.expression_sent_pressure=255;}bool want_bend=r.strip_pitch_active||(state.expression_used&1)||bend.sources,want_pressure=(state.expression_used&2)||pressure.sources;if((want_bend||r.expression_held_bend) && r.expression_sent_bend!=raw){if(midi(uint8_t(0xe0|state.midi_channel),uint8_t(raw&127),uint8_t(raw>>7)))r.expression_sent_bend=uint16_t(raw);else sent=false;}if((want_pressure||r.expression_held_pressure) && r.expression_sent_pressure!=unsigned(pressure.value)){if(midi(uint8_t(0xd0|state.midi_channel),uint8_t(pressure.value),0,2))r.expression_sent_pressure=uint8_t(pressure.value);else sent=false;}if(r.expression_sent_bend==raw)r.expression_held_bend=want_bend;if(r.expression_sent_pressure==unsigned(pressure.value))r.expression_held_pressure=want_pressure;}else r.expression_channel=255;return sent;}
+ if(state.instrument!=Instrument::ExternalMidi){r.expression_channel=255;return true;}
+ if(r.expression_channel!=state.midi_channel){
+  r.expression_channel=state.midi_channel;r.expression_sent_bend=65535;r.expression_sent_pressure=255;
+ }
+ const bool want_bend=r.strip_pitch_active || (state.expression_used&1) || bend.sources;
+ const bool want_pressure=(state.expression_used&2) || pressure.sources;
+ if((want_bend || r.expression_held_bend) && r.expression_sent_bend!=raw){
+  if(!midi_room() || !midi(uint8_t(0xe0|state.midi_channel),uint8_t(raw&127),uint8_t(raw>>7)))return false;
+  r.expression_sent_bend=uint16_t(raw);
+ }
+ if(r.expression_sent_bend==raw)r.expression_held_bend=want_bend;
+ if((want_pressure || r.expression_held_pressure) && r.expression_sent_pressure!=unsigned(pressure.value)){
+  if(!midi_room() || !midi(uint8_t(0xd0|state.midi_channel),uint8_t(pressure.value),0,2))return false;
+  r.expression_sent_pressure=uint8_t(pressure.value);
+ }
+ if(r.expression_sent_pressure==unsigned(pressure.value))r.expression_held_pressure=want_pressure;
+ return true;
+}
 float Engine::sampler_speed(unsigned t,Voice& voice,const ModRuntime& modulation){
  const auto& state=track(t);const auto& r=runtime_[t];
  // Epoch zero is the existing frozen-audio path, whose playback contract is
@@ -195,9 +249,9 @@ void Engine::refresh_parameters(unsigned t,const StepState* step) {
  for(unsigned m=0;m<8 && !layered;++m)layered=project_->macros[m].active || gesture_overlay_.macro_active[m];
  for(const auto& lock:r.active_locks)layered|=lock.enabled;
  if(r.automation_live)for(const auto& lane:state.automation)layered|=lane.enabled;
- const bool new_channel=state.instrument==Instrument::ExternalMidi && r.program_channel!=state.midi_channel;
- if(new_channel)refresh_cc(t);
+ refresh_cc(t);
  if(!refresh_expression(t,!layered))expression_resend_mask_|=uint16_t(1u<<t);
+ else expression_resend_mask_&=uint16_t(~(1u<<t));
  StripParameters strip(state);
  if(layered)resolve_strip_parameters(strip,strip_morph_[t],*project_,state,t,r.active_locks,
    unsigned(r.automation_cell),r.automation_live,gesture_overlay_,r.pattern,mod,control_all_,control_all_id_,control_all_delta_);
@@ -235,6 +289,5 @@ void Engine::refresh_parameters(unsigned t,const StepState* step) {
  r.inserts_settled=false;
  if(state.instrument==Instrument::DaisySynth){const auto& descriptor=*engine_descriptor(unsigned(Instrument::DaisySynth));float values[4],adsr[4];for(unsigned i=0;i<4;++i)values[i]=resolve_target_value(*project_,state,t,engine_target(Instrument::DaisySynth,i),engine_parameter_value(state,i),r.active_locks,unsigned(r.automation_cell),control_all_,control_all_id_,control_all_delta_,r.automation_live,&gesture_overlay_,r.pattern,nullptr,&mod).value;descriptor.bind(descriptor.parameters,values,4,{nullptr,nullptr,nullptr,adsr});if(!voices_[t].sound_locked)voices_[t].oscillator.daisy_adsr(adsr[0],adsr[1],adsr[2],adsr[3]);for(auto& p:poly_voices_)if(p.owner==t && !p.voice.sound_locked)p.voice.oscillator.daisy_adsr(adsr[0],adsr[1],adsr[2],adsr[3]);}
  chimera_load_dirty_=true;
- if(!new_channel)refresh_cc(t);
 }
 }

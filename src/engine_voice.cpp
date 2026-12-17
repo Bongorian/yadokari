@@ -685,7 +685,10 @@ Engine::Voice* Engine::trigger(unsigned t,unsigned velocity,int note,const StepS
    if(r.cc_channel!=state.midi_channel){for(auto& sent:r.cc_sent)sent=255;r.cc_channel=state.midi_channel;}
    if(r.program_channel!=state.midi_channel){r.program_sent=255;r.program_channel=state.midi_channel;}
    auto send=[&](unsigned cc){if(!(state.midi_cc_used[cc/8]&(1u<<(cc%8))))return;auto resolved=resolve_parameter(*project_,state,t,uint16_t(128+cc),r.active_locks,unsigned(r.automation_cell),control_all_,control_all_id_,control_all_delta_,nullptr,r.automation_live,&gesture_overlay_,r.pattern);uint8_t value=uint8_t(resolved.value);if(r.cc_sent[cc]!=value && midi(uint8_t(0xb0|state.midi_channel),uint8_t(cc),value)){r.cc_sent[cc]=value;if(cc==0 || cc==32)r.program_sent=255;}};
-   send(0);send(32);if(state.midi_program<128 && r.program_sent!=state.midi_program && midi(uint8_t(0xc0|state.midi_channel),state.midi_program,0,2))r.program_sent=state.midi_program;
+   send(0);send(32);
+   if(state.midi_program<128 && r.program_sent!=state.midi_program &&
+      midi(uint8_t(0xc0|state.midi_channel),state.midi_program,0,2))
+    r.program_delivered(state.midi_program);
    for(unsigned cc=0;cc<128;++cc)if(cc!=0 && cc!=32)send(cc);
   }else{r.cc_dirty=true;refresh_cc(t);}
  }

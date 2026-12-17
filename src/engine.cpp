@@ -124,7 +124,7 @@ bool Engine::midi(uint8_t status,uint8_t a,uint8_t b,uint8_t length) {
  // Program Change messages. Transport messages retain priority as well.
  const bool note_off=(status&0xf0)==0x80 || ((status&0xf0)==0x90 && b==0);
  const bool transport=status==0xf2 || status==0xfa || status==0xfb || status==0xfc;
- if(!note_off && !transport && midi_events_.free_space()<64){__atomic_add_fetch(&midi_dropped_,1,__ATOMIC_RELAXED);if(midi_capture_active_ && !midi_capture_internal_ && status<0xf0){midi_capture_active_=false;__atomic_store_n(&midi_capture_failed_,1,__ATOMIC_RELEASE);}return false;}
+ if(!note_off && !transport && !midi_room()){__atomic_add_fetch(&midi_dropped_,1,__ATOMIC_RELAXED);if(midi_capture_active_ && !midi_capture_internal_ && status<0xf0){midi_capture_active_=false;__atomic_store_n(&midi_capture_failed_,1,__ATOMIC_RELEASE);}return false;}
  MidiEvent event{sample_count_,0,length,{status,a,b}};if(!midi_events_.push(event)){__atomic_add_fetch(&midi_dropped_,1,__ATOMIC_RELAXED);if(midi_capture_active_ && !midi_capture_internal_ && status<0xf0){midi_capture_active_=false;__atomic_store_n(&midi_capture_failed_,1,__ATOMIC_RELEASE);}return false;}
  if(midi_capture_active_ && !midi_capture_internal_ && status<0xf0){if(midi_capture_events_->free_space()<2 || !midi_capture_events_->push({event,0})){midi_capture_active_=false;__atomic_store_n(&midi_capture_failed_,1,__ATOMIC_RELEASE);}}return true;
 }

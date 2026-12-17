@@ -347,6 +347,14 @@ private:
  };
  static constexpr unsigned kReverbSmoother=kTrackParameters;
  struct TrackRuntime {
+  // A new patch may reset its controls even on the same channel. Keep
+  // Bank Select cached so that replaying CCs cannot retrigger the patch.
+  void program_delivered(uint8_t program){
+   program_sent=program;
+   for(unsigned cc=1;cc<128;++cc)if(cc!=32)cc_sent[cc]=255;
+   for(auto& value:nrpn_sent)value=65535;
+   expression_sent_bend=65535;expression_sent_pressure=255;
+  }
   DaisyTrackDrive drive;TrackInsertSlot insert[2];float insert_target[8]={0,0.5f,0.25f,1,0,0.5f,0.25f,1},insert_current[8]={0,0.5f,0.25f,1,0,0.5f,0.25f,1};float send_pre[2]{};
   uint8_t pattern=0; uint16_t position=0; bool playing=true,backward=false,automation_live=false; uint32_t cycle=0;bool follow_due=false;
   uint64_t automation_cell=0,automation_tick=0;uint16_t nrpn_sent[4]={65535,65535,65535,65535},nrpn_number[4]={65535,65535,65535,65535};uint8_t nrpn_channel=255,nrpn_type[4]={255,255,255,255};int16_t strip_pitch=0;float strip_mod=0,strip_mod_current=0;bool strip_pitch_active=false,strip_mod_active=false;uint16_t expression_bend=65535,expression_sent_bend=65535;uint8_t expression_sent_pressure=255,expression_channel=255;bool expression_held_bend=false,expression_held_pressure=false;uint8_t program_channel=255,program_sent=255,cc_channel=255,cc_sent[128]{};bool cc_held[128]{};uint64_t cc_hash=0;bool cc_primed=false,cc_dirty=true;uint64_t lane_triggers=0; StepState effective_step{}; int16_t accumulator_offset=0; bool accumulator_degrees=false;
@@ -498,6 +506,9 @@ void resolve_voice_bank(unsigned track,Instrument engine,const float* bases,floa
  void reset_audio_lanes();void start_audio_clip(unsigned t,unsigned clip,uint32_t offset=0);void tick_audio_lanes(bool boundary);uint32_t audio_song_tick()const;
  uint64_t arrangement_tick_phase_=0,arrangement_tick_=0;uint32_t song_elapsed_ticks_=0,song_duration_ticks_=kSongTicksPerBar;
  uint16_t arrangement_restarts_=0,snapshot_solo_=0;bool arrangement_dirty_=false,song_snapshot_=false;
+ // Ordinary messages leave 63 slots for Note Off and transport. A
+ // controller retry must use the same threshold as the final enqueue.
+ bool midi_room(unsigned count=1)const{return midi_events_.free_space()>=63+count;}
  bool midi(uint8_t status,uint8_t a=0,uint8_t b=0,uint8_t length=3);
  bool capture_internal(uint8_t status,uint8_t a,uint8_t b,uint8_t length=3);void capture_voice_on(Voice& voice,unsigned track,unsigned velocity);void capture_voice_off(Voice& voice);void capture_pressure(unsigned track,uint8_t value);bool capture_internal_track(unsigned track);bool refresh_expression(unsigned track,bool base_only=false);ModRuntime mod_runtime(unsigned track) const;
  static bool project_event(EngineEventType type){return type==EngineEventType::ChainFollowChanged || type==EngineEventType::SoundAttached || type==EngineEventType::ParameterChanged || type==EngineEventType::ProgramChanged || type==EngineEventType::ClipLaunched || type==EngineEventType::SceneLaunched || type==EngineEventType::GesturePoint || type==EngineEventType::GestureState || type==EngineEventType::TempoChanged || type==EngineEventType::RecordedNote || type==EngineEventType::RecordedKitHit || type==EngineEventType::RecordedGate || type==EngineEventType::RecordErase;}
