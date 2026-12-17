@@ -33,12 +33,20 @@ void Engine::finish_recorded_all(bool emit){for(auto& held:recorded_held_)if(hel
 bool Engine::refresh_parameters_step(unsigned t,const StepState* step) {
  auto& r=runtime_[t];const auto& state=track(t);
  bool gesture_live=gesture_overlay_.count || gesture_overlay_.morph_active;for(bool b:gesture_overlay_.macro_active)gesture_live=gesture_live||b;
- if(gesture_live || control_refresh_mask_){if(step)refresh_parameters(t,step);else{for(auto& lock:r.active_locks)lock.enabled=false;refresh_parameters(t);}return true;}
+ auto apply=[&](){
+  if(!step)for(auto& lock:r.active_locks)lock.enabled=false;
+  refresh_parameters(t,step);
+ };
+ if(gesture_live || control_refresh_mask_){
+  // A live edit replaces active_locks even when we skip the fingerprint.
+  r.step_fp_valid=false;
+  apply();return true;
+ }
  uint64_t h=1469598103934665603ULL;auto mix=[&](uint64_t v){h^=v;h*=1099511628211ULL;};auto mixf=[&](float f){uint32_t u;__builtin_memcpy(&u,&f,4);mix(u);};
  mix(cc_generation_);mix(r.pattern);mix(r.automation_cell);mix(r.automation_live?1:0);mix(control_all_?1:0);mix(control_all_id_);mixf(control_all_delta_);mix(project_->morph_enabled?1:0);mixf(project_->morph_position);mix(state.pitch_bend);mix(state.pressure);
  if(step)for(unsigned i=0;i<kLocks;++i){const auto& l=step->locks[i];mix(l.id);mix(l.enabled?1:0);mixf(l.value);}else mix(0x9e3779b97f4a7c15ULL);
  if(r.step_fp_valid && h==r.step_fp)return false;
- if(step)refresh_parameters(t,step);else{for(auto& lock:r.active_locks)lock.enabled=false;refresh_parameters(t);}
+ apply();
  r.step_fp=h;r.step_fp_valid=true;return true;
 }
 bool Engine::freeze_capture_begin(unsigned t,uint32_t maximum){return capture_buffer_begin(t,maximum,false);}
@@ -108,6 +116,7 @@ void Engine::start_twin_capture(){
  freeze_buffer_=freeze_storage_;freeze_capacity_=freeze_storage_frames_;
  freeze_pattern_=runtime_[t].pattern;freeze_estimate_=freeze_capacity_;freeze_state_=2;
  twin_isolated_=true;twin_heard_=false;twin_quiet_=0;twin_capture_revision_=cc_generation_;
+ runtime_[t].step_fp_valid=false;
  for(auto& lock:runtime_[t].active_locks)lock.enabled=false;
  refresh_parameters(t);
  twin_capture_triggering_=true;

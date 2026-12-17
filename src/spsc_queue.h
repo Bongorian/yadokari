@@ -15,6 +15,18 @@ public:
  // full. Producer thread only, like push().
  T* push_begin() { unsigned w=__atomic_load_n(&write_,__ATOMIC_RELAXED), next=(w+1)%N; if(next==__atomic_load_n(&read_,__ATOMIC_ACQUIRE)) return nullptr; return &data_.values[w]; }
  void push_commit() { unsigned w=__atomic_load_n(&write_,__ATOMIC_RELAXED); __atomic_store_n(&write_,(w+1)%N,__ATOMIC_RELEASE); }
+ // Consume one contiguous span, publishing the freed slots only after
+ // the reader has finished. The callback must not retain the pointer.
+ template<class Read> unsigned consume_span(unsigned limit,Read read){
+  const unsigned r=__atomic_load_n(&read_,__ATOMIC_RELAXED);
+  const unsigned w=__atomic_load_n(&write_,__ATOMIC_ACQUIRE);
+  const unsigned available=(w<r?N:w)-r;
+  const unsigned n=available<limit?available:limit;
+  if(!n)return 0;
+  read(static_cast<const T*>(data_.values+r),n);
+  __atomic_store_n(&read_,r+n==N?0:r+n,__ATOMIC_RELEASE);
+  return n;
+ }
  bool peek(T& v)const{unsigned r=__atomic_load_n(&read_,__ATOMIC_RELAXED);if(r==__atomic_load_n(&write_,__ATOMIC_ACQUIRE))return false;v=data_.values[r];return true;}
  bool pop(T& v) { unsigned r=__atomic_load_n(&read_,__ATOMIC_RELAXED); if(r==__atomic_load_n(&write_,__ATOMIC_ACQUIRE)) return false; v=data_.values[r]; __atomic_store_n(&read_,(r+1)%N,__ATOMIC_RELEASE); return true; }
  // Zero-copy consumer access: peek_front() exposes the head element in

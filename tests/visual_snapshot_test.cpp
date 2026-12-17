@@ -20,6 +20,13 @@ int main() {
  bool seen=false;
  while(engine->pop_visual(*frame)) { assert(frame->generation==current); seen=true; }
  assert(seen);
+ // Starve the consumer for several frames. Once space becomes available
+ // the producer must publish fresh audio without another full frame delay.
+ for(unsigned i=0;i<10;++i)engine->render(audio.data(),2400);
+ const auto now=engine->samples_rendered();
+ assert(engine->pop_visual(*frame) && engine->pop_visual(*frame));
+ engine->render(audio.data(),400);
+ assert(engine->pop_visual(*frame) && frame->sample>=now);
  groove::hardware::set_active_profile(groove::hardware::decode(0xd03115));
  auto pi4=std::make_unique<groove::Engine>(48000);
  assert(pi4->stage_project(*project));

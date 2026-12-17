@@ -513,7 +513,9 @@ inline bool read_morph_snapshot(ChunkReader<ChunkSource>& r,ParameterSnapshot& s
  for(unsigned i=0;i<kCommonMorphParameters;++i)if(morph_common_parameter(morph_parameter_at(i)) && !r.f32(s.values[i]))return false;
  uint8_t length;uint16_t count;char guid[65];if(!r.u8(length) || !length || length>64)return false;
  for(unsigned i=0;i<length;++i){uint8_t c;if(!r.u8(c))return false;guid[i]=char(c);}guid[length]=0;
- Instrument engine;bool known=engine_from_guid(guid,length,engine);if(!r.u16(count) || count>kEngineMorphParameters)return false;
+ Instrument engine=Instrument::Unknown;
+ const bool known=engine_from_guid(guid,length,engine);
+ if(!r.u16(count) || count>kEngineMorphParameters)return false;
  if(known){const auto* d=engine_descriptor(unsigned(engine));if(!d)return false;
   if((engine==Instrument::Chimera && (count==kChimeraMacroCount || count==ChimeraUnison)) ||
      (engine==Instrument::Wavetable && (count==kWavetableLegacyParameterCount || count==kWavetablePhaseParameterCount || count==WavetableTable))){

@@ -292,6 +292,16 @@ void test_master_unchanged() {
 } // namespace
 
 int main() {
+ {
+  Rig clean(120,true),noisy(120,true);clean.start();noisy.start();
+  for(unsigned tick=1;tick<=96;++tick){
+   const auto stamp=stamp_of(tick,120);
+   clean.send(stamp,0xf8);noisy.send(stamp,0xf8);
+   noisy.send(stamp+2,0xf8);clean.render_to(stamp+3);
+   assert(clean.state().master_ticks==noisy.state().master_ticks);
+   assert(clean.state().phase_error_milliticks==noisy.state().phase_error_milliticks);
+  }
+ }
  test_estimator_fractional();
  test_master_unchanged();
  test_spp_continue_anchor();

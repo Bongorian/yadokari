@@ -2,7 +2,7 @@
 #include <stdint.h>
 #include "visual_model.h"
 namespace groove {
-inline constexpr unsigned kTalkFx=22,kFxCount=kTalkFx+1;
+inline constexpr unsigned kVocoderFx=19,kTalkFx=22,kFxCount=kTalkFx+1;
 // First descriptor-backed FX. Existing slots keep their type/A/B/wet storage.
 // Choices declare the adapter's normalized wire mapping, not continuous values.
 struct FxChoice {const char* name;const char* const* values;uint8_t count;};
@@ -32,7 +32,7 @@ inline const FxDescriptor* fx_descriptor(unsigned type){
   {16,"mk3.fx.16","CHORUS",{{"RATE",nullptr,0},{"DEPTH",nullptr,0}},0,1,false,{VisualElement::Response,VisualSource::Parameters,VisualCadence::Control,VisualFallback::Parameters,ResponseModel::Modulation,"RESPONSE MODEL / ACTIVITY"}},
   {17,"mk3.fx.17","FLANGER",{{"RATE",nullptr,0},{"DEPTH",nullptr,0}},0,1,false,{VisualElement::Response,VisualSource::Parameters,VisualCadence::Control,VisualFallback::Parameters,ResponseModel::Modulation,"RESPONSE MODEL / ACTIVITY"}},
   {18,"mk3.fx.18","PHASER",{{"RATE",nullptr,0},{"DEPTH",nullptr,0}},0,1,false,{VisualElement::Response,VisualSource::Parameters,VisualCadence::Control,VisualFallback::Parameters,ResponseModel::Modulation,"RESPONSE MODEL / ACTIVITY"}},
-  {19,"mk3.fx.19","VOCODER",{{"MODULATOR",modulators,3},{"CARRIER",carriers,4}},16,4,true,{VisualElement::Bars,VisualSource::Vocoder,VisualCadence::Audio,VisualFallback::Empty,ResponseModel::None,"VOCODER / 16 ACTUAL FOLLOWERS"}},
+  {kVocoderFx,"mk3.fx.19","VOCODER",{{"MODULATOR",modulators,3},{"CARRIER",carriers,4}},16,4,true,{VisualElement::Bars,VisualSource::Vocoder,VisualCadence::Audio,VisualFallback::Empty,ResponseModel::None,"VOCODER / 16 ACTUAL FOLLOWERS"}},
   {20,"mk3.fx.pitch-shift","PITCH SHIFT",{{"SHIFT",shifts,25},{"",nullptr,0}},0,2,false,{VisualElement::Response,VisualSource::Parameters,VisualCadence::Control,VisualFallback::Parameters,ResponseModel::None,"SEMITONE SHIFT / ACTIVITY"}},
   {21,"mk3.fx.rotary","ROTARY",{{"SPEED",speeds,3},{"DRIVE",nullptr,0}},0,2,false,{VisualElement::Response,VisualSource::Parameters,VisualCadence::Control,VisualFallback::Parameters,ResponseModel::None,"HORN + DRUM / RAMPED SPEED"}},
   {kTalkFx,"mk3.fx.talk","TALK",{{"VOWEL X",nullptr,0},{"VOWEL Y",nullptr,0}},0,2,false,{VisualElement::Response,VisualSource::Parameters,VisualCadence::Control,VisualFallback::Parameters,ResponseModel::None,"VOCAL TRACT"}},

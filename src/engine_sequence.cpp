@@ -202,6 +202,9 @@ void Engine::slave_resync(int64_t error_q32){
 void Engine::slave_clock_tick(){
  uint64_t now=sample_count_;
  uint64_t tick_gap_samples=slave_have_tick_?now-slave_last_tick_sample_:0;
+ // Treat sub-millisecond repeats as duplicate F8s. Longer bursts can
+ // correct phase even if the tempo estimator rejects their intervals.
+ if(slave_have_tick_ && tick_gap_samples<rate_/1000)return;
  uint32_t base_q16=0;bool fresh=external_clock_estimator_.observe_q16(now,rate_,base_q16);
  // Until one real interval has been measured the applied tempo is the
  // project's saved tempo, not the master's: it must not be used to infer

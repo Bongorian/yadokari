@@ -70,8 +70,6 @@ void FMVoice::LoadPatch(const fm::Patch* patch) {
   lfo_.Set(patch_->modulations);
 }
 
-const int kNumPatchesPerBank = 32;
-
 void SixOpEngine::Init(BufferAllocator* allocator) {
   patch_index_quantizer_.Init(32, 0.005f, false);
 
@@ -81,7 +79,7 @@ void SixOpEngine::Init(BufferAllocator* allocator) {
   }
   temp_buffer_ = allocator->Allocate<float>(kMaxBlockSize * 4);
   acc_buffer_ = allocator->Allocate<float>(kMaxBlockSize * kNumSixOpVoices);
-  patches_ = allocator->Allocate<fm::Patch>(kNumPatchesPerBank);
+  bank_ = allocator->Allocate<PatchBank>();
   
   active_voice_ = kNumSixOpVoices - 1;
   rendered_voice_ = 0;
@@ -92,12 +90,21 @@ void SixOpEngine::Reset() {
 }
 
 void SixOpEngine::LoadUserData(const uint8_t* user_data) {
-  for (int i = 0; i < kNumPatchesPerBank; ++i) {
-    patches_[i].Unpack(user_data + i * fm::Patch::SYX_SIZE);
-  }
+  bank_->data = user_data;
+  bank_->decoded = 0;
   for (int i = 0; i < kNumSixOpVoices; ++i) {
     voice_[i].UnloadPatch();
   }
+}
+
+const fm::Patch* SixOpEngine::SelectPatch(int index) {
+  const uint32_t bit = uint32_t(1) << index;
+  fm::Patch* patch = &bank_->patches[index];
+  if (!(bank_->decoded & bit)) {
+    patch->Unpack(bank_->data + index * fm::Patch::SYX_SIZE);
+    bank_->decoded |= bit;
+  }
+  return patch;
 }
 
 void SixOpEngine::Render(
@@ -114,7 +121,7 @@ void SixOpEngine::Render(
     voice_[0].mutable_lfo()->Scrub(2.0f * kCorrectedSampleRate * t);
 
     for (int i = 0; i < kNumSixOpVoices; ++i) {
-      voice_[i].LoadPatch(&patches_[patch_index]);
+      voice_[i].LoadPatch(SelectPatch(patch_index));
       Voice<6>::Parameters* p = voice_[i].mutable_parameters();
       p->sustain = i == 0 ? true : false;
       p->gate = false;
@@ -127,7 +134,7 @@ void SixOpEngine::Render(
   } else {
     if (parameters.trigger & TRIGGER_RISING_EDGE) {
       active_voice_ = (active_voice_ + 1) % kNumSixOpVoices;
-      voice_[active_voice_].LoadPatch(&patches_[patch_index]);
+      voice_[active_voice_].LoadPatch(SelectPatch(patch_index));
       voice_[active_voice_].mutable_lfo()->Reset();
     }
     Voice<6>::Parameters* p = voice_[active_voice_].mutable_parameters();

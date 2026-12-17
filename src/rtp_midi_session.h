@@ -113,7 +113,7 @@ public:
  // its OK, IN on the data port (control port + 1).
  template<class Sink> void invite(const Endpoint& control,const char* name,uint32_t token,uint64_t now,Sink& sink){
   reset();state_=State::Inviting;initiator_=true;control_=control;data_={control.ip,uint16_t(control.port+1)};token_=token;heard_=now;
-  unsigned size=0;while(name && name[size] && size<kNameBytes-1)++size;
+  unsigned size=0;while(name && size<kNameBytes-1 && name[size])++size;
   for(unsigned i=0;i<size;++i)peer_name_[i]=name[i];
   peer_name_[size]=0;
   send_session(Port::Control,control_,'I','N',token_,true,sink);
@@ -364,7 +364,7 @@ private:
   uint8_t out[16+kNameBytes]{0xff,0xff,uint8_t(a),uint8_t(b)};
   put32(out+4,kProtocolVersion);put32(out+8,token);put32(out+12,ssrc_);
   unsigned length=16;
-  if(with_name && name_){unsigned size=0;while(name_[size] && size<kNameBytes-1)++size;memcpy(out+16,name_,size);out[16+size]=0;length+=size+1;}
+  if(with_name && name_){unsigned size=0;while(size<kNameBytes-1 && name_[size])++size;memcpy(out+16,name_,size);out[16+size]=0;length+=size+1;}
   sink.send(port,to,out,length);
  }
  template<class Sink> void send_ck(uint8_t count,uint64_t t1,uint64_t t2,uint64_t t3,Sink& sink){
@@ -462,7 +462,7 @@ public:
   Writer w(out,size);w.byte('M');w.byte('N');w.byte('E');w.byte('T');w.byte(1);w.byte(uint8_t(known_count()));
   for(const auto& k:known_)if(k.valid){
    w.dword(k.control.ip);w.word(k.control.port);
-   unsigned n=0;while(k.name[n] && n<kNameBytes-1)++n;w.byte(uint8_t(n));w.bytes(reinterpret_cast<const uint8_t*>(k.name),n);
+   unsigned n=0;while(n<kNameBytes-1 && k.name[n])++n;w.byte(uint8_t(n));w.bytes(reinterpret_cast<const uint8_t*>(k.name),n);
   }
   w.dword(fnv(out,w.size));
   return w.ok()?w.size:0;
@@ -505,7 +505,7 @@ private:
   const bool changed=!entry.valid || at!=0 || strcmp_name(entry.name,s.peer_name())!=0;
   for(int i=at;i>0;--i)known_[i]=known_[i-1];
   entry.control=s.peer_control();entry.valid=true;entry.next=entry.wait=0;
-  unsigned n=0;while(s.peer_name()[n] && n<kNameBytes-1){entry.name[n]=s.peer_name()[n];++n;}entry.name[n]=0;
+  unsigned n=0;while(n<kNameBytes-1 && s.peer_name()[n]){entry.name[n]=s.peer_name()[n];++n;}entry.name[n]=0;
   known_[0]=entry;
   if(changed)known_changed_=true;
  }

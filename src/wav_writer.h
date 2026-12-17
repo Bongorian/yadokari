@@ -3,33 +3,37 @@
 #include <stddef.h>
 #include "pcm_output.h"
 namespace groove {
-// Header construction is shared by finite captures and task-owned streamed recording.
-inline bool wav_header(uint8_t* header,uint32_t frames,uint32_t rate=48000){
- if(!header || !rate || frames>(0xffffffffu-36)/4)return false;
- const uint8_t initial[44]={'R','I','F','F',0,0,0,0,'W','A','V','E','f','m','t',' ',16,0,0,0,1,0,2,0,0,0,0,0,0,0,0,0,4,0,16,0,'d','a','t','a',0,0,0,0};
- for(unsigned i=0;i<44;++i){header[i]=initial[i];}
- const uint32_t values[]={36+frames*4,rate,rate*4,frames*4};const unsigned offsets[]={4,24,28,40};for(unsigned j=0;j<4;++j)for(unsigned b=0;b<4;++b)header[offsets[j]+b]=uint8_t(values[j]>>(b*8));return true;
+// Capture, stretch and autosampling all write the same 44-byte RIFF layout.
+// Validate both 32-bit sizes before modifying a streamed capture's header.
+namespace wav_detail {
+inline bool header(uint8_t* out,uint32_t frames,uint32_t rate,uint16_t channels,bool floating){
+ if(!out || !rate || (channels!=1 && channels!=2))return false;
+ const uint32_t stride=channels*(floating?4u:2u);
+ if(frames>(UINT32_MAX-36)/stride || rate>UINT32_MAX/stride)return false;
+ const uint8_t initial[44]={
+  'R','I','F','F',0,0,0,0,'W','A','V','E','f','m','t',' ',16,0,0,0,
+  uint8_t(floating?3:1),0,uint8_t(channels),0,0,0,0,0,0,0,0,0,
+  uint8_t(stride),0,uint8_t(floating?32:16),0,'d','a','t','a',0,0,0,0
+ };
+ for(unsigned i=0;i<sizeof initial;++i)out[i]=initial[i];
+ auto put32=[&](unsigned offset,uint32_t value){
+  for(unsigned b=0;b<4;++b)out[offset+b]=uint8_t(value>>(b*8));
+ };
+ put32(4,36+frames*stride);
+ put32(24,rate);
+ put32(28,rate*stride);
+ put32(40,frames*stride);
+ return true;
 }
-// Channel-aware variant (Stage 3 stretch output keeps the source
-// channel count); wav_header above stays stereo-only for captures.
+}
 inline bool wav_header_ch(uint8_t* header,uint32_t frames,uint32_t rate,uint16_t channels){
- if(!header || !rate || (channels!=1 && channels!=2))return false;
- const uint32_t frame_bytes=uint32_t(channels)*2;
- if(frames>(0xffffffffu-36)/frame_bytes)return false;
- const uint8_t initial[44]={'R','I','F','F',0,0,0,0,'W','A','V','E','f','m','t',' ',16,0,0,0,1,0,2,0,0,0,0,0,0,0,0,0,4,0,16,0,'d','a','t','a',0,0,0,0};
- for(unsigned i=0;i<44;++i){header[i]=initial[i];}
- header[22]=uint8_t(channels);header[23]=0;
- const uint32_t values[]={36+frames*frame_bytes,rate,rate*frame_bytes,frames*frame_bytes};
- const unsigned offsets[]={4,24,28,40};
- for(unsigned j=0;j<4;++j)for(unsigned b=0;b<4;++b)header[offsets[j]+b]=uint8_t(values[j]>>(b*8));
- header[32]=uint8_t(frame_bytes);header[33]=0;return true;
+ return wav_detail::header(header,frames,rate,channels,false);
 }
-// Existing IEEE-float WAV playback accepts format 3; finite autosampling keeps
-// full precision until the normal sampler decoder. No limiter is added here.
+inline bool wav_header(uint8_t* header,uint32_t frames,uint32_t rate=48000){
+ return wav_header_ch(header,frames,rate,2);
+}
 inline bool wav_header_float32(uint8_t* header,uint32_t frames,uint32_t rate){
- if(frames>(0xffffffffu-36)/8 || !wav_header_ch(header,frames,rate,2))return false;
- header[20]=3;header[32]=8;header[34]=32;
- const uint32_t values[]={36+frames*8,rate*8,frames*8};const unsigned offsets[]={4,28,40};for(unsigned j=0;j<3;++j)for(unsigned b=0;b<4;++b)header[offsets[j]+b]=uint8_t(values[j]>>(b*8));return true;
+ return wav_detail::header(header,frames,rate,2,true);
 }
 // Sink must expose write(bytes, count); all file I/O remains caller-owned.
 template<class Sink> bool write_wav(Sink& sink,const float* stereo,uint32_t frames,uint32_t rate=48000) {

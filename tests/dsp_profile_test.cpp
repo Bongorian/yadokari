@@ -112,7 +112,55 @@ static void independent_tracts(){
   group.flush();
  }
 }
+static void idle_strip_and_insert(){
+ using namespace groove;
+ auto project=std::make_unique<ProjectState>();
+ make_empty_project(*project);
+ auto track=track_at(*project,0,3);
+ track.instrument=Instrument::DaisyAnalogDrums;
+ track.level=.1f;
+ track.insert_fx[0]=11;
+ track.insert_fx[3]=.75f;
+ auto plain=std::make_unique<Engine>(),profiled=std::make_unique<Engine>();
+ float x[48],y[48];
+ for(auto* engine:{plain.get(),profiled.get()}){
+  assert(engine->stage_project(*project));
+  engine->render(x,0);
+ }
+ // Only one empty strip is muted. Its gain must keep moving before
+ // the first note, even though there is no audio to route yet.
+ assert(profiled->submit({CommandType::SetMute,3,0,1}));
+ for(unsigned i=0;i<64;++i){plain->render(x,24);profiled->render(y,24);}
+ assert(profiled->submit({CommandType::SetMute,3,0,0}));
+ Command hit{CommandType::Trigger,3,0,100};
+ assert(plain->submit(hit) && profiled->submit(hit));
+ plain->render(x,24);profiled->render(y,24);
+ float full=0,faded=0;
+ for(unsigned i=0;i<48;++i){full+=fabsf(x[i]);faded+=fabsf(y[i]);}
+ assert(full>0 && faded>0 && faded<.25f*full);
+
+ // Exercise the same insert with and without detailed timing. The
+ // sampled clock only runs every 127 blocks, detail timing runs throughout.
+ plain=std::make_unique<Engine>();
+ profiled=std::make_unique<Engine>();
+ for(auto* engine:{plain.get(),profiled.get()}){
+  assert(engine->stage_project(*project));
+  engine->render(x,0);
+  assert(engine->submit(hit));
+ }
+ auto& profile=profiled->dsp_profile();
+ assert(profile.begin(clock_now,0,true));
+ profile.begin_measurement();
+ for(unsigned i=0;i<256;++i){
+  plain->render(x,24);profiled->render(y,24);
+  assert(!std::memcmp(x,y,sizeof x));
+ }
+ profile.stop();profiled->render(y,0);
+ assert(profile.ready() && profile.counter(DspProfile::fx(0,11)).calls);
+ assert(profile.snapshot().peak.inserts[0]);
+}
 int main(){
+ idle_strip_and_insert();
  independent_tracts();downsample_last_input();fir_deadlines();texture_output_timing();
  reset_identity();
  groove::update::SerialControl serial;groove::update::SerialCommand command=groove::update::SerialCommand::None;for(char c: "!GBX1 DSPTEST\n")if(c)command=serial.feed(uint8_t(c));assert(command==groove::update::SerialCommand::DspTest);for(char c: "!GBX1 DSPSTRESS\n")if(c)command=serial.feed(uint8_t(c));assert(command==groove::update::SerialCommand::DspStress);

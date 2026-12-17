@@ -473,7 +473,7 @@ K4 **SONG FX TYPE** と K5 **SONG FX AMT** はソングに保存する設定で�
 ![LIVE FX](manual/live-fx.png)
 ![GESTURE](manual/gesture.png)
 
-音色の最終値は概ね <strong>基底→Morph→Automation→Gesture→Macro→Lock→Control All→平滑化／Modulation</strong>の順で決まります。ノブの基底を変えてもLockやMacroが上書きしていると、その瞬間の音は変わらないことがあります。`RESET LIVE`はMorph・Macro・Control All・一時FXを解除しますが、Step側のAutomation／Lockまで消しません。
+音色の最終値は概ね <strong>基底→Morph→Automation→Gesture→Macro→Lock→Control All→平滑化／Modulation</strong>の順で決まります。ノブの基底を変えてもLockやMacroが上書きしていると、その瞬間の音は変わらないことがあります。`RESET LIVE`はMorph・Macro・Control All・一時FXを解除し、Gestureの録音と再生を停止します。StepのAutomationとLockは残ります。外部MIDI音源には解除後のCC値が送られます。
 
 WAVETABLEでは **MODULATION → Top3 MACRO MAP** を開き、K3で POSITION、WARP AMT、PM AMT、DETUNE のいずれかを選びます。SHIFT＋K3で変調元を選び、ルートと親マクロを有効にします。固定スキャンLFOは変調後のPOSITIONに加算されます。UNISONの声数はSYNTHで設定します。
 
@@ -611,6 +611,8 @@ FILESは一度に64件を表示します。4-D回転／K1 SELECT／4-D上下で�
 2. FILESで対象を選択し、<strong>SHIFT+Top6「RENAME」／SHIFT+Top7「DELETE」／SHIFT+Top8「NEW FOLDER」</strong>。
 3. 名前入力は4-D回転で文字、K1でカーソル。4-D左は取消、押込みは適用。Top3/4 `CHAR -/+`、Top5 `INSERT`、Top6 `ERASE`、Top7/8 `LEFT/RIGHT`。Top1 `APPLY`または`DELETE`で確定、Top2 `CANCEL`で戻ります。
 4. 使用中、保存済みProjectから参照されるもの、保護領域、不明な参照があるものは拒否します。フォルダー削除は空の対象のみ。拒否を「削除機能が壊れた」と判断せずstatusを読みます。
+
+録音終了時にWAVのヘッダーとファイルサイズを確認します。録音した長さと一致しない場合は元の割り当てを維持し、一時ファイルを残します。
 
 中断録音の`.part`はFILESで選んで<strong>SHIFT+Top5「RECOVER」</strong>。復旧可能な録音だけをWAVへ回収します。すべての破損ファイルや電源断から必ず復旧できる機能ではありません。
 
@@ -936,6 +938,8 @@ LEVEL／PAN／CUTOFF等は音源を跨ぐ共通対象です。MODELもautomation
 ### Vocoder INSERT
 
 キャリアにする持続音をTrackで鳴らし、FX → INSERTの**K1 FX1 TYPE = VOCODER**。**K2 MODULATOR**で入力L／R／L+R、**K3 CARRIER = SLOT SIGNAL**、**K4 MIX**で効果量を選びます。マイク等は既存のMK3入力へ適切な信号レベルで接続します。外部音をキャリアにする場合はK3をINPUT L／R／L+Rへ。L+Rのモジュレータは平均mono、キャリアはstereoです。入力がなければwet音は無音です。
+
+TrackのFX1／FX2で外部キャリアを選ぶと、パッドを押さずに入力だけで演奏できます。たとえば声を入力L、持続音を入力Rに接続し、MODULATORをINPUT L、CARRIERをINPUT Rに設定します。SHIFT+STOP（Panic）で外部キャリアを止めると、別のトラックの音源を変更しても消音が続きます。PLAYまたは外部同期時のMIDI Start／Continueで再開できます。
 
 画面の上段は入力音の解析、下段はキャリアへの16-band適用を示します。FX2、pad/group INSERTでも同じ選択名と経路の意味です。
 

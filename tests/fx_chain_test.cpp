@@ -3,13 +3,87 @@
 #include "performance.h"
 #include "project_codec.h"
 #include <vector>
+#include <memory>
+#include <cmath>
 #include <cassert>
 #include <cstdio>
 #include <cstring>
 struct Sink { std::vector<uint8_t> bytes; bool write(const uint8_t* p,size_t n) { bytes.insert(bytes.end(),p,p+n); return true; } };
 struct Source { const std::vector<uint8_t>& bytes; size_t pos=0; bool read(uint8_t* p,size_t n) { if(n>bytes.size()-pos) return false; for(size_t i=0;i<n;++i) p[i]=bytes[pos++]; return true; } bool at_end() const { return pos==bytes.size(); } };
 using namespace groove;
+// External carrier and modulator must work before any note opens the strip.
+static void external_vocoder(unsigned slot){
+ auto project=std::make_unique<ProjectState>();
+ make_empty_project(*project);
+ auto track=track_at(*project,0,3);
+ track.instrument=Instrument::DaisyAnalogDrums;
+ auto* fx=track.insert_fx+4*slot;
+ fx[0]=kVocoderFx;fx[1]=0;fx[2]=2.f/3;fx[3]=1;
+ auto engine=std::make_unique<Engine>();
+ auto process=[&](){
+  float input[48],output[48];
+  double power=0;
+  for(unsigned block=0;block<256;++block){
+   for(unsigned i=0;i<24;++i){
+    const unsigned n=block*24+i;
+    input[2*i]=.3f*sinf(n*.063f);
+    input[2*i+1]=.2f*(float(n%120)/60-1);
+   }
+   engine->render_ports(output,nullptr,input,24);
+   for(float sample:output)power+=sample*sample;
+  }
+  return power;
+ };
+ assert(engine->stage_project(*project));
+ assert(process()>.01);
+ assert(engine->submit({CommandType::Panic,0,0,0}));
+ assert(process()==0);
+ assert(engine->submit({CommandType::SetInstrument,10,0,unsigned(Instrument::PolySaw)}));
+ assert(process()==0);
+ assert(engine->receive_midi({engine->samples_rendered(),0,1,{0xfb,0,0}},0));
+ assert(process()>.01);
+ assert(engine->submit({CommandType::Panic,0,0,0}));
+ assert(process()==0);
+ assert(engine->submit({CommandType::Start,0,0,0}));
+ assert(process()>.01);
+ // A live bypass fades the old effect, then silences the external input.
+ Command enable{CommandType::SetParameter,3,0,0};
+ enable.parameter=uint16_t(102+slot);
+ enable.scalar=0;
+ assert(engine->submit(enable));
+ process();
+ assert(process()==0);
+ enable.scalar=1;
+ assert(engine->submit(enable));
+ assert(process()>.01);
+ // Load into the same engine to catch old insert tails leaking across projects.
+ track.insert_disabled=1u<<slot;
+ assert(engine->stage_project(*project));
+ assert(process()==0);
+ track.insert_disabled=0;fx[2]=0;
+ assert(engine->stage_project(*project));
+ assert(process()==0);
+}
+
+// Opposite control settings on the replacement must not change the outgoing tail.
+static void switch_tail(){
+ TrackInsertSlot a,b;
+ a.init(48000);b.init(48000);
+ for(unsigned i=0;i<550;++i){
+  float l=.4f,r=-.4f,x=l,y=r;
+  a.process(l,r,11,.2f,.75f,1);
+  b.process(x,y,11,.2f,.75f,1);
+ }
+ for(unsigned i=0;i<120;++i){
+  float l=.4f,r=-.4f,x=l,y=r;
+  a.process(l,r,0,.2f,.75f,0);
+  b.process(x,y,13,1,0,1);
+  assert(l==x && r==y);
+ }
+}
 int main(){
+ switch_tail();
+ external_vocoder(0);external_vocoder(1);
  // ENABLE parameters are registered, default to enabled (1).
  assert(parameter_descriptor(102) && parameter_descriptor(103));
  assert(std::strcmp(parameter_descriptor(102)->name,"FX1 ENABLE")==0);

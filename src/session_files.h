@@ -393,7 +393,27 @@ class SessionFiles {
  void end_overdub(bool success){lane_record_=false;preparing_=verifying_=mixing_=overdub_=live_active_=false;ui_.live_recording(false);copy_text(ui_.browser().status,sizeof ui_.browser().status,success?"Overdub assigned / Undo restores take":"Overdub not assigned / source retained");ui_.notify(success?UiNotice::OverdubDone:UiNotice::OverdubFailed);}
  // Source checks are incremental so filesystem work never enters the DSP callback.
  void service_prepare(){if(!preparing_)return;if(!overdub_target_valid() || !ui_.playing() || fs_.size(overdub_base_)!=source_size_){end_overdub(false);return;}uint8_t bytes[4096];unsigned got=0;unsigned count=unsigned(source_size_-verify_cursor_>sizeof bytes?sizeof bytes:source_size_-verify_cursor_);if(!count || !fs_.read(overdub_base_,verify_cursor_,bytes,count,got) || got!=count){end_overdub(false);return;}uint64_t audio_end=overdub_offset_+uint64_t(overdub_frames_)*wav_frame_bytes(overdub_file_);for(unsigned i=0;i<count;++i){uint64_t at=verify_cursor_+i;source_crc_.add(bytes[i]);if(at>=overdub_offset_ && at<audio_end){source_audio_crc_.add(bytes[i]);if(overdub_view_.data && bytes[i]!=overdub_view_.data[at-overdub_offset_]){end_overdub(false);return;}}}verify_cursor_+=count;if(verify_cursor_<source_size_)return;source_baseline_crc_=source_crc_.value();source_audio_baseline_crc_=source_audio_crc_.value();if(source_expected_crc_ && source_expected_crc_!=source_baseline_crc_){end_overdub(false);return;}preparing_=false;live_active_=false;if(!begin_live(overdub_frames_,overdub_source_,true,uint8_t(overdub_track_),uint8_t(overdub_pattern_),0,&overdub_target_,RecordingOrigin::Overdub)){end_overdub(false);return;}record_data_crc_=ProjectCrc{};}
- void finish_mix(){if(fs_.exists(mix_path_) || !fs_.move(mix_temp_,mix_path_)){end_overdub(false);return;}unsigned slot=free_asset_slot(project_);WavView mixed;SampleMetadata meta{};bool ok=slot<64 && library_.load(mix_path_,mixed);if(ok){meta=project_.assets[overdub_slot_].metadata;meta.rate=mixed.rate;meta.frames=mixed.frames;meta.bits=mixed.bits;meta.channels=uint8_t(mixed.channels);meta.content_crc=mix_crc_.value();meta.missing=false;char checked[96];if(ok)ok=copy_text(checked,sizeof checked,mix_path_);if(ok)ok=lane_record_?bind_audio(slot,mix_path_,mixed,lane_track_,0,0,lane_before_,meta.content_crc):ui_.assign_overdub(slot,mixed,meta,overdub_view_,overdub_track_,overdub_pattern_);if(ok){copy_text(project_.assets[slot].path,sizeof project_.assets[slot].path,checked);bindings_[slot]=mixed;}}end_overdub(ok);}
+ void finish_mix(){
+  char checked[96];
+  unsigned slot=free_asset_slot(project_);
+  if(slot>=kSampleAssets || !copy_text(checked,sizeof checked,mix_path_) ||
+     fs_.exists(mix_path_) || !fs_.move(mix_temp_,mix_path_)){
+   end_overdub(false);return;
+  }
+  WavView mixed;
+  if(!library_.load(mix_path_,mixed)){end_overdub(false);return;}
+  SampleMetadata meta=project_.assets[overdub_slot_].metadata;
+  meta.rate=mixed.rate;meta.frames=mixed.frames;meta.bits=mixed.bits;
+  meta.channels=uint8_t(mixed.channels);meta.content_crc=mix_crc_.value();meta.missing=false;
+  const bool assigned=lane_record_?
+   bind_audio(slot,mix_path_,mixed,lane_track_,0,0,lane_before_,meta.content_crc):
+   ui_.assign_overdub(slot,mixed,meta,overdub_view_,overdub_track_,overdub_pattern_);
+  if(assigned){
+   copy_text(project_.assets[slot].path,sizeof project_.assets[slot].path,checked);
+   bindings_[slot]=mixed;
+  }
+  end_overdub(assigned);
+ }
  void service_verify(){if(!overdub_target_valid() || fs_.size(overdub_base_)!=source_size_ || fs_.size(mix_temp_)!=44+uint64_t(overdub_frames_)*4 || fs_.size(live_path_)!=44+uint64_t(overdub_frames_)*4){end_overdub(false);return;}uint8_t bytes[4096];unsigned got=0;uint64_t output_size=44+uint64_t(overdub_frames_)*4;unsigned source_count=verify_cursor_<source_size_?unsigned(source_size_-verify_cursor_>sizeof bytes?sizeof bytes:source_size_-verify_cursor_):0;unsigned output_count=verify_cursor_<output_size?unsigned(output_size-verify_cursor_>sizeof bytes?sizeof bytes:output_size-verify_cursor_):0;if(source_count){if(!fs_.read(overdub_base_,verify_cursor_,bytes,source_count,got) || got!=source_count){end_overdub(false);return;}for(unsigned i=0;i<source_count;++i)source_crc_.add(bytes[i]);}if(output_count){if(!fs_.read(mix_temp_,verify_cursor_,bytes,output_count,got) || got!=output_count){end_overdub(false);return;}for(unsigned i=0;i<output_count;++i)verify_output_crc_.add(bytes[i]);}if(output_count){if(!fs_.read(live_path_,verify_cursor_,bytes,output_count,got) || got!=output_count){end_overdub(false);return;}uint8_t expected_header[44];if(!wav_header(expected_header,overdub_frames_,engine_.sample_rate())){end_overdub(false);return;}for(unsigned i=0;i<output_count;++i){uint64_t at=verify_cursor_+i;if(at<44){if(bytes[i]!=expected_header[at]){end_overdub(false);return;}}else verify_input_crc_.add(bytes[i]);}}verify_cursor_+=sizeof bytes;if(verify_cursor_<source_size_ || verify_cursor_<output_size)return;if(source_crc_.value()!=source_baseline_crc_ || verify_output_crc_.value()!=mix_crc_.value() || verify_input_crc_.value()!=record_data_crc_.value()){end_overdub(false);return;}verifying_=false;finish_mix();}
  void service_mix(){if(!mixing_)return;if(verifying_){service_verify();return;}if(!overdub_target_valid() || fs_.size(overdub_base_)!=source_size_){end_overdub(false);return;}unsigned count=overdub_frames_-mix_frame_;if(count>256)count=256;uint8_t base[2048],input[1024],output[1024];unsigned bytes=wav_frame_bytes(overdub_file_),got=0;if(!count || bytes>8 || !fs_.read(overdub_base_,overdub_offset_+uint64_t(mix_frame_)*bytes,base,count*bytes,got) || got!=count*bytes || !fs_.read(live_path_,44+uint64_t(mix_frame_)*4,input,count*4,got) || got!=count*4){end_overdub(false);return;}for(unsigned i=0;i<count*bytes;++i)mix_source_crc_.add(base[i]);for(unsigned i=0;i<count*4;++i)mix_input_crc_.add(input[i]);WavView b=overdub_file_;b.data=base;b.reader=nullptr;b.frames=count;WavView in{input,count,engine_.sample_rate(),2,16,1,nullptr};for(unsigned i=0;i<count;++i)for(unsigned ch=0;ch<2;++ch){float value=wav_sample(b,i,b.channels==1?0:ch)*(lane_record_?lane_before_.feedback:1)+wav_sample(in,i,ch);uint16_t q=uint16_t(pcm16(value));output[4*i+2*ch]=uint8_t(q);output[4*i+2*ch+1]=uint8_t(q>>8);}if(!fs_.write(mix_temp_,44+uint64_t(mix_frame_)*4,output,count*4,false)){end_overdub(false);return;}for(unsigned i=0;i<count*4;++i)mix_crc_.add(output[i]);mix_frame_+=count;if(mix_frame_<overdub_frames_)return;if(mix_source_crc_.value()!=source_audio_baseline_crc_ || mix_input_crc_.value()!=record_data_crc_.value()){end_overdub(false);return;}verifying_=true;verify_cursor_=0;source_crc_=ProjectCrc{};verify_output_crc_=ProjectCrc{};verify_input_crc_=ProjectCrc{};copy_text(ui_.browser().status,sizeof ui_.browser().status,"Verifying overdub / source preserved");}
 
@@ -417,12 +437,140 @@ class SessionFiles {
   result.cleaned=!fs_.exists(live_temp_) && !fs_.exists(live_path_);
   live_active_=probe_recording_=false;ui_.live_recording(false);probe_result_=result;
  }
- void service_live(){if(!live_active_)return;if(preparing_){service_prepare();return;}if(mixing_){service_mix();return;}if(overdub_ && !overdub_target_valid())overdub_invalid_=true;uint8_t* bytes=live_write_buffer_;unsigned count=live_buffered_frames_;LiveRecordFrame f;while(count<LiveWriteFrames && engine_.pop_live_record(f)){uint16_t l=uint16_t(pcm16(f.l)),r=uint16_t(pcm16(f.r));float pl=fabsf(f.l),pr=fabsf(f.r);if(pl>live_peak_l_)live_peak_l_=pl;if(pr>live_peak_r_)live_peak_r_=pr;bytes[4*count]=uint8_t(l);bytes[4*count+1]=uint8_t(l>>8);bytes[4*count+2]=uint8_t(r);bytes[4*count+3]=uint8_t(r>>8);++count;}live_buffered_frames_=count;bool flush=count==LiveWriteFrames || engine_.live_record_done() || live_stop_pending_;if(count && flush && !live_write_failed_){if(live_frames_>(0xffffffffu-36)/4-count || !fs_.write(live_temp_,44+uint64_t(live_frames_)*4,bytes,count*4,false)){live_write_failed_=true;live_stop_pending_=true;live_stop_sent_=false;}else{if(overdub_)for(unsigned i=0;i<count*4;++i)record_data_crc_.add(bytes[i]);live_frames_+=count;}live_buffered_frames_=0;}if(live_write_failed_)live_buffered_frames_=0;if(live_stop_pending_ && !live_stop_sent_ && !engine_.live_record_done())live_stop_sent_=engine_.stop_live_record(live_quantized_ && !(lane_record_ && lane_free_) && !live_write_failed_ && !overdub_ && !resample_cancelled_);if(!engine_.live_record_done() || !engine_.live_record_empty())return;if(lane_record_ && !overdub_ && lane_free_ && live_frames_ && !live_write_failed_ && !engine_.live_record_failed()){
- if(!lane_rounded_){uint32_t rounded=quantized_loop_frames(live_frames_,engine_.sample_rate(),project_.tempo),bar=audio_bar_frames(engine_.sample_rate(),project_.tempo);uint32_t cap=engine_.sample_rate()*kLoopFreeSeconds;if(rounded>cap)rounded=(cap/bar)*bar;lane_pad_=rounded>live_frames_?rounded-live_frames_:0;if(rounded<live_frames_)live_frames_=rounded;lane_rounded_=true;}
- if(lane_pad_){uint8_t silence[4096]{};unsigned n=lane_pad_>1024?1024:lane_pad_;if(!fs_.write(live_temp_,44+uint64_t(live_frames_)*4,silence,n*4,false)){live_write_failed_=true;lane_pad_=0;}else{live_frames_+=n;lane_pad_-=n;}return;}
+ // Drain in short spans. The producer can reuse the consumed portion
+ // while the next span is converted, without a fence per PCM frame.
+ void drain_record_queue(){
+  auto encode=[&](const LiveRecordFrame* frames,unsigned count){
+   if(live_write_failed_)return;
+   auto* dst=live_write_buffer_+4*live_buffered_frames_;
+   for(unsigned i=0;i<count;++i){
+    const auto& f=frames[i];
+    const uint16_t left=uint16_t(pcm16(f.l)),right=uint16_t(pcm16(f.r));
+    const float pl=fabsf(f.l),pr=fabsf(f.r);
+    if(pl>live_peak_l_)live_peak_l_=pl;
+    if(pr>live_peak_r_)live_peak_r_=pr;
+    dst[0]=uint8_t(left);dst[1]=uint8_t(left>>8);
+    dst[2]=uint8_t(right);dst[3]=uint8_t(right>>8);dst+=4;
+   }
+  };
+  while(live_buffered_frames_<LiveWriteFrames){
+   unsigned left=LiveWriteFrames-live_buffered_frames_;
+   unsigned n=engine_.consume_live_record(left<256?left:256,encode);
+   if(!n)break;
+   live_buffered_frames_+=n;
+  }
+  const unsigned count=live_buffered_frames_;
+  if(!count || (count<LiveWriteFrames && !engine_.live_record_done() && !live_stop_pending_))return;
+  if(!live_write_failed_){
+   if(live_frames_>(UINT32_MAX-44)/4-count ||
+      !fs_.write(live_temp_,44+uint64_t(live_frames_)*4,live_write_buffer_,count*4,false)){
+    live_write_failed_=live_stop_pending_=true;live_stop_sent_=false;
+   }else{
+    if(overdub_)for(unsigned i=0;i<count*4;++i)record_data_crc_.add(live_write_buffer_[i]);
+    live_frames_+=count;
+   }
+  }
+  live_buffered_frames_=0;
  }
- bool ok=!live_write_failed_ && !engine_.live_record_failed() && live_frames_>0 && (!resample_active_ || (engine_.live_record_bars_complete() && !resample_cancelled_));bool empty_stop=live_stop_pending_ && !live_frames_ && !live_write_failed_ && !engine_.live_record_failed() && !resample_active_ && !overdub_;bool cancel_clean=!(resample_cancelled_ || empty_stop) || fs_.remove(live_temp_);uint8_t header[44];if(lane_record_ && !lane_free_ && !overdub_ && !engine_.live_record_bars_complete() && !ui_.playing())ok=false;if(ok)ok=wav_header(header,live_frames_,engine_.sample_rate()) && fs_.finish_recording(live_temp_,header,44,44+uint64_t(live_frames_)*4) && !fs_.exists(live_path_) && fs_.move(live_temp_,live_path_);unsigned record_failure=live_write_failed_?5u:engine_.live_record_failure_reason();engine_.finish_live_record();if(probe_recording_){finish_probe_record(ok);return;}if(overdub_){if(!ok || live_frames_!=overdub_frames_ || overdub_invalid_ || engine_.live_record_conflict() || !overdub_target_valid() || !wav_header(header,overdub_frames_,engine_.sample_rate()) || fs_.exists(mix_temp_) || !fs_.write(mix_temp_,0,header,44,true)){end_overdub(false);return;}mix_frame_=0;mix_crc_=ProjectCrc{};mix_source_crc_=ProjectCrc{};mix_input_crc_=ProjectCrc{};for(unsigned i=0;i<44;++i)mix_crc_.add(header[i]);mixing_=true;copy_text(ui_.browser().status,sizeof ui_.browser().status,"Mixing overdub / source preserved");return;}live_active_=false;ui_.live_recording(false);bool assigned=false;unsigned assigned_slot=64;if(ok && (lane_record_?lane_target_valid():target_unchanged(live_target_))){unsigned slot=free_asset_slot(project_);WavView view;uint32_t lane_crc=0;assigned=(!lane_record_ || file_checksum(fs_,live_path_,lane_crc)) && slot<64 && library_.load(live_path_,view) && (lane_record_?bind_audio(slot,live_path_,view,lane_track_,lane_clip_,lane_before_.kind==TrackKind::Audio?engine_.live_record_tick():0,lane_before_,lane_crc):bind(slot,live_path_,view,live_target_.track,live_target_.pattern,live_target_.kit_pad));if(assigned){assigned_slot=slot;show_recorded_sample(live_path_,view);}}RecordingResult result;result.queue_highwater=engine_.live_record_highwater();if(!ok)copy_text(result.partial,sizeof result.partial,live_temp_);result.ready=true;result.failure=record_failure;result.saved=ok;result.assigned=assigned;result.frames=live_frames_;result.slot=assigned_slot;result.peak_l_u=unsigned(live_peak_l_*1000000+0.5f);result.peak_r_u=unsigned(live_peak_r_*1000000+0.5f);result.dropped=engine_.input_audio_dropped()-record_input_dropped_;WavView checked;uint64_t offset=0;result.verified=ok && sample_file_header(fs_,live_path_,checked,offset) && checked.frames==live_frames_ && checked.rate==engine_.sample_rate() && checked.channels==2 && checked.bits==16 && checked.format==1;record_result_=result;lane_record_=false;copy_text(ui_.browser().status,sizeof ui_.browser().status,resample_cancelled_?(cancel_clean?"Resample cancelled / destination kept":"Cancelled / partial retained; destination kept"):empty_stop?(cancel_clean?"Recording stopped before audio / destination kept":"Stopped / empty partial retained; destination kept"):assigned?(resample_active_?"Wet resample assigned / LOOP TAKE for overdub":"Recorded / assigned to track"):ok?"Recorded to WAV / not assigned":"Recording interrupted / partial retained; target kept");ui_.notify((resample_cancelled_ || empty_stop)?(cancel_clean?UiNotice::None:UiNotice::Failed):assigned?UiNotice::SampleRecorded:ok?UiNotice::Saved:UiNotice::Failed);if(resample_active_)ui_.bake_recorded(live_target_.track,assigned);resample_active_=resample_cancelled_=false;ui_.resampling(false);}
-
+ // A successful close alone does not establish that the whole take is
+ // readable. Check our exact PCM header and length before publishing it.
+ bool publish_take(){
+  uint8_t expected[44],actual[44];unsigned got=0;
+  const uint64_t length=44+uint64_t(live_frames_)*4;
+  return wav_header(expected,live_frames_,engine_.sample_rate()) &&
+         fs_.finish_recording(live_temp_,expected,sizeof expected,length) &&
+         fs_.size(live_temp_)==length &&
+         fs_.read(live_temp_,0,actual,sizeof actual,got) && got==sizeof actual &&
+         !__builtin_memcmp(expected,actual,sizeof actual) &&
+         !fs_.exists(live_path_) && fs_.move(live_temp_,live_path_);
+ }
+ void start_overdub_mix(bool saved){
+  uint8_t header[44];
+  if(!saved || live_frames_!=overdub_frames_ || overdub_invalid_ || engine_.live_record_conflict() ||
+     !overdub_target_valid() || !wav_header(header,overdub_frames_,engine_.sample_rate()) ||
+     fs_.exists(mix_temp_) || !fs_.write(mix_temp_,0,header,sizeof header,true)){
+   end_overdub(false);return;
+  }
+  mix_frame_=0;mix_crc_=ProjectCrc{};mix_source_crc_=ProjectCrc{};mix_input_crc_=ProjectCrc{};
+  for(auto value:header)mix_crc_.add(value);
+  mixing_=true;
+  copy_text(ui_.browser().status,sizeof ui_.browser().status,"Mixing overdub / source preserved");
+ }
+ bool assign_take(unsigned slot){
+  if(slot>=kSampleAssets || !(lane_record_?lane_target_valid():target_unchanged(live_target_)))return false;
+  WavView view;uint32_t lane_crc=0;
+  if((lane_record_ && !file_checksum(fs_,live_path_,lane_crc)) || !library_.load(live_path_,view) ||
+     view.frames!=live_frames_ || view.rate!=engine_.sample_rate() || view.channels!=2 ||
+     view.bits!=16 || view.format!=1)return false;
+  const bool assigned=lane_record_?
+   bind_audio(slot,live_path_,view,lane_track_,lane_clip_,
+              lane_before_.kind==TrackKind::Audio?engine_.live_record_tick():0,lane_before_,lane_crc):
+   bind(slot,live_path_,view,live_target_.track,live_target_.pattern,live_target_.kit_pad);
+  if(assigned)show_recorded_sample(live_path_,view);
+  return assigned;
+ }
+ void service_live(){
+  if(!live_active_)return;
+  if(preparing_){service_prepare();return;}
+  if(mixing_){service_mix();return;}
+  if(overdub_ && !overdub_target_valid())overdub_invalid_=true;
+  drain_record_queue();
+  if(live_stop_pending_ && !live_stop_sent_ && !engine_.live_record_done())
+   live_stop_sent_=engine_.stop_live_record(live_quantized_ && !(lane_record_ && lane_free_) &&
+                                           !live_write_failed_ && !overdub_ && !resample_cancelled_);
+  // The producer can complete between the flush check and this check.
+  if(!engine_.live_record_done() || !engine_.live_record_empty() || live_buffered_frames_)return;
+  if(lane_record_ && !overdub_ && lane_free_ && live_frames_ && !live_write_failed_ && !engine_.live_record_failed()){
+   if(!lane_rounded_){
+    const unsigned rate=engine_.sample_rate();
+    const uint32_t bar=audio_bar_frames(rate,project_.tempo),cap=rate*kLoopFreeSeconds;
+    uint32_t rounded=quantized_loop_frames(live_frames_,rate,project_.tempo);
+    if(rounded>cap)rounded=(cap/bar)*bar;
+    lane_pad_=rounded>live_frames_?rounded-live_frames_:0;
+    if(rounded<live_frames_)live_frames_=rounded;
+    lane_rounded_=true;
+   }
+   if(lane_pad_){
+    // Reuse the drained staging buffer, keeping each padding write bounded.
+    unsigned n=lane_pad_>1024?1024:lane_pad_;
+    __builtin_memset(live_write_buffer_,0,n*4);
+    if(!fs_.write(live_temp_,44+uint64_t(live_frames_)*4,live_write_buffer_,n*4,false)){
+     live_write_failed_=true;lane_pad_=0;
+    }else{live_frames_+=n;lane_pad_-=n;}
+    return;
+   }
+  }
+  const bool empty_stop=live_stop_pending_ && !live_frames_ && !live_write_failed_ &&
+                        !engine_.live_record_failed() && !resample_active_ && !overdub_;
+  const bool cancelled=resample_cancelled_ || empty_stop;
+  const bool clean=!cancelled || fs_.remove(live_temp_);
+  const bool incomplete=lane_record_ && !lane_free_ && !overdub_ && !engine_.live_record_bars_complete() && !ui_.playing();
+  const bool complete=!live_write_failed_ && !engine_.live_record_failed() && live_frames_ &&
+                      !cancelled && !incomplete && (!resample_active_ || engine_.live_record_bars_complete());
+  const bool saved=complete && publish_take();
+  unsigned failure=live_write_failed_ || (complete && !saved)?5u:engine_.live_record_failure_reason();
+  engine_.finish_live_record();
+  if(probe_recording_){finish_probe_record(saved);return;}
+  if(overdub_){start_overdub_mix(saved);return;}
+  live_active_=false;ui_.live_recording(false);
+  const unsigned slot=saved?free_asset_slot(project_):kSampleAssets;
+  const bool assigned=saved && assign_take(slot);
+  RecordingResult result;
+  result.queue_highwater=engine_.live_record_highwater();
+  if(!saved && (!cancelled || !clean))copy_text(result.partial,sizeof result.partial,live_temp_);
+  result.ready=true;result.failure=failure;result.saved=result.verified=saved;result.assigned=assigned;
+  result.frames=live_frames_;result.slot=assigned?slot:kSampleAssets;
+  result.peak_l_u=unsigned(live_peak_l_*1000000+0.5f);result.peak_r_u=unsigned(live_peak_r_*1000000+0.5f);
+  result.dropped=engine_.input_audio_dropped()-record_input_dropped_;record_result_=result;lane_record_=false;
+  const char* message=resample_cancelled_?(clean?"Resample cancelled / destination kept":"Cancelled / partial retained; destination kept"):
+   empty_stop?(clean?"Recording stopped before audio / destination kept":"Stopped / empty partial retained; destination kept"):
+   assigned?(resample_active_?"Wet resample assigned / LOOP TAKE for overdub":"Recorded / assigned to track"):
+   saved?"Recorded to WAV / not assigned":"Recording interrupted / partial retained; target kept";
+  copy_text(ui_.browser().status,sizeof ui_.browser().status,message);
+  ui_.notify(cancelled?(clean?UiNotice::None:UiNotice::Failed):assigned?UiNotice::SampleRecorded:saved?UiNotice::Saved:UiNotice::Failed);
+  if(resample_active_)ui_.bake_recorded(live_target_.track,assigned);
+  resample_active_=resample_cancelled_=false;ui_.resampling(false);
+ }
 
  uint32_t device_saved_revision_=0;uint64_t device_due_=0,space_due_=0;
  void service_device(){

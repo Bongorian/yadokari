@@ -103,7 +103,15 @@ class SixOpEngine : public Engine {
  private:
   stmlib::HysteresisQuantizer2 patch_index_quantizer_;
   fm::Algorithms<6> algorithms_;
-  fm::Patch* patches_;
+  // The bank bytes are immutable for the lifetime of the selection.
+  // Decode each requested patch once, without allocating on Note On.
+  struct PatchBank {
+    const uint8_t* data;
+    uint32_t decoded;
+    fm::Patch patches[32];
+  };
+  PatchBank* bank_;
+  const fm::Patch* SelectPatch(int index);
   FMVoice voice_[kNumSixOpVoices];
   float* temp_buffer_;
   float* acc_buffer_;

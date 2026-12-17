@@ -472,7 +472,7 @@ The pad map follows the hardware, with pad 1 at bottom left. Pads 1 and 2 trigge
 ![LIVE FX](manual/live-fx.png)
 ![GESTURE](manual/gesture.png)
 
-The final value of a sound is generally decided in the order <strong>base → Morph → Automation → Gesture → Macro → Lock → Control All → smoothing/Modulation</strong>. Even if you change a knob's base value, if a Lock or Macro is overriding it, the sound at that moment may not change. `RESET LIVE` clears Morph, Macro, Control All, and temporary FX, but does not erase Step-side Automation/Lock.
+The final value of a sound is generally decided in the order <strong>base → Morph → Automation → Gesture → Macro → Lock → Control All → smoothing/Modulation</strong>. Even if you change a knob's base value, if a Lock or Macro is overriding it, the sound at that moment may not change. `RESET LIVE` clears Morph, Macro, Control All and temporary FX, and stops Gesture recording and playback. Step automation and locks stay in place. External MIDI instruments receive the resulting CC values.
 
 On WAVETABLE, use MODULATION → Top 3 MACRO MAP and knob 3 to target POSITION, WARP AMT, PM AMT or DETUNE. Use Shift + knob 3 to select the parent macro, track LFO or envelope as the source and enable the macro bank and route. The fixed scan LFO is added to the resolved POSITION. UNISON stays under direct sound control. Moving warp or PM away from zero requests the extended oscillator budget while the note is held.
 
@@ -608,6 +608,8 @@ An old-format MGXC is displayed as `UNSUPPORTED` in the list and cannot be OPENe
 2. Select the target in FILES, then <strong>SHIFT+Top6 "RENAME" / SHIFT+Top7 "DELETE" / SHIFT+Top8 "NEW FOLDER"</strong>.
 3. For name entry, use 4-D rotation for characters and K1 for the cursor. 4-D left cancels, a press applies. Top3/4 `CHAR -/+`, Top5 `INSERT`, Top6 `ERASE`, Top7/8 `LEFT/RIGHT`. Confirm with Top1 `APPLY` or `DELETE`, and return with Top2 `CANCEL`.
 4. Items in use, items referenced by a saved Project, protected areas, and items with unknown references are refused. Folder deletion is only for empty targets. Do not judge a refusal as "the delete feature is broken"; read the status.
+
+When recording ends, YADOKARI checks the WAV header and file size against the recorded length. If they disagree, it keeps the original assignment and leaves the temporary file for recovery.
 
 For a `.part` from an interrupted recording, select it in FILES and use <strong>SHIFT+Top5 "RECOVER"</strong>. It recovers only recoverable recordings into WAVs. It is not a feature that can always recover from every corrupt file or power cut.
 
@@ -933,6 +935,8 @@ The current save format is MGXC13. Older formats are not read. A Song / Preset /
 ### Vocoder INSERT
 
 Play a sustained sound to serve as the carrier on a Track, then under FX → INSERT set **K1 FX1 TYPE = VOCODER**. Choose the input L / R / L+R with **K2 MODULATOR**, set **K3 CARRIER = SLOT SIGNAL**, and set the amount of effect with **K4 MIX**. Connect a microphone or the like to the MK3's existing input at an appropriate signal level. To use an external sound as the carrier, set K3 to INPUT L / R / L+R. An L+R modulator is averaged mono; the carrier is stereo. With no input, the wet sound is silent.
+
+With an external carrier on Track FX1 or FX2, you can play through the inputs without pressing a pad. Try a voice on input L and a sustained tone on input R. Set MODULATOR to INPUT L and CARRIER to INPUT R. Press SHIFT+STOP (Panic) to silence the external carrier. Changing the instrument on another track keeps it muted. Press PLAY to resume, or send MIDI Start or Continue when using an external clock.
 
 The screen's upper half shows the analysis of the input sound; the lower half shows the 16-band application to the carrier. FX2 and pad/group INSERTs use the same choice names and routing meanings.
 

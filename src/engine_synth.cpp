@@ -6,7 +6,7 @@
 #include "instrument_math.h"
 #include <math.h>
 namespace groove {
-bool Engine::plain_visual_parameters(unsigned t){
+bool Engine::unmodulated_track(unsigned t){
  if(track(t).mod_routes.count || project_->morph_enabled || gesture_overlay_.morph_active || gesture_overlay_.count || control_all_)return false;
  for(unsigned i=0;i<8;++i)if(project_->macros[i].active || gesture_overlay_.macro_active[i])return false;
  const auto& r=runtime_[t];for(const auto& lock:r.active_locks)if(lock.enabled)return false;
@@ -46,7 +46,24 @@ bool Engine::admit_native(unsigned t,Instrument engine,const float* values){
  if(!held)__atomic_fetch_or(&native_active_,mask,__ATOMIC_RELEASE);
  return true;
 }
-void Engine::process_profiled_insert(TrackInsertSlot& effect,float& l,float& r,unsigned type,float a,float b,float wet,float ext_l,float ext_r,unsigned path){auto insert_time=dsp_profile_.insert_time(path);DspTimingScope timer(dsp_profile_,DspProfile::fx(path,type));effect.process(l,r,type,a,b,wet,ext_l,ext_r);}
+// Keep the insert DSP in one function so normal playback can tail-call it
+// without saving the profiling scopes across the effect's inner loop.
+static __attribute__((noinline)) void render_insert(TrackInsertSlot& effect,float& l,float& r,
+ unsigned type,float a,float b,float wet,float ext_l,float ext_r){
+ effect.process(l,r,type,a,b,wet,ext_l,ext_r);
+}
+static __attribute__((noinline)) void timed_insert(DspProfile& profile,TrackInsertSlot& effect,
+ float& l,float& r,unsigned type,float a,float b,float wet,float ext_l,float ext_r,unsigned path){
+ auto insert_time=profile.insert_time(path);
+ DspTimingScope timer(profile,DspProfile::fx(path,type));
+ render_insert(effect,l,r,type,a,b,wet,ext_l,ext_r);
+}
+void Engine::process_profiled_insert(TrackInsertSlot& effect,float& l,float& r,unsigned type,
+ float a,float b,float wet,float ext_l,float ext_r,unsigned path){
+ // Both sampled and detailed timing require an active block clock.
+ if(dsp_profile_.control_clock())timed_insert(dsp_profile_,effect,l,r,type,a,b,wet,ext_l,ext_r,path);
+ else render_insert(effect,l,r,type,a,b,wet,ext_l,ext_r);
+}
 // Keep the resident/paged Sampler path out of the 1120-byte general synth
 // frame. Both paths preserve the same control prelude and profiling boundary.
 inline __attribute__((always_inline)) void Engine::advance_legacy_voice(Voice& v){
@@ -64,6 +81,24 @@ __attribute__((noinline)) void Engine::render_sampler_voice(Voice& v,float& l,fl
   DspTimingScope timer(dsp_profile_,DspProfile::voice(unsigned(Instrument::Sampler),v.model),v.env>=.00001f);sample();
  }else sample();
 }
+// Plaits generates a quantum every 12 frames. Keep the other 11 reads
+// out of the larger stack frame used for arbitrary synth parameter banks.
+void Engine::render_plaits_voice(unsigned t,Voice& v,float& l,float& r,unsigned key){
+ DspTimingScope timer(dsp_profile_,DspProfile::voice(v.instrument,v.model),v.env>=.00001f);
+ l=r=0;
+ // Retire any pending job left behind when the slot changed instruments.
+ if(bundle_helper_ && bundle_take(t,v,key,l,r))return;
+ advance_legacy_voice(v);
+ auto* dsp=plaits_dsp(t,v);
+ if(!dsp)return;
+ if(v.env<.00001f || dsp->gated()){
+  dsp->stop();v.env=0;
+  return;
+ }
+ l=r=dsp->next()*.5f*v.env;
+ if(v.released)v.env*=.998f;
+}
+
 void Engine::present_chimera(AudioVisualFrame& frame){
  auto& mix=frame.chimera_mix;mix={};mix.talk=uint8_t(chimera_talk_slots(0,&mix));publish_talk_guard(mix);
  mix.last_stopped=chimera_last_stopped_;mix.last_stop_talk=chimera_last_stop_talk_;
@@ -206,7 +241,7 @@ __attribute__((noinline)) void Engine::render_non_sampler_voice(unsigned t,Voice
  }
  if(v.instrument==unsigned(Instrument::Texture)){
   if(!native_budget_.held(t) && sample_count_<native_retry_sample_[t])return;
-  if(!textures_ || textures_suspended_ || poly || (track(t).instrument!=Instrument::Texture && !v.sound_locked))return;
+  if(!textures_ || (suspended_textures_&(1u<<t)) || poly || (track(t).instrument!=Instrument::Texture && !v.sound_locked))return;
   auto& dsp=textures_[t];auto& r=runtime_[t];
   if(dsp.boundary()){const float* bases=v.sound_locked?v.texture_state.values:track(t).texture.values;
    if(!resolve_unlayered_engine(*project_,track(t),t,Instrument::Texture,r.active_locks,r.automation_live,&gesture_overlay_,r.pattern,control_all_,control_all_id_,bases,v.texture_values,632,12,nullptr,v.route_override())){
@@ -242,7 +277,6 @@ __attribute__((noinline)) void Engine::render_non_sampler_voice(unsigned t,Voice
  advance_legacy_voice(v);
    if(v.instrument>=unsigned(Instrument::WaveSequence) && v.instrument<=unsigned(Instrument::SpectralFreeze) && v.env>=0.00001f){l=rr=(v.composite?v.leaf->creative:creative_[t]).next(v.instrument,v.frequency,float(rate_),float(bpm_),v.parameters,v.creative_state,samples_,v.sample_slot,v.released,feedback_input_)*v.a*v.env;v.env*=v.released?0.998f:0.999995f;}
    else if((v.instrument==unsigned(Instrument::DaisyAnalogDrums) || v.instrument==unsigned(Instrument::DaisySyntheticDrums)) && v.env>=0.00001f){l=rr=public_drums_[t].next(sample_count_)*0.4f*v.a*v.env;if(v.released)v.env*=0.998f;}
-   else if(v.instrument==unsigned(Instrument::PlaitsMacro)){if(auto* dsp=plaits_dsp(t,v)){if(v.env>=0.00001f && !dsp->gated()){l=rr=dsp->next()*0.5f*v.env;if(v.released)v.env*=0.998f;}else{dsp->stop();v.env=0;}}}
    else if(v.instrument==unsigned(Instrument::DaisySynth)) l=rr=v.oscillator.daisy.process()*0.25f;
    else if((v.instrument==unsigned(Instrument::PolySaw) || v.instrument==unsigned(Instrument::FM) || v.instrument==unsigned(Instrument::Acid)) && v.env>=0.00001f) {
     float x=0;

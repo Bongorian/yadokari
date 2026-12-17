@@ -9,8 +9,36 @@
 #include <cstdio>
 #include <unistd.h>
 using namespace groove;
-struct Files:DesktopFiles {unsigned writes=0;bool write(const char* p,uint64_t at,const void* b,unsigned n,bool trunc)override{++writes;return DesktopFiles::write(p,at,b,n,trunc);}};
+struct Files:DesktopFiles {
+ bool short_take=false;
+ bool finish_recording(const char* path,const void* header,unsigned bytes,uint64_t length)override{
+  if(!short_take)return DesktopFiles::finish_recording(path,header,bytes,length);
+  // A valid WAV at half the expected duration must not replace a sound.
+  uint8_t changed[44];const unsigned frames=unsigned((length-44)/8);
+  assert(wav_header(changed,frames,8000));
+  return DesktopFiles::finish_recording(path,changed,44,44+frames*4);
+ }
+ unsigned writes=0;bool write(const char* p,uint64_t at,const void* b,unsigned n,bool trunc)override{++writes;return DesktopFiles::write(p,at,b,n,trunc);}};
+static void queue_wraparound(){
+ SpscQueue<unsigned,17> queue;
+ unsigned produced=0,consumed=0;
+ auto check=[&](const unsigned* items,unsigned count){
+  assert(count && count<=16);
+  for(unsigned i=0;i<count;++i)assert(items[i]==consumed++);
+ };
+ for(unsigned i=0;i<4096;++i){
+  while(queue.push(produced))++produced;
+  assert(produced-consumed==16);
+  assert(!queue.consume_span(0,check));
+  const unsigned limit=1+i%16;
+  const unsigned n=queue.consume_span(limit,check);
+  assert(n && n<=limit && produced-consumed==16-n);
+ }
+ while(queue.consume_span(16,check)){}
+ assert(produced==consumed);
+}
 int main(){
+ queue_wraparound();
  char root[]="/tmp/mk3-record-request-XXXXXX";assert(mkdtemp(root));Files fs;DesktopSampleAssets library;
  auto p=std::make_unique<ProjectState>();make_empty_project(*p);auto engine=std::make_unique<Engine>(8000);
  Performance ui(*engine,*p);SessionFiles files(fs,library,*engine,*p,ui,root);auto renderer=std::make_unique<UiRenderer>();
@@ -18,6 +46,20 @@ int main(){
  auto run=[&](unsigned frames){while(frames){unsigned n=frames>64?64:frames;engine->render_ports(audio,nullptr,input,n);ui.poll();assert(files.service());frames-=n;}};
  auto finish=[&]{for(unsigned i=0;i<20 && ui.live_recording();++i)run(64);assert(!ui.live_recording());};
  run(1);ui.set_mode(UiMode::Sampler);ui.set_shift(true);copy_text(ui.browser().directory,sizeof ui.browser().directory,root);
+ // Simulate a stalled writer, followed by an incomplete close.
+ const auto original=track_at(*p,0,0).instrument;
+ const auto original_slot=track_at(*p,0,0).sample_slot;
+ fs.short_take=true;
+ assert(ui.soft_key(4) && files.service());
+ for(unsigned i=0;i<320;++i)engine->render_ports(audio,nullptr,input,64);
+ ui.poll();
+ assert(ui.soft_key(4) && files.service());
+ finish();
+ RecordingResult failed;
+ assert(files.take_recording_result(failed) && !failed.saved && !failed.verified && !failed.assigned);
+ assert(failed.frames>=20480 && failed.queue_highwater>=16384 && failed.failure && fs.exists(failed.partial));
+ assert(track_at(*p,0,0).instrument==original && track_at(*p,0,0).sample_slot==original_slot);
+ assert(fs.remove(failed.partial));fs.short_take=false;
  // Queue on T1/P1, then select another destination before file service.
  auto other=track_at(*p,1,1).instrument;
  assert(ui.soft_key(4) && ui.soft_selected(4) && !ui.soft_selected(6));assert(ui.recording_source()==1 && !ui.select_capture_source(1));

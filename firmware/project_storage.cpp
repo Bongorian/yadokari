@@ -74,11 +74,30 @@ bool CProjectStorage::list_checked(const char* name,groove::FileEntry* out,unsig
  }
  return f_closedir(&dir)==FR_OK && ok;
 }
+namespace {
+// FatFs may return FR_OK after clipping a seek at the end of a full volume.
+// Reject unrepresentable ranges before opening a file with FA_CREATE_ALWAYS.
+constexpr uint64_t max_file_size=FSIZE_t(-1);
+constexpr bool valid_write_range(uint64_t offset,unsigned bytes){
+ return offset<=max_file_size && bytes<=max_file_size-offset;
+}
+static_assert(valid_write_range(max_file_size-1,1) && !valid_write_range(max_file_size-1,2));
+bool seek_exact(FIL& file,uint64_t offset){
+ if(f_tell(&file)==offset)return true;
+ return offset<=max_file_size && f_lseek(&file,FSIZE_t(offset))==FR_OK && f_tell(&file)==offset;
+}
+}
 bool CProjectStorage::begin_read_session(const char* name){
- if(m_ReadOpen)return false;char path[208];if(!Absolute(name,path,sizeof path) || !CloseRecordingWrite(path) || !groove::copy_text(m_ReadPath,sizeof m_ReadPath,name) || f_open(&m_ReadFile,path,FA_READ)!=FR_OK)return false;m_ReadOpen=true;return true;
+ if(m_ReadOpen)return false;
+ char path[208];
+ if(!Absolute(name,path,sizeof path) || !CloseRecordingWrite(path) ||
+    !groove::copy_text(m_ReadPath,sizeof m_ReadPath,name) || f_open(&m_ReadFile,path,FA_READ)!=FR_OK)return false;
+ m_ReadOpen=true;
+ return true;
 }
 void CProjectStorage::end_read_session(){if(m_ReadOpen){f_close(&m_ReadFile);m_ReadOpen=false;m_ReadPath[0]=0;}}
 bool CProjectStorage::read(const char* name,uint64_t offset,void* data,unsigned wanted,unsigned& got){
+ if(offset>max_file_size){got=0;return false;}
 #ifdef GROOVE_CPU_HEAP
  // Files may be encoded from CPU-owned objects. DMA must only see LOW buffers.
  if(CMemorySystem::IsCpuHeapPointer(data)){
@@ -89,21 +108,26 @@ bool CProjectStorage::read(const char* name,uint64_t offset,void* data,unsigned 
 if(m_ReadOpen && !strcmp(name,m_ReadPath)){if(m_Watchdog)m_Watchdog->Start();got=0;bool ok=(f_tell(&m_ReadFile)==offset || f_lseek(&m_ReadFile,offset)==FR_OK) && f_read(&m_ReadFile,data,wanted,&got)==FR_OK;if(ok && got){if(m_Watchdog)m_Watchdog->Start();CScheduler::Get()->Yield();}return ok;}BOOT_STORAGE("read",name);if(m_Watchdog)m_Watchdog->Start();got=0;char path[208];if(!Absolute(name,path,sizeof path) || !CloseRecordingWrite(path))return false;FIL file;if(f_open(&file,path,FA_READ)!=FR_OK)return false;bool ok=f_lseek(&file,offset)==FR_OK && f_read(&file,data,wanted,&got)==FR_OK;return f_close(&file)==FR_OK && ok;}
 bool CProjectStorage::CloseRecordingWrite(const char* path){
  if(!m_RecordOpen || (path && strcmp(path,m_RecordPath)))return true;
- StorageUiWait::Scope responsive;bool ok=true;if(m_RecordReserved)ok=f_lseek(&m_RecordFile,m_RecordEnd)==FR_OK && f_truncate(&m_RecordFile)==FR_OK;ok=f_close(&m_RecordFile)==FR_OK && ok;m_RecordReserved=false;m_RecordOpen=false;m_RecordPath[0]=0;return ok;
+ StorageUiWait::Scope responsive;bool ok=true;if(m_RecordReserved)ok=seek_exact(m_RecordFile,m_RecordEnd) && f_truncate(&m_RecordFile)==FR_OK;ok=f_close(&m_RecordFile)==FR_OK && ok;m_RecordReserved=false;m_RecordOpen=false;m_RecordPath[0]=0;return ok;
 }
 bool CProjectStorage::begin_recording(const char* name,const void* header,unsigned bytes,uint64_t reserve){
  char path[208];if(reserve<bytes || reserve>=0x100000000ull || !Absolute(name,path,sizeof path) || !groove::data_suffix(name,".part") || !CloseRecordingWrite())return false;
  if(f_open(&m_RecordFile,path,FA_WRITE|FA_CREATE_NEW)!=FR_OK)return false;
  strcpy(m_RecordPath,path);m_RecordOpen=true;m_RecordReserved=true;m_RecordEnd=0;m_RecordLastStartUs=m_RecordSyncUs=0;m_RecordWriteMaxUs=m_RecordGapMaxUs=m_RecordSyncMaxUs=m_RecordSeekMaxUs=m_RecordCalls=0;
  StorageUiWait::Scope responsive;uint64_t started=CTimer::GetClockTicks64();bool contiguous=f_expand(&m_RecordFile,reserve,1)==FR_OK;
- bool ok=contiguous || (f_lseek(&m_RecordFile,reserve)==FR_OK && f_tell(&m_RecordFile)==reserve);
+ bool ok=contiguous || seek_exact(m_RecordFile,reserve);
  CLogger::Get()->Write("record",LogNotice,"Record reserve bytes %u contiguous %u elapsed-us %u ok %u",unsigned(reserve),unsigned(contiguous),unsigned(CTimer::GetClockTicks64()-started),unsigned(ok));
- if(ok)ok=write(name,0,header,bytes,false);if(!ok){CloseRecordingWrite();f_unlink(path);}return ok;
+ if(ok)ok=write(name,0,header,bytes,false);
+ if(!ok){CloseRecordingWrite();f_unlink(path);}
+ return ok;
 }
 bool CProjectStorage::finish_recording(const char* name,const void* header,unsigned bytes,uint64_t length){
- if(!write(name,0,header,bytes,false))return false;m_RecordEnd=length;return CloseRecordingWrite();
+ if(length<bytes || length>max_file_size || !write(name,0,header,bytes,false))return false;
+ m_RecordEnd=length;
+ return CloseRecordingWrite();
 }
 bool CProjectStorage::append_audio(const char* name,uint64_t offset,const void* data,unsigned bytes,void*& cursor){
+ if(!valid_write_range(offset,bytes))return false;
  StorageUiWait::Scope responsive;
  if(m_Watchdog)m_Watchdog->Start();
  FIL* file=static_cast<FIL*>(cursor);
@@ -113,8 +137,8 @@ bool CProjectStorage::append_audio(const char* name,uint64_t offset,const void* 
   file=groove::alloc_new<FIL>();
   if(!file)return false;
   if(f_open(file,path,FA_WRITE|FA_OPEN_EXISTING)!=FR_OK){delete file;return false;}
+  if(!seek_exact(*file,offset)){f_close(file);delete file;return false;}
   cursor=file;
-  if(f_lseek(file,offset)!=FR_OK)return false;
  }
  if(f_tell(file)!=offset)return false;
 #ifdef GROOVE_CPU_HEAP
@@ -135,28 +159,37 @@ bool CProjectStorage::close_audio_append(void*& cursor){
  delete file;cursor=nullptr;return ok;
 }
 bool CProjectStorage::write(const char* name,uint64_t offset,const void* data,unsigned count,bool truncate){
+ if(!valid_write_range(offset,count))return false;
 #ifdef GROOVE_CPU_HEAP
  if(CMemorySystem::IsCpuHeapPointer(data)){
-  if(!m_CpuIo)m_CpuIo=groove::alloc_array<u8>(65536);if(!m_CpuIo)return false;
+  if(!m_CpuIo)m_CpuIo=groove::alloc_array<u8>(65536);
+  if(!m_CpuIo)return false;
   unsigned at=0;do{unsigned n=count-at;if(n>65536)n=65536;memcpy(m_CpuIo,static_cast<const u8*>(data)+at,n);if(!write(name,offset+at,m_CpuIo,n,truncate && !at))return false;at+=n;}while(at<count);return true;
  }
 #endif
-end_read_session();BOOT_STORAGE("write",name);
+ end_read_session();BOOT_STORAGE("write",name);
  if(!m_InstallingFactory && groove::factory_path(name))return false;
- if(m_Watchdog)m_Watchdog->Start();char path[208];if(!Absolute(name,path,sizeof path))return false;
+ if(m_Watchdog)m_Watchdog->Start();
+ char path[208];if(!Absolute(name,path,sizeof path))return false;
  if(groove::data_suffix(name,".part")){
   StorageUiWait::Scope responsive;
   if(m_RecordOpen && (truncate || strcmp(path,m_RecordPath)) && !CloseRecordingWrite())return false;
   if(!m_RecordOpen){if(f_open(&m_RecordFile,path,FA_WRITE|(truncate?FA_CREATE_ALWAYS:FA_OPEN_EXISTING))!=FR_OK)return false;strcpy(m_RecordPath,path);m_RecordOpen=true;}
   uint64_t start=CTimer::GetClockTicks64();if(truncate){m_RecordLastStartUs=0;m_RecordWriteMaxUs=m_RecordGapMaxUs=m_RecordSyncMaxUs=m_RecordSeekMaxUs=m_RecordCalls=0;}
   unsigned gap=m_RecordLastStartUs?unsigned(start-m_RecordLastStartUs):0;m_RecordLastStartUs=start;if(gap>m_RecordGapMaxUs)m_RecordGapMaxUs=gap;
-  unsigned written=0;bool ok=f_tell(&m_RecordFile)==offset || f_lseek(&m_RecordFile,offset)==FR_OK;uint64_t sought=CTimer::GetClockTicks64();if(ok)ok=f_write(&m_RecordFile,data,count,&written)==FR_OK && written==count;uint64_t wrote=CTimer::GetClockTicks64();if(ok && (!offset || wrote-m_RecordSyncUs>=1000000)){ok=f_sync(&m_RecordFile)==FR_OK;m_RecordSyncUs=CTimer::GetClockTicks64();}uint64_t synced=CTimer::GetClockTicks64();
+  unsigned written=0;bool ok=seek_exact(m_RecordFile,offset);uint64_t sought=CTimer::GetClockTicks64();if(ok)ok=f_write(&m_RecordFile,data,count,&written)==FR_OK && written==count;uint64_t wrote=CTimer::GetClockTicks64();if(ok && (!offset || wrote-m_RecordSyncUs>=1000000)){ok=f_sync(&m_RecordFile)==FR_OK;m_RecordSyncUs=CTimer::GetClockTicks64();}uint64_t synced=CTimer::GetClockTicks64();
   unsigned seek_us=unsigned(sought-start),write_us=unsigned(wrote-sought),sync_us=unsigned(synced-wrote);bool peak=write_us>m_RecordWriteMaxUs+4000 || sync_us>m_RecordSyncMaxUs+4000;
-  if(seek_us>m_RecordSeekMaxUs)m_RecordSeekMaxUs=seek_us;if(write_us>m_RecordWriteMaxUs)m_RecordWriteMaxUs=write_us;if(sync_us>m_RecordSyncMaxUs)m_RecordSyncMaxUs=sync_us;++m_RecordCalls;
+  if(seek_us>m_RecordSeekMaxUs)m_RecordSeekMaxUs=seek_us;
+  if(write_us>m_RecordWriteMaxUs)m_RecordWriteMaxUs=write_us;
+  if(sync_us>m_RecordSyncMaxUs)m_RecordSyncMaxUs=sync_us;
+  ++m_RecordCalls;
   if(peak || offset==0)CLogger::Get()->Write("record",LogNotice,"Record IO calls %u bytes %u offset %u seek-max-us %u write-max-us %u sync-max-us %u gap-max-us %u ok %u",m_RecordCalls,count,unsigned(offset),m_RecordSeekMaxUs,m_RecordWriteMaxUs,m_RecordSyncMaxUs,m_RecordGapMaxUs,unsigned(ok));
-  if(ok && offset+count>m_RecordEnd)m_RecordEnd=offset+count;m_RecordWriteMs=CTimer::GetClockTicks64()/1000;if(!ok)CloseRecordingWrite();return ok;
+  if(ok && offset+count>m_RecordEnd)m_RecordEnd=offset+count;
+  m_RecordWriteMs=CTimer::GetClockTicks64()/1000;
+  if(!ok)CloseRecordingWrite();
+  return ok;
  }
- FIL file;if(f_open(&file,path,FA_WRITE|(truncate?FA_CREATE_ALWAYS:FA_OPEN_EXISTING))!=FR_OK)return false;unsigned written=0;bool ok=f_lseek(&file,offset)==FR_OK && f_write(&file,data,count,&written)==FR_OK && written==count && f_sync(&file)==FR_OK;return f_close(&file)==FR_OK && ok;
+ FIL file;if(f_open(&file,path,FA_WRITE|(truncate?FA_CREATE_ALWAYS:FA_OPEN_EXISTING))!=FR_OK)return false;unsigned written=0;bool ok=seek_exact(file,offset) && f_write(&file,data,count,&written)==FR_OK && written==count && f_sync(&file)==FR_OK;return f_close(&file)==FR_OK && ok;
 }
 bool CProjectStorage::move(const char* from,const char* to){end_read_session();BOOT_STORAGE("rename",from);if(!m_InstallingFactory && (groove::factory_path(from) || groove::factory_path(to)))return false;char a[208],b[208];return Absolute(from,a,sizeof a) && Absolute(to,b,sizeof b) && CloseRecordingWrite(a) && CloseRecordingWrite(b) && f_rename(a,b)==FR_OK;}
 bool CProjectStorage::remove(const char* name){end_read_session();BOOT_STORAGE("remove",name);if(!m_InstallingFactory && groove::factory_path(name))return false;char path[208];if(!Absolute(name,path,sizeof path) || !CloseRecordingWrite(path))return false;FRESULT r=f_unlink(path);return r==FR_OK || r==FR_NO_FILE;}
@@ -234,7 +267,9 @@ groove::SampleLoadProgress CProjectStorage::poll_incremental_load(groove::WavVie
  if(m_PendingLoad.phase==LoadPhase::Reading){auto result=m_ChunkedLoad->service();if(result==groove::ChunkedSampleRead::Result::Working)return Progress::Working;if(result==groove::ChunkedSampleRead::Result::Matched){if(!PendingRevisionCurrent()){cancel_incremental_load();return Progress::Failed;}out=m_Cache[m_PendingLoad.cache_index].view;cancel_incremental_load();return Progress::Ready;}if(result!=groove::ChunkedSampleRead::Result::Loaded || !m_ChunkedLoad->take(m_PendingLoad.low,m_PendingLoad.size,m_PendingLoad.view)){cancel_incremental_load();return Progress::Failed;}
   m_PendingLoad.high=AllocateCpuWav(m_PendingLoad.size);
   if(!m_PendingLoad.high && m_Bytes+m_PendingLoad.size>groove::hardware::kBaselineWavBytes){cancel_incremental_load();return Progress::Failed;}
-  if(!m_PendingLoad.high)m_PendingLoad.high=static_cast<u8*>(CMemorySystem::HeapTryAllocate(m_PendingLoad.size,HEAP_HIGH));if(!m_PendingLoad.high)return FinishPendingLoad(out);m_PendingLoad.offset=0;m_PendingLoad.phase=LoadPhase::Promote;return Progress::Working;
+  if(!m_PendingLoad.high)m_PendingLoad.high=static_cast<u8*>(CMemorySystem::HeapTryAllocate(m_PendingLoad.size,HEAP_HIGH));
+  if(!m_PendingLoad.high)return FinishPendingLoad(out);
+  m_PendingLoad.offset=0;m_PendingLoad.phase=LoadPhase::Promote;return Progress::Working;
  }
  unsigned left=m_PendingLoad.size-m_PendingLoad.offset,count=left>groove::kFileScanBufferBytes?groove::kFileScanBufferBytes:left;__builtin_memcpy(m_PendingLoad.high+m_PendingLoad.offset,m_PendingLoad.low+m_PendingLoad.offset,count);m_PendingLoad.offset+=count;if(m_PendingLoad.offset<m_PendingLoad.size)return Progress::Working;
  groove::WavView promoted{};if(groove::parse_wav(m_PendingLoad.high,m_PendingLoad.size,promoted))m_PendingLoad.view=promoted;else{CMemorySystem::HeapFree(m_PendingLoad.high);m_PendingLoad.high=nullptr;}return FinishPendingLoad(out);

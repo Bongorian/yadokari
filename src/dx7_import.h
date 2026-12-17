@@ -9,7 +9,7 @@ inline bool import_dx7_bank(IFileAccess& fs,const char* source,char* folder,unsi
  if(fs.size(source)!=sizeof bytes || !fs.read(source,0,bytes,sizeof bytes,got) || got!=sizeof bytes || !parse_dx7_bulk(bytes,got,bank))return false;
  auto* p=alloc_new<ProjectState>();if(!p)return false;
  bool ok=fs.directory("PRESETS") && fs.directory("PRESETS/DX7"),available=false;char target[160],paths[32][192]{},stem[88]{};
- const char* source_name=bank_name?bank_name:filename(source);unsigned used=0;for(;source_name[used] && used<80;++used)stem[used]=source_name[used];if(used>4 && data_suffix(stem,".syx"))stem[used-=4]=0;
+ const char* source_name=bank_name?bank_name:filename(source);unsigned used=0;for(;used<80 && source_name[used];++used)stem[used]=source_name[used];if(used>4 && data_suffix(stem,".syx"))stem[used-=4]=0;
  if(!used){copy_text(stem,sizeof stem,"Bank");}
  for(unsigned j=0;stem[j];++j)if(uint8_t(stem[j])<32 || stem[j]=='/' || stem[j]=='\\' || stem[j]==':' || stem[j]=='*' || stem[j]=='?' || stem[j]=='"' || stem[j]=='<' || stem[j]=='>' || stem[j]=='|')stem[j]='-';
  for(char* c=stem;*c;++c)if(*c>='a' && *c<='z')*c=char(*c-'a'+'A');

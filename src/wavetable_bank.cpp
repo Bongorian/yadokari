@@ -13,6 +13,12 @@ constexpr int16_t reed[]={
 constexpr int16_t prism[]={
 #include "generated/wavetable_prism.inc"
 };
+constexpr unsigned bank_frame_words=kWavetableLevels*kWavetableSamples+30;
+template<size_t N> constexpr bool valid_factory_bank(const int16_t (&bank)[N]){
+ return N>=4 && bank[0]==0x5759 && bank[1]==0x3154 && bank[2]>=2 && bank[2]<=16 &&
+        bank[3]==0 && N==4+unsigned(bank[2])*bank_frame_words;
+}
+static_assert(valid_factory_bank(reed) && valid_factory_bank(prism),"Invalid YWT1 factory bank");
 constexpr WavetableBankView factories[]={{reed+4,unsigned(reed[2])},{prism+4,unsigned(prism[2])}};
 struct BankStorage {unsigned char* bytes=nullptr;unsigned state=0;~BankStorage(){delete[] bytes;}} storage;
 }
@@ -60,7 +66,7 @@ WavetableBankView read_wavetable_asset(const WavView& sample){
  if(!sample.data || sample.reader || sample.format!=1 || sample.channels!=1 || sample.bits!=16 ||
     sample.frames<4 || (uintptr_t(sample.data)&1) || !wav_tag(sample.data,"YWT1"))return {};
  unsigned count=wav_u16(sample.data+4);
- if(count<2 || count>16 || wav_u16(sample.data+6)!=0 || sample.frames!=4+count*(7*256+30))return {};
+ if(count<2 || count>16 || wav_u16(sample.data+6)!=0 || sample.frames!=4+count*bank_frame_words)return {};
  return {reinterpret_cast<const int16_t*>(sample.data+8),count};
 }
 // At high pitches the carrier and PM sidebands can cross Nyquist separately.

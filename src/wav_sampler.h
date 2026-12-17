@@ -20,8 +20,8 @@ class ISampleReader {public:virtual ~ISampleReader(){}virtual bool read_frame(ui
  virtual unsigned read_block(uint32_t frame,unsigned channel,float* out,unsigned count){unsigned n=0;while(n<count && read_frame(frame+n,channel,out[n]))++n;return n;}};
 struct SoundFontBank;
 struct WavView {const uint8_t* data=nullptr;uint32_t frames=0,rate=0;uint16_t channels=0,bits=16,format=1;ISampleReader* reader=nullptr;SoundFontBank* soundfont=nullptr;};
-inline unsigned wav_frame_bytes(WavView v){return v.channels*(v.bits/8);}
-inline float wav_sample(WavView v,uint32_t frame,unsigned channel){if(frame>=v.frames || channel>=v.channels)return 0;if(v.reader){float out=0;return v.reader->read_frame(frame,channel,out)?out:0;}if(!v.data)return 0;const uint8_t* p=v.data+(size_t(frame)*v.channels+channel)*(v.bits/8);float out=0;if(v.format==3){uint32_t bits=wav_u32(p);__builtin_memcpy(&out,&bits,4);if(!isfinite(out))return 0;return out>1?1:out< -1?-1:out;}if(v.bits==8)return (float(p[0])-128.0f)/128.0f;if(v.bits==16)return float(int16_t(wav_u16(p)))/32768;if(v.bits==32)return float(int32_t(wav_u32(p)))/2147483648.0f;int32_t n=int32_t(uint32_t(p[0])|uint32_t(p[1])<<8|uint32_t(p[2])<<16);if(n&0x800000)n|=int32_t(0xff000000);return float(n)/8388608;}
+inline unsigned wav_frame_bytes(const WavView& v){return v.channels*(v.bits/8);}
+inline float wav_sample(const WavView& v,uint32_t frame,unsigned channel){if(frame>=v.frames || channel>=v.channels)return 0;if(v.reader){float out=0;return v.reader->read_frame(frame,channel,out)?out:0;}if(!v.data)return 0;const uint8_t* p=v.data+(size_t(frame)*v.channels+channel)*(v.bits/8);float out=0;if(v.format==3){uint32_t bits=wav_u32(p);__builtin_memcpy(&out,&bits,4);if(!isfinite(out))return 0;return out>1?1:out< -1?-1:out;}if(v.bits==8)return (float(p[0])-128.0f)/128.0f;if(v.bits==16)return float(int16_t(wav_u16(p)))/32768;if(v.bits==32)return float(int32_t(wav_u32(p)))/2147483648.0f;int32_t n=int32_t(uint32_t(p[0])|uint32_t(p[1])<<8|uint32_t(p[2])<<16);if(n&0x800000)n|=int32_t(0xff000000);return float(n)/8388608;}
 // Header parsing also supports task-level stream preparation without pretending
 // that a partial file is a resident buffer. Audio never calls file functions.
 inline bool parse_wav_header(const uint8_t* p,size_t bytes,uint64_t file_bytes,WavView& out,uint64_t& data_offset){
@@ -76,13 +76,22 @@ private:
   for(unsigned tap=0;tap<resampler::kTaps;++tap)result+=wav_sample(view_,indices[tap],channel)*coeffs[tap];
   return result;
  }
+ // Use the same rounding for resident stereo PCM and scalar reader
+ // samples. ARM can otherwise contract only one path in optimized builds.
+ static float interpolate(float a,float b,float phase){
+#if defined(__FP_FAST_FMAF)
+  return __builtin_fmaf(b-a,phase,a);
+#else
+  return a+(b-a)*phase;
+#endif
+ }
  float filtered_tail(uint32_t frame,float phase,unsigned channel,float result)const{
-  if(increment_<1.05){uint32_t next=frame+1<last_?frame+1:pingpong_ && last_-first_>1?last_-2:loop_?first_:frame;float a=wav_sample(view_,frame,channel),b=wav_sample(view_,next,channel);float linear=a+(b-a)*phase;result=linear+(result-linear)*float((increment_-1.0)*20.0);}
+  if(increment_<1.05){uint32_t next=frame+1<last_?frame+1:pingpong_ && last_-first_>1?last_-2:loop_?first_:frame;float a=wav_sample(view_,frame,channel),b=wav_sample(view_,next,channel);float linear=interpolate(a,b,phase);result=linear+(result-linear)*float((increment_-1.0)*20.0);}
   return result;
  }
  __attribute__((noinline)) float at_filtered(uint32_t frame,float phase,unsigned channel)const{float coeffs[resampler::kTaps];uint32_t indices[resampler::kTaps];filtered_setup(frame,phase,coeffs,indices);return filtered_tail(frame,phase,channel,filtered_taps(coeffs,indices,channel));}
  __attribute__((noinline)) void at_filtered2(uint32_t frame,float phase,float& out0,float& out1)const{float coeffs[resampler::kTaps];uint32_t indices[resampler::kTaps];filtered_setup(frame,phase,coeffs,indices);out0=filtered_tail(frame,phase,0,filtered_taps(coeffs,indices,0));out1=filtered_tail(frame,phase,1,filtered_taps(coeffs,indices,1));}
- __attribute__((always_inline)) inline float linear_at(uint32_t frame,float phase,unsigned channel)const{uint32_t next=frame+1<last_?frame+1:pingpong_ && last_-first_>1?last_-2:loop_?first_:frame;float a,b;if(view_.data && !view_.reader && view_.format==1 && view_.bits==16){size_t stride=size_t(view_.channels)*2,offset=size_t(channel)*2;const uint8_t* p=view_.data+size_t(frame)*stride+offset;const uint8_t* q=view_.data+size_t(next)*stride+offset;a=float(int16_t(wav_u16(p)))/32768;b=float(int16_t(wav_u16(q)))/32768;}else{a=wav_sample(view_,frame,channel);b=wav_sample(view_,next,channel);}return a+(b-a)*phase;}
+ __attribute__((always_inline)) inline float linear_at(uint32_t frame,float phase,unsigned channel)const{uint32_t next=frame+1<last_?frame+1:pingpong_ && last_-first_>1?last_-2:loop_?first_:frame;float a,b;if(view_.data && !view_.reader && view_.format==1 && view_.bits==16){size_t stride=size_t(view_.channels)*2,offset=size_t(channel)*2;const uint8_t* p=view_.data+size_t(frame)*stride+offset;const uint8_t* q=view_.data+size_t(next)*stride+offset;a=float(int16_t(wav_u16(p)))/32768;b=float(int16_t(wav_u16(q)))/32768;}else{a=wav_sample(view_,frame,channel);b=wav_sample(view_,next,channel);}return interpolate(a,b,phase);}
  __attribute__((always_inline)) inline float at(double p,unsigned channel)const{if(p<first_)p=first_;if(p>=last_)p=last_-1;uint32_t frame=uint32_t(p);float phase=float(p-frame);return increment_<=1.0?linear_at(frame,phase,channel):at_filtered(frame,phase,channel);}
  __attribute__((always_inline)) inline void at2(double p,float& v0,float& v1)const{if(p<first_)p=first_;if(p>=last_)p=last_-1;uint32_t frame=uint32_t(p);float phase=float(p-frame);if(view_.reader && increment_==1 && phase==0){if(!view_.reader->read_stereo(frame,v0,v1))v0=v1=0;return;}if(increment_<=1.0){v0=linear_at(frame,phase,0);v1=linear_at(frame,phase,1);return;}at_filtered2(frame,phase,v0,v1);}
 
@@ -134,12 +143,13 @@ private:
   if(ring_pos<0)ring_pos=0;
   uint64_t base=uint64_t(ring_pos);float phase=float(ring_pos-double(base));
   auto one=[&](uint64_t idx)->float{size_t r=size_t(idx%kGrainRing);float n=snorm_[r];float v=n>1e-6f?sbuf_[r*2+channel]/n:0;return v;};
-  float a=one(base),b=one(base+1);return a+(b-a)*phase;
+  float a=one(base),b=one(base+1);return interpolate(a,b,phase);
  }
 public:
- bool start(WavView sample,uint32_t output_rate,float pitch,bool loop,bool reverse=false){SampleEdit edit;edit.fade_ms=edit.crossfade_ms=edit.attack_ms=edit.release_ms=0;return start_edit(sample,output_rate,pitch,loop,reverse,edit);}
- bool start_edit(WavView sample,uint32_t output_rate,float pitch,bool loop,bool reverse,const SampleEdit& edit,float stretch_ratio=1){active_=false;stretch_=false;edit_speed_=edit.speed;if((!sample.data && !sample.reader) || !sample.frames || !sample.rate || (sample.channels!=1 && sample.channels!=2) || !output_rate || !(pitch>=0.015625f && pitch<=64) || !valid_sample_edit(edit))return false;view_=sample;first_=uint32_t(edit.start*sample.frames);last_=uint32_t(edit.end*sample.frames);if(last_<=first_)last_=first_+1;if(last_>sample.frames)last_=sample.frames;increment_=double(sample.rate)*pitch*edit.speed/output_rate;if(!(increment_>0 && increment_<=1024))return false;target_increment_=increment_;reverse_=reverse;position_=reverse?last_-1:first_;pingpong_=edit.mode==SampleMode::PingPong;loop_=loop || edit.mode==SampleMode::Loop || pingpong_;fade_ms_=edit.fade_ms;crossfade_ms_=pingpong_?0:edit.crossfade_ms;output_rate_=output_rate;update_edge_lengths(increment_);envelope_=edit.attack_ms>0?0:1;attack_=edit.attack_ms>0?1000/(edit.attack_ms*output_rate):1;release_=edit.release_ms>0?1000/(edit.release_ms*output_rate):1;releasing_=false;if(edit.mode==SampleMode::Stretch && stretch_ratio>=0.5f && stretch_ratio<=2.0f){if(!sbuf_ || !snorm_)return false;{stretch_=true;stretch_ratio_=stretch_ratio;loop_=true;pingpong_=false;reverse_=false;for(unsigned i=0;i<kGrainRing*2;++i)sbuf_[i]=0;for(unsigned i=0;i<kGrainRing;++i)snorm_[i]=0;s_analysis_=0;s_read_=0;s_write_=0;s_read_abs_=0;stretch_grain();stretch_grain();}}active_=true;return true;}
- bool start_region(WavView sample,uint32_t rate,uint32_t first,uint32_t frames,bool loop){
+ bool start(const WavView& sample,uint32_t output_rate,float pitch,bool loop,bool reverse=false){SampleEdit edit;edit.fade_ms=edit.crossfade_ms=edit.attack_ms=edit.release_ms=0;return start_edit(sample,output_rate,pitch,loop,reverse,edit);}
+ bool start_edit(const WavView& sample,uint32_t output_rate,float pitch,bool loop,bool reverse,const SampleEdit& edit,float stretch_ratio=1){active_=false;stretch_=false;edit_speed_=edit.speed;if((!sample.data && !sample.reader) || !sample.frames || !sample.rate || (sample.channels!=1 && sample.channels!=2) || !output_rate || !(pitch>=0.015625f && pitch<=64) || !valid_sample_edit(edit))return false;view_=sample;first_=uint32_t(edit.start*sample.frames);last_=uint32_t(edit.end*sample.frames);if(last_<=first_)last_=first_+1;if(last_>sample.frames)last_=sample.frames;increment_=double(sample.rate)*pitch*edit.speed/output_rate;if(!(increment_>0 && increment_<=1024))return false;target_increment_=increment_;reverse_=reverse;position_=reverse?last_-1:first_;pingpong_=edit.mode==SampleMode::PingPong;loop_=loop || edit.mode==SampleMode::Loop || pingpong_;fade_ms_=edit.fade_ms;crossfade_ms_=pingpong_?0:edit.crossfade_ms;output_rate_=output_rate;update_edge_lengths(increment_);envelope_=edit.attack_ms>0?0:1;attack_=edit.attack_ms>0?1000/(edit.attack_ms*output_rate):1;release_=edit.release_ms>0?1000/(edit.release_ms*output_rate):1;releasing_=false;if(edit.mode==SampleMode::Stretch && stretch_ratio>=0.5f && stretch_ratio<=2.0f){if(!sbuf_ || !snorm_)return false;{stretch_=true;stretch_ratio_=stretch_ratio;loop_=true;pingpong_=false;reverse_=false;for(unsigned i=0;i<kGrainRing*2;++i)sbuf_[i]=0;for(unsigned i=0;i<kGrainRing;++i)snorm_[i]=0;s_analysis_=0;s_read_=0;s_write_=0;s_read_abs_=0;stretch_grain();stretch_grain();}}active_=true;return true;}
+ bool start_region(const WavView& sample,uint32_t rate,uint32_t first,uint32_t frames,bool loop){
+  active_=false;
   if(!frames || first>=sample.frames || frames>sample.frames-first || !start(sample,rate,1,loop))return false;
   first_=first;last_=first+frames;position_=first;return true;
  }

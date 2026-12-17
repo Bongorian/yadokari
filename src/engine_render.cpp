@@ -17,11 +17,14 @@ void Engine::render_ports(float* output,float* cue,const float* input,size_t fra
  for(auto& p:poly_voices_)if(p.pending)release_poly(p);
  bool score_changed=chimera_speech_.consume();
  bool launched=false;
+ unsigned attacks=0;
  bool timing_changed=score_changed,snapshot_applied=false; for(unsigned n=0;n<255;++n){const CommandState* front=commands_->peek_front();if(!front)break;
   // A browser audition has no musical timestamp. Give a same-block scene
   // launch the worker quantum, provided no other queued control would wait.
   // This defers the lone preview by at most one millisecond.
   if(launched && frames && frames<=rate_/1000 && front->type==CommandType::PreviewPreset && commands_->front_is_last())break;
+  if(front->type==CommandType::Trigger || front->type==CommandType::LocalPad ||
+     (front->type==CommandType::MidiInput && (front->value&0xf0)==0x90 && front->scalar>0))++attacks;
   launched|=front->type==CommandType::LaunchScene && !front->step;
   const SoundState* payload=nullptr;if(carries_sound(front->type)){if(!sound_commands_->pop(*sound_command_consumer_)){__atomic_store_n(&project_event_loss_,1,__ATOMIC_RELEASE);commands_->pop_advance();continue;}payload=sound_command_consumer_;}if(front->restore_morph && !morph_commands_->pop(*morph_command_consumer_)){__atomic_store_n(&project_event_loss_,1,__ATOMIC_RELEASE);commands_->pop_advance();continue;}snapshot_applied|=front->type==CommandType::ApplySnapshot;auto audit_at=render_audit_.command_begin();command(*front,payload);render_audit_.command_end(audit_at,unsigned(front->type),front->track);commands_->pop_advance();timing_changed=true;}
  if(__atomic_exchange_n(&stop_requested_,0,__ATOMIC_ACQUIRE)){command({CommandType::Stop,0,0,0});timing_changed=true;}
@@ -74,7 +77,10 @@ void Engine::render_ports(float* output,float* cue,const float* input,size_t fra
  if(profile_clock){uint32_t now=profile_clock();profile_control=now-profile_mark;profile_mark=now;}
  // Rebuild one unused Plaits slot per subsequent quantum. Initializing all
  // sixteen during ApplySnapshot resets 384 upstream models in one callback.
- if(frames && !snapshot_applied && plaits_reset_pending_)
+ // Leave spare-slot work for quieter blocks. Allocation always prepares
+ // the requested slot synchronously, even during a long burst of notes.
+ const bool dense_attack=attacks>=8;
+ if(frames && !snapshot_applied && !dense_attack && plaits_reset_pending_)
   prepare_poly_plaits(unsigned(__builtin_ctz(plaits_reset_pending_)));
  prepare_va_candidates();build_render_bundles(unsigned(frames));
  render_audit_.control_end();dsp_profile_.control_end(generation_,snapshot_applied);dsp_profile_.cut(DspProfile::Control,unsigned(frames));
@@ -156,27 +162,127 @@ void Engine::render_ports(float* output,float* cue,const float* input,size_t fra
   // Ownership masks are maintained at every allocation and release; ascending
   // set bits preserve the prior voice mix order.
   auto& texture_next=texture_buses_[texture_read_bank_^1u];
-  unsigned requested=__atomic_load_n(&visual_requested_track_,__ATOMIC_RELAXED),focus=requested&15,visual_source=requested>>8;if(visual_tap_track_!=focus || visual_tap_source_!=visual_source || visual_tap_generation_!=generation_){visual_tap_track_=focus;visual_tap_source_=visual_source;visual_tap_generation_=generation_;visual_build_active_=false;visual_next_=sample_count_;__builtin_memset(visual_taps_,0,sizeof visual_taps_);for(float& level:visual_nodes_)level=0;}InputAudio external{0,0};bool input_valid=true;if(input){external={input[2*i],input[2*i+1]};}else input_valid=input_audio_.pop(external);external.l=isfinite(external.l)?__builtin_fmaxf(-1,__builtin_fminf(1,external.l)):0;external.r=isfinite(external.r)?__builtin_fmaxf(-1,__builtin_fminf(1,external.r)):0;input_gain_+=(input_gain_target_-input_gain_)*.002f;external.l*=input_gain_;external.r*=input_gain_;input_peaks_[0]=__builtin_fmaxf(input_peaks_[0],__builtin_fabsf(external.l));input_peaks_[1]=__builtin_fmaxf(input_peaks_[1],__builtin_fabsf(external.r));external.l=__builtin_fmaxf(-1,__builtin_fminf(1,external.l));external.r=__builtin_fmaxf(-1,__builtin_fminf(1,external.r));tuner_sum_+=tuner_source_==0?external.l:tuner_source_==1?external.r:(external.l+external.r)*.5f;if(++tuner_div_==4){tuner_ring_[tuner_write_++&1023]=tuner_sum_*.25f;tuner_div_=0;tuner_sum_=0;}visual_input_peak_=__builtin_fmaxf(visual_input_peak_,__builtin_fmaxf(__builtin_fabsf(external.l),__builtin_fabsf(external.r)));texture_buses_[texture_read_bank_][1]={external.l,external.r};visual_taps_[0][sample_count_&511]=(external.l+external.r)*.5f;
+  unsigned requested=__atomic_load_n(&visual_requested_track_,__ATOMIC_RELAXED);
+  unsigned focus=requested&15,visual_source=requested>>8;
+  if(visual_tap_track_!=focus || visual_tap_source_!=visual_source || visual_tap_generation_!=generation_){
+   visual_tap_track_=focus;visual_tap_source_=visual_source;visual_tap_generation_=generation_;
+   visual_build_active_=false;
+   // Postpone only the initial UI snapshot, never audio or tap collection.
+   const size_t delay=frames-i<rate_/1000?frames-i:rate_/1000;
+   visual_next_=sample_count_+(dense_attack?delay:0);
+   __builtin_memset(visual_taps_,0,sizeof visual_taps_);
+   for(float& level:visual_nodes_)level=0;
+  }
+  InputAudio external{0,0};bool input_valid=true;if(input){external={input[2*i],input[2*i+1]};}else input_valid=input_audio_.pop(external);external.l=isfinite(external.l)?__builtin_fmaxf(-1,__builtin_fminf(1,external.l)):0;external.r=isfinite(external.r)?__builtin_fmaxf(-1,__builtin_fminf(1,external.r)):0;input_gain_+=(input_gain_target_-input_gain_)*.002f;external.l*=input_gain_;external.r*=input_gain_;input_peaks_[0]=__builtin_fmaxf(input_peaks_[0],__builtin_fabsf(external.l));input_peaks_[1]=__builtin_fmaxf(input_peaks_[1],__builtin_fabsf(external.r));external.l=__builtin_fmaxf(-1,__builtin_fminf(1,external.l));external.r=__builtin_fmaxf(-1,__builtin_fminf(1,external.r));tuner_sum_+=tuner_source_==0?external.l:tuner_source_==1?external.r:(external.l+external.r)*.5f;if(++tuner_div_==4){tuner_ring_[tuner_write_++&1023]=tuner_sum_*.25f;tuner_div_=0;tuner_sum_=0;}visual_input_peak_=__builtin_fmaxf(visual_input_peak_,__builtin_fmaxf(__builtin_fabsf(external.l),__builtin_fabsf(external.r)));texture_buses_[texture_read_bank_][1]={external.l,external.r};visual_taps_[0][sample_count_&511]=(external.l+external.r)*.5f;
   float left=0,right=0,cue_l=0,cue_r=0,send_l=0,send_r=0,reverb_l=0,reverb_r=0,track_capture_l=0,track_capture_r=0,track_record_l=0,track_record_r=0;float group_l[8]{},group_r[8]{},group_send_l[8]{},group_send_r[8]{},group_reverb_l[8]{},group_reverb_r[8]{};bool solo=audio_has_solo();
   if(va_helper_ && va_candidate_count_ && (sample_count_&31)){DspTimingScope timer(dsp_profile_,DspProfile::system_base+DspProfile::AssistDispatch);dispatch_va_samples();}
+  // Panic silences continuous external carriers too. Preserve raw input
+  // for the recorder, input meters and tuner while monitoring is suspended.
+  const InputAudio fx_input=external_fx_suspended_?InputAudio{}:external;
   for(unsigned t=0;t<16;++t) {
    auto track_time=dsp_profile_.track_time(t);
    auto& v=voices_[t];auto& r=runtime_[t];if(v.off_at && sample_count_>=v.off_at && !hold_for_slide(t,v))note_off_main(t);
-   if(track(t).instrument==Instrument::Texture && track(t).frozen_asset>=kSampleAssets && !v.sound_locked){
+   const auto& state=track(t);
+   if(state.instrument==Instrument::Texture && state.frozen_asset>=kSampleAssets && !v.sound_locked){
     if(v.instrument==unsigned(Instrument::Resonator) && native_budget_.held(t))release_native(t);
     v.instrument=unsigned(Instrument::Texture);
    }
    if(v.instrument!=unsigned(Instrument::Texture) && v.instrument!=unsigned(Instrument::Resonator) && native_budget_.held(t))release_native(t);
-   float l=0,rr=0,kit_delay_l=0,kit_delay_r=0,kit_reverb_l=0,kit_reverb_r=0;bool held_envelope=v.instrument==unsigned(Instrument::PolySaw) || v.instrument==unsigned(Instrument::FM);if(audio_lane_mask_&(1u<<t)){if(playing_)v.sampler.next(l,rr);int clip=audio_clip_[t];if(clip>=0){l*=project_->audio[t].clips[clip].gain;rr*=project_->audio[t].clips[clip].gain;}}else if(v.instrument==unsigned(Instrument::Sampler))render_sampler_voice(v,l,rr);else render_non_sampler_voice(t,v,l,rr,held_envelope,t);
-   for(uint32_t mask=poly_track_mask_[t];mask;mask=uint32_t(mask&(mask-1))){unsigned index=unsigned(__builtin_ctz(mask));auto& p=poly_voices_[index];if(p.voice.off_at && sample_count_>=p.voice.off_at && !p.pending)release_poly(p);if(p.owner>=16 || p.pending)continue;float pl=0,pr=0;if(p.voice.instrument==unsigned(Instrument::Sampler))render_sampler_voice(p.voice,pl,pr);else render_non_sampler_voice(t,p.voice,pl,pr,true,16+index);if(p.voice.composite){const auto& fx=p.voice.leaf->fx;if(fx.present)for(unsigned n=0;n<2;++n){unsigned base=n*4,type=fx.disabled&(1u<<n)?0:unsigned(fx.inserts[base]);if(type || !p.voice.leaf->inserts[n].idle())process_profiled_insert(p.voice.leaf->inserts[n],pl,pr,type,fx.inserts[base+1],fx.inserts[base+2],fx.inserts[base+3],external.l,external.r,4);}pl*=p.voice.layer_gain*(p.voice.layer_pan>0?1-p.voice.layer_pan:1);pr*=p.voice.layer_gain*(p.voice.layer_pan<0?1+p.voice.layer_pan:1);if(fx.present){kit_delay_l+=pl*fx.delay;kit_delay_r+=pr*fx.delay;kit_reverb_l+=pl*fx.reverb;kit_reverb_r+=pr*fx.reverb;}}
-    if(p.voice.kit_pad<16){auto& voice=p.voice;if(voice.kit_insert_target[0]!=0 || !voice.kit_insert.idle()){for(unsigned n=0;n<3;++n)voice.kit_insert_current[n]+=(voice.kit_insert_target[n+1]-voice.kit_insert_current[n])*kit_mix_alpha_;process_profiled_insert(voice.kit_insert,pl,pr,unsigned(voice.kit_insert_target[0]),voice.kit_insert_current[0],voice.kit_insert_current[1],voice.kit_insert_current[2],external.l,external.r,4);}voice.kit_mix.process(pl,pr,voice.kit_mix_target[2],voice.kit_mix_target[0],voice.kit_mix_target[1],voice.kit_mix_target[3],voice.kit_mix_target[4],kit_mix_alpha_,kit_delay_l,kit_delay_r,kit_reverb_l,kit_reverb_r);}
-    p.voice.last_l=pl;p.voice.last_r=pr;l+=pl;rr+=pr;bool active=p.voice.instrument==unsigned(Instrument::ExternalMidi)?p.voice.midi_note:p.voice.instrument==unsigned(Instrument::Sampler)?p.voice.sampler.active():p.voice.instrument==unsigned(Instrument::DaisySynth)?p.voice.oscillator.daisy.active():p.voice.env>=0.00001f;if(!active){if(auto* dsp=plaits_dsp(t,p.voice))dsp->stop();capture_voice_off(p.voice);set_poly_owner(p,255);}}
+   const bool empty=v.instrument==unsigned(Instrument::Empty);
+   const uint32_t poly_mask=poly_track_mask_[t];
+   float l=0,rr=0,kit_delay_l=0,kit_delay_r=0,kit_reverb_l=0,kit_reverb_r=0;
+   auto render_voice=[&](Voice& voice,float& left,float& right,bool held,unsigned key){
+    if(voice.instrument==unsigned(Instrument::Sampler))render_sampler_voice(voice,left,right);
+    else if(voice.instrument==unsigned(Instrument::PlaitsMacro))render_plaits_voice(t,voice,left,right,key);
+    else render_non_sampler_voice(t,voice,left,right,held,key);
+   };
+   if(audio_lane_mask_&(1u<<t)){
+    if(playing_)v.sampler.next(l,rr);
+    const int clip=audio_clip_[t];
+    if(clip>=0){
+     const float gain=project_->audio[t].clips[clip].gain;
+     l*=gain;rr*=gain;
+    }
+   }else if(!empty || dsp_profile_.clock()){
+    const bool held=v.instrument==unsigned(Instrument::PolySaw) || v.instrument==unsigned(Instrument::FM);
+    render_voice(v,l,rr,held,t);
+   }
+   for(uint32_t mask=poly_mask;mask;mask&=mask-1){
+    const unsigned index=unsigned(__builtin_ctz(mask));
+    auto& p=poly_voices_[index];
+    if(p.voice.off_at && sample_count_>=p.voice.off_at && !p.pending)release_poly(p);
+    if(p.owner>=kTracks || p.pending)continue;
+    float pl=0,pr=0;
+    render_voice(p.voice,pl,pr,true,kTracks+index);
+    auto& voice=p.voice;
+    if(voice.composite){
+     const auto& fx=voice.leaf->fx;
+     if(fx.present)for(unsigned slot=0;slot<2;++slot){
+      auto& insert=voice.leaf->inserts[slot];
+      const auto* params=fx.inserts+4*slot;
+      const unsigned type=fx.disabled&(1u<<slot)?0:unsigned(params[0]);
+      if(type || !insert.idle())
+       process_profiled_insert(insert,pl,pr,type,params[1],params[2],params[3],fx_input.l,fx_input.r,4);
+     }
+     pl*=voice.layer_gain*(voice.layer_pan>0?1-voice.layer_pan:1);
+     pr*=voice.layer_gain*(voice.layer_pan<0?1+voice.layer_pan:1);
+     if(fx.present){
+      kit_delay_l+=pl*fx.delay;kit_delay_r+=pr*fx.delay;
+      kit_reverb_l+=pl*fx.reverb;kit_reverb_r+=pr*fx.reverb;
+     }
+    }
+    if(voice.kit_pad<16){
+     const auto* target=voice.kit_insert_target;
+     if(target[0]!=0 || !voice.kit_insert.idle()){
+      auto* current=voice.kit_insert_current;
+      for(unsigned n=0;n<3;++n)current[n]+=(target[n+1]-current[n])*kit_mix_alpha_;
+      process_profiled_insert(voice.kit_insert,pl,pr,unsigned(target[0]),current[0],current[1],current[2],
+                              fx_input.l,fx_input.r,4);
+     }
+     const auto* mix=voice.kit_mix_target;
+     voice.kit_mix.process(pl,pr,mix[2],mix[0],mix[1],mix[3],mix[4],kit_mix_alpha_,
+                           kit_delay_l,kit_delay_r,kit_reverb_l,kit_reverb_r);
+    }
+    voice.last_l=pl;voice.last_r=pr;l+=pl;rr+=pr;
+    bool active;
+    switch(Instrument(voice.instrument)){
+     case Instrument::ExternalMidi:active=voice.midi_note;break;
+     case Instrument::Sampler:active=voice.sampler.active();break;
+     case Instrument::DaisySynth:active=voice.oscillator.daisy.active();break;
+     default:active=voice.env>=0.00001f;break;
+    }
+    if(!active){
+     if(auto* dsp=plaits_dsp(t,voice))dsp->stop();
+     capture_voice_off(voice);
+     set_poly_owner(p,255);
+    }
+   }
    if(declick_[t].remaining){auto& d=declick_[t];l+=d.l;rr+=d.r;d.l*=.92f;d.r*=.92f;if(!--d.remaining)d.l=d.r=0;}const bool measure_node=t==visual_tap_track_ && !(sample_count_&31);auto node=[&](unsigned n){if(measure_node)visual_nodes_[n]=fmaxf(visual_nodes_[n],fmaxf(fabsf(l),fabsf(rr)));};const float dry_l=l,dry_r=rr;texture_next[19+t]={l,rr};
    r.strip_smoothing.advance<kTrackParameters+1>(r.current,r.target,i==0);
    r.lfo_phase=r.tempo_lfo.next(r.lfo_phase,r.current[7],inverse_rate_,playing_,lfo_transport_beat_,lfo_transport_fraction_,clock_period);
-   float cutoff;bool chain_live=l!=0 || rr!=0 || __builtin_fabsf(r.filter_l)>0.000001f || __builtin_fabsf(r.filter_r)>0.000001f || (!r.inserts_settled && (!r.insert[0].idle() || !r.insert[1].idle())) || r.compressor_target[5]>0.000001f || r.compressor_current[5]>0.000001f;const bool frozen_chain=track(t).frozen_asset<kSampleAssets;if(chain_live && !frozen_chain){
+   const bool audible=!audio_muted(t) && (!solo || audio_solo_track(t)) && (!(audio_lane_mask_&(1u<<t)) || !(song_mute_mask_&(1u<<t)));r.audible_gain+=((audible?1.0f:0.0f)-r.audible_gain)*0.01f;
+   for(unsigned bus=0;bus<2;++bus)r.send_pre[bus]+=((state.send_prefader&(1u<<bus)?1.0f:0.0f)-r.send_pre[bus])*0.005f;
+   const bool chain_live=l!=0 || rr!=0 ||
+       __builtin_fabsf(r.filter_l)>0.000001f || __builtin_fabsf(r.filter_r)>0.000001f ||
+       (r.external_carrier && (fx_input.l!=0 || fx_input.r!=0)) ||
+       (!r.inserts_settled && (!r.insert[0].idle() || !r.insert[1].idle())) ||
+       r.compressor_target[5]>0.000001f || r.compressor_current[5]>0.000001f;
+   const bool frozen_chain=state.frozen_asset<kSampleAssets;
+   // An empty main voice can still have poly sends, an insert tail, or a
+   // fade from the previous twin. Keep all smoothers above running even
+   // when there is nothing to mix. Capture/record inputs start at zero.
+   if(empty && !poly_mask && !chain_live && !frozen_chain && !r.compressor_active &&
+      !twin_fade_[t] && t!=twin_prepare_track_ && !(t==freeze_track_ && (twin_isolated_ || freeze_write_))){
+    texture_next[3+t]=texture_next[35+t]={0,0};
+    twin_last_l_[t]=twin_last_r_[t]=follower_next_[t]=0;
+    visual_wave_[t][sample_count_%64]=0;
+    if(t==visual_tap_track_)visual_taps_[1][sample_count_&511]=0;
+    continue;
+   }
+   if(chain_live && !frozen_chain){
+   float cutoff;
    r.pressure+=(r.pressure_target-r.pressure)*0.005f;r.pressure_depth+=(r.pressure_depth_target-r.pressure_depth)*0.005f;r.strip_mod_current+=(r.strip_mod-r.strip_mod_current)*0.005f;float lfo_depth=r.current[6]+r.strip_mod_current;if(lfo_depth>1)lfo_depth=1;cutoff=modulated_cutoff(r.current[2],lfo_depth,r.lfo_phase,r.pressure,r.pressure_depth);
-   const auto& follower=track(t).creative;follower_amount_[t]+=(float(follower.follower_amount)/100-follower_amount_[t])*0.005f;if(follower_amount_[t]!=0)cutoff=clamp_cutoff(cutoff+(follower.follower_source?follower_[follower.follower_source-1]:follower_master_)*follower_amount_[t]*2);
+   const auto& follower=state.creative;follower_amount_[t]+=(float(follower.follower_amount)/100-follower_amount_[t])*0.005f;if(follower_amount_[t]!=0)cutoff=clamp_cutoff(cutoff+(follower.follower_source?follower_[follower.follower_source-1]:follower_master_)*follower_amount_[t]*2);
    {DspTimingScope timer(dsp_profile_,DspProfile::system_base+DspProfile::Filter);if(cutoff<0.999f) { float coefficient=0.001f+cutoff*cutoff*0.95f; r.filter_l+=(l-r.filter_l)*coefficient; r.filter_r+=(rr-r.filter_r)*coefficient; l=r.filter_l; rr=r.filter_r; } else { r.filter_l=l; r.filter_r=rr; }}
    node(0);{DspTimingScope timer(dsp_profile_,DspProfile::system_base+DspProfile::Drive);l=r.drive.process(l,r.current[3]); rr=r.drive.process(rr,r.current[3]);}node(1);
    if(r.current[5]>0.001f) { if(r.crush_steps==0 || __builtin_fabsf(r.current[5]-r.crush_amount)>0.0001f){r.crush_amount=r.current[5];r.crush_steps=powf(2.0f,16-r.current[5]*12);} l=__builtin_floorf(l*r.crush_steps+0.5f)/r.crush_steps; rr=__builtin_floorf(rr*r.crush_steps+0.5f)/r.crush_steps; }
@@ -200,19 +306,17 @@ void Engine::render_ports(float* output,float* cue,const float* input,size_t fra
      const bool talk=unsigned(current[0])==kTalkFx;
      if(talk)effect.talk_pressure(r.pressure);
      const bool follow=talk && talk_pose_[t].until>sample_count_;
-     process_profiled_insert(effect,l,rr,(track(t).insert_disabled>>slot)&1?0:unsigned(current[0]),
-       follow?talk_pose_[t].xy[0]:current[1],follow?talk_pose_[t].xy[1]:current[2],current[3],external.l,external.r,slot);
+     process_profiled_insert(effect,l,rr,(state.insert_disabled>>slot)&1?0:unsigned(current[0]),
+       follow?talk_pose_[t].xy[0]:current[1],follow?talk_pose_[t].xy[1]:current[2],current[3],fx_input.l,fx_input.r,slot);
     }
    }
    }
    if(frozen_chain){r.filter_l=l;r.filter_r=rr;for(unsigned slot=0;slot<2;++slot){unsigned base=slot*4;r.insert_current[base]=0;for(unsigned p=1;p<4;++p)r.insert_current[base+p]=r.insert_target[base+p];}}if(t!=speaker_track_){l*=speech_duck_;rr*=speech_duck_;}node(4);const float insert_l=l,insert_r=rr;if((!chain_live || frozen_chain) && r.compressor_active){track_compressors_[t].reset();r.compressor_active=false;}
    // Keep freeze and POST INSERT taps before the trim: a frozen track retains
    // its preset gain, so baking the gain there would apply it twice on replay.
-   const float trim=track(t).output_trim;
+   const float trim=state.output_trim;
    if(trim!=1){l*=trim;rr*=trim;kit_delay_l*=trim;kit_delay_r*=trim;kit_reverb_l*=trim;kit_reverb_r*=trim;}
-   const bool audible=!audio_muted(t) && (!solo || audio_solo_track(t)) && (!(audio_lane_mask_&(1u<<t)) || !(song_mute_mask_&(1u<<t)));r.audible_gain+=((audible?1.0f:0.0f)-r.audible_gain)*0.01f;
    const float pan=r.current[1],level=r.current[0]*r.audible_gain,pan_l=pan>0?1-pan:1,pan_r=pan<0?1+pan:1;
-   for(unsigned bus=0;bus<2;++bus)r.send_pre[bus]+=((track(t).send_prefader&(1u<<bus)?1.0f:0.0f)-r.send_pre[bus])*0.005f;
    // Pad and composite-voice sends remain independent of the strip send.
    // Keep the pre/post fader smoothers running while a return is silent.
    auto send=[&](unsigned bus,float amount,float pad_l,float pad_r)->InputAudio{
@@ -229,7 +333,7 @@ void Engine::render_ports(float* output,float* cue,const float* input,size_t fra
    if(capture_track_index==t){track_capture_l=capture_tap==1?dry_l:capture_tap==2?insert_l:l;track_capture_r=capture_tap==1?dry_r:capture_tap==2?insert_r:rr;}if(record_track_index==t){track_record_l=record_tap==1?dry_l:record_tap==2?insert_l:l;track_record_r=record_tap==1?dry_r:record_tap==2?insert_r:rr;}if(!twin_capture_request_ && freeze_write_ && freeze_state_==2 && t==freeze_track_){if(freeze_frames_<freeze_capacity_){freeze_buffer_[freeze_frames_*2]=pcm16(insert_l);freeze_buffer_[freeze_frames_*2+1]=pcm16(insert_r);++freeze_frames_;}else freeze_state_=4;}
    float magnitude=__builtin_fabsf(l)>__builtin_fabsf(rr)?__builtin_fabsf(l):fabsf(rr);if(magnitude>visual_peak_[t])visual_peak_[t]=magnitude;
    if(t==visual_tap_track_){visual_taps_[1][sample_count_&511]=(l+rr)*.5f;}follower_next_[t]=magnitude;visual_wave_[t][sample_count_%64]=(l+rr)*0.5f;
-   unsigned group=group_for[t];if(group<8){if(track(t).output_bus){group_l[group]+=l;group_r[group]+=rr;group_send_l[group]+=delay.l;group_send_r[group]+=delay.r;group_reverb_l[group]+=reverb.l;group_reverb_r[group]+=reverb.r;}}else{if(track(t).output_bus&1){left+=l;right+=rr;send_l+=delay.l;send_r+=delay.r;reverb_l+=reverb.l;reverb_r+=reverb.r;}if(track(t).output_bus&2){cue_l+=l;cue_r+=rr;}}
+   unsigned group=group_for[t];if(group<8){if(state.output_bus){group_l[group]+=l;group_r[group]+=rr;group_send_l[group]+=delay.l;group_send_r[group]+=delay.r;group_reverb_l[group]+=reverb.l;group_reverb_r[group]+=reverb.r;}}else{if(state.output_bus&1){left+=l;right+=rr;send_l+=delay.l;send_r+=delay.r;reverb_l+=reverb.l;reverb_r+=reverb.r;}if(state.output_bus&2){cue_l+=l;cue_r+=rr;}}
   }
   if(track_talk_.pending()){auto timing=dsp_profile_.insert_time(5);track_talk_.flush();}
   if(profile_clock){uint32_t now=profile_clock();profile_tracks+=now-profile_mark;profile_mark=now;}
@@ -240,7 +344,44 @@ void Engine::render_ports(float* output,float* cue,const float* input,size_t fra
   const float stem_direct_l=left,stem_direct_r=right;
   for(unsigned mask=group_routing_cache_.routed_groups()|group_work_mask_;mask;mask&=mask-1){
    const unsigned g=unsigned(__builtin_ctz(mask));
-   const auto& bus=project_->routing.groups[g];auto& current=group_fx_current_[g];current[10]+=(group_fx_target_[g][10]-current[10])*0.005f;if(group_fx_target_[g][10]==0 && current[10]<0.000001f)current[10]=0;float dry_group_l=group_l[g],dry_group_r=group_r[g],first_l=0,first_r=0;for(unsigned slot=0;slot<2;++slot){if(slot==1){first_l=group_l[g];first_r=group_r[g];if(current[10]>0){group_l[g]+=(dry_group_l-group_l[g])*current[10];group_r[g]+=(dry_group_r-group_r[g])*current[10];}}unsigned f=slot*4,type=unsigned(group_fx_target_[g][f]);auto& insert=group_inserts_[g][slot];if(type || !insert.idle()){for(unsigned j=1;j<4;++j)current[f+j]+=(group_fx_target_[g][f+j]-current[f+j])*0.005f;process_profiled_insert(insert,group_l[g],group_r[g],type,current[f+1],current[f+2],current[f+3],external.l,external.r,2+slot);}}if(current[10]>0){group_l[g]+=(first_l-group_l[g])*(0.5f*current[10]);group_r[g]+=(first_r-group_r[g])*(0.5f*current[10]);}group_gain_[g]+=(bus.gain-group_gain_[g])*0.005f;current[8]+=(group_fx_target_[g][8]-current[8])*0.005f;current[9]+=(group_fx_target_[g][9]-current[9])*0.005f;if(bus.output&1){float gl=group_l[g]*group_gain_[g],gr=group_r[g]*group_gain_[g];left+=gl;right+=gr;send_l+=group_send_l[g]*group_gain_[g]+gl*current[8];send_r+=group_send_r[g]*group_gain_[g]+gr*current[8];reverb_l+=group_reverb_l[g]*group_gain_[g]+gl*current[9];reverb_r+=group_reverb_r[g]*group_gain_[g]+gr*current[9];}if(bus.output&2){cue_l+=group_l[g]*group_gain_[g];cue_r+=group_r[g]*group_gain_[g];}}
+   const auto& bus=project_->routing.groups[g];
+   auto& current=group_fx_current_[g];
+   const auto& target=group_fx_target_[g];
+   auto& parallel=current[10];
+   parallel+=(target[10]-parallel)*0.005f;
+   if(target[10]==0 && parallel<0.000001f)parallel=0;
+   const float dry_l=group_l[g],dry_r=group_r[g];
+   float first_l=0,first_r=0;
+   for(unsigned slot=0;slot<2;++slot){
+    // Parallel mode feeds the original signal to slot B, then blends A back in.
+    if(slot==1 && parallel>0){
+     first_l=group_l[g];first_r=group_r[g];
+     group_l[g]+=(dry_l-group_l[g])*parallel;group_r[g]+=(dry_r-group_r[g])*parallel;
+    }
+    const unsigned base=slot*4,type=unsigned(target[base]);
+    auto& insert=group_inserts_[g][slot];
+    if(!type && insert.idle())continue;
+    for(unsigned j=base+1;j<base+4;++j)current[j]+=(target[j]-current[j])*0.005f;
+    process_profiled_insert(insert,group_l[g],group_r[g],type,current[base+1],current[base+2],
+                            current[base+3],fx_input.l,fx_input.r,2+slot);
+   }
+   if(parallel>0){
+    group_l[g]+=(first_l-group_l[g])*(0.5f*parallel);
+    group_r[g]+=(first_r-group_r[g])*(0.5f*parallel);
+   }
+   group_gain_[g]+=(bus.gain-group_gain_[g])*0.005f;
+   current[8]+=(target[8]-current[8])*0.005f;
+   current[9]+=(target[9]-current[9])*0.005f;
+   if(bus.output&1){
+    const float gl=group_l[g]*group_gain_[g],gr=group_r[g]*group_gain_[g];
+    left+=gl;right+=gr;
+    send_l+=group_send_l[g]*group_gain_[g]+gl*current[8];
+    send_r+=group_send_r[g]*group_gain_[g]+gr*current[8];
+    reverb_l+=group_reverb_l[g]*group_gain_[g]+gl*current[9];
+    reverb_r+=group_reverb_r[g]*group_gain_[g]+gr*current[9];
+   }
+   if(bus.output&2){cue_l+=group_l[g]*group_gain_[g];cue_r+=group_r[g]*group_gain_[g];}
+  }
   master_smoothing_.advance<12>(effects_current_,effects_target_,i==0);
   effects_current_[12]=effects_target_[12];
   const float stem_dry_l=left,stem_dry_r=right;
@@ -279,6 +420,11 @@ void Engine::render_ports(float* output,float* cue,const float* input,size_t fra
   // never has to build all 16 tracks in one burst. A project replacement
   // invalidates any in-progress snapshot before it can reach the UI.
   if(visual_build_active_ && visual_build_.generation!=generation_)visual_build_active_=false;
+  if(!visual_build_active_ && sample_count_>=visual_next_ && !visual_frames_.free_space()){
+   // The LCD task is behind. Retry at 1 ms rather than building a frame
+   // that cannot be published, or polling the other core on every sample.
+   visual_next_=sample_count_+rate_/1000;
+  }
   if(!visual_build_active_ && sample_count_>=visual_next_){
    visual_next_=sample_count_+rate_/20;auto& frame=visual_build_;frame.preview_ticket=preview_ticket_;frame.preview_position=preview_.normalized_position();frame.preview_active=preview_.active();frame.delay_input=visual_delay_input_;visual_delay_input_=0;frame.sample=sample_count_;frame.taps.sample=sample_count_;frame.taps.generation=generation_;frame.taps.track=visual_tap_track_;frame.taps.source=visual_tap_source_;frame.taps.rate=rate_;frame.limiter_main=visual_limit_main_;frame.limiter_cue=visual_limit_cue_;frame.invalid_audio=visual_invalid_audio_;frame.generation=generation_;frame.rate=rate_;for(unsigned e=0;e<13;++e){frame.effects[e]=effects_current_[e];frame.effects_origin[e]=effects_origin_[e];}frame.compressor_reduction=compressor_.reduction();frame.compressor_input=compressor_.detector();frame.performance_fx_phase=performance_fx_.visual_phase();frame.performance_fx_actual_mode=uint8_t(performance_fx_.visual_mode());for(unsigned t=0;t<16;++t){for(unsigned i=0;i<7;++i)frame.track_compressor[t][i]=runtime_[t].compressor_current[i];frame.track_compressor_reduction[t]=track_compressors_[t].reduction();frame.track_compressor_input[t]=track_compressors_[t].detector();}frame.gesture_phase=float(gesture_phase_)/(uint64_t(rate_)*60*project_->gesture.ticks);frame.gesture_morph=gesture_overlay_.morph_active;frame.morph_position=gesture_overlay_.morph_active?gesture_overlay_.morph:project_->morph_position;for(unsigned m=0;m<8;++m){frame.macro_active[m]=gesture_overlay_.macro_active[m];frame.macro_value[m]=gesture_overlay_.macro_active[m]?gesture_overlay_.macros[m]:project_->macros[m].value;}frame.playing=playing_;frame.performance_fx_pending=performance_fx_quantize_pending_!=0;frame.performance_fx_mode=uint8_t(performance_fx_applied_);frame.performance_fx_amount=performance_fx_manual_mode_==PerformanceFx::Off?performance_fx_auto_amount_:performance_fx_manual_amount_;frame.song_position=song_position_;frame.input_peak=visual_input_peak_;for(unsigned n=0;n<2;++n){frame.input_lr[n]=input_peaks_[n];input_peaks_[n]=0;}for(unsigned n=0;n<1024;++n)frame.tuner_samples[n]=tuner_ring_[(tuner_write_+n)&1023];frame.cue_peak=visual_cue_peak_;visual_input_peak_=visual_cue_peak_=0;frame.master_peak=visual_master_peak_;visual_master_peak_=0;for(unsigned n=0;n<64;++n)frame.master_wave[n]=visual_master_wave_[(sample_count_+n)%64];for(unsigned n=0;n<512;++n)frame.record_wave[n]=record_wave_[(record_write_+n)&511];frame.record_write=record_write_;frame.record_columns=record_columns_total_;{unsigned rs=__atomic_load_n(&live_record_state_,__ATOMIC_RELAXED);frame.record_active=rs==2 || rs==5;frame.song_section=song_section_;frame.song_bar=song_bars_;frame.song_bars=song_section_bars_;frame.song_tick=song_elapsed_ticks_;frame.song_ticks=song_duration_ticks_;frame.song_snapshot=song_snapshot_;frame.song_muted=song_mute_mask_;frame.song_solo=snapshot_solo_;frame.song_active=playing_ && !scene_take_.active() && project_->song.enabled && project_->song.length && !song_finished_;}frame.beat=float(bar_phase_%(clock_period*4))/float(clock_period*4);frame.bar_phase=float(bar_phase_%(clock_period*16))/float(clock_period*16);
    visual_build_track_=0;visual_build_active_=true;
@@ -292,7 +438,7 @@ void Engine::render_ports(float* output,float* cue,const float* input,size_t fra
    auto audit_visual_clock=render_audit_.clock();unsigned audit_visual_at=audit_visual_clock?audit_visual_clock():0;
    auto visual_clock=dsp_profile_.control_clock();unsigned visual_started=visual_clock?visual_clock():0;
    auto& frame=visual_build_;
-   unsigned t=visual_build_track_++;for(unsigned tap=0;tap<3;++tap)for(unsigned n=0;n<32;++n)frame.taps.pcm[tap][t*32+n]=visual_taps_[tap][(frame.taps.sample+t*32+n)&511];frame.multitimbral=multitimbral_;frame.module_reason[t]=module_reason_[t];frame.module_slot[t]=module_slot_[t];frame.attached_instrument[t]=uint8_t(track(t).instrument);frame.layer_failure[t]=layer_failure_[t];{auto& r=runtime_[t];const bool plain=plain_visual_parameters(t);ModRuntime mod=plain?ModRuntime{}:mod_runtime(t);Voice* display_voice=&voices_[t];if(live_poly_capable(track(t).instrument)){uint64_t newest=0;bool found=false;for(auto& poly:poly_voices_)if(poly.owner==t && ((poly.voice.instrument==unsigned(Instrument::Sampler) && poly.voice.sampler.active()) || (poly.voice.instrument!=unsigned(Instrument::Sampler) && poly.voice.env>=0.00001f)) && (!found || poly.age>=newest)){display_voice=&poly.voice;newest=poly.age;found=true;}}auto& v=*display_voice;for(unsigned i=0;i<7;++i){const auto target=engine_target(Instrument::Sampler,i);const float base=v.sound_locked?v.locked_sample_parameters[i]:track(t).sample_edit.*sample_parameter_member(i);frame.sample_values[t][i]=plain?clamp_target(target,base):resolve_target_value(*project_,track(t),t,target,base,r.active_locks,unsigned(r.automation_cell),control_all_,control_all_id_,control_all_delta_,r.automation_live,&gesture_overlay_,r.pattern,nullptr,&mod).value;}for(unsigned i=0;i<8;++i)frame.track_insert[t][i]=r.insert[i/4].idle()?r.insert_target[i]:r.insert_current[i];frame.reverb_send[t]=r.current[kReverbSmoother];for(unsigned n=0;n<6;++n){frame.node_activity[t][n]=t==visual_tap_track_?visual_nodes_[n]:0;if(t==visual_tap_track_)visual_nodes_[n]=0;}frame.peak[t]=visual_peak_[t];visual_peak_[t]=0;frame.envelope[t]=v.env;publish_voice_visual(frame,t,v);v.wavetable.visual_controls(frame.wavetable_controls[t]);v.additive.spectrum(frame.harmonics[t]);frame.wavetable_position[t]=v.wavetable.position();frame.wavetable_phase[t]=v.wavetable.scan_phase();for(unsigned slot=0;slot<2;++slot){r.insert[slot].vocoder_levels(frame.vocoder_bands[t][slot]);frame.insert_activity[t][slot]=r.insert[slot].activity();if(t<8){group_inserts_[t][slot].vocoder_levels(frame.group_vocoder_bands[t][slot]);frame.group_insert_activity[t][slot]=group_inserts_[t][slot].activity();}}frame.pitch_bend[t]=r.expression_bend;frame.expression_pressure[t]=uint8_t(r.pressure_target*127+0.5f);frame.expression_pattern[t]=r.pattern;frame.pressure_depth[t]=r.pressure_depth;frame.lfo_phase[t]=r.lfo_phase;frame.lfo_synced[t]=r.tempo_lfo.active;frame.lfo_division[t]=r.tempo_lfo.division;frame.sample_position[t]=v.sample_origin+v.sampler.normalized_position()*v.sample_extent;frame.sample_slot[t]=v.sample_slot;frame.sample_active[t]=v.sampler.active();for(unsigned lane=0;lane<6;++lane)frame.lanes[t][lane]=creative_[t].lanes[lane];frame.creative_position[t]=creative_[t].position;frame.creative_second[t]=creative_[t].second_position;frame.gene_size[t]=creative_[t].grain;for(unsigned b=0;b<16;++b)frame.spectrum[t][b]=creative_[t].spectrum[b];frame.texture_frozen[t]=textures_ && textures_[t].frozen();frame.note[t]=v.note;frame.instrument[t]=v.instrument;frame.pattern[t]=v.source_pattern;frame.model[t]=v.model;for(unsigned p=0;p<5;++p)frame.parameters[t][p]=v.parameters[p];for(unsigned p=0;p<8;++p){frame.track_parameters[t][p]=r.current[p];frame.sources[t][p]=plain?0:uint8_t(resolve_parameter(*project_,track(t),t,uint16_t(p+1),r.active_locks,unsigned(r.automation_cell),control_all_,control_all_id_,control_all_delta_,nullptr,r.automation_live,&gesture_overlay_,r.pattern,nullptr,nullptr,&mod).sources);}for(unsigned i=0;i<8;++i){uint32_t key=__atomic_load_n(&visual_control_request_[i],__ATOMIC_RELAXED);if((key>>16)==t){uint16_t target=uint16_t(key);frame.controls_target[i]=key;if(target>=384 && target<472){
+   unsigned t=visual_build_track_++;for(unsigned tap=0;tap<3;++tap)for(unsigned n=0;n<32;++n)frame.taps.pcm[tap][t*32+n]=visual_taps_[tap][(frame.taps.sample+t*32+n)&511];frame.multitimbral=multitimbral_;frame.module_reason[t]=module_reason_[t];frame.module_slot[t]=module_slot_[t];frame.attached_instrument[t]=uint8_t(track(t).instrument);frame.layer_failure[t]=layer_failure_[t];{auto& r=runtime_[t];const bool plain=unmodulated_track(t);ModRuntime mod=plain?ModRuntime{}:mod_runtime(t);Voice* display_voice=&voices_[t];if(live_poly_capable(track(t).instrument)){uint64_t newest=0;bool found=false;for(auto& poly:poly_voices_)if(poly.owner==t && ((poly.voice.instrument==unsigned(Instrument::Sampler) && poly.voice.sampler.active()) || (poly.voice.instrument!=unsigned(Instrument::Sampler) && poly.voice.env>=0.00001f)) && (!found || poly.age>=newest)){display_voice=&poly.voice;newest=poly.age;found=true;}}auto& v=*display_voice;for(unsigned i=0;i<7;++i){const auto target=engine_target(Instrument::Sampler,i);const float base=v.sound_locked?v.locked_sample_parameters[i]:track(t).sample_edit.*sample_parameter_member(i);frame.sample_values[t][i]=plain?clamp_target(target,base):resolve_target_value(*project_,track(t),t,target,base,r.active_locks,unsigned(r.automation_cell),control_all_,control_all_id_,control_all_delta_,r.automation_live,&gesture_overlay_,r.pattern,nullptr,&mod).value;}for(unsigned i=0;i<8;++i)frame.track_insert[t][i]=r.insert[i/4].idle()?r.insert_target[i]:r.insert_current[i];frame.reverb_send[t]=r.current[kReverbSmoother];for(unsigned n=0;n<6;++n){frame.node_activity[t][n]=t==visual_tap_track_?visual_nodes_[n]:0;if(t==visual_tap_track_)visual_nodes_[n]=0;}frame.peak[t]=visual_peak_[t];visual_peak_[t]=0;frame.envelope[t]=v.env;publish_voice_visual(frame,t,v);v.wavetable.visual_controls(frame.wavetable_controls[t]);v.additive.spectrum(frame.harmonics[t]);frame.wavetable_position[t]=v.wavetable.position();frame.wavetable_phase[t]=v.wavetable.scan_phase();for(unsigned slot=0;slot<2;++slot){r.insert[slot].vocoder_levels(frame.vocoder_bands[t][slot]);frame.insert_activity[t][slot]=r.insert[slot].activity();if(t<8){group_inserts_[t][slot].vocoder_levels(frame.group_vocoder_bands[t][slot]);frame.group_insert_activity[t][slot]=group_inserts_[t][slot].activity();}}frame.pitch_bend[t]=r.expression_bend;frame.expression_pressure[t]=uint8_t(r.pressure_target*127+0.5f);frame.expression_pattern[t]=r.pattern;frame.pressure_depth[t]=r.pressure_depth;frame.lfo_phase[t]=r.lfo_phase;frame.lfo_synced[t]=r.tempo_lfo.active;frame.lfo_division[t]=r.tempo_lfo.division;frame.sample_position[t]=v.sample_origin+v.sampler.normalized_position()*v.sample_extent;frame.sample_slot[t]=v.sample_slot;frame.sample_active[t]=v.sampler.active();for(unsigned lane=0;lane<6;++lane)frame.lanes[t][lane]=creative_[t].lanes[lane];frame.creative_position[t]=creative_[t].position;frame.creative_second[t]=creative_[t].second_position;frame.gene_size[t]=creative_[t].grain;for(unsigned b=0;b<16;++b)frame.spectrum[t][b]=creative_[t].spectrum[b];frame.texture_frozen[t]=textures_ && textures_[t].frozen();frame.note[t]=v.note;frame.instrument[t]=v.instrument;frame.pattern[t]=v.source_pattern;frame.model[t]=v.model;for(unsigned p=0;p<5;++p)frame.parameters[t][p]=v.parameters[p];for(unsigned p=0;p<8;++p){frame.track_parameters[t][p]=r.current[p];frame.sources[t][p]=plain?0:uint8_t(resolve_parameter(*project_,track(t),t,uint16_t(p+1),r.active_locks,unsigned(r.automation_cell),control_all_,control_all_id_,control_all_delta_,nullptr,r.automation_live,&gesture_overlay_,r.pattern,nullptr,nullptr,&mod).sources);}for(unsigned i=0;i<8;++i){uint32_t key=__atomic_load_n(&visual_control_request_[i],__ATOMIC_RELAXED);if((key>>16)==t){uint16_t target=uint16_t(key);frame.controls_target[i]=key;if(target>=384 && target<472){
      unsigned g=target<448?group_fx_group(target):target<464?(target-448)/2:target-464;
      unsigned field=target<448?group_fx_field(target):target<464?8+(target-448)%2:10;
      frame.controls_value[i]=group_fx_target_[g][field];frame.controls_origin[i]=group_origin_[target-384];

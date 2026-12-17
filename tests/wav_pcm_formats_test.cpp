@@ -1,4 +1,5 @@
 #include "wav_sampler.h"
+#include "wav_writer.h"
 struct ReferenceReader:groove::ISampleReader {groove::WavView source{};bool read_frame(uint32_t frame,unsigned channel,float& result)override{result=groove::wav_sample(source,frame,channel);return true;}uint32_t underruns()const override{return 0;}};
 #include <cassert>
 #include <cmath>
@@ -33,7 +34,33 @@ static std::vector<uint8_t> pcm(unsigned bits, const std::vector<uint8_t>& data)
   for (unsigned i = 0; i < data.size(); ++i) wav[44 + i] = data[i];
   return wav;
 }
+static void header_limits() {
+  using namespace groove;
+  uint8_t wav[44+8*4]{};
+  for (unsigned bytes : {2u,4u,8u}) {
+    auto header = [&](uint32_t frames, uint32_t rate) {
+      if (bytes == 8) return wav_header_float32(wav,frames,rate);
+      if (bytes == 4) return wav_header(wav,frames,rate);
+      return wav_header_ch(wav,frames,rate,1);
+    };
+    assert(header(0,48000) && wav_u32(wav+4)==36 && !wav_u32(wav+40));
+    assert(header(4,44100));
+    WavView view;
+    assert(parse_wav(wav,44+4*bytes,view));
+    assert(view.frames==4 && view.rate==44100 && view.channels==(bytes==2?1:2));
+    assert(view.format==(bytes==8?3:1) && wav_frame_bytes(view)==bytes);
+    assert(wav_u32(wav+28)==44100*bytes);
+    const uint32_t max_frames=(UINT32_MAX-36)/bytes;
+    const uint32_t max_rate=UINT32_MAX/bytes;
+    assert(header(max_frames,max_rate));
+    assert(!header(max_frames+1,44100));
+    assert(!header(4,max_rate+1));
+    assert(wav_u32(wav+40)==max_frames*bytes && wav_u32(wav+28)==max_rate*bytes);
+  }
+  assert(!wav_header_ch(wav,4,48000,3) && !wav_header(wav,4,0));
+}
 int main() {
+  header_limits();
   using namespace groove;
   for (unsigned bits : {8u, 32u}) {
     const std::vector<uint8_t> samples = bits == 8
@@ -51,6 +78,8 @@ int main() {
     float left, right;
     voice.next(left, right);
     assert(left == -1.0f && right == -1.0f);
+    assert(!voice.start_region(view,48000,view.frames,1,false));
+    assert(!voice.active());
     wav[32] = 2;
     assert(!parse_wav(wav.data(), wav.size(), view));
   }

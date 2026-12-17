@@ -7,7 +7,15 @@
 #include "instrument_math.h"
 #include <math.h>
 namespace groove {
-void Engine::refresh_cc(unsigned t){auto& r=runtime_[t];const auto& state=track(t);if(state.instrument!=Instrument::ExternalMidi){r.nrpn_channel=255;r.cc_channel=255;r.program_channel=255;return;}
+void Engine::refresh_cc(unsigned t){
+ auto& r=runtime_[t];const auto& state=track(t);
+ if(state.instrument!=Instrument::ExternalMidi){
+  // Returning to the same external channel still needs the full bank,
+  // program and controller state, even if no controller value changed.
+  r.nrpn_channel=r.cc_channel=r.program_channel=255;
+  r.cc_primed=false;
+  return;
+ }
  {uint64_t h=1469598103934665603ULL;auto mix=[&](uint64_t v){h^=v;h*=1099511628211ULL;};auto mixf=[&](float f){uint32_t u;__builtin_memcpy(&u,&f,4);mix(u);};
   mix(cc_generation_);mix(r.pattern);mix(r.automation_cell);mix(r.automation_live?1:0);mix(control_all_?1:0);mix(control_all_id_);mixf(control_all_delta_);mix(state.midi_channel);mix(state.midi_program);mix(project_->morph_enabled?1:0);mixf(project_->morph_position);
   for(unsigned i=0;i<16;i+=8){uint64_t w;__builtin_memcpy(&w,&state.midi_cc_used[i],8);mix(w);}
@@ -187,7 +195,9 @@ void Engine::refresh_parameters(unsigned t,const StepState* step) {
  for(unsigned m=0;m<8 && !layered;++m)layered=project_->macros[m].active || gesture_overlay_.macro_active[m];
  for(const auto& lock:r.active_locks)layered|=lock.enabled;
  if(r.automation_live)for(const auto& lane:state.automation)layered|=lane.enabled;
- refresh_expression(t,!layered);
+ const bool new_channel=state.instrument==Instrument::ExternalMidi && r.program_channel!=state.midi_channel;
+ if(new_channel)refresh_cc(t);
+ if(!refresh_expression(t,!layered))expression_resend_mask_|=uint16_t(1u<<t);
  StripParameters strip(state);
  if(layered)resolve_strip_parameters(strip,strip_morph_[t],*project_,state,t,r.active_locks,
    unsigned(r.automation_cell),r.automation_live,gesture_overlay_,r.pattern,mod,control_all_,control_all_id_,control_all_delta_);
@@ -214,9 +224,17 @@ void Engine::refresh_parameters(unsigned t,const StepState* step) {
   if(v.kit_pad<16 && v.instrument==unsigned(Instrument::Sampler) && v.sampler.active()){float speed=!v.sound_locked && v.sampler_source_epoch==sampler_source_epoch_[t]?track(t).kit.pads[v.kit_pad].edit.speed:v.kit_speed_value,tuning=project_->tuning[v.note%12];if(v.pitch_bend!=v.kit_speed_bend || tuning!=v.kit_speed_tuning || speed!=v.kit_speed_value){float pitch=powf(2,(float(v.note)+tuning/100+v.pitch_bend-v.sample_root)/12);v.sampler.speed(float(v.sample.rate)/rate_*pitch*speed);v.kit_speed_bend=v.pitch_bend;v.kit_speed_tuning=tuning;v.kit_speed_value=speed;}}else if(v.kit_pad>=16 && v.instrument==unsigned(Instrument::Sampler) && v.sampler.active()){float speed=sampler_speed(t,v,mod);float pitch=powf(2,(float(v.note)+project_->tuning[v.note%12]/100+v.pitch_bend-v.sample_root)/12);v.sampler.speed(float(v.sample.rate)/rate_*pitch*speed);}}
  for(unsigned i=0;i<7;++i)r.compressor_target[i]=strip.values[StripParameters::index(87)+i];
  for(unsigned i=0;i<8;++i)r.insert_target[i]=strip.values[StripParameters::index(94)+i];
+ // A vocoder with an external carrier can produce audio without a note.
+ // Resolve both slots at control rate, including locks and live bypass.
+ r.external_carrier=false;
+ for(unsigned slot=0;slot<2;++slot){
+  const auto* fx=r.insert_target+4*slot;
+  if(!(state.insert_disabled&(1u<<slot)) && unsigned(fx[0])==kVocoderFx &&
+     fx_choice_index(fx[2],4) && fx[3]>0)r.external_carrier=true;
+ }
  r.inserts_settled=false;
  if(state.instrument==Instrument::DaisySynth){const auto& descriptor=*engine_descriptor(unsigned(Instrument::DaisySynth));float values[4],adsr[4];for(unsigned i=0;i<4;++i)values[i]=resolve_target_value(*project_,state,t,engine_target(Instrument::DaisySynth,i),engine_parameter_value(state,i),r.active_locks,unsigned(r.automation_cell),control_all_,control_all_id_,control_all_delta_,r.automation_live,&gesture_overlay_,r.pattern,nullptr,&mod).value;descriptor.bind(descriptor.parameters,values,4,{nullptr,nullptr,nullptr,adsr});if(!voices_[t].sound_locked)voices_[t].oscillator.daisy_adsr(adsr[0],adsr[1],adsr[2],adsr[3]);for(auto& p:poly_voices_)if(p.owner==t && !p.voice.sound_locked)p.voice.oscillator.daisy_adsr(adsr[0],adsr[1],adsr[2],adsr[3]);}
  chimera_load_dirty_=true;
- refresh_cc(t);
+ if(!new_channel)refresh_cc(t);
 }
 }

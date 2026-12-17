@@ -65,6 +65,13 @@ public:
  }
  bool read(const char* path,uint64_t offset,void* data,unsigned wanted,unsigned& got)override{got=0;FILE* f=std::fopen(path,"rb");if(!f)return false;bool ok=fseeko(f,off_t(offset),SEEK_SET)==0;if(ok){got=std::fread(data,1,wanted,f);ok=!std::ferror(f);}return std::fclose(f)==0 && ok;}
  bool write(const char* path,uint64_t offset,const void* data,unsigned n,bool truncate)override{FILE* f=std::fopen(path,truncate?"wb":"r+b");if(!f)return false;bool ok=fseeko(f,off_t(offset),SEEK_SET)==0 && std::fwrite(data,1,n,f)==n && std::fflush(f)==0 && fsync(fileno(f))==0;return std::fclose(f)==0 && ok;}
+ bool finish_recording(const char* path,const void* header,unsigned bytes,uint64_t length)override{
+  // A free loop may round down to a bar. Never extend a short payload.
+  const uint64_t actual=size(path);
+  if(length<bytes || length>actual || length>UINT32_MAX)return false;
+  if(actual!=length && ::truncate(path,off_t(length))!=0)return false;
+  return write(path,0,header,bytes,false);
+ }
  bool move(const char* a,const char* b)override{return std::rename(a,b)==0;}bool remove(const char* p)override{return std::remove(p)==0 || access(p,F_OK)!=0;}
  bool directory(const char* p)override{struct stat s{};if(stat(p,&s)==0)return S_ISDIR(s.st_mode);return mkdir(p,0755)==0;}
  bool exists(const char* p)override{struct stat s{};return stat(p,&s)==0;}

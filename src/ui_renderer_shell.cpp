@@ -380,7 +380,7 @@ auto UiRenderer::hints(const Performance& perf,const SoundModRoutes& routes) -> 
     const char* src=lines.lines[item];
     while(*src){
      char line[160]{};unsigned n=0,last_space=0;
-     while(src[n] && n<sizeof(line)-1){
+     while(n<sizeof(line)-1 && src[n]){
       line[n]=src[n];
       if(ui::text_width(line,Font::Small)>430){line[n]=0;break;}
       if(src[n]==' ')last_space=n;

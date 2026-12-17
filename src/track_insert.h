@@ -32,15 +32,26 @@ public:
  float activity()const{return idle()?0:activity_;}
  void bind_talk(TrackTalkGroups& groups,unsigned index){talk_groups_=&groups;talk_index_=index;}
  void talk_pressure(float pressure){talk_pressure_=pressure;}
- void vocoder_levels(float* out)const{if(mode_==19 && wet_>.00001f)vocoder_.levels(out);else for(unsigned i=0;i<16;++i)out[i]=0;}
+ void vocoder_levels(float* out)const{if(mode_==kVocoderFx && wet_>.00001f)vocoder_.levels(out);else for(unsigned i=0;i<16;++i)out[i]=0;}
  bool reserves_talk(unsigned requested)const{return requested==kTalkFx || mode_==kTalkFx;}
  bool idle()const{return mode_==0 && wet_<0.0001f;}
  __attribute__((always_inline)) inline void process(float& left,float& right,unsigned requested,float a,float b,float mix,float input_l=0,float input_r=0){
   // Exact dry bypass: no coefficient, fade, validation or DSP work.
   if(!requested && !mode_ && wet_==0)return;
   if(!fx_descriptor(requested))requested=0;
-  if(mode_!=requested){wet_+=(0-wet_)*0.025f;if(wet_<0.001f){mode_=requested;wet_=phase_=0;counter_=0;reset_mode();cached_a_=cached_b_=-1;}}
-  else wet_+=((mode_?mix:0)-wet_)*0.01f;
+  if(mode_!=requested){
+   // The replacement's controls may have entirely different meanings.
+   // Hold the old controls until its wet signal has faded to dry.
+   a=last_a_;b=last_b_;
+   wet_+=(0-wet_)*0.025f;
+   if(wet_<0.001f){
+    mode_=requested;wet_=phase_=0;counter_=0;
+    reset_mode();cached_a_=cached_b_=-1;
+   }
+  }else{
+   last_a_=a;last_b_=b;
+   wet_+=((mode_?mix:0)-wet_)*0.01f;
+  }
   if(!mode_ || wet_<0.00001f)return;
   if(!counter_){if(mode_<=4){bool change_a=a!=cached_a_,change_b=b!=cached_b_,first=cached_a_<0;if(change_a || change_b || first){float hz=20+(float(rate_)*0.30f-20)*a*a;auto& f=filter_[0];if(change_a)f.SetFreq(hz);if(change_b)f.SetRes(b*0.85f);if(first)f.SetDrive(0);filter_[1].CopyCoefficientsFrom(f);cached_a_=a;cached_b_=b;}}else if(mode_==6 && a!=cached_a_){folder_.SetGain(1+8*a);folder_.SetOffset(0);cached_a_=a;}else if(mode_==10){hold_period_=1+unsigned(a*a*96);quant_=float(1u<<(1+unsigned((1-b)*14)));inverse_quant_=1/quant_;}else if(mode_==12 && b!=cached_b_){coefficient_=1-expf(-inverse_rate_/(0.01f+b*b));cached_b_=b;}else if(mode_==13 && b!=cached_b_){float hz=200+7800*b*b;coefficient_=1-expf(-6.2831853f*hz*inverse_rate_);cached_b_=b;}else if(mode_>=16 && mode_<=18){mod_increment_=(0.1f+5*a*a)*inverse_rate_;mod_depth_parameter_=b;if(mode_<=17){mod_base_=float(rate_)*(mode_==16?0.012f:0.002f);mod_depth_=float(rate_)*(mode_==16?0.007f:0.0015f)*b;mod_needs_clip_=mod_base_-mod_depth_<1 || mod_base_+mod_depth_>kModFrames-2;}else{float p=phase_+mod_increment_;if(p>=1)p-=1;float q=p+0.25f;if(q>=1)q-=1;float t[2]={1-4*__builtin_fabsf(p-0.5f),1-4*__builtin_fabsf(q-0.5f)};for(unsigned ch=0;ch<2;++ch)mod_target_[ch]=modulation_decay(6.2831853f*(300+(200+4500*b)*(0.5f+0.5f*t[ch]))*inverse_rate_);}}counter_=64;}--counter_;
   float in_l=left,in_r=right;float safe_l=isfinite(left)?finite_insert_clip(left,4):0,safe_r=isfinite(right)?finite_insert_clip(right,4):0;float out_l=safe_l,out_r=safe_r;
@@ -60,7 +71,7 @@ public:
   else if(mode_==13){low_l_+=(safe_l-low_l_)*coefficient_;low_r_+=(safe_r-low_r_)*coefficient_;float tilt=(a-0.5f)*1.5f;out_l=low_l_*(1-tilt)+(safe_l-low_l_)*(1+tilt);out_r=low_r_*(1-tilt)+(safe_r-low_r_)*(1+tilt);}
   else if(mode_==14){float mid=(safe_l+safe_r)*0.5f,side=(safe_l-safe_r)*a;out_l=(mid+side)*(b<=0.5f?1:2*(1-b));out_r=(mid-side)*(b>=0.5f?1:2*b);}
   else if(mode_==15){float limit=1-0.9f*b,gain=1+7*a;out_l=__builtin_fmaxf(-limit,__builtin_fminf(limit,safe_l*gain));out_r=__builtin_fmaxf(-limit,__builtin_fminf(limit,safe_r*gain));}
-  else if(mode_==19){input_l=isfinite(input_l)?finite_insert_clip(input_l,4):0;input_r=isfinite(input_r)?finite_insert_clip(input_r,4):0;unsigned mod=fx_choice_index(a,3),carrier=fx_choice_index(b,4);float input_mod=mod==0?input_l:mod==1?input_r:(input_l+input_r)*.5f;if(carrier){out_l=carrier==1?input_l:carrier==2?input_r:input_l;out_r=carrier==1?input_l:carrier==2?input_r:input_r;}vocoder_.process(out_l,out_r,input_mod);}
+  else if(mode_==kVocoderFx){input_l=isfinite(input_l)?finite_insert_clip(input_l,4):0;input_r=isfinite(input_r)?finite_insert_clip(input_r,4):0;unsigned mod=fx_choice_index(a,3),carrier=fx_choice_index(b,4);float input_mod=mod==0?input_l:mod==1?input_r:(input_l+input_r)*.5f;if(carrier){out_l=carrier==1?input_l:carrier==2?input_r:input_l;out_r=carrier==1?input_l:carrier==2?input_r:input_r;}vocoder_.process(out_l,out_r,input_mod);}
   else if(mode_==kTalkFx){
    const float excitation=(safe_l+safe_r)*(.5f+.35f*talk_pressure_);
    out_l=out_r=talk_groups_?talk_groups_->collect(talk_index_,excitation,a,b):talk_.process(excitation,a,b);
@@ -96,13 +107,13 @@ private:
     for(float& stage:mod_state_[ch])stage=0;
    }
    break;
-  case 19:vocoder_.reset();break;
+  case kVocoderFx:vocoder_.reset();break;
   case 20:pitch_.reset();break;
   case 21:rotary_.reset();break;
   case kTalkFx:if(talk_groups_)talk_groups_->reset(talk_index_);else talk_.reset();break;
   }
  }
- float activity_=0;
+ float activity_=0,last_a_=0,last_b_=0;
  unsigned rate_=48000,mode_=0,counter_=0,hold_count_=0,hold_period_=1;float inverse_rate_=1.0f/48000,wet_=0,phase_=0,cached_a_=-1,cached_b_=-1;
  float held_l_=0,held_r_=0,low_l_=0,low_r_=0,gate_=0,coefficient_=0,quant_=1,inverse_quant_=1,attack_=0;bool gate_open_=false;
  float* mod_buffer_=nullptr;unsigned mod_write_=0,mod_age_=0;bool mod_needs_clip_=false;float mod_increment_=0,mod_base_=0,mod_depth_=0,mod_depth_parameter_=0;float mod_target_[2]{},mod_coefficient_[2]{},mod_feedback_[2]{},mod_state_[2][4]{};
