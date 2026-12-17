@@ -15,20 +15,92 @@ bool Engine::recording_position(unsigned t,unsigned velocity,unsigned& cell,uint
  if(!quantized){int64_t period=int64_t(period_q32>>32);if(period<1)period=1;const auto& pattern=project_->patterns[r.pattern];auto baseline=[&](int64_t grid,unsigned step,int64_t duration){return grid+((step&1)?duration*pattern.swing/400:0)+duration*groove_timing(state.groove,step)*state.groove.amount/38400;};int64_t last_period=int64_t(r.last_period_q32>>32);if(last_period<1)last_period=period;int64_t next=baseline(int64_t(r.grid),r.position,period),previous=baseline(int64_t(r.last_grid),r.last_step,last_period),now=int64_t(sample_count_);use_previous=r.last_period_q32 && fabs(double(now-previous))<=fabs(double(now-next));cell=use_previous?r.last_step:r.position;int64_t base=use_previous?previous:next,duration=use_previous?last_period:period;int micro=bounded(int(lround(double(now-base)*384.0/double(duration))),-192,192);timing=uint16_t(micro+193);}
  return true;
 }
-void Engine::record_kit_hit(unsigned t,unsigned pad,unsigned velocity){unsigned rcell=0;uint16_t rt=0;bool rp=false;if(pad<16 && recording_position(t,velocity,rcell,rt,rp,false,false))retro_push(t,rcell,runtime_[t].pattern,1,pad,velocity,rt,runtime_[t].step_serial);unsigned cell=0;uint16_t timing=0;bool previous=false;if(pad>=16 || !recording_position(t,velocity,cell,timing,previous,true,project_->ui.note_quantized))return;event(EngineEventType::RecordedKitHit,uint8_t(t),uint8_t(cell),runtime_[t].pattern,uint16_t(pad),float(velocity),timing,0,0,recording_take_);}
+static uint16_t gate_units(uint64_t samples,uint64_t period){
+ const double units=double(samples)*(96.0*4294967296.0)/double(period);
+ return units>=384?384:units<1?1:uint16_t(units+0.5);
+}
+void Engine::retro_push(unsigned t,unsigned cell,unsigned kind,unsigned note,unsigned velocity,uint16_t timing,
+                        bool gated,unsigned key,unsigned channel){
+ auto& mask=retro_open_[retro_head_/64];
+ const uint64_t bit=uint64_t(1)<<(retro_head_%64);
+ mask&=~bit; // An overwritten note must never receive a later release.
+ const auto& r=runtime_[t];
+ retro_[retro_head_]={r.step_serial,sample_count_,gated?step_period(t):0,
+                     uint16_t(note),timing,uint16_t(channel),0,
+                     uint8_t(t),uint8_t(cell),r.pattern,uint8_t(kind),uint8_t(velocity),uint8_t(key)};
+ if(gated)mask|=bit;
+ retro_head_=(retro_head_+1)%kRetroCapacity;
+ if(retro_count_<kRetroCapacity)++retro_count_;
+}
+void Engine::finish_retro(unsigned track,unsigned key,unsigned channel){
+ for(unsigned word=0;word<kRetroCapacity/64;++word){
+  for(uint64_t mask=retro_open_[word];mask;mask&=mask-1){
+   const unsigned bit=unsigned(__builtin_ctzll(mask));
+   auto& e=retro_[64*word+bit];
+   if(track<kTracks && (e.track!=track || e.channel!=channel || (key<128 && e.key!=key)))continue;
+   e.gate=gate_units(sample_count_-e.start,e.period);
+   retro_open_[word]&=~(uint64_t(1)<<bit);
+  }
+ }
+}
+void Engine::capture_retro(bool quantized){
+ const unsigned start=(retro_head_+kRetroCapacity-retro_count_)%kRetroCapacity;
+ auto eligible=[&](const RetroEvent& e){
+  const auto serial=runtime_[e.track].step_serial;
+  return serial>=e.serial && serial-e.serial<32;
+ };
+ // Never consume a partial take when the UI has fallen behind.
+ if(events_.free_space()<retro_count_){
+  unsigned needed=0;
+  for(unsigned i=0;i<retro_count_;++i)needed+=eligible(retro_[(start+i)%kRetroCapacity]);
+  if(events_.free_space()<needed){
+   if(events_.free_space())event(EngineEventType::RecordCapacity,0,0);
+   return;
+  }
+ }
+ finish_retro();
+ for(unsigned i=0;i<retro_count_;++i){
+  const auto& e=retro_[(start+i)%kRetroCapacity];
+  if(!eligible(e))continue;
+  event(e.kind?EngineEventType::RecordedKitHit:EngineEventType::RecordedNote,
+        e.track,e.cell,e.pattern,e.note,float(e.velocity),quantized?0:e.timing,0,0,0,e.gate);
+ }
+ clear_retro();
+}
+void Engine::record_kit_hit(unsigned t,unsigned pad,unsigned velocity){
+ unsigned cell=0;uint16_t timing=0;bool previous=false;
+ if(pad>=16 || !recording_position(t,velocity,cell,timing,previous,false,false))return;
+ retro_push(t,cell,1,pad,velocity,timing);
+ if(!note_record_armed_)return;
+ if(project_->ui.note_quantized && !recording_position(t,velocity,cell,timing,previous,true,true))return;
+ event(EngineEventType::RecordedKitHit,uint8_t(t),uint8_t(cell),runtime_[t].pattern,uint16_t(pad),float(velocity),timing,0,0,recording_take_);
+}
 void Engine::record_note(unsigned t,unsigned note,unsigned velocity,unsigned channel,bool gated,bool chromatic,bool native_drum){
- {unsigned rcell=0;uint16_t rt=0;bool rp=false;const auto& rstate=track(t);if(rstate.instrument!=Instrument::DrumKit && recording_position(t,velocity,rcell,rt,rp,false,false)){int rel=60+int(note)-int(rstate.root_note);if(rel>=0 && rel<=127)retro_push(t,rcell,runtime_[t].pattern,0,unsigned(rel)|(chromatic?128:0)|(native_drum?256:0),velocity,rt,runtime_[t].step_serial);}}
- unsigned cell=0;uint16_t timing=0;bool use_previous=false;if(!recording_position(t,velocity,cell,timing,use_previous,true,project_->ui.note_quantized))return;const auto& r=runtime_[t];const auto& state=track(t);if(state.instrument==Instrument::DrumKit){unsigned pad=note>=state.root_note && note<unsigned(state.root_note)+16?note-state.root_note:note>=36 && note<52?note-36:0;record_kit_hit(t,pad,velocity);return;}
+ const auto& state=track(t);
+ if(state.instrument==Instrument::DrumKit){
+  unsigned pad=note>=state.root_note && note<unsigned(state.root_note)+16?note-state.root_note:note>=36 && note<52?note-36:0;
+  record_kit_hit(t,pad,velocity);
+  return;
+ }
+ unsigned cell=0;uint16_t timing=0;bool use_previous=false;
+ if(!recording_position(t,velocity,cell,timing,use_previous,false,false))return;
+ const auto& r=runtime_[t];
  int relative=60+int(note)-int(state.root_note);if(relative<0 || relative>127)return;
- // A repeated Note On ends the preceding gate before its identity is reused.
- // This also orders the old gate before any Replace erase for the new note.
- if(gated)finish_recorded_note(t,note,channel);
+ // Close a repeated key before reusing its channel and pitch.
+ if(gated){
+  if(note_record_armed_)finish_recorded_note(t,note,channel);
+  else finish_retro(t,note,channel);
+ }
+ const uint16_t encoded=uint16_t(relative|(chromatic?128:0)|(native_drum?256:0));
+ retro_push(t,cell,0,encoded,velocity,timing,gated,note,channel);
+ if(!note_record_armed_)return;
+ if(project_->ui.note_quantized && !recording_position(t,velocity,cell,timing,use_previous,true,true))return;
  if(project_->ui.note_replace && t==note_record_track_ && !erase_record_step(t,cell,r.step_serial+(use_previous?0:1)))return;
  uint32_t id=0;if(gated){RecordedHeld* slot=nullptr;for(auto& held:recorded_held_)if(held.id && held.track==t && held.note==note && held.channel==channel){slot=&held;break;}if(!slot)for(auto& held:recorded_held_)if(!held.id){slot=&held;break;}if(slot){if(++recording_serial_==0)++recording_serial_;id=recording_serial_;*slot={sample_count_,step_period(t),id,uint8_t(t),uint8_t(note),uint16_t(channel),r.pattern,uint8_t(cell),pattern_revisions_->audio[r.pattern][t]};}else event(EngineEventType::RecordCapacity,uint8_t(t),0);}
- event(EngineEventType::RecordedNote,uint8_t(t),uint8_t(cell),r.pattern,uint16_t(relative|(chromatic?128:0)|(native_drum?256:0)),float(velocity),timing,id,0,recording_take_);
+ event(EngineEventType::RecordedNote,uint8_t(t),uint8_t(cell),r.pattern,encoded,float(velocity),timing,id,0,recording_take_);
 }
-void Engine::finish_recorded_note(unsigned t,unsigned note,unsigned channel){for(auto& held:recorded_held_)if(held.id && held.track==t && held.note==note && held.channel==channel){double units=double(sample_count_-held.start)*(96.0*4294967296.0)/double(held.period);unsigned gate=units>=384?384:units<1?1:unsigned(units+0.5);event(EngineEventType::RecordedGate,held.track,held.step,held.pattern,uint16_t(gate),0,0,held.id,held.pattern_revision,recording_take_);held.id=0;}}
-void Engine::finish_recorded_channel(unsigned t,unsigned channel){for(auto& held:recorded_held_)if(held.id && held.track==t && held.channel==channel)finish_recorded_note(t,held.note,channel);}
+void Engine::finish_recorded_note(unsigned t,unsigned note,unsigned channel){finish_retro(t,note,channel);for(auto& held:recorded_held_)if(held.id && held.track==t && held.note==note && held.channel==channel){const auto gate=gate_units(sample_count_-held.start,held.period);event(EngineEventType::RecordedGate,held.track,held.step,held.pattern,uint16_t(gate),0,0,held.id,held.pattern_revision,recording_take_);held.id=0;}}
+void Engine::finish_recorded_channel(unsigned t,unsigned channel){finish_retro(t,128,channel);for(auto& held:recorded_held_)if(held.id && held.track==t && held.channel==channel)finish_recorded_note(t,held.note,channel);}
 void Engine::finish_recorded_all(bool emit){for(auto& held:recorded_held_)if(held.id){if(emit)finish_recorded_note(held.track,held.note,held.channel);else held.id=0;}}
 bool Engine::refresh_parameters_step(unsigned t,const StepState* step) {
  auto& r=runtime_[t];const auto& state=track(t);

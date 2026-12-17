@@ -473,6 +473,8 @@ K4 **SONG FX TYPE** と K5 **SONG FX AMT** はソングに保存する設定で�
 ![LIVE FX](manual/live-fx.png)
 ![GESTURE](manual/gesture.png)
 
+再生中に録音を開始し忘れたときは、**PERFORM → Top3 GESTURE → SHIFT + Top6 RECALL NOTES** で直前の演奏を取り込めます。対象は各トラックの直近32ステップ以内、全体で最新128件のノートとキットの打音です。ノートの強さと長さを保持し、押したままの音は取り込み時点までの長さになります。ゲートの上限は4ステップで、同じステップの和音はゲートを共有します。取り込んだ演奏は履歴から消えます。
+
 音色の最終値は概ね <strong>基底→Morph→Automation→Gesture→Macro→Lock→Control All→平滑化／Modulation</strong>の順で決まります。ノブの基底を変えてもLockやMacroが上書きしていると、その瞬間の音は変わらないことがあります。`RESET LIVE`はMorph・Macro・Control All・一時FXを解除し、Gestureの録音と再生を停止します。StepのAutomationとLockは残ります。外部MIDI音源には解除後のCC値が送られます。
 
 WAVETABLEでは **MODULATION → Top3 MACRO MAP** を開き、K3で POSITION、WARP AMT、PM AMT、DETUNE のいずれかを選びます。SHIFT＋K3で変調元を選び、ルートと親マクロを有効にします。固定スキャンLFOは変調後のPOSITIONに加算されます。UNISONの声数はSYNTHで設定します。

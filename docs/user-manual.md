@@ -472,6 +472,8 @@ The pad map follows the hardware, with pad 1 at bottom left. Pads 1 and 2 trigge
 ![LIVE FX](manual/live-fx.png)
 ![GESTURE](manual/gesture.png)
 
+If you forgot to arm recording during playback, use **PERFORM → Top3 GESTURE → SHIFT + Top6 RECALL NOTES**. This recalls the latest 128 notes and kit hits across all tracks within each track’s last 32 steps. Notes retain velocity and gate length. Held notes end at the moment of recall. Gates are limited to four steps and shared by notes on the same step. Recall consumes the captured events.
+
 The final value of a sound is generally decided in the order <strong>base → Morph → Automation → Gesture → Macro → Lock → Control All → smoothing/Modulation</strong>. Even if you change a knob's base value, if a Lock or Macro is overriding it, the sound at that moment may not change. `RESET LIVE` clears Morph, Macro, Control All and temporary FX, and stops Gesture recording and playback. Step automation and locks stay in place. External MIDI instruments receive the resulting CC values.
 
 On WAVETABLE, use MODULATION → Top 3 MACRO MAP and knob 3 to target POSITION, WARP AMT, PM AMT or DETUNE. Use Shift + knob 3 to select the parent macro, track LFO or envelope as the source and enable the macro bank and route. The fixed scan LFO is added to the resolved POSITION. UNISON stays under direct sound control. Moving warp or PM away from zero requests the extended oscillator budget while the note is held.

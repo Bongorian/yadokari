@@ -56,7 +56,7 @@ struct TwinInstall {
  uint32_t generation=0,revision=0;unsigned track=0,asset=64,status=0,cancel=0;
 };
 enum class EngineEventType : uint8_t { Step, ClipLaunched, SceneLaunched, Note, ParameterChanged, TempoChanged, GesturePoint, GestureState, CaptureReady, RecordedNote, RecordedGate, RecordCapacity, RecordErase, RecordStopped, CountInState, Transport, SongPosition, ProgramChanged, RecordedKitHit, SoundAttached, ClipLaunchRejected, EngineParameterChanged, TwinRejected, ChainFollowChanged };
-struct QueuedEngineEvent { EngineEventType type; uint64_t sample; uint8_t track,value,flags=0; uint16_t parameter=0; float scalar=0; uint32_t generation=0;uint16_t tick=0;uint32_t recording_id=0,pattern_revision=0,recording_take=0; };
+struct QueuedEngineEvent { EngineEventType type; uint64_t sample; uint8_t track,value,flags=0; uint16_t parameter=0; float scalar=0; uint32_t generation=0;uint16_t tick=0,captured_gate=0;uint32_t recording_id=0,pattern_revision=0,recording_take=0; };
 // attached_sound is consumer scratch, valid until the next pop_event call.
 struct EngineEvent:QueuedEngineEvent {StepState prior_step{};const SoundState* attached_sound=nullptr;};
 enum class LaunchQuantization : uint8_t { Immediate, Bar };
@@ -469,12 +469,22 @@ void resolve_voice_bank(unsigned track,Instrument engine,const float* bases,floa
  void refresh_performance_fx(const uint16_t* candidates);
  void refresh_group_effects(uint16_t (&master_tracks)[13]);
  bool recording_position(unsigned track,unsigned velocity,unsigned& cell,uint16_t& timing,bool& use_previous,bool require_armed=true,bool quantized=true);
- // Stage 4 retrospective capture: the last two bars of played
- // notes/kit hits are always retained in this ring; CaptureRetro
- // replays them as ordinary RecordedNote/RecordedKitHit events.
- struct RetroEvent{uint64_t serial=0;uint16_t note=0,timing=0;uint8_t track=0,cell=0,pattern=0,kind=0,velocity=0;};
- RetroEvent retro_[128];unsigned retro_head_=0,retro_count_=0;
- void retro_push(unsigned t,unsigned cell,unsigned pattern,unsigned kind,unsigned note,unsigned velocity,uint16_t timing,uint64_t serial){RetroEvent& e=retro_[retro_head_];e.serial=serial;e.note=uint16_t(note);e.timing=timing;e.track=uint8_t(t);e.cell=uint8_t(cell);e.pattern=uint8_t(pattern);e.kind=uint8_t(kind);e.velocity=uint8_t(velocity);retro_head_=(retro_head_+1)%128;if(retro_count_<128)++retro_count_;}void record_kit_hit(unsigned track,unsigned pad,unsigned velocity);void record_note(unsigned track,unsigned note,unsigned velocity,unsigned channel,bool gated,bool chromatic=false,bool native_drum=false);
+ // Onsets and their gates occupy a single entry and a single UI edit.
+ static constexpr unsigned kRetroCapacity=128;
+ struct RetroEvent{
+  uint64_t serial=0,start=0,period=0;
+  uint16_t note=0,timing=0,channel=0,gate=0;
+  uint8_t track=0,cell=0,pattern=0,kind=0,velocity=0,key=0;
+ };
+ RetroEvent retro_[kRetroCapacity]{};
+ uint64_t retro_open_[kRetroCapacity/64]{};
+ unsigned retro_head_=0,retro_count_=0;
+ void retro_push(unsigned t,unsigned cell,unsigned kind,unsigned note,unsigned velocity,uint16_t timing,
+                 bool gated=false,unsigned key=0,unsigned channel=0);
+ void finish_retro(unsigned track=kTracks,unsigned key=128,unsigned channel=65536);
+ void capture_retro(bool quantized);
+ void clear_retro(){retro_head_=retro_count_=0;for(auto& mask:retro_open_)mask=0;}
+ void record_kit_hit(unsigned track,unsigned pad,unsigned velocity);void record_note(unsigned track,unsigned note,unsigned velocity,unsigned channel,bool gated,bool chromatic=false,bool native_drum=false);
  bool erase_record_step(unsigned track,unsigned step,uint64_t serial);
  void finish_recorded_note(unsigned track,unsigned note,unsigned channel);void finish_recorded_channel(unsigned track,unsigned channel);void finish_recorded_all(bool emit);
  struct RepeatPad {bool held=false;uint8_t track=0,note=0,velocity=0;uint16_t channel=65535;uint8_t pattern=0,slice=0,recorded_note=255;uint64_t gate_due=0;bool down=true,chromatic=false;uint8_t kit_pad=255;bool native_drum=false;};RepeatPad repeat_pads_[16*kStepNotes]{},repeat_midi_[16]{};uint32_t repeat_dropped_=0,repeat_index_=0,repeat_random_=0x41c6ce57;uint64_t repeat_phase_=0,repeat_next_gate_=0;uint8_t repeat_mode_=0,repeat_rate_=2;bool repeat_latch_=false;
@@ -512,14 +522,14 @@ void resolve_voice_bank(unsigned track,Instrument engine,const float* bases,floa
  bool midi(uint8_t status,uint8_t a=0,uint8_t b=0,uint8_t length=3);
  bool capture_internal(uint8_t status,uint8_t a,uint8_t b,uint8_t length=3);void capture_voice_on(Voice& voice,unsigned track,unsigned velocity);void capture_voice_off(Voice& voice);void capture_pressure(unsigned track,uint8_t value);bool capture_internal_track(unsigned track);bool refresh_expression(unsigned track,bool base_only=false);ModRuntime mod_runtime(unsigned track) const;
  static bool project_event(EngineEventType type){return type==EngineEventType::ChainFollowChanged || type==EngineEventType::SoundAttached || type==EngineEventType::ParameterChanged || type==EngineEventType::ProgramChanged || type==EngineEventType::ClipLaunched || type==EngineEventType::SceneLaunched || type==EngineEventType::GesturePoint || type==EngineEventType::GestureState || type==EngineEventType::TempoChanged || type==EngineEventType::RecordedNote || type==EngineEventType::RecordedKitHit || type==EngineEventType::RecordedGate || type==EngineEventType::RecordErase;}
- void event(EngineEventType type,uint8_t t,uint8_t value,uint8_t flags=0,uint16_t parameter=0,float scalar=0,uint16_t tick=0,uint32_t recording_id=0,uint32_t recording_revision=0,uint32_t take=0) {
+ void event(EngineEventType type,uint8_t t,uint8_t value,uint8_t flags=0,uint16_t parameter=0,float scalar=0,uint16_t tick=0,uint32_t recording_id=0,uint32_t recording_revision=0,uint32_t take=0,uint16_t captured_gate=0) {
   // A display flood must not occupy the space needed for recorded notes,
   // external MIDI edits and transport notifications. Never block the DSP.
   const bool visual=type==EngineEventType::Step || type==EngineEventType::Note;
   if(visual && events_.free_space()<=256){__atomic_add_fetch(&visual_event_dropped_,1,__ATOMIC_RELAXED);return;}
   uint32_t revision=type==EngineEventType::RecordedGate?recording_revision:((type==EngineEventType::RecordedNote || type==EngineEventType::RecordedKitHit) && t<kTracks && flags<kPatterns)?pattern_revisions_->audio[flags][t]:0;
   const bool affects_project=project_event(type);if(affects_project)__atomic_add_fetch(&project_events_pending_,1,__ATOMIC_RELEASE);
-  if(!events_.push({type,sample_count_,t,value,flags,parameter,scalar,generation_,tick,recording_id,revision,take})){
+  if(!events_.push({type,sample_count_,t,value,flags,parameter,scalar,generation_,tick,captured_gate,recording_id,revision,take})){
    __atomic_add_fetch(visual?&visual_event_dropped_:&event_dropped_,1,__ATOMIC_RELAXED);
    if(affects_project){__atomic_store_n(&project_event_loss_,1,__ATOMIC_RELEASE);__atomic_sub_fetch(&project_events_pending_,1,__ATOMIC_RELEASE);}
   }
