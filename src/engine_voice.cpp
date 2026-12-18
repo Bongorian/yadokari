@@ -407,7 +407,12 @@ Engine::Voice* Engine::trigger(unsigned t,unsigned velocity,int note,const StepS
  if((t==twin_prepare_track_ || (twin_isolated_ && t==freeze_track_)) && !twin_capture_triggering_)return nullptr;
  runtime_[t].last_velocity=velocity>127?1.0f:float(velocity)/127.0f;ModRuntime mod=mod_runtime(t);
  const int original_note=note;const unsigned original_velocity=velocity;
- const ConstTrackView base=source?*source:track(t);const bool step_sound=step && step->sound<kPresetSlots;const ConstTrackView state=layer_part?ConstTrackView(base,layer_part->sound):step_sound?ConstTrackView(base,project_->sounds[step->sound]):base;int kit_input_note=note;if(state.instrument==Instrument::DrumKit && kit_pad<0){if(note>=int(state.root_note) && note<int(state.root_note)+16)kit_pad=note-state.root_note;else if(note>=36 && note<52)kit_pad=note-36;else kit_pad=0;}
+ // Borrow the bound track. Ordinary hits only need one read-only view.
+ const auto& base=source?*source:track(t);
+ const bool step_sound=step && step->sound<kPresetSlots;
+ const ConstTrackView state=layer_part?ConstTrackView(base,layer_part->sound):
+   step_sound?ConstTrackView(base,project_->sounds[step->sound]):ConstTrackView(base);
+ int kit_input_note=note;if(state.instrument==Instrument::DrumKit && kit_pad<0){if(note>=int(state.root_note) && note<int(state.root_note)+16)kit_pad=note-state.root_note;else if(note>=36 && note<52)kit_pad=note-36;else kit_pad=0;}
  const auto* routes=layer_part?&kDormantSoundRoutes:&state.mod_routes;
  const KitPadState* kit=kit_pad>=0 && kit_pad<16 && state.instrument==Instrument::DrumKit?&state.kit.pads[kit_pad]:nullptr;
  unsigned watch_lane=255;if(kit && kit_step && kit_layer<0 && __atomic_load_n(&kit_watch_active_,__ATOMIC_ACQUIRE)){for(unsigned i=0;i<2;++i){uint32_t spec=__atomic_load_n(&kit_watch_spec_[i],__ATOMIC_RELAXED);if((spec&15)==t && ((spec>>4)&15)==runtime_[t].pattern && ((spec>>8)&15)==unsigned(kit_pad) && kit_step==&state.kit.steps[kit_pad][(spec>>12)&255]){__atomic_add_fetch(&kit_watch_notes_[i],1,__ATOMIC_RELEASE);if(((spec>>20)&127)==original_velocity){watch_lane=i;__atomic_add_fetch(&kit_watch_velocity_[i],1,__ATOMIC_RELEASE);}}}}

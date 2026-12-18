@@ -531,7 +531,9 @@ void resolve_voice_bank(unsigned track,Instrument engine,const float* bases,floa
  // controller retry must use the same threshold as the final enqueue.
  bool midi_room(unsigned count=1)const{return midi_events_.free_space()>=63+count;}
  bool midi(uint8_t status,uint8_t a=0,uint8_t b=0,uint8_t length=3);
- bool capture_internal(uint8_t status,uint8_t a,uint8_t b,uint8_t length=3);void capture_voice_on(Voice& voice,unsigned track,unsigned velocity);void capture_voice_off(Voice& voice);void capture_pressure(unsigned track,uint8_t value);bool capture_internal_track(unsigned track);bool refresh_expression(unsigned track,bool base_only=false);ModRuntime mod_runtime(unsigned track) const;
+ bool capture_internal(uint8_t status,uint8_t a,uint8_t b,uint8_t length=3);void capture_voice_on(Voice& voice,unsigned track,unsigned velocity);void capture_voice_off(Voice& voice);void capture_pressure(unsigned track,uint8_t value);bool capture_internal_track(unsigned track);bool refresh_expression(unsigned track);
+ bool refresh_expression(unsigned track,const ConstTrackView& state,const ModRuntime* mod);
+ ModRuntime mod_runtime(unsigned track) const;
  static bool project_event(EngineEventType type){return type==EngineEventType::ChainFollowChanged || type==EngineEventType::SoundAttached || type==EngineEventType::ParameterChanged || type==EngineEventType::ProgramChanged || type==EngineEventType::ClipLaunched || type==EngineEventType::SceneLaunched || type==EngineEventType::GesturePoint || type==EngineEventType::GestureState || type==EngineEventType::TempoChanged || type==EngineEventType::RecordedNote || type==EngineEventType::RecordedKitHit || type==EngineEventType::RecordedGate || type==EngineEventType::RecordErase;}
  void event(EngineEventType type,uint8_t t,uint8_t value,uint8_t flags=0,uint16_t parameter=0,float scalar=0,uint16_t tick=0,uint32_t recording_id=0,uint32_t recording_revision=0,uint32_t take=0,uint16_t captured_gate=0) {
   // A display flood must not occupy the space needed for recorded notes,

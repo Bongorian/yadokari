@@ -34,6 +34,17 @@ int main(){
   assert(e->submit({CommandType::Stop,0,0,0}));e->render(frame,1);assert(e->active_sample_voices()==0);e->render(frame,1000);assert(e->active_sample_voices()==0);
   // Editing the upcoming step before its first hit replaces its lookahead.
   e=std::make_unique<Engine>(8000);assert(e->stage_project(*p,wav));e->render(frame,0);assert(e->submit({CommandType::Start,0,0,0}));e->render(frame,500);Command edit{CommandType::SetKitStep,0,1,0};edit.parameter=0;edit.kit_step=k;edit.kit_step.microtiming=-12;assert(e->submit(edit));e->render(frame,375);assert(e->active_sample_voices()==0);e->render(frame,1);assert(e->active_sample_voices()==1);
+  // Cancel a reserved early hit, leave a rest, then reuse the same pad
+  // with a positive offset. Neither reservation may leak into another step.
+  k.ratchet=1;
+  auto& later=t.kit.steps[0][2];later.enabled=1;later.microtiming=12;
+  e=std::make_unique<Engine>(8000);assert(e->stage_project(*p,wav));e->render(frame,0);
+  assert(e->submit({CommandType::Start,0,0,0}));e->render(frame,500);
+  edit.kit_step=k;edit.kit_step.enabled=0;assert(e->submit(edit));
+  e->render(frame,1000);e->render(frame,625);assert(e->active_sample_voices()==0);
+  e->render(frame,1);assert(e->active_sample_voices()==1);
+  e->render(frame,1000);assert(e->active_sample_voices()==1);
+  later.enabled=0;k.ratchet=2;
   // A faster tempo rescales a not-yet-fired lookahead from sample 750 to 625.
   e=std::make_unique<Engine>(8000);assert(e->stage_project(*p,wav));e->render(frame,0);assert(e->submit({CommandType::Start,0,0,0}));e->render(frame,500);assert(e->submit({CommandType::SetTempo,0,0,240}));e->render(frame,125);assert(e->active_sample_voices()==0);e->render(frame,1);assert(e->active_sample_voices()==1);
   // Muting cancels the pending hit; unmuting before the grid must not revive it.

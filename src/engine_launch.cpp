@@ -97,9 +97,15 @@ void Engine::play_step(unsigned t) {
  if(state.instrument==Instrument::DrumKit){
   bool audible=r.playing && !audio_muted(t) && (!solo || audio_solo_track(t));
   uint64_t period=step_period(t)>>32;if(!period)period=1;kit_repeat_pads_[t]=0;kit_repeat_tracks_&=uint16_t(~(1u<<t));
-  for(unsigned pad=0;pad<16;++pad){auto& repeat=kit_repeat_[t][pad];repeat.remaining=0;const auto& ks=state.kit.steps[pad][r.position];bool pad_audible=audible && !state.kit.pads[pad].muted && (!state.kit.solo_mask || (state.kit.solo_mask&(1u<<pad)));
-   if(kit_early_planned_[t]&(1u<<pad)){auto& early=kit_early_[t][pad];if(pad_audible && ks.enabled && (kit_early_pads_[t]&(1u<<pad)) && early.remaining && early.step==r.position){repeat=early;kit_repeat_pads_[t]|=uint16_t(1u<<pad);}continue;}
-   if(!pad_audible || !ks.enabled || !ks.velocity || !ks.probability)continue;
+  // Only slots published in kit_repeat_pads_ are read by the audio loop.
+  // A new grid starts with an empty mask, so leave inactive slots untouched.
+  for(unsigned pad=0;audible && pad<16;++pad){
+   const auto& ks=state.kit.steps[pad][r.position];
+   if(!ks.enabled || state.kit.pads[pad].muted ||
+      (state.kit.solo_mask && !(state.kit.solo_mask&(1u<<pad))))continue;
+   auto& repeat=kit_repeat_[t][pad];
+   if(kit_early_planned_[t]&(1u<<pad)){auto& early=kit_early_[t][pad];if((kit_early_pads_[t]&(1u<<pad)) && early.remaining && early.step==r.position){repeat=early;kit_repeat_pads_[t]|=uint16_t(1u<<pad);}continue;}
+   if(!ks.velocity || !ks.probability)continue;
    if(step_probability_draw(project_->random_seed,t*16+pad,r.pattern,r.automation_cell)>=ks.probability)continue;
    repeat.step=r.position;repeat.velocity=ks.velocity;repeat.remaining=ks.ratchet;repeat.period=period/ks.ratchet;if(!repeat.period)repeat.period=1;
    repeat.due=sample_count_+(ks.microtiming>0?uint64_t(ks.microtiming)*period/96:0);kit_repeat_pads_[t]|=uint16_t(1u<<pad);

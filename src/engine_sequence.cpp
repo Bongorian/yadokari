@@ -126,7 +126,16 @@ void Engine::plan_kit_early_pad(unsigned t,unsigned pad){
  }}if(kit_early_pads_[t])kit_early_tracks_|=uint16_t(1u<<t);else kit_early_tracks_&=uint16_t(~(1u<<t));
 }
 void Engine::plan_kit_early(unsigned t){
- clear_kit_early(t);const auto& r=runtime_[t];if(!r.playing || track(t).instrument!=Instrument::DrumKit)return;for(unsigned pad=0;pad<16;++pad)plan_kit_early_pad(t,pad);
+ clear_kit_early(t);
+ const auto& r=runtime_[t];
+ const auto& state=track(t);
+ if(!r.playing || state.instrument!=Instrument::DrumKit)return;
+ // The masks invalidate the entire bank. Only negative offsets need a
+ // reservation here. Live edits still use the per-pad cancellation path.
+ for(unsigned pad=0;pad<16;++pad){
+  const auto& hit=state.kit.steps[pad][r.position];
+  if(hit.enabled && hit.microtiming<0)plan_kit_early_pad(t,pad);
+ }
 }
 void Engine::advance(unsigned t) {
  auto& r=runtime_[t]; const auto& state=track(t); uint64_t q=step_period(t);uint32_t previous_cycle=r.cycle;

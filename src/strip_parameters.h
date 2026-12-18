@@ -20,15 +20,32 @@ struct StripParameters {
  }
 };
 
-// Cache only the interpolation of two scene endpoints. Every lookup checks
-// its inputs, including after snapshot replacement or edits at the same mix.
+// Scene interpolation and final clamping are independent. Check their exact
+// inputs so edits at a fixed scene position and signed zero are preserved.
 class StripMorphCache {
  struct Entry {float a=0,b=0,value=0;};
  Entry entries_[StripParameters::count]{};
+ struct Clamp {uint32_t input;float output;};
+ Clamp clamps_[StripParameters::count]{};
+ bool clamps_valid_=false;
  float position_=0;
  bool valid_=false;
  static uint32_t bits(float value){uint32_t result;__builtin_memcpy(&result,&value,sizeof(result));return result;}
 public:
+ void finish(StripParameters& strip,bool control_all,ParameterTarget control_id,float delta){
+  for(unsigned i=0;i<strip.count;++i){
+   const auto id=strip.target(i);
+   const float raw=strip.values[i];
+   auto& cached=clamps_[i];
+   if(!clamps_valid_ || cached.input!=bits(raw))
+    cached={bits(raw),clamp_target(id,raw)};
+   // CONTROL ALL applies its offset before rounding and clipping. Never
+   // feed it the cached result or store the temporary offset in the cache.
+   strip.values[i]=control_all && id==control_id
+    ?finish_target({raw,0},id,true,control_id,delta).value:cached.output;
+  }
+  clamps_valid_=true;
+ }
  void apply(StripParameters& strip,const ParameterSnapshot& a,const ParameterSnapshot& b,float position){
   const bool moved=bits(position)!=bits(position_);
   for(unsigned i=0;i<StripParameters::count;++i){
@@ -80,7 +97,6 @@ inline void resolve_strip_parameters(StripParameters& strip,StripMorphCache& mor
   const unsigned i=StripParameters::index(locks[n].id);
   if(locks[n].enabled && i<strip.count)strip.values[i]=locks[n].value;
  }
- for(unsigned i=0;i<strip.count;++i)
-  strip.values[i]=finish_target({strip.values[i],0},StripParameters::target(i),control_all,control_id,delta).value;
+ morph.finish(strip,control_all,control_id,delta);
 }
 }

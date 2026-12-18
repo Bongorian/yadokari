@@ -190,13 +190,16 @@ void Engine::refresh_effects(){
  }
 }
 ModRuntime Engine::mod_runtime(unsigned t) const {const auto& r=runtime_[t];ModRuntime m;m.lfo=0.5f+0.5f*sinf(r.lfo_phase*6.2831853f);m.pressure=r.pressure<0?0:r.pressure>1?1:r.pressure;m.envelope=voices_[t].env;for(uint32_t mask=poly_track_mask_[t];mask;mask&=mask-1){const auto& voice=poly_voices_[unsigned(__builtin_ctz(mask))].voice;if(voice.env>m.envelope)m.envelope=voice.env;}m.envelope=m.envelope<0?0:m.envelope>1?1:m.envelope;m.velocity=r.last_velocity;return m;}
-bool Engine::refresh_expression(unsigned t,bool base_only){
- auto& r=runtime_[t];const auto& state=track(t);
+bool Engine::refresh_expression(unsigned t){
+ const auto mod=mod_runtime(t);
+ return refresh_expression(t,track(t),&mod);
+}
+bool Engine::refresh_expression(unsigned t,const ConstTrackView& state,const ModRuntime* mod){
+ auto& r=runtime_[t];
  ParameterValue bend{float(state.pitch_bend),0},pressure{float(state.pressure),0};
- if(!base_only){
-  const auto mod=mod_runtime(t);
-  bend=resolve_target_value(*project_,state,t,260,bend.value,r.active_locks,unsigned(r.automation_cell),control_all_,control_all_id_,control_all_delta_,r.automation_live,&gesture_overlay_,r.pattern,nullptr,&mod);
-  pressure=resolve_target_value(*project_,state,t,261,pressure.value,r.active_locks,unsigned(r.automation_cell),control_all_,control_all_id_,control_all_delta_,r.automation_live,&gesture_overlay_,r.pattern,nullptr,&mod);
+ if(mod){
+  bend=resolve_target_value(*project_,state,t,260,bend.value,r.active_locks,unsigned(r.automation_cell),control_all_,control_all_id_,control_all_delta_,r.automation_live,&gesture_overlay_,r.pattern,nullptr,mod);
+  pressure=resolve_target_value(*project_,state,t,261,pressure.value,r.active_locks,unsigned(r.automation_cell),control_all_,control_all_id_,control_all_delta_,r.automation_live,&gesture_overlay_,r.pattern,nullptr,mod);
  }
  int bend_raw=int(bend.value)+r.strip_pitch;unsigned raw=unsigned(bend_raw<0?0:bend_raw>16383?16383:bend_raw);r.pressure_target=pressure.value/127.0f;if(r.expression_bend!=raw){r.expression_bend=uint16_t(raw);float shift=(float(raw)-8192)/4096;auto tune=[&](Voice& v){v.pitch_bend=shift+v.layer_detune;v.frequency=440*powf(2,(float(v.note)+project_->tuning[v.note%12]/100+v.pitch_bend-69)/12);float hz=v.frequency<float(rate_)*0.45f?v.frequency:float(rate_)*0.45f;v.oscillator.pitch(hz,float(v.note)+project_->tuning[v.note%12]/100+v.pitch_bend);if(auto* dsp=plaits_dsp(t,v))dsp->set_note_float(float(v.note)+project_->tuning[v.note%12]/100+v.pitch_bend);};tune(voices_[t]);for(auto& p:poly_voices_)if(p.owner==t)tune(p.voice);}
  if(midi_capture_active_ && midi_capture_internal_ && capture_internal_track(t)){if(capture_bend_[t]!=raw){if(capture_bend_[t]==65535 && raw==8192)capture_bend_[t]=8192;else if(capture_internal(uint8_t(0xe0|t),uint8_t(raw&127),uint8_t(raw>>7)))capture_bend_[t]=uint16_t(raw);}capture_pressure(t,uint8_t(pressure.value));}
@@ -250,7 +253,7 @@ void Engine::refresh_parameters(unsigned t,const StepState* step) {
  for(const auto& lock:r.active_locks)layered|=lock.enabled;
  if(r.automation_live)for(const auto& lane:state.automation)layered|=lane.enabled;
  refresh_cc(t);
- if(!refresh_expression(t,!layered))expression_resend_mask_|=uint16_t(1u<<t);
+ if(!refresh_expression(t,state,layered?&mod:nullptr))expression_resend_mask_|=uint16_t(1u<<t);
  else expression_resend_mask_&=uint16_t(~(1u<<t));
  StripParameters strip(state);
  if(layered)resolve_strip_parameters(strip,strip_morph_[t],*project_,state,t,r.active_locks,

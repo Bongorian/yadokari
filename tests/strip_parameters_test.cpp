@@ -79,15 +79,19 @@ int main(){
    project->morph_a[t].values[morph_index(2)]=n%2?0.0f:-0.0f;
    project->morph_b[t].values[morph_index(2)]=n%2?-0.0f:0.0f;
    project->morph_a[t].values[morph_index(8)]=n%5?1.37f:3.14f;
-   for(unsigned repeat=0;repeat<2;++repeat){
+   // Keep the raw inputs fixed while CONTROL ALL moves, changes target,
+   // and releases. Cached limits must not alter pre-clamp modulation.
+   for(unsigned repeat=0;repeat<5;++repeat){
     StripParameters strip(track);
-    const bool automation=n%5!=0,control=n%3!=0;
+    const bool automation=n%5!=0,control=repeat<4;
+    const auto controlled=repeat==3?id:other;
+    const float delta=repeat==2?-.37f:.12f;
     const unsigned pattern=n%4?3:5;
-    resolve_strip_parameters(strip,cache,*project,track,t,locks,n,automation,gesture,pattern,mod,control,other,.12f);
+    resolve_strip_parameters(strip,cache,*project,track,t,locks,n,automation,gesture,pattern,mod,control,controlled,delta);
     for(unsigned i=0;i<strip.count;++i){
      const auto target=strip.target(i);
      const float reference=resolve_target_value(*project,track,t,target,parameter_base(*project,track,target),
-      locks,n,control,other,.12f,automation,&gesture,pattern,nullptr,&mod).value;
+      locks,n,control,controlled,delta,automation,&gesture,pattern,nullptr,&mod).value;
      assert(std::memcmp(&strip.values[i],&reference,sizeof(float))==0);
     }
    }
