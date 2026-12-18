@@ -36,6 +36,15 @@ FX_PROFILE_ENGINE ?= $(ENGINE_SOURCES)
 build/fx-profile/%.o: third_party/mutable/%.cc
 	@mkdir -p $(dir $@)
 	$(CXX) $(HOST_FLAGS) -O2 -g -pg -c $< -o $@
+# Profile the same bounded reads, bit shifts and FFT windows as the device.
+PROFILE_CLOUDS := $(filter build/fx-profile/clouds/%,$(PROFILE_OBJECTS))
+build/fx-profile/clouds/dsp/correlator.o: build/mutable-port/correlator.cc
+build/fx-profile/clouds/dsp/granular_processor.o: build/mutable-port/granular_processor.cc
+build/fx-profile/clouds/dsp/pvoc/stft.o: build/mutable-port/stft.cc
+build/fx-profile/clouds/dsp/correlator.o build/fx-profile/clouds/dsp/granular_processor.o build/fx-profile/clouds/dsp/pvoc/stft.o: Makefile
+	@mkdir -p $(@D)
+	$(CXX) $(HOST_FLAGS) -O2 -g -pg -c $(filter %.cc,$^) -o $@
+$(PROFILE_CLOUDS): build/mutable-port/clouds/dsp/looping_sample_player.h
 .PHONY: fx-profile
 fx-profile: $(PROFILE_OBJECTS) $(PROFILE_MSFA_OBJECTS) $(UI_TOOL_ARCHIVE)
 	$(CXX) $(HOST_FLAGS) -O2 -g -pg tools/update/fx_profile.cpp $(FX_PROFILE_ENGINE) $(filter %.cpp,$(DAISY)) src/resonator_dsp.cpp src/texture_dsp.cpp $(PROFILE_MSFA_OBJECTS) $(PROFILE_OBJECTS) -o build/fx-profile-run $(UI_TOOL_ARCHIVE)

@@ -76,7 +76,7 @@ inline ParameterValue resolve_parameter(const ProjectState& project,const ConstT
 // Native blocks use engine ownership and declaration offsets directly. Check
 // shared layers once; when none match, resolution reduces to clamped bases.
 // No cache survives a block, so edits, Sound locks and gestures stay immediate.
-inline bool resolve_unlayered_engine(const ProjectState& project,ConstTrackView track,unsigned track_index,Instrument engine,const ParameterLock* locks,bool automation_running,const GestureOverlay* gesture,unsigned pattern,bool control_all,uint16_t control_id,const float* bases,float* output,ParameterTarget common=0,unsigned common_offset=0,uint32_t* routed_locals=nullptr,const SoundModRoutes* sound_routes=nullptr){
+template<bool C> inline bool resolve_unlayered_engine(const ProjectState& project,const BasicTrackView<C>& track,unsigned track_index,Instrument engine,const ParameterLock* locks,bool automation_running,const GestureOverlay* gesture,unsigned pattern,bool control_all,uint16_t control_id,const float* bases,float* output,ParameterTarget common=0,unsigned common_offset=0,uint32_t* routed_locals=nullptr,const SoundModRoutes* sound_routes=nullptr){
  if(routed_locals)*routed_locals=0;
  const auto* descriptor=engine_descriptor(unsigned(engine));if(!descriptor)return false;
  auto inside=[&](ParameterTarget target){return (engine_target(target) && !unavailable_target(target) && target_engine(target)==engine) || (common && target==common);};
@@ -97,7 +97,12 @@ inline bool resolve_unlayered_engine(const ProjectState& project,ConstTrackView 
   if(macro_target_allowed(route.parameter))*routed_locals|=uint32_t(1)<<target_local(route.parameter);
  }
  if(locks)for(unsigned i=0;i<kLocks;++i)if(locks[i].enabled && inside(locks[i].id))return false;
- for(unsigned i=0;i<descriptor->parameters.count;++i){unsigned offset=descriptor->parameters.declarations[i].offset;output[offset]=clamp_target(engine_target(engine,i),bases[offset]);}
+ // The engine declaration is already in hand. Only the extra shared
+ // control below needs a target lookup and MIDI integer conversion.
+ for(unsigned i=0;i<descriptor->parameters.count;++i){
+  const auto& d=descriptor->parameters.declarations[i];
+  output[d.offset]=clamp_parameter_value(d.value,bases[d.offset]);
+ }
  if(common)output[common_offset]=clamp_target(common,bases[common_offset]);
  return true;
 }

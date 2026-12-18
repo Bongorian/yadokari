@@ -1,6 +1,7 @@
 #include "parameter_resolver.h"
 #include <cassert>
 #include <memory>
+#include <initializer_list>
 using namespace groove;
 int main(){
  auto p=std::make_unique<ProjectState>();make_empty_project(*p);auto t=track_at(*p,0,2);ParameterLock locks[kLocks]{};GestureOverlay g;float out[15];ModRuntime mod{};
@@ -18,6 +19,17 @@ int main(){
   auto& macro=p->macros[0];auto saved=macro;macro.active=true;auto& route=macro.routes[0];route.enabled=true;route.parameter=bind_parameter_target(t.instrument,uint16_t(first));route.tracks=1<<2;check(false);route.tracks=1<<1;check(true);macro.active=false;route.tracks=1<<2;g.macro_active[0]=true;check(false);g.clear();macro=saved;
   locks[0]={bind_parameter_target(t.instrument,uint16_t(first+count-1)),.5f,true};check(false);locks[0].id=3;check(true);locks[0].enabled=false;
   check(false,true,true,bind_parameter_target(t.instrument,uint16_t(first)));check(true,true,true,3);
+  // The direct declaration path must clip and round exactly like target
+  // lookup, including non-contiguous offsets and the shared Texture input.
+  const auto& table=engine_descriptor(unsigned(t.instrument))->parameters;
+  for(float raw:{-10000.f,-.5f,0.f,.49f,.5f,1.5f,10000.f}){
+   float values[15];
+   for(float& value:values)value=raw;
+   assert(resolve_unlayered_engine(*p,t,2,t.instrument,locks,true,&g,0,false,0,values,out,bank?632:0,12));
+   for(unsigned i=0;i<table.count;++i)
+    assert(out[table.declarations[i].offset]==clamp_target(engine_target(t.instrument,i),raw));
+   if(bank)assert(out[12]==clamp_target(632,raw));
+  }
   // A Sound snapshot is used as the base when that sound is locked.
   float sound[15];for(unsigned i=0;i<count;++i)sound[i]=parameter_descriptor(first+i)->maximum;
   assert(resolve_unlayered_engine(*p,t,2,t.instrument,locks,true,&g,0,false,0,sound,out,bank?632:0,12));for(unsigned i=0;i<count;++i)assert(out[i]==sound[i]);

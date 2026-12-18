@@ -14,7 +14,7 @@ bool Engine::unmodulated_track(unsigned t){
  return true;
 }
 void Engine::resolve_voice_bank(unsigned t,Instrument engine,const float* bases,float* values,const SoundModRoutes* routes){
- auto& r=runtime_[t];auto state=track(t);uint32_t destinations=0;
+ auto& r=runtime_[t];const auto& state=track(t);uint32_t destinations=0;
  const bool have_bases=resolve_unlayered_engine(*project_,state,t,engine,r.active_locks,r.automation_live,&gesture_overlay_,r.pattern,control_all_,control_all_id_,bases,values,0,0,engine==Instrument::Wavetable?&destinations:nullptr,routes);
  if(have_bases && !destinations)return;
  ModRuntime mod=mod_runtime(t);const auto& table=engine_descriptor(unsigned(engine))->parameters;
@@ -245,10 +245,11 @@ __attribute__((noinline)) void Engine::render_non_sampler_voice(unsigned t,Voice
   auto& dsp=textures_[t];auto& r=runtime_[t];
   if(dsp.boundary()){const float* bases=v.sound_locked?v.texture_state.values:track(t).texture.values;
    if(!resolve_unlayered_engine(*project_,track(t),t,Instrument::Texture,r.active_locks,r.automation_live,&gesture_overlay_,r.pattern,control_all_,control_all_id_,bases,v.texture_values,632,12,nullptr,v.route_override())){
+    const ConstTrackView state=track(t);
     ModRuntime mod=mod_runtime(t);const auto& descriptor=*engine_descriptor(unsigned(Instrument::Texture));float values[15];
-    for(unsigned i=0;i<descriptor.parameters.count;++i)values[i]=resolve_target_value(*project_,track(t),t,engine_target(Instrument::Texture,i),bases[descriptor.parameters.declarations[i].offset],r.active_locks,unsigned(r.automation_cell),control_all_,control_all_id_,control_all_delta_,r.automation_live,&gesture_overlay_,r.pattern,nullptr,&mod,v.route_override()).value;
+    for(unsigned i=0;i<descriptor.parameters.count;++i)values[i]=resolve_target_value(*project_,state,t,engine_target(Instrument::Texture,i),bases[descriptor.parameters.declarations[i].offset],r.active_locks,unsigned(r.automation_cell),control_all_,control_all_id_,control_all_delta_,r.automation_live,&gesture_overlay_,r.pattern,nullptr,&mod,v.route_override()).value;
     descriptor.bind(descriptor.parameters,values,descriptor.parameters.count,{nullptr,nullptr,nullptr,nullptr,v.texture_values});
-    v.texture_values[12]=resolve_target_value(*project_,track(t),t,632,bases[12],r.active_locks,unsigned(r.automation_cell),control_all_,control_all_id_,control_all_delta_,r.automation_live,&gesture_overlay_,r.pattern,nullptr,&mod,v.route_override()).value;
+    v.texture_values[12]=resolve_target_value(*project_,state,t,632,bases[12],r.active_locks,unsigned(r.automation_cell),control_all_,control_all_id_,control_all_delta_,r.automation_live,&gesture_overlay_,r.pattern,nullptr,&mod,v.route_override()).value;
    }
   }
   if(dsp.boundary() && !admit_native(t,Instrument::Texture,v.texture_values)){
@@ -263,8 +264,9 @@ __attribute__((noinline)) void Engine::render_non_sampler_voice(unsigned t,Voice
   auto& dsp=resonators_[t];auto& r=runtime_[t];
   if(dsp.boundary()){const float* bases=v.sound_locked?v.resonator_state.values:track(t).resonator.values;
    if(!resolve_unlayered_engine(*project_,track(t),t,Instrument::Resonator,r.active_locks,r.automation_live,&gesture_overlay_,r.pattern,control_all_,control_all_id_,bases,v.resonator_values,0,0,nullptr,v.route_override())){
+    const ConstTrackView state=track(t);
     ModRuntime mod=mod_runtime(t);const auto& descriptor=*engine_descriptor(unsigned(Instrument::Resonator));float values[8];
-    for(unsigned i=0;i<descriptor.parameters.count;++i)values[i]=resolve_target_value(*project_,track(t),t,engine_target(Instrument::Resonator,i),bases[descriptor.parameters.declarations[i].offset],r.active_locks,unsigned(r.automation_cell),control_all_,control_all_id_,control_all_delta_,r.automation_live,&gesture_overlay_,r.pattern,nullptr,&mod,v.route_override()).value;
+    for(unsigned i=0;i<descriptor.parameters.count;++i)values[i]=resolve_target_value(*project_,state,t,engine_target(Instrument::Resonator,i),bases[descriptor.parameters.declarations[i].offset],r.active_locks,unsigned(r.automation_cell),control_all_,control_all_id_,control_all_delta_,r.automation_live,&gesture_overlay_,r.pattern,nullptr,&mod,v.route_override()).value;
     descriptor.bind(descriptor.parameters,values,descriptor.parameters.count,{nullptr,nullptr,nullptr,nullptr,v.resonator_values});
    }
   }
@@ -401,12 +403,19 @@ void Engine::build_render_bundles(unsigned frames){
  if(!bundle_helper_ || bundle_helper_->disabled())return;
  if(!bundle_tracking_ready_){for(unsigned k=0;k<16+kPolyVoiceCapacity;++k)bundle_job_[k]=-1;bundle_tracking_ready_=true;}
  constexpr unsigned keys=16+kPolyVoiceCapacity;
+ // Texture uses the same worker for FIR jobs, but never submits a voice
+ // bundle. Avoid a second voice sweep when only native DSP is sounding.
+ auto eligible=[](unsigned instrument){
+  return instrument==unsigned(Instrument::VirtualAnalog) || instrument==unsigned(Instrument::Additive) ||
+         instrument==unsigned(Instrument::PhaseDist) || instrument==unsigned(Instrument::Formant) ||
+         instrument==unsigned(Instrument::Wavetable);
+ };
  unsigned sounding_va=0;bool has_other=false;
  for(unsigned k=0;k<keys;++k){
   const auto& voice=k<16?voices_[k]:poly_voices_[k-16].voice;
   if(voice.env>=.00001f && (k<16 || poly_voices_[k-16].owner<16)){
    if(voice.instrument==unsigned(Instrument::VirtualAnalog))++sounding_va;
-   else has_other=true;
+   else if(eligible(voice.instrument))has_other=true;
   }
   int ji=bundle_job_[k];if(ji<0)continue;
   auto& job=bundle_helper_->at(unsigned(ji));
@@ -423,8 +432,7 @@ void Engine::build_render_bundles(unsigned frames){
   const unsigned instrument=v.instrument;
   const bool va=instrument==unsigned(Instrument::VirtualAnalog);
   if(va && published_va>=va_quota)return;
-  if(instrument!=unsigned(Instrument::Additive) && instrument!=unsigned(Instrument::PhaseDist) &&
-     instrument!=unsigned(Instrument::Formant) && instrument!=unsigned(Instrument::Wavetable) && !va)return;
+  if(!eligible(instrument))return;
   // VA renders the raw voice only; Layer gain/pan/detune and leaf FX stay on the
   // owner after the voice output, so Layer children (composite) may be bundled.
   // Asset slot views may be rebound by the canonical audio owner.

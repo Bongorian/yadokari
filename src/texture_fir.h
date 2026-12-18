@@ -26,7 +26,8 @@ public:
   if(first<kHistory)first+=256;
   return history_+first;
  }
- static constexpr unsigned kHistory=(193-1)/L;
+ static constexpr unsigned kTaps=sizeof kTextureRateFilter/sizeof *kTextureRateFilter;
+ static constexpr unsigned kHistory=(kTaps-1)/L;
  static void render(const TextureStereo* first,unsigned count,TextureStereo* output){
   unsigned out=0,total=count*L/M;
 #if defined(__aarch64__)
@@ -55,30 +56,33 @@ private:
     rows[r][2*g+1]=first[offset].r;
    }
   }
-  for(unsigned n=0;n<L;++n){
+  // Keep the branches independent so the CPU can issue several MACs
+  // while the previous tap is pending. Each sum still visits taps in order.
+  float32x4_t sums[L][4]={};
+  auto accumulate=[&](unsigned n,unsigned residue,unsigned group) __attribute__((always_inline)){
    const unsigned phase=n*M%L,advance=n*M/L;
-   float32x4_t sums[4]={};
-   const auto* weights=coefficients_.value[phase];
-   const unsigned taps=coefficients_.count[phase];
-   unsigned k=0;
-   auto accumulate=[&](unsigned residue,unsigned group) __attribute__((always_inline)){
-    const float* samples=rows[(advance+M-residue)%M]+2*(prefix-group-(advance<residue));
-    for(unsigned v=0;v<4;++v)sums[v]=vfmaq_n_f32(sums[v],vld1q_f32(samples+v*4),weights[group*M+residue]);
-   };
-   for(;k+M<=taps;k+=M)for(unsigned r=0;r<M;++r)accumulate(r,k/M);
-   for(unsigned r=0;k+r<taps;++r)accumulate(r,k/M);
+   const float* samples=rows[(advance+M-residue)%M]+2*(prefix-group-(advance<residue));
+   const float weight=coefficients_.value[phase][group*M+residue];
+   for(unsigned v=0;v<4;++v)sums[n][v]=vfmaq_n_f32(sums[n][v],vld1q_f32(samples+v*4),weight);
+  };
+  constexpr unsigned groups=kTaps/(L*M);
+  for(unsigned g=0;g<groups;++g)
+   for(unsigned residue=0;residue<M;++residue)
+    for(unsigned n=0;n<L;++n)accumulate(n,residue,g);
+  for(unsigned n=0;n<L;++n){
+   for(unsigned r=0;groups*M+r<coefficients_.count[n*M%L];++r)accumulate(n,r,groups);
    for(unsigned v=0;v<4;++v){
-    vst1_f32(&output[(v*2)*L+n].l,vget_low_f32(sums[v]));
-    vst1_f32(&output[(v*2+1)*L+n].l,vget_high_f32(sums[v]));
+    vst1_f32(&output[(v*2)*L+n].l,vget_low_f32(sums[n][v]));
+    vst1_f32(&output[(v*2+1)*L+n].l,vget_high_f32(sums[n][v]));
    }
   }
  }
 #endif
  struct Coefficients {
-  float value[L][(193+L-1)/L]{};
+  float value[L][(kTaps+L-1)/L]{};
   unsigned count[L]{};
   constexpr Coefficients(){
-   for(unsigned phase=0;phase<L;++phase)for(unsigned k=0;phase+k*L<193;++k){
+   for(unsigned phase=0;phase<L;++phase)for(unsigned k=0;phase+k*L<kTaps;++k){
     value[phase][k]=kTextureRateFilter[phase+k*L]*L;
     ++count[phase];
    }

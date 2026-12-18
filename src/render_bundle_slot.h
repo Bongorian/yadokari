@@ -85,8 +85,14 @@ public:
    }
    fpcr_checked_=true;
   }
-  for(auto& job:jobs_){
+  // The audio owner is the sole producer. Skip its live jobs without
+  // touching worker-written cache lines. Retired jobs may still be Dead,
+  // so the consumer's release of Empty remains the reuse barrier.
+  for(uint64_t mask=candidates_;mask;mask&=mask-1){
+   const unsigned i=unsigned(__builtin_ctzll(mask));
+   auto& job=jobs_[i];
    if(__atomic_load_n(&job.state,__ATOMIC_ACQUIRE)==Empty){
+    candidates_&=~(uint64_t(1)<<i);
     __atomic_store_n(&job.state,unsigned(Building),__ATOMIC_RELEASE);
     job.progress=0;job.next_sub=0;job.fir.direction=TextureFirWork::Direction::None;
     return &job;
@@ -105,6 +111,7 @@ public:
  // Dead so their storage is never rewritten under the worker; the worker
  // frees Dead jobs in process_one().
  void retire(RenderBundleJob& job){
+  candidates_|=uint64_t(1)<<index(job);
   unsigned state=__atomic_load_n(&job.state,__ATOMIC_ACQUIRE);
   while(state==Building || state==Complete || state==Queued || state==Running){
    unsigned next=(state==Building || state==Complete)?Empty:Dead;
@@ -168,6 +175,7 @@ private:
  RenderBundleJob jobs_[capacity]{};
  Render render_=nullptr;
  BundleCounts counts_{};
+ uint64_t candidates_=UINT64_MAX>>(64-capacity);
  struct alignas(64) Lane {uint64_t fpcr=0,pending=0;unsigned ready=0,blocks=0;};
  static_assert(capacity<=64 && __atomic_always_lock_free(sizeof(uint64_t),nullptr));
  Lane lanes_[2]{};

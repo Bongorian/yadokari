@@ -326,7 +326,34 @@ static void earliest_deadline(){
  for(unsigned i=0;i<RenderBundleSlot::capacity;++i)assert(slot->claim());
 }
 
+// Occupy the entire pool with two consumer lanes. A retired queued job
+// cannot be reused until its own consumer has acknowledged retirement.
+static void saturated_pool(){
+ auto slot=std::make_unique<RenderBundleSlot>(true);
+ slot->worker_ready(0);slot->worker_ready(1);
+ slot->set_render([](RenderBundleJob&){return false;});
+ for(unsigned i=0;i<RenderBundleSlot::capacity;++i){
+  auto* job=slot->claim();assert(job && slot->index(*job)==i);
+  slot->publish(*job);
+ }
+ assert(!slot->claim());
+ for(unsigned i=0;i<RenderBundleSlot::capacity;++i)slot->retire(slot->at(i));
+ assert(!slot->claim());
+ assert(!slot->process_one(1));
+ for(unsigned i=1;i<RenderBundleSlot::capacity;i+=2){
+  auto* job=slot->claim();assert(job && slot->index(*job)==i);
+ }
+ assert(!slot->claim());
+ assert(!slot->process_one(0));
+ for(unsigned i=0;i<RenderBundleSlot::capacity;i+=2){
+  auto* job=slot->claim();assert(job && slot->index(*job)==i);
+ }
+ for(unsigned i=0;i<RenderBundleSlot::capacity;++i)slot->retire(slot->at(i));
+ assert(slot->claim()==&slot->at(0));
+}
+
 int main(){
+ saturated_pool();
  earliest_deadline();
  test_dense_bundle_starts(Instrument::VirtualAnalog);
  test_dense_bundle_starts(Instrument::Additive);

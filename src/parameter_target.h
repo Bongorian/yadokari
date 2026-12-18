@@ -32,7 +32,14 @@ inline bool valid_target_value(ParameterTarget target,float value){const auto* d
 inline bool valid_target(ParameterTarget target,float value){return valid_target_address(target) && valid_target_value(target,value);}
 // Only UI/DSP adapters accept historical numeric controls; stored references do not.
 inline ParameterTarget bind_parameter_target(Instrument engine,uint16_t control){if(engine_target(control) || control==kNoParameterTarget)return control;int local=engine_local_parameter(engine,control);return local>=0?engine_target(engine,unsigned(local)):morph_common_parameter(control)?control:kNoParameterTarget;}
-inline float clamp_target(ParameterTarget target,float value){const auto* d=target_descriptor(target);if(!d)return 0;value=__builtin_fmaxf(d->minimum,__builtin_fminf(d->maximum,value));return d->interpolation==Interpolation::Discrete || (!engine_target(target) && target>=128 && target<=261)?__builtin_floorf(value+.5f):value;}
+inline float clamp_parameter_value(const ParameterDescriptor& d,float value,bool integer=false){
+ value=__builtin_fmaxf(d.minimum,__builtin_fminf(d.maximum,value));
+ return d.interpolation==Interpolation::Discrete || integer?__builtin_floorf(value+.5f):value;
+}
+inline float clamp_target(ParameterTarget target,float value){
+ const auto* d=target_descriptor(target);
+ return d?clamp_parameter_value(*d,value,target>=128 && target<=261):0;
+}
 inline float interpolate_target(ParameterTarget target,float a,float b,float mix){const auto* d=target_descriptor(target);if(!d)return a;mix=__builtin_fmaxf(0,__builtin_fminf(1,mix));if(d->interpolation==Interpolation::Discrete)return mix<.5f?a:b;if(d->interpolation==Interpolation::Logarithmic && a>0 && b>0)return expf(logf(a)+(logf(b)-logf(a))*mix);return a+(b-a)*mix;}
 inline bool valid_target_layer(ParameterTarget target,LayerMode mode,float value){const auto* d=target_descriptor(target);if(!valid_target_address(target) || unsigned(mode)>2)return false;return mode==LayerMode::Replace?valid_target(target,value):mode==LayerMode::Multiply?value>=0 && value<=2:value>=-(d->maximum-d->minimum) && value<=d->maximum-d->minimum;}
 inline bool valid_automation(const AutomationLane& lane){if(!lane.length || lane.length>kAutomationSteps || unsigned(lane.mode)>2 || !valid_target_address(lane.parameter))return false;for(float v:lane.values)if(!valid_target_layer(lane.parameter,lane.mode,v))return false;return true;}
