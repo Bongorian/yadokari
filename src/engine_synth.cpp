@@ -117,9 +117,39 @@ void Engine::present_chimera(AudioVisualFrame& frame){
  else if(track(selected).instrument==Instrument::Chimera)
   chimeras_[0].geometry(frame.chimera,chimera_model(track(selected).chimera),false);
 }
+// Texture streams continuously, including without a held note. Keep its
+// per-sample call independent of the other synths' dispatch and stack frame.
+__attribute__((noinline)) void Engine::render_texture_voice(unsigned t,Voice& v,float& l,float& rr,bool poly,unsigned voice_key){
+ const unsigned variant=dsp_profile_.clock()?unsigned(v.texture_values[0])*4+unsigned(v.texture_values[11]):0;
+ DspTimingScope timer(dsp_profile_,DspProfile::voice(v.instrument,variant),!poly && native_budget_.held(t),t);
+ l=rr=0;
+ if(bundle_helper_ && bundle_tracking_ready_ && bundle_job_[voice_key]>=0)
+  bundle_forget(voice_key);
+ if(!native_budget_.held(t) && sample_count_<native_retry_sample_[t])return;
+ if(!textures_ || (suspended_textures_&(1u<<t)) || poly || (track(t).instrument!=Instrument::Texture && !v.sound_locked))return;
+ auto& dsp=textures_[t];auto& r=runtime_[t];
+ if(dsp.boundary()){const float* bases=v.sound_locked?v.texture_state.values:track(t).texture.values;
+  if(!resolve_unlayered_engine(*project_,track(t),t,Instrument::Texture,r.active_locks,r.automation_live,&gesture_overlay_,r.pattern,control_all_,control_all_id_,bases,v.texture_values,632,12,nullptr,v.route_override())){
+   const ConstTrackView state=track(t);
+   ModRuntime mod=mod_runtime(t);const auto& descriptor=*engine_descriptor(unsigned(Instrument::Texture));float values[15];
+   for(unsigned i=0;i<descriptor.parameters.count;++i)values[i]=resolve_target_value(*project_,state,t,engine_target(Instrument::Texture,i),bases[descriptor.parameters.declarations[i].offset],r.active_locks,unsigned(r.automation_cell),control_all_,control_all_id_,control_all_delta_,r.automation_live,&gesture_overlay_,r.pattern,nullptr,&mod,v.route_override()).value;
+   descriptor.bind(descriptor.parameters,values,descriptor.parameters.count,{nullptr,nullptr,nullptr,nullptr,v.texture_values});
+   v.texture_values[12]=resolve_target_value(*project_,state,t,632,bases[12],r.active_locks,unsigned(r.automation_cell),control_all_,control_all_id_,control_all_delta_,r.automation_live,&gesture_overlay_,r.pattern,nullptr,&mod,v.route_override()).value;
+  }
+ }
+ if(dsp.boundary() && !admit_native(t,Instrument::Texture,v.texture_values)){
+  if(!native_budget_.held(t))return;
+  for(unsigned i=0;i<15;++i)v.texture_values[i]=native_values_[t][i];
+ }
+ unsigned source=unsigned(v.texture_values[12]);
+ if(source>60)source=0;
+ const auto& input=texture_buses_[texture_read_bank_][source];
+ dsp.next(v.texture_values,input.l,input.r,l,rr,bundle_helper_,sample_count_,&texture_inputs_,source);
+ return;
+}
 __attribute__((noinline)) void Engine::render_non_sampler_voice(unsigned t,Voice& v,float& l,float& rr,bool poly,unsigned voice_key){
- unsigned variant=0;if(dsp_profile_.clock())variant=v.instrument==unsigned(Instrument::Texture)?unsigned(v.texture_values[0])*4+unsigned(v.texture_values[11]):v.instrument==unsigned(Instrument::Resonator)?unsigned(v.resonator_values[0]):v.model;
- bool native=v.instrument==unsigned(Instrument::Texture) || v.instrument==unsigned(Instrument::Resonator);
+ unsigned variant=0;if(dsp_profile_.clock())variant=v.instrument==unsigned(Instrument::Resonator)?unsigned(v.resonator_values[0]):v.model;
+ bool native=v.instrument==unsigned(Instrument::Resonator);
  DspTimingScope timer(dsp_profile_,DspProfile::voice(v.instrument,variant),native?(!poly && native_budget_.held(t)):v.env>=.00001f,native?t:16);
  l=rr=0;
  // Unknown engines (unregistered GUID / newer schema, SPEC 2.9 fallback)
@@ -239,29 +269,6 @@ __attribute__((noinline)) void Engine::render_non_sampler_voice(unsigned t,Voice
   }
   v.wt_unison.next(v.wavetable,v.frequency,!v.released,l,rr);v.env=v.wavetable.active()?__builtin_fmaxf(v.wavetable.level(),.0001f):0;return;
  }
- if(v.instrument==unsigned(Instrument::Texture)){
-  if(!native_budget_.held(t) && sample_count_<native_retry_sample_[t])return;
-  if(!textures_ || (suspended_textures_&(1u<<t)) || poly || (track(t).instrument!=Instrument::Texture && !v.sound_locked))return;
-  auto& dsp=textures_[t];auto& r=runtime_[t];
-  if(dsp.boundary()){const float* bases=v.sound_locked?v.texture_state.values:track(t).texture.values;
-   if(!resolve_unlayered_engine(*project_,track(t),t,Instrument::Texture,r.active_locks,r.automation_live,&gesture_overlay_,r.pattern,control_all_,control_all_id_,bases,v.texture_values,632,12,nullptr,v.route_override())){
-    const ConstTrackView state=track(t);
-    ModRuntime mod=mod_runtime(t);const auto& descriptor=*engine_descriptor(unsigned(Instrument::Texture));float values[15];
-    for(unsigned i=0;i<descriptor.parameters.count;++i)values[i]=resolve_target_value(*project_,state,t,engine_target(Instrument::Texture,i),bases[descriptor.parameters.declarations[i].offset],r.active_locks,unsigned(r.automation_cell),control_all_,control_all_id_,control_all_delta_,r.automation_live,&gesture_overlay_,r.pattern,nullptr,&mod,v.route_override()).value;
-    descriptor.bind(descriptor.parameters,values,descriptor.parameters.count,{nullptr,nullptr,nullptr,nullptr,v.texture_values});
-    v.texture_values[12]=resolve_target_value(*project_,state,t,632,bases[12],r.active_locks,unsigned(r.automation_cell),control_all_,control_all_id_,control_all_delta_,r.automation_live,&gesture_overlay_,r.pattern,nullptr,&mod,v.route_override()).value;
-   }
-  }
-  if(dsp.boundary() && !admit_native(t,Instrument::Texture,v.texture_values)){
-   if(!native_budget_.held(t))return;
-   for(unsigned i=0;i<15;++i)v.texture_values[i]=native_values_[t][i];
-  }
-  unsigned source=unsigned(v.texture_values[12]);
-  if(source>60)source=0;
-  const auto& input=texture_buses_[texture_read_bank_][source];
-  dsp.next(v.texture_values,input.l,input.r,l,rr,bundle_helper_,sample_count_,&texture_inputs_,source);
-  return;
- }
  if(v.instrument==unsigned(Instrument::Resonator)){
   if(!native_budget_.held(t) && sample_count_<native_retry_sample_[t])return;
   if(!resonators_ || poly)return;
@@ -300,6 +307,9 @@ __attribute__((noinline)) void Engine::render_non_sampler_voice(unsigned t,Voice
    }
 }
 void Engine::publish_voice_visual(AudioVisualFrame& frame,unsigned t,Voice& v){
+ // A reused queue slot may have held a different engine.
+ frame.wavetable_map[t]={};
+ for(auto& value:frame.engine_envelope[t])value=0;
  frame.voice_level_valid[t]=true;float level=0;
  switch(Instrument(v.instrument)){
  case Instrument::Formant:level=v.formant.level();v.formant.visual_envelope(frame.engine_envelope[t]);break;

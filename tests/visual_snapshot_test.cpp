@@ -36,4 +36,24 @@ int main() {
  const auto latest=pi4->staged_generation();
  for(unsigned i=0;i<12;++i)pi4->render(audio.data(),24);
  assert(pi4->pop_visual(*frame) && frame->generation==latest);
+ // Move the requested control from a pending row to an already built
+ // row. The current snapshot keeps the old request. The next uses the new
+ // one. Repeat across slot reuse.
+ auto display=std::make_unique<groove::Engine>(48000);
+ project->tracks[15].level=.37f;
+ project->tracks[0].level=.61f;
+ assert(display->stage_project(*project));
+ for(unsigned n=0;n<8;++n){
+  const unsigned target=n%2?0:15;
+  display->visual_control(0,target,1);
+  display->render(audio.data(),24);
+  assert(!display->pop_visual(*frame));
+  display->visual_control(0,15-target,1);
+  display->render(audio.data(),2376);
+  assert(display->pop_visual(*frame));
+  assert(frame->controls_target[0]==((target<<16)|1u));
+  assert(frame->controls_value[0]==project->tracks[target].level);
+  assert(frame->sample==1+n*2400u);
+  assert(!display->pop_visual(*frame));
+ }
 }

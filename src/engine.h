@@ -451,6 +451,7 @@ bool unmodulated_track(unsigned track);
 void resolve_voice_bank(unsigned track,Instrument engine,const float* bases,float* values,const SoundModRoutes* routes=nullptr);
  void render_sampler_voice(Voice& voice,float& left,float& right);
  void render_plaits_voice(unsigned track,Voice& voice,float& left,float& right,unsigned voice_key);
+ void render_texture_voice(unsigned t,Voice& v,float& l,float& rr,bool poly,unsigned voice_key);
  void render_non_sampler_voice(unsigned track,Voice& voice,float& left,float& right,bool poly,unsigned voice_key);
  void advance_legacy_voice(Voice& voice);
 
@@ -612,7 +613,7 @@ void resolve_voice_bank(unsigned track,Instrument engine,const float* bases,floa
  float visual_peak_[16]{},visual_wave_[16][64]{},visual_master_peak_=0,visual_input_peak_=0,visual_delay_input_=0,visual_cue_peak_=0,visual_limit_main_=0,visual_limit_cue_=0,visual_master_wave_[64]{};bool visual_invalid_audio_=false;uint64_t visual_next_=0;float record_wave_[512]{};unsigned record_write_=0,record_column_count_=0;uint64_t record_columns_total_=0;float record_peak_=0;
  uint32_t visual_control_request_[8]{};
  unsigned visual_requested_track_=0xff00,visual_tap_track_=0,visual_tap_source_=255;uint32_t visual_tap_generation_=0;float visual_taps_[3][512]{},visual_nodes_[6]{};
- SpscQueue<AudioVisualFrame,3> visual_frames_;AudioVisualFrame visual_build_{};unsigned visual_build_track_=0;bool visual_build_active_=false;
+ SpscQueue<AudioVisualFrame,3> visual_frames_;AudioVisualFrame* visual_build_=nullptr;unsigned visual_build_track_=0;
  struct TimedMidi {MidiPacket packet{};uint8_t track=0;uint32_t generation=0,epoch=0;};SpscQueue<TimedMidi,257> timed_midi_;uint64_t last_timed_=0;uint32_t midi_epoch_=0,last_timed_generation_=0,last_timed_epoch_=0;
  SpscQueue<LiveMix,5> live_mixes_;
  SpscQueue<CommandState,256>* commands_;SpscQueue<SoundState,65>* sound_commands_;SoundState* sound_command_consumer_;SpscQueue<TrackMorphState,65>* morph_commands_;TrackMorphState* morph_command_consumer_; SpscQueue<ClockEvent,256> clock_events_; SpscQueue<MidiEvent,2048> midi_events_;SpscQueue<MidiCaptureEvent,2049>* midi_capture_events_;bool midi_capture_active_=false,midi_capture_internal_=false;uint16_t capture_bend_[16]{};uint8_t capture_pressure_[16]{};uint32_t midi_capture_failed_=0; SpscQueue<QueuedEngineEvent,1024> events_;
