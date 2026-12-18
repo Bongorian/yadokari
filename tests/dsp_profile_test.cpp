@@ -62,6 +62,50 @@ static void spread_texture_deadlines(){
  }
  assert(!slot->process_one());
 }
+static void shared_texture_inputs(){
+ using namespace groove;
+ auto pool=std::make_unique<TextureInputs>();
+ auto slot=std::make_unique<RenderBundleSlot>();
+ slot->set_render(render_bundle_job);
+ slot->worker_ready();
+ auto reference=std::make_unique<TextureVoice[]>(3);
+ auto actual=std::make_unique<TextureVoice[]>(3);
+ float params[15]={0,.4f,.7f,0,.7f,.5f,.6f,.3f,.2f,.1f,0,0,1,0,1};
+ for(unsigned t=0;t<3;++t){
+  reference[t].init(t+1);
+  actual[t].assign_track(t);
+  actual[t].init(t+1);
+ }
+ bool audible=false;
+ for(unsigned n=0;n<24000;++n){
+  // Reset the original publisher with both a queued and a ready job,
+  // then reset all readers and restart on the same sample.
+  if(n==120 || n==167 || n==480 || n==960){
+   for(unsigned t=0;t<(n>=480?3u:1u);++t){
+    reference[t].reset(t+1);
+    actual[t].reset(t+1);
+   }
+  }
+  auto before=slot->counts().submitted;
+  for(unsigned t=0;t<3;++t){
+   float x=float(int(n*73%331)-165)/200.f;
+   // Aliasing source IDs. Only the final stereo pair of the early
+   // window differs, then that difference moves into the FIR history.
+   float y=t==2 && n%384==46?.875f:-x;
+   float l,r,a,b;
+   reference[t].next(params,x,y,l,r);
+   actual[t].next(params,x,y,a,b,n<12000?slot.get():nullptr,n,pool.get(),t==2?17:1);
+   assert(a==l && b==r);
+   audible|=l!=0 || r!=0;
+  }
+  if(n==23)assert(slot->counts().submitted-before==1);
+  if(n==46 || n==71)assert(slot->counts().submitted-before==2);
+  if(n%96<48)while(slot->process_one()){}
+ }
+ assert(audible);
+ for(unsigned t=0;t<3;++t)actual[t].reset(0);
+ while(slot->process_one()){}
+}
 static void fir_deadlines(){
  groove::TextureVoice reference,assisted;
  auto slot=std::make_unique<groove::RenderBundleSlot>(true);
@@ -188,7 +232,7 @@ static void idle_strip_and_insert(){
 }
 int main(){
  idle_strip_and_insert();
- independent_tracts();downsample_last_input();spread_texture_deadlines();fir_deadlines();texture_output_timing();
+ independent_tracts();downsample_last_input();spread_texture_deadlines();shared_texture_inputs();fir_deadlines();texture_output_timing();
  reset_identity();
  groove::update::SerialControl serial;groove::update::SerialCommand command=groove::update::SerialCommand::None;for(char c: "!GBX1 DSPTEST\n")if(c)command=serial.feed(uint8_t(c));assert(command==groove::update::SerialCommand::DspTest);for(char c: "!GBX1 DSPSTRESS\n")if(c)command=serial.feed(uint8_t(c));assert(command==groove::update::SerialCommand::DspStress);
  for(char c:"!GBX1 DSPWT\n")if(c)command=serial.feed(uint8_t(c));

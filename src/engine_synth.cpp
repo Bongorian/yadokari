@@ -256,7 +256,11 @@ __attribute__((noinline)) void Engine::render_non_sampler_voice(unsigned t,Voice
    if(!native_budget_.held(t))return;
    for(unsigned i=0;i<15;++i)v.texture_values[i]=native_values_[t][i];
   }
-  unsigned source=unsigned(v.texture_values[12]);const auto& input=texture_buses_[texture_read_bank_][source<=60?source:0];dsp.next(v.texture_values,input.l,input.r,l,rr,bundle_helper_,sample_count_);return;
+  unsigned source=unsigned(v.texture_values[12]);
+  if(source>60)source=0;
+  const auto& input=texture_buses_[texture_read_bank_][source];
+  dsp.next(v.texture_values,input.l,input.r,l,rr,bundle_helper_,sample_count_,&texture_inputs_,source);
+  return;
  }
  if(v.instrument==unsigned(Instrument::Resonator)){
   if(!native_budget_.held(t) && sample_count_<native_retry_sample_[t])return;

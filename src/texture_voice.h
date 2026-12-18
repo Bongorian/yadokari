@@ -3,6 +3,99 @@
 #include "render_bundle_slot.h"
 #include <string.h>
 namespace groove {
+struct TextureFirJob {
+ RenderBundleJob* job=nullptr;
+ RenderBundleSlot* owner=nullptr;
+ RenderBundleJob* claim(RenderBundleSlot* helper){
+  owner=helper;
+  job=helper?helper->claim():nullptr;
+  return job;
+ }
+ void publish(uint64_t deadline){job->start_sample=deadline;owner->publish(*job);}
+ template<unsigned available>
+ bool submit_input(RenderBundleSlot* helper,const TextureStereo* first,uint64_t clock){
+  if(!claim(helper))return false;
+  job->fir.capture_down<available>(first);
+  // The first half is consumed at position 47, the second at 48.
+  publish(clock+(available==23?1:23));
+  return true;
+ }
+ bool take(TextureStereo* output,unsigned frames){
+  if(!job)return false;
+  const bool ready=owner->progress(*job)!=0;
+  if(ready)memcpy(output,job->fir.output,frames*sizeof(*output));
+  else job->fir.render_to(output);
+  owner->note_fir(ready,job->fir.direction);
+  retire();
+  return true;
+ }
+ void retire(){if(job){owner->retire(*job);job=nullptr;}}
+};
+
+// Only the audio owner touches these entries. Workers see an immutable FIR
+// snapshot and write only their own result. A slot collision is a cache miss.
+class TextureInputs {
+ friend class TextureVoice;
+ struct Entry {
+  TextureFirJob work;
+  TextureStereo local[TextureFirWork::Down::kHistory+24];
+  TextureFrame pcm[16];
+  uint64_t clock=0;
+  unsigned users=0,frames=0;
+  // Circle compares one byte at a time. Compare the common (equal)
+  // case in parallel, without floating point equality or hash collisions.
+  template<unsigned bytes>
+  static bool matches(const TextureStereo* a,const TextureStereo* b){
+#if defined(__aarch64__)
+   const auto* x=reinterpret_cast<const unsigned char*>(a);
+   const auto* y=reinterpret_cast<const unsigned char*>(b);
+   uint8x16_t diff=vdupq_n_u8(0);
+   for(unsigned i=0;i+16<=bytes;i+=16)
+    diff=vorrq_u8(diff,veorq_u8(vld1q_u8(x+i),vld1q_u8(y+i)));
+   if(vmaxvq_u8(diff))return false;
+   constexpr unsigned tail=bytes%16;
+   if constexpr(tail)return !__builtin_memcmp(x+bytes-tail,y+bytes-tail,tail);
+   return true;
+#else
+   return !memcmp(a,b,bytes);
+#endif
+  }
+  template<unsigned available>
+  bool acquire(const TextureStereo* first,RenderBundleSlot* helper,uint64_t now){
+   constexpr unsigned history=TextureFirWork::Down::kHistory;
+   constexpr unsigned bytes=(history+available)*sizeof(TextureStereo);
+   if(users){
+    if(clock!=now || frames!=available)return false;
+    const auto* window=work.job?work.job->fir.window:local;
+    if(!matches<bytes>(window,first-history))return false;
+   }else{
+    clock=now;
+    frames=available;
+    if(!work.submit_input<available>(helper,first,now)){
+     memcpy(local,first-history,bytes);
+     TextureStereo native[16];
+     TextureFirWork::Down::render(first,24,native);
+     encode_texture_pcm(native,pcm);
+    }
+   }
+   ++users;
+   return true;
+  }
+  void release(){if(!--users)work.retire();}
+  void take(TextureStereo* native,TextureFrame* result){
+   if(work.take(native,16)){
+    encode_texture_pcm(native,pcm);
+    // No further readers can join this window after consumption begins.
+    frames=0;
+   }
+   memcpy(result,pcm,sizeof pcm);
+   release();
+  }
+ };
+ // At position 47 the next half starts while later tracks still read the first.
+ Entry entries_[2][8];
+};
+
 class TextureVoice {
 public:
  // Set once at engine creation. The second half only depends on the
@@ -21,7 +114,7 @@ public:
  bool boundary()const{return position_==0;}
  bool frozen()const{return !pending_ && dsp_.frozen();}
  void next(const float* parameters,float in_l,float in_r,float& l,float& r,
-           RenderBundleSlot* helper=nullptr,uint64_t sample_clock=0){
+           RenderBundleSlot* helper=nullptr,uint64_t sample_clock=0,TextureInputs* inputs=nullptr,unsigned source=0){
   prepare();
   const unsigned sample=position_%24;
   if(!sample && output_window_){
@@ -36,18 +129,8 @@ public:
   // The final input belongs to the next history window. Publish this half
   // one sample early and append the real final input at the block boundary.
   if(position_==47){
-   if(down_job_.job){
-    down_job_.take(native_,16);
-    encode_texture_pcm(native_,short_in_);
-   }
-   const auto* first=down_.append(input_,23);
-   if(auto* job=down_job_.claim(helper)){
-    job->fir.capture_down<23>(first);
-    down_job_.publish(sample_clock+1);
-   }else{
-    TextureFirWork::Down::render(first,24,native_);
-    encode_texture_pcm(native_,short_in_+16);
-   }
+   consume_input(short_in_);
+   stage_input<23>(helper,sample_clock,inputs,source,short_in_+16);
   }
   if(position_==finish_at_){
    dsp_.finish(short_out_);
@@ -56,20 +139,10 @@ public:
   if(position_%24)return;
 
   if(position_==24){
-   const auto* first=down_.append(input_,24);
-   if(auto* job=down_job_.claim(helper)){
-    job->fir.capture_down(first);
-    down_job_.publish(sample_clock+24);
-   }else{
-    TextureFirWork::Down::render(first,24,native_);
-    encode_texture_pcm(native_,short_in_);
-   }
+   stage_input<24>(helper,sample_clock,inputs,source,short_in_);
   }else{
    down_.append(input_+23,1);
-   if(down_job_.job){
-    down_job_.take(native_,16);
-    encode_texture_pcm(native_,short_in_+16);
-   }
+   consume_input(short_in_+16);
    dsp_.process(parameters,short_in_,short_out_,strum_,true);
    strum_=false;
    position_=0;
@@ -77,26 +150,22 @@ public:
   }
  }
 private:
- struct FirJob {
-  RenderBundleJob* job=nullptr;
-  RenderBundleSlot* owner=nullptr;
-  RenderBundleJob* claim(RenderBundleSlot* helper){
-   owner=helper;
-   job=helper?helper->claim():nullptr;
-   return job;
+ template<unsigned available>
+ void stage_input(RenderBundleSlot* helper,uint64_t clock,TextureInputs* inputs,unsigned source,TextureFrame* result){
+  const auto* first=down_.append(input_,available);
+  if(inputs){
+   auto& entry=inputs->entries_[available==23][source&7];
+   if(entry.acquire<available>(first,helper,clock)){shared_=&entry;return;}
   }
-  void publish(uint64_t deadline){job->start_sample=deadline;owner->publish(*job);}
-  bool take(TextureStereo* output,unsigned frames){
-   if(!job)return false;
-   const bool ready=owner->progress(*job)!=0;
-   if(ready)memcpy(output,job->fir.output,frames*sizeof(*output));
-   else job->fir.render_to(output);
-   owner->note_fir(ready,job->fir.direction);
-   retire();
-   return true;
+  if(!down_job_.submit_input<available>(helper,first,clock)){
+   TextureFirWork::Down::render(first,24,native_);
+   encode_texture_pcm(native_,result);
   }
-  void retire(){if(job){owner->retire(*job);job=nullptr;}}
- };
+ }
+ void consume_input(TextureFrame* result){
+  if(shared_){shared_->take(native_,result);shared_=nullptr;}
+  else if(down_job_.take(native_,16))encode_texture_pcm(native_,result);
+ }
  void stage_output(unsigned offset,RenderBundleSlot* helper,uint64_t deadline){
   decode_texture_pcm(short_out_+offset,native_);
   output_window_=up_.append(native_,16);
@@ -105,8 +174,9 @@ private:
    up_job_.publish(deadline);
   }
  }
- void retire_fir(){up_job_.retire();down_job_.retire();output_window_=nullptr;}
- FirJob down_job_,up_job_;
+ void retire_fir(){if(shared_){shared_->release();shared_=nullptr;}up_job_.retire();down_job_.retire();output_window_=nullptr;}
+ TextureInputs::Entry* shared_=nullptr;
+ TextureFirJob down_job_,up_job_;
  const TextureStereo* output_window_=nullptr;
  void reset_converter(){retire_fir();down_.reset();up_.reset();position_=0;strum_=false;for(auto& f:output_)f={};for(auto& f:short_out_)f={};pending_=false;}
  void prepare(){if(pending_)init(seed_);}

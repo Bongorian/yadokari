@@ -633,6 +633,7 @@ void resolve_voice_bank(unsigned track,Instrument engine,const float* bases,floa
  void prepare_sound_payloads();
  RenderAudit::EventCounts event_work_{}; // append: retain voice/runtime offsets
  bool va_candidates_dirty_=true; // DSP-only; live eligibility is still checked per sample
+ TextureInputs texture_inputs_;
  RenderBundleSlot* bundle_helper_=nullptr;
  int bundle_job_[16+kPolyVoiceCapacity];bool bundle_sub_from_job_[16+kPolyVoiceCapacity]{};bool bundle_prev_from_job_[16+kPolyVoiceCapacity]{};bool bundle_tracking_ready_=false;unsigned bundle_next_key_=0;uint64_t bundle_adopted_subblocks_=0;
  ChimeraRestingShapes chimera_shapes_;
