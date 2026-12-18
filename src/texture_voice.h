@@ -5,6 +5,10 @@
 namespace groove {
 class TextureVoice {
 public:
+ // Set once at engine creation. The second half only depends on the
+ // previous native block. Spread its work across samples 2..17 while the
+ // first half plays, leaving at least eight samples for upsampling.
+ void assign_track(unsigned track){finish_at_=2+(track&15);}
  bool ready()const{return dsp_.ready();}
  void init(uint32_t seed){dsp_.init(seed);reset_converter();}
  bool stage_layout(unsigned mode,unsigned quality){return dsp_.stage_layout(mode,quality);}
@@ -45,6 +49,10 @@ public:
     encode_texture_pcm(native_,short_in_+16);
    }
   }
+  if(position_==finish_at_){
+   dsp_.finish(short_out_);
+   stage_output(16,helper,sample_clock+25-position_);
+  }
   if(position_%24)return;
 
   if(position_==24){
@@ -56,8 +64,6 @@ public:
     TextureFirWork::Down::render(first,24,native_);
     encode_texture_pcm(native_,short_in_);
    }
-   dsp_.finish(short_out_);
-   stage_output(16,helper,sample_clock+1);
   }else{
    down_.append(input_+23,1);
    if(down_job_.job){
@@ -106,6 +112,6 @@ private:
  void prepare(){if(pending_)init(seed_);}
  TextureDsp dsp_;TextureRateConverter<2,3> down_;TextureRateConverter<3,2> up_;
  TextureStereo input_[24]{},output_[24]{},native_[16]{};TextureFrame short_in_[32]{},short_out_[32]{};
- unsigned position_=0;bool strum_=false,pending_=false;uint32_t seed_=1;
+ unsigned position_=0,finish_at_=24;bool strum_=false,pending_=false;uint32_t seed_=1;
 };
 }

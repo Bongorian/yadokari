@@ -31,9 +31,11 @@ uint32_t Engine::next_event_seed(unsigned t,unsigned pitch){
 }
 unsigned Engine::oldest_shared(VoiceResource resource,unsigned owner,const Voice* protect,uint32_t excluded)const{
  unsigned chosen=kPolyVoiceCapacity;
- for(unsigned i=0;i<kPolyVoiceCapacity;++i){
+ const uint32_t eligible=owner<kTracks?poly_track_mask_[owner]:poly_active_;
+ for(uint32_t mask=eligible&~excluded;mask;mask&=mask-1){
+  const unsigned i=unsigned(__builtin_ctz(mask));
   const auto& p=poly_voices_[i];
-  if((excluded&(uint32_t(1)<<i)) || p.owner>=kTracks || (owner<kTracks && p.owner!=owner) ||
+  if(
      engine_voice_resource(p.voice.instrument)!=resource || p.pending || p.voice.composite || p.voice.midi_note || &p.voice==protect)continue;
   if(chosen==kPolyVoiceCapacity){chosen=i;continue;}
   const auto& previous=poly_voices_[chosen];
@@ -134,7 +136,9 @@ uint8_t Engine::plan_shared(unsigned t,Instrument engine,unsigned model,bool pol
  uint32_t planned=0;
  SharedVoicePlan plan{};
  unsigned count=0,cost=0,occupied=0;
- for(const auto& p:poly_voices_)if(p.owner<kTracks && engine_voice_resource(p.voice.instrument)==resource){
+ for(uint32_t mask=poly_active_;mask;mask&=mask-1){
+  const auto& p=poly_voices_[__builtin_ctz(mask)];
+  if(engine_voice_resource(p.voice.instrument)!=resource)continue;
   count+=p.owner==t;
   occupied+=p.voice.tract_count;
   cost+=p.voice.tract_count*engine_voice_cost(Instrument(p.voice.instrument),p.voice.model);
@@ -153,9 +157,9 @@ uint8_t Engine::plan_shared(unsigned t,Instrument engine,unsigned model,bool pol
  if(!poly){victims=plan;return 255;}
  while(cost+incoming>budget || (resource==VoiceResource::Chimera && (occupied+units>slot_count || occupied+units>tract_limit))){if(layer_launching_ || !plan_release(kTracks))return 255;}
  bool used[kSharedVoiceCapacity]{};
- for(unsigned i=0;i<kPolyVoiceCapacity;++i){
-  const auto& p=poly_voices_[i];
-  if(!(planned&(uint32_t(1)<<i)) && p.owner<kTracks && engine_voice_resource(p.voice.instrument)==resource && p.voice.shared_slot<slot_count){
+ for(uint32_t mask=poly_active_&~planned;mask;mask&=mask-1){
+  const auto& p=poly_voices_[__builtin_ctz(mask)];
+  if(engine_voice_resource(p.voice.instrument)==resource && p.voice.shared_slot<slot_count){
    used[p.voice.shared_slot]=true;
    for(unsigned n=1;n<p.voice.tract_count;++n)used[p.voice.tract_slots[n]]=true;
   }
@@ -291,7 +295,14 @@ void Engine::set_poly_owner(PolyVoice& slot,unsigned owner){
   }
  }
  slot.owner=uint8_t(owner);
- if(owner<16)poly_track_mask_[owner]|=bit;
+ if(owner<16){
+  poly_track_mask_[owner]|=bit;
+  poly_active_|=bit;
+ }else{
+  poly_active_&=~bit;
+  // A retired voice no longer participates in the render sweep.
+  if(bundle_tracking_ready_)bundle_forget(16+unsigned(&slot-poly_voices_));
+ }
 }
 
 uint32_t Engine::oldest_layer_tail(unsigned t,bool same_track,uint32_t planned)const{
@@ -351,9 +362,9 @@ Engine::LayerGate Engine::wavetable_gate(unsigned t,WavetableLoad incoming,unsig
   else if(wt)total+=v.wt_reserved.cost();
  };
  for(unsigned owner=0;owner<kTracks;++owner)count(voices_[owner],owner);
- for(unsigned i=0;i<kPolyVoiceCapacity;++i){
-  const auto& p=poly_voices_[i];
-  if(p.owner<kTracks && !(victims&(uint32_t(1)<<i)))count(p.voice,p.owner);
+ for(uint32_t mask=poly_active_&~victims;mask;mask&=mask-1){
+  const auto& p=poly_voices_[__builtin_ctz(mask)];
+  count(p.voice,p.owner);
  }
  const auto& policy=engine_descriptor(unsigned(Instrument::Wavetable))->polyphony;
  if(local.oscillators>hardware::scaled(policy.voices/policy.base_cost) ||
@@ -375,8 +386,12 @@ LayerReason Engine::layer_admission(unsigned t,const LayerState& layer,unsigned 
  if(incoming>VoiceBudget::layer_note)return LayerReason::Cost;
  gate=wavetable_gate(t,wt,incoming-wt.cost(),nullptr,victims,true);
  if(gate!=LayerGate::None)return LayerReason::Cost;
- unsigned free=0;constexpr unsigned resources=unsigned(VoiceResource::Count);unsigned shared[resources]{},shared_cost[resources]{},need_shared[resources]{},need_shared_cost[resources]{};
- for(const auto& p:poly_voices_){if(p.owner==255 || (victims&(uint32_t(1)<<(&p-poly_voices_)))){++free;continue;}auto resource=engine_voice_resource(p.voice.instrument);if(resource!=VoiceResource::None){shared[unsigned(resource)]+=p.voice.tract_count;shared_cost[unsigned(resource)]+=p.voice.tract_count*engine_voice_cost(Instrument(p.voice.instrument),p.voice.model);}}
+ const uint32_t remaining=poly_active_&~victims;
+ const unsigned free=kPolyVoiceCapacity-unsigned(__builtin_popcount(remaining));
+ constexpr unsigned resources=unsigned(VoiceResource::Count);unsigned shared[resources]{},shared_cost[resources]{},need_shared[resources]{},need_shared_cost[resources]{};
+ for(uint32_t mask=remaining;mask;mask&=mask-1){
+  const auto& p=poly_voices_[__builtin_ctz(mask)];
+  auto resource=engine_voice_resource(p.voice.instrument);if(resource!=VoiceResource::None){shared[unsigned(resource)]+=p.voice.tract_count;shared_cost[unsigned(resource)]+=p.voice.tract_count*engine_voice_cost(Instrument(p.voice.instrument),p.voice.model);}}
  for(unsigned i=0;i<layer.count;++i){if(!(selected&(1u<<i)))continue;const auto& child=layer.parts[i].sound;if(!engine_rate_supported(child.instrument,rate_))return LayerReason::Unsupported;
   if(child.instrument==Instrument::Wavetable && child.wavetable.values[WavetableTable]!=0 && !wavetable_bank(unsigned(child.wavetable.values[WavetableTable])))return LayerReason::Assets;
   if(engine_asset_mode(child.instrument)==EngineAssetMode::Sample && !samples_[child.sample_slot].frames)return LayerReason::Assets;
@@ -529,8 +544,8 @@ Engine::Voice* Engine::trigger(unsigned t,unsigned velocity,int note,const StepS
  if(poly)release_shared(shared_victims);
  if(reused){chosen=&reused->voice;reused->age=sample_count_;capture_voice_off(*chosen);}
  else if(poly){
-  PolyVoice* slot=nullptr;
-  for(auto& p:poly_voices_)if(p.owner==255){slot=&p;break;}
+  const uint32_t available=kAllPolySlots&~poly_active_;
+  PolyVoice* slot=available?&poly_voices_[__builtin_ctz(available)]:nullptr;
   if(!slot && !audition_triggering_ && !layer_launching_){
    // Keep protected parts together. Prefer released tails, then age.
    for(auto& p:poly_voices_){

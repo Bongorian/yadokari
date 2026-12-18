@@ -55,7 +55,34 @@ static void wavetable_admission(){
  engine->render(pcm,128);
  assert(population(1).cost()==2 && engine->poly_note_count(1)==1);
 }
+static void retire_queued_voice(){
+ auto worker=std::make_unique<RenderBundleSlot>();
+ worker->worker_ready();
+ worker->set_render(render_bundle_job);
+ auto engine=std::make_unique<Engine>();
+ engine->set_bundle_helper(worker.get());
+ engine->build_render_bundles(24);
+ for(unsigned i=0;i<Engine::kPolyVoiceCapacity;++i){
+  auto& slot=engine->poly_voices_[i];
+  engine->set_poly_owner(slot,i%16);
+  auto* job=worker->claim();assert(job);
+  engine->bundle_job_[16+i]=int(worker->index(*job));
+  worker->publish(*job);
+ }
+ assert(engine->poly_owner_masks_valid());
+ for(unsigned i=0;i<Engine::kPolyVoiceCapacity;++i){
+  auto& slot=engine->poly_voices_[i];
+  engine->set_poly_owner(slot,255);
+  assert(engine->bundle_job_[16+i]==-1 && engine->poly_owner_masks_valid());
+  engine->set_poly_owner(slot,(i+1)%16);
+  assert(engine->poly_owner_masks_valid());
+ }
+ // A stalled consumer must discard every old job, even after slot reuse.
+ assert(!worker->process_one() && !worker->worker_blocks(0));
+ for(unsigned i=0;i<RenderBundleSlot::capacity;++i)assert(worker->claim());
+}
 int main(){
+ retire_queued_voice();
  wavetable_admission();
  auto e=std::make_unique<Engine>();
  auto proj=std::make_unique<ProjectState>();make_empty_project(*proj);

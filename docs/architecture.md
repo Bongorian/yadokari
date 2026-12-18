@@ -40,6 +40,13 @@ The VA helper publishes value-only voice snapshots into [fixed 32 job slots](../
 
 Core 2 also runs 192-frame [render-ahead bundles](../src/render_bundle_slot.h) for already-sounding Additive, PhaseDist, Formant, Wavetable and VA voices, VA Layer children included. The owner builds a bundle only when the voice's parameters resolve to clamped bases and no gate end, step, retrigger or clip follow falls inside the window; it adopts the worker's checkpoint at each 24-frame sub-block, validates generation/epoch/instance/frequency/gate per sample, falls back to the canonical render of the same samples on any change or lateness, and cross-checks sub-blocks bit-exactly. A bundled VA copy runs without the owner's trigger-bank memo (same results, no shared writes); Layer gain/pan/detune and leaf FX stay on the owner. At the 24-frame device quantum, the owner spreads new VA bundle starts across the eight quanta they cover. A rotating voice cursor gives each sounding VA slot a turn. Other eligible engines publish immediately so their workers have the full render-ahead interval. Each helper owns a ready bitmap and chooses the earliest sample deadline after each 24-frame checkpoint. Long voice bundles share the lane with other voices and TEXTURE conversion work. Ordinary polyphonic notes use the same checks as track voices. Composite and kit contexts stay on the audio owner for the non-VA engines. Voices render locally until their first checkpoint. A voice with a bundle is not also given to the per-sample VA helper.
 
+The audio owner tracks all 32 pooled voices in one bit mask and keeps a
+separate mask per track. Allocation takes the lowest free slot. If the pool
+is full, the normal stealing policy prefers released tails and protects
+composite notes. Releasing a slot retires its outstanding render bundle
+before another note can claim the slot. The scheduler visits eligible
+voices in round-robin order across gaps in the pool.
+
 The Sampler is called directly from the render loop into a [dedicated render function](../src/engine_synth.cpp) and does not pass through the large frame and branching of the common all-engine function. Pitch and the conventional 5 controls are updated through a common helper, preserving the order of sampler processing, gain, kit watch, and profiling. The Sampler's bin/activity metadata is assembled only for blocks that are actually measured.
 
 Sound notifications pass [prepared immutable records](../src/prepared_sound_queue.h) by SPSC token. The DSP producer owns 65 records and does not release a pin until the UI consumer finishes copying. The queue capacity of 64 notifications is maintained and generations are matched on reuse. Payloads needed by the next Song/Clip/Scene are prepared in chunks of at most 16KiB per block, and preparation in progress is invalidated on pool/project changes. For unpredictable launches, a bounded fallback copy is made at the same sounding time. Mounting retains all SoundState/kit/layer and does not treat identity by GUID alone as sameness.
@@ -360,9 +367,11 @@ the first native quantum selects the normal seeded initialization. The spare
 is allocated on the control thread and retained for the next exchange.
 
 TEXTURE converts 24 host frames to 16 native frames at a time. Clouds still
-receives 32 native frames per process call. The audio owner upsamples the first
-output half when its first host frame is requested and the second half after
-the native tail finishes. Both play at the original sample positions. AArch64
+receives 32 native frames per process call. While the first half plays,
+tracks 1 through 16 finish the native tail on host frames 2 through 17,
+respectively, and submit the second half for upsampling. All tracks consume
+that result on frame 25. If a worker misses the deadline, the audio owner
+performs the same conversion locally. AArch64
 packs and unpacks the signed 16-bit stereo codec four frames at a time, with
 half-away-from-zero rounding, saturation and zero for nonfinite input. In spectral mode each 4096-point
 hop captures its controls and reserves the original random stream in channel

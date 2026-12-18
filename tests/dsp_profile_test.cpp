@@ -35,12 +35,39 @@ static void downsample_last_input(){
   assert(!std::memcmp(early,late,sizeof late) && !std::memcmp(worker,late,sizeof late));
  }
 }
+static void spread_texture_deadlines(){
+ using namespace groove;
+ auto slot=std::make_unique<RenderBundleSlot>();
+ slot->worker_ready();
+ slot->set_render(render_bundle_job);
+ auto voices=std::make_unique<TextureVoice[]>(16);
+ for(unsigned track=0;track<16;++track){
+  voices[track].assign_track(track);
+  voices[track].init(100+track);
+ }
+ float params[15]={0,.4f,.7f,0,.7f,.5f,.6f,.3f,.2f,.1f,0,0,1,0,1};
+ for(unsigned n=0;n<23;++n){
+  const auto before=slot->counts().submitted;
+  for(unsigned track=0;track<16;++track){
+   float l,r;
+   voices[track].next(params,0,0,l,r,slot.get(),n);
+   assert(l==0 && r==0);
+  }
+  assert(slot->counts().submitted-before==unsigned(n>=1 && n<=16));
+ }
+ for(unsigned track=0;track<16;++track){
+  const auto& job=slot->at(track);
+  assert(job.fir.direction==TextureFirWork::Direction::Upsample && job.start_sample==24);
+  voices[track].reset(100+track);
+ }
+ assert(!slot->process_one());
+}
 static void fir_deadlines(){
  groove::TextureVoice reference,assisted;
  auto slot=std::make_unique<groove::RenderBundleSlot>(true);
  slot->set_render(groove::render_bundle_job);slot->worker_ready(0);slot->worker_ready(1);
  float params[15]={0,.4f,.7f,0,.7f,.5f,.6f,.3f,.2f,.1f,0,0,1,0,1};
- reference.init(42);assisted.init(42);
+ reference.init(42);assisted.assign_track(0);assisted.init(42);
  for(unsigned n=0;n<96000;++n){
   // Discard a completed early job, then a queued one, before the last input.
   if(n==47 || n==94 || n==12345){reference.reset(17);assisted.reset(17);}
@@ -61,7 +88,7 @@ static void fir_deadlines(){
 static void texture_output_timing(){
  using namespace groove;
  TextureDsp whole;
- TextureVoice live;
+ TextureVoice live;live.assign_track(15);
  TextureRateConverter<2,3> down;
  TextureRateConverter<3,2> up;
  TextureStereo input[48]{},output[48]{},native[32]{};
@@ -161,7 +188,7 @@ static void idle_strip_and_insert(){
 }
 int main(){
  idle_strip_and_insert();
- independent_tracts();downsample_last_input();fir_deadlines();texture_output_timing();
+ independent_tracts();downsample_last_input();spread_texture_deadlines();fir_deadlines();texture_output_timing();
  reset_identity();
  groove::update::SerialControl serial;groove::update::SerialCommand command=groove::update::SerialCommand::None;for(char c: "!GBX1 DSPTEST\n")if(c)command=serial.feed(uint8_t(c));assert(command==groove::update::SerialCommand::DspTest);for(char c: "!GBX1 DSPSTRESS\n")if(c)command=serial.feed(uint8_t(c));assert(command==groove::update::SerialCommand::DspStress);
  for(char c:"!GBX1 DSPWT\n")if(c)command=serial.feed(uint8_t(c));

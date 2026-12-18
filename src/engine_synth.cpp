@@ -411,11 +411,16 @@ void Engine::build_render_bundles(unsigned frames){
          instrument==unsigned(Instrument::Wavetable);
  };
  unsigned sounding_va=0;bool has_other=false;
- for(unsigned k=0;k<keys;++k){
+ // Main voices occupy the low 16 bits. A pooled voice relinquishes its
+ // unfinished bundle together with its active bit in set_poly_owner().
+ uint64_t candidates=0;
+ for(uint64_t mask=(uint64_t(poly_active_)<<16)|0xffffu;mask;mask&=mask-1){
+  const unsigned k=unsigned(__builtin_ctzll(mask));
   const auto& voice=k<16?voices_[k]:poly_voices_[k-16].voice;
-  if(voice.env>=.00001f && (k<16 || poly_voices_[k-16].owner<16)){
+  if(voice.env>=.00001f && eligible(voice.instrument)){
+   candidates|=uint64_t(1)<<k;
    if(voice.instrument==unsigned(Instrument::VirtualAnalog))++sounding_va;
-   else if(eligible(voice.instrument))has_other=true;
+   else has_other=true;
   }
   int ji=bundle_job_[k];if(ji<0)continue;
   auto& job=bundle_helper_->at(unsigned(ji));
@@ -432,7 +437,6 @@ void Engine::build_render_bundles(unsigned frames){
   const unsigned instrument=v.instrument;
   const bool va=instrument==unsigned(Instrument::VirtualAnalog);
   if(va && published_va>=va_quota)return;
-  if(!eligible(instrument))return;
   // VA renders the raw voice only; Layer gain/pan/detune and leaf FX stay on the
   // owner after the voice output, so Layer children (composite) may be bundled.
   // Asset slot views may be rebound by the canonical audio owner.
@@ -498,7 +502,11 @@ void Engine::build_render_bundles(unsigned frames){
   bundle_sub_from_job_[key]=false;bundle_prev_from_job_[key]=false;
  };
  unsigned key=sounding_va?bundle_next_key_:0;
- for(unsigned visited=0;visited<keys;++visited){
+ // Preserve round-robin priority across holes and across the wrap.
+ while(candidates){
+  const uint64_t suffix=candidates&(~uint64_t(0)<<key);
+  key=unsigned(__builtin_ctzll(suffix?suffix:candidates));
+  candidates&=~(uint64_t(1)<<key);
   if(key<16)try_build(key,voices_[key],key);
   else{auto& p=poly_voices_[key-16];if(p.owner<16 && !p.pending)try_build(p.owner,p.voice,key);}
   if(++key==keys)key=0;

@@ -14,7 +14,10 @@ void Engine::render_ports(float* output,float* cue,const float* input,size_t fra
  // Retire queued note-offs before accepting new notes on the same channel.
  for(auto& pad:local_midi_)for(auto& n:pad)if(n.held && n.releasing && midi(uint8_t(0x80|n.channel),n.note,0))n.held=false;
  for(unsigned t=0;t<16;++t)if(pending_midi_off_&(1u<<t))note_off_main(t);
- for(auto& p:poly_voices_)if(p.pending)release_poly(p);
+ for(uint32_t mask=poly_active_;mask;mask&=mask-1){
+  auto& p=poly_voices_[__builtin_ctz(mask)];
+  if(p.pending)release_poly(p);
+ }
  bool score_changed=chimera_speech_.consume();
  bool launched=false;
  unsigned attacks=0;
@@ -51,9 +54,11 @@ void Engine::render_ports(float* output,float* cue,const float* input,size_t fra
      (voice.sound_locked && voice.locked_routes.count && voice.instrument!=unsigned(Instrument::Wavetable)))
    control_refresh_mask_|=uint16_t(1u<<t);
  }
- for(const auto& slot:poly_voices_)if(slot.owner<kTracks && slot.voice.sound_locked &&
-    slot.voice.locked_routes.count && slot.voice.instrument!=unsigned(Instrument::Wavetable))
-  control_refresh_mask_|=uint16_t(1u<<slot.owner);
+ for(uint32_t mask=poly_active_;mask;mask&=mask-1){
+  const auto& slot=poly_voices_[__builtin_ctz(mask)];
+  if(slot.voice.sound_locked && slot.voice.locked_routes.count && slot.voice.instrument!=unsigned(Instrument::Wavetable))
+   control_refresh_mask_|=uint16_t(1u<<slot.owner);
+ }
  for(unsigned budget=0;budget<2 && control_refresh_mask_;++budget){
   unsigned t=control_refresh_cursor_;
   while(!(control_refresh_mask_&(1u<<t)))t=(t+1)&15;

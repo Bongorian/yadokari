@@ -303,7 +303,15 @@ public:
  bool plaits_note_held(unsigned t,unsigned note)const{for(const auto& p:poly_voices_)if(p.owner==t && p.voice.instrument==unsigned(Instrument::PlaitsMacro) && p.voice.input_note==note && !p.voice.released)return true;return voices_[t].instrument==unsigned(Instrument::PlaitsMacro) && voices_[t].input_note==note && voices_[t].env>=0.00001f && !voices_[t].released;}
  PerformanceFx performance_fx_current()const{return performance_fx_applied_;}
  float group_effect_target(unsigned g,unsigned field)const{return g<8 && field<11?group_fx_target_[g][field]:0;}
- bool poly_owner_masks_valid()const{uint32_t expected[16]{};for(unsigned i=0;i<kPolyVoiceCapacity;++i)if(poly_voices_[i].owner<16)expected[poly_voices_[i].owner]|=uint32_t(1u)<<i;for(unsigned i=0;i<16;++i)if(expected[i]!=poly_track_mask_[i])return false;return true;}
+ bool poly_owner_masks_valid()const{
+  uint32_t expected[16]{},active=0;
+  for(unsigned i=0;i<kPolyVoiceCapacity;++i)if(poly_voices_[i].owner<16){
+   expected[poly_voices_[i].owner]|=uint32_t(1)<<i;
+   active|=uint32_t(1)<<i;
+  }
+  for(unsigned i=0;i<16;++i)if(expected[i]!=poly_track_mask_[i])return false;
+  return active==poly_active_;
+ }
 #endif
 private:
  AudioStageProfile stage_profile_{};DspProfile dsp_profile_{};RenderAudit render_audit_{};
@@ -424,7 +432,11 @@ private:
  }
  bool release_poly_key(PolyVoice&,unsigned note,uint16_t channel,bool immediate=false);
  void present_chimera(AudioVisualFrame&);
- struct PolyVoice {Voice voice{};uint64_t age=0;uint8_t owner=255;bool sequenced=false,pending=false;};PolyVoice poly_voices_[kPolyVoiceCapacity]{};uint32_t poly_track_mask_[16]{};void set_poly_owner(PolyVoice& voice,unsigned owner);uint8_t kit_round_robin_[16][16]{};
+ struct PolyVoice {Voice voice{};uint64_t age=0;uint8_t owner=255;bool sequenced=false,pending=false;};PolyVoice poly_voices_[kPolyVoiceCapacity]{};uint32_t poly_track_mask_[16]{};
+ // Updated together with the per-track masks by the audio owner.
+ static constexpr uint32_t kAllPolySlots=UINT32_MAX>>(32-kPolyVoiceCapacity);
+ uint32_t poly_active_=0;
+ void set_poly_owner(PolyVoice& voice,unsigned owner);uint8_t kit_round_robin_[16][16]{};
  struct KitMidiGate {uint64_t due=0;uint8_t note=255,channel=0,hardware=255;};KitMidiGate kit_midi_[16][16]{};uint64_t kit_midi_due_=0;bool incoming_midi_=false;
  void kit_midi_on(unsigned track,unsigned pad,unsigned velocity,const KitStepState* step,ConstTrackView state);void kit_midi_tick();void kit_midi_release(unsigned hardware=255,unsigned track=255);
  struct KitRepeat {uint64_t due=0,period=0;uint8_t remaining=0,step=0,velocity=0;};KitRepeat kit_repeat_[16][16]{};uint16_t kit_repeat_pads_[16]{},kit_repeat_tracks_=0;
