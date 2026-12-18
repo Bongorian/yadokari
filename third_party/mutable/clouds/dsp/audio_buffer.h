@@ -206,6 +206,13 @@ class AudioBuffer {
   }
 
   // The caller has already split the contiguous range at the ring wrap.
+#if defined(__aarch64__)
+  inline float32x4_t ReadFour16(int32_t integral) const {
+    static_assert(resolution == RESOLUTION_16_BIT, "requires 16-bit PCM");
+    return vcvtq_n_f32_s32(vmovl_s16(vld1_s16(s16_ + integral)), 15);
+  }
+#endif
+
   inline float ReadStored(int32_t integral) const {
     float x0, scale;
     if (resolution == RESOLUTION_16_BIT) {

@@ -156,7 +156,22 @@ class Grain {
       size_t remaining = count;
       while (remaining) {
         const size_t run = std::min(remaining, size_t(ring - index));
-        for (size_t i = 0; i < run; ++i) {
+        size_t i = 0;
+#if defined(__aarch64__)
+        // Lanes are successive frames of one grain. Keep the summation
+        // order across grains and never load across the ring boundary.
+        if constexpr (num_channels == 1 && resolution == RESOLUTION_16_BIT) {
+          for (; i + 4 <= run; i += 4) {
+            const float32x4_t x = buffer[0].ReadFour16(index + i) *
+                vld1q_f32(envelope + i);
+            float32x4x2_t out = vld2q_f32(destination + 2 * i);
+            out.val[0] += x * gain_l_;
+            out.val[1] += x * gain_r_;
+            vst2q_f32(destination + 2 * i, out);
+          }
+        }
+#endif
+        for (; i < run; ++i) {
           const float l = buffer[0].ReadStored(index + i) * envelope[i];
           const float r = num_channels == 2 ? buffer[1].ReadStored(index + i) * envelope[i] : 0.0f;
           mix(l, r, destination + 2 * i);
