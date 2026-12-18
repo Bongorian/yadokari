@@ -240,12 +240,12 @@ void Engine::render_ports(float* output,float* cue,const float* input,size_t fra
      const auto* target=voice.kit_insert_target;
      if(target[0]!=0 || !voice.kit_insert.idle()){
       auto* current=voice.kit_insert_current;
-      for(unsigned n=0;n<3;++n)current[n]+=(target[n+1]-current[n])*kit_mix_alpha_;
+      voice.kit_fx_smoothing.advance<3>(current,target+1,i==0,kit_mix_alpha_);
       process_profiled_insert(voice.kit_insert,pl,pr,unsigned(target[0]),current[0],current[1],current[2],
                               fx_input.l,fx_input.r,4);
      }
      const auto* mix=voice.kit_mix_target;
-     voice.kit_mix.process(pl,pr,mix[2],mix[0],mix[1],mix[3],mix[4],kit_mix_alpha_,
+     voice.kit_mix.render(pl,pr,mix[2],mix[0],mix[1],mix[3],mix[4],kit_mix_alpha_,i==0,
                            kit_delay_l,kit_delay_r,kit_reverb_l,kit_reverb_r);
     }
     voice.last_l=pl;voice.last_r=pr;l+=pl;rr+=pr;
@@ -315,7 +315,7 @@ void Engine::render_ports(float* output,float* cue,const float* input,size_t fra
       continue;
      }
      r.inserts_settled=false;
-     for(unsigned p=1;p<4;++p)current[p]+=(target[p]-current[p])*.005f;
+     r.insert_smoothing[slot].advance<3>(current+1,target+1,i==0);
      const bool talk=unsigned(current[0])==kTalkFx;
      if(talk)effect.talk_pressure(r.pressure);
      const bool follow=talk && talk_pose_[t].until>sample_count_;
@@ -374,7 +374,7 @@ void Engine::render_ports(float* output,float* cue,const float* input,size_t fra
     const unsigned base=slot*4,type=unsigned(target[base]);
     auto& insert=group_inserts_[g][slot];
     if(!type && insert.idle())continue;
-    for(unsigned j=base+1;j<base+4;++j)current[j]+=(target[j]-current[j])*0.005f;
+    group_insert_smoothing_[g][slot].advance<3>(current+base+1,target+base+1,i==0);
     process_profiled_insert(insert,group_l[g],group_r[g],type,current[base+1],current[base+2],
                             current[base+3],fx_input.l,fx_input.r,2+slot);
    }

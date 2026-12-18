@@ -82,43 +82,58 @@ static unsigned shared_effect_priority(unsigned sources){
  return sources&FromMorph?1:0;
 }
 void Engine::refresh_group_effects(uint16_t (&master_tracks)[13]){
- // Group inserts are global buses. Like shared returns, the strongest active
- // layer wins; ties use the lowest track index. Avoid 512 resolver calls when
- // only scene morph is active, and resolve other layers only for affected IDs.
+ // Choose the winning track before resolving values. A lower layer
+ // on that track may still affect an additive/multiplicative route, so
+ // the winner goes through the full resolver with all its source flags.
  uint16_t candidates[90]{};
- auto mark=[&](uint16_t id,uint16_t tracks){
-  if(id>=64 && id<=76)master_tracks[id-64]|=tracks;
-  // Even a dormant row participates in scene-origin bookkeeping on track zero.
-  if(id>=384 && id<474)candidates[id-384]|=uint16_t(tracks|1u);
+ uint8_t ranks[90+13]{};
+ auto mark=[&](ParameterTarget id,unsigned tracks,unsigned source){
+  const bool master=id>=64 && id<=76;
+  if(!master && (id<384 || id>=474))return;
+  const unsigned index=master?90+id-64:id-384;
+  auto& winner=master?master_tracks[id-64]:candidates[index];
+  // Even a dormant group row supplies track zero's scene origin.
+  if(!tracks || !source){
+   if(!master && !winner)winner=1;
+   return;
+  }
+  const unsigned rank=shared_effect_priority(source);
+  const unsigned first=tracks&-tracks;
+  if(rank>ranks[index] || (rank==ranks[index] && first<winner)){
+   ranks[index]=uint8_t(rank);
+   winner=uint16_t(first);
+  }
  };
- // CONTROL ALL ties on every track, so track zero wins for that target.
- if(control_all_)mark(control_all_id_,1);
+ if(control_all_)mark(control_all_id_,1,FromControlAll);
  for(unsigned i=0;i<gesture_overlay_.count;++i){
   const auto& point=gesture_overlay_.points[i];
-  if(point.track<kTracks)mark(point.parameter,uint16_t(1u<<point.track));
+  if(point.track<kTracks)mark(point.parameter,1u<<point.track,
+    point.pattern==runtime_[point.track].pattern?unsigned(FromGesture):0u);
  }
+ // Shared buses have no per-voice modulation context. Dynamic routes
+ // are ignored by apply_mod_route even when the macro itself is active.
  for(unsigned m=0;m<8;++m)if(project_->macros[m].active || gesture_overlay_.macro_active[m])
-  for(const auto& route:project_->macros[m].routes)if(route.enabled)mark(route.parameter,route.tracks);
+  for(const auto& route:project_->macros[m].routes)if(route.enabled)
+   mark(route.parameter,route.tracks,route.source==ModSource::Macro?unsigned(FromMacro):0u);
  for(unsigned t=0;t<kTracks;++t){
   const auto& r=runtime_[t];
-  for(const auto& lock:r.active_locks)if(lock.enabled)mark(lock.id,uint16_t(1u<<t));
-  if(r.automation_live)for(const auto& lane:track(t).automation)if(lane.enabled)mark(lane.parameter,uint16_t(1u<<t));
+  for(const auto& lock:r.active_locks)if(lock.enabled)mark(lock.id,1u<<t,FromLock);
+  if(r.automation_live)for(const auto& lane:track(t).automation)
+   if(lane.enabled)mark(lane.parameter,1u<<t,FromAutomation);
  }
  bool morph=project_->morph_enabled || gesture_overlay_.morph_active;float position=gesture_overlay_.morph_active?gesture_overlay_.morph:project_->morph_position;
  for(unsigned i=0;i<88;++i){uint16_t id=uint16_t(384+i);unsigned group=i<64?group_fx_group(id):i<80?(i-64)/2:i-80,field=i<64?group_fx_field(id):i<80?8+(i-64)%2:10;float base=i<64?project_->routing.groups[group].insert_fx[field]:i<80?project_->routing.groups[group].send[field-8]:project_->routing.groups[group].parallel;float value=morph?interpolate_parameter(id,project_->morph_a[0].values[morph_index(uint16_t(384+i))],project_->morph_b[0].values[morph_index(uint16_t(384+i))],position):base;
   ControlOrigin origin{morph?uint8_t(FromMorph):uint8_t(0),0,0};
   if(candidates[i]){
-   // Track zero also supplies the baseline origin for a morph tie.
-   unsigned priority=0;
-   for(unsigned mask=candidates[i];mask;mask&=mask-1){
-    const unsigned t=unsigned(__builtin_ctz(mask));const auto& r=runtime_[t];
-    auto v=resolve_parameter(*project_,track(t),t,id,r.active_locks,unsigned(r.automation_cell),control_all_,control_all_id_,control_all_delta_,nullptr,r.automation_live,&gesture_overlay_,r.pattern);
-    const unsigned rank=shared_effect_priority(v.sources);
-    if(rank>priority){value=v.value;priority=rank;origin={uint8_t(v.sources),r.last_step,uint8_t(t)};}
-   }
+   const unsigned t=unsigned(__builtin_ctz(candidates[i]));
+   const auto& r=runtime_[t];
+   const auto v=resolve_parameter(*project_,track(t),t,id,r.active_locks,unsigned(r.automation_cell),
+     control_all_,control_all_id_,control_all_delta_,nullptr,r.automation_live,&gesture_overlay_,r.pattern);
+   if(v.sources){value=v.value;origin={uint8_t(v.sources),r.last_step,uint8_t(t)};}
   }
   group_origin_[i]=origin;
   group_fx_target_[group][field]=value;
+  if(field==0 || field==4)group_insert_smoothing_[group][field/4].wake();
  }
  chimera_load_dirty_=true;
  refresh_group_work_mask();
@@ -152,7 +167,14 @@ void Engine::refresh_performance_fx(const uint16_t* candidates){
   const unsigned index=morph?morph_index(id):kCommonMorphParameters;
   performance_fx_origin_[i]={uint8_t(morph && index<kCommonMorphParameters?unsigned(FromMorph):0u),0,0};
   float value=index<kCommonMorphParameters?interpolate_parameter(id,project_->morph_a[0].values[index],project_->morph_b[0].values[index],position):parameter_base(*project_,track(0),id);
-  if(candidates[i]){unsigned priority=0;for(unsigned mask=candidates[i];mask;mask&=mask-1){const unsigned t=unsigned(__builtin_ctz(mask));const auto& r=runtime_[t];auto v=resolve_parameter(*project_,track(t),t,id,r.active_locks,unsigned(r.automation_cell),control_all_,control_all_id_,control_all_delta_,nullptr,r.automation_live,&gesture_overlay_,r.pattern);unsigned rank=shared_effect_priority(v.sources);if(rank>priority){value=v.value;priority=rank;performance_fx_origin_[i]={uint8_t(v.sources),r.last_step,uint8_t(t)};}}}values[i]=value;
+  if(candidates[i]){
+   const unsigned t=unsigned(__builtin_ctz(candidates[i]));
+   const auto& r=runtime_[t];
+   const auto v=resolve_parameter(*project_,track(t),t,id,r.active_locks,unsigned(r.automation_cell),
+     control_all_,control_all_id_,control_all_delta_,nullptr,r.automation_live,&gesture_overlay_,r.pattern);
+   if(v.sources){value=v.value;performance_fx_origin_[i]={uint8_t(v.sources),r.last_step,uint8_t(t)};}
+  }
+  values[i]=value;
  }
  performance_fx_auto_mode_=PerformanceFx(unsigned(values[0]));performance_fx_auto_amount_=values[1];
  if(performance_fx_manual_mode_==PerformanceFx::Off){performance_fx_applied_=performance_fx_auto_mode_;performance_fx_.set(performance_fx_auto_mode_,performance_fx_auto_amount_);}
@@ -175,15 +197,14 @@ void Engine::refresh_effects(){
    best.value=clamp_target(id,best.value);
    origin={uint8_t(best.sources),runtime_[0].last_step,0};
   }
-  for(unsigned mask=candidates[i];mask;mask&=mask-1){
-   const unsigned t=unsigned(__builtin_ctz(mask));
+  if(candidates[i]){
+   const unsigned t=unsigned(__builtin_ctz(candidates[i]));
    const auto& r=runtime_[t];
    const auto v=resolve_target_value(*project_,track(t),t,id,base,r.active_locks,unsigned(r.automation_cell),
     control_all_,control_all_id_,control_all_delta_,r.automation_live,&gesture_overlay_,r.pattern);
    const unsigned rank=shared_effect_priority(v.sources);
    if(rank>priority){
-    best=v;priority=rank;origin={uint8_t(v.sources),r.last_step,uint8_t(t)};
-    if(v.sources&FromControlAll)break;
+    best=v;origin={uint8_t(v.sources),r.last_step,uint8_t(t)};
    }
   }
   effects_target_[i]=best.value;effects_origin_[i]=origin;
@@ -234,6 +255,7 @@ void Engine::refresh_kit_targets(unsigned t,Voice& v,const ConstTrackView& sourc
  const auto& r=runtime_[t];
  const KitControlSources controls{r.active_locks,unsigned(r.automation_cell),r.automation_live,
   gesture_overlay_,r.pattern,control_all_,control_all_id_,control_all_delta_,mod};
+ v.kit_mix.wake();v.kit_fx_smoothing.wake();
  resolve_kit_targets(*project_,source,t,v.kit_pad,controls,v.kit_hit_locks,v.kit_insert_target,v.kit_mix_target);
 }
 void Engine::refresh_parameters(unsigned t,const StepState* step) {
@@ -290,6 +312,7 @@ void Engine::refresh_parameters(unsigned t,const StepState* step) {
   if(!(state.insert_disabled&(1u<<slot)) && unsigned(fx[0])==kVocoderFx &&
      fx_choice_index(fx[2],4) && fx[3]>0)r.external_carrier=true;
  }
+ for(auto& ramp:r.insert_smoothing)ramp.wake();
  r.inserts_settled=false;
  if(state.instrument==Instrument::DaisySynth){const auto& descriptor=*engine_descriptor(unsigned(Instrument::DaisySynth));float values[4],adsr[4];for(unsigned i=0;i<4;++i)values[i]=resolve_target_value(*project_,state,t,engine_target(Instrument::DaisySynth,i),engine_parameter_value(state,i),r.active_locks,unsigned(r.automation_cell),control_all_,control_all_id_,control_all_delta_,r.automation_live,&gesture_overlay_,r.pattern,nullptr,&mod).value;descriptor.bind(descriptor.parameters,values,4,{nullptr,nullptr,nullptr,adsr});if(!voices_[t].sound_locked)voices_[t].oscillator.daisy_adsr(adsr[0],adsr[1],adsr[2],adsr[3]);for(auto& p:poly_voices_)if(p.owner==t && !p.voice.sound_locked)p.voice.oscillator.daisy_adsr(adsr[0],adsr[1],adsr[2],adsr[3]);}
  chimera_load_dirty_=true;

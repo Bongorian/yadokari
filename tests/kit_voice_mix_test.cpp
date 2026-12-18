@@ -1,6 +1,7 @@
 #include "kit_voice_mix.h"
 #include <cassert>
 #include <cmath>
+#include <cstring>
 int main(){
  groove::KitVoiceMix mixer;mixer.reset(1,1,0,0,0);
  const float alpha=1-std::exp(-1.0f/(48000*0.005f));
@@ -17,4 +18,21 @@ int main(){
  mixer.reset(1,1,0,0,0);l=r=0.8f;dl=dr=rl=rr=0;
  mixer.process(l,r,1,1,0,0,0,alpha,dl,dr,rl,rr);l=r=0.8f;
  mixer.process(l,r,0,1,0,0,0,alpha,dl,dr,rl,rr);assert(l>0.79f && r>0.79f);
+ // Compare a block-checkpoint mixer to continuous control updates. Edit
+ // between checkpoints, after the previous ramp has reached a fixed point.
+ groove::KitVoiceMix reference;
+ mixer.reset(.2f,.7f,-.15f,.1f,.3f);
+ reference=mixer;
+ bool slept=false;
+ for(unsigned n=0;n<24000;++n){
+  if(n==12007){assert(!mixer.moving);mixer.wake();}
+  float cutoff=n<12007?.42f:1.f,pan=n<12007?.8f:-.5f;
+  float a[]={float(int(n%23)-11)/12,float(int(n%37)-18)/20,.1f,.2f,.3f,.4f};
+  float b[6];std::memcpy(b,a,sizeof a);
+  reference.process(a[0],a[1],cutoff,.45f,pan,.3f,.1f,alpha,a[2],a[3],a[4],a[5]);
+  mixer.render(b[0],b[1],cutoff,.45f,pan,.3f,.1f,alpha,n%24==0,b[2],b[3],b[4],b[5]);
+  assert(!std::memcmp(a,b,sizeof a));
+  slept|=!mixer.moving;
+ }
+ assert(slept && !mixer.moving);
 }

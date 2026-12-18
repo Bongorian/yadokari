@@ -322,7 +322,7 @@ private:
  float group_gain_[8]={1,1,1,1,1,1,1,1};
  ControlOrigin effects_origin_[13]{},group_origin_[88]{},performance_fx_origin_[2]{};
  TrackTalkGroups track_talk_;
- TrackInsertSlot group_inserts_[8][2];float group_fx_current_[8][11]{},group_fx_target_[8][11]{};
+ MixerSmoothing group_insert_smoothing_[8][2];TrackInsertSlot group_inserts_[8][2];float group_fx_current_[8][11]{},group_fx_target_[8][11]{};
  struct LayerVoiceRuntime {CreativeVoice creative;TrackInsertSlot inserts[2];PresetFxSnapshot fx{};};
  LayerVoiceRuntime* leaf_runtime_=nullptr;
  struct Voice {
@@ -361,7 +361,7 @@ private:
   OscillatorVoice oscillator;
   WavetableVoice wavetable;WavetableUnison wt_unison;
   WavView sample{}; WavVoice sampler;
-  uint8_t instrument=unsigned(Instrument::Empty),channel=0,note=60,source_pattern=0,model=0,sample_slot=0,sample_root=60,choke_group=0;float sample_origin=0,sample_extent=1; float locked_sample_parameters[7]={1,0,1,2,4,0,8};float sample_speed=1;uint32_t sampler_source_epoch=0;SampleMode sample_mode=SampleMode::OneShot;bool midi_note=false,capture_note=false,released=false,looping=false;uint8_t capture_channel=0,capture_pitch=60; uint8_t input_note=60,kit_pad=255,kit_watch_lane=255;float kit_mix_target[5]={0.8f,0,1,0,0};uint8_t kit_hit_locks[9]{};KitVoiceMix kit_mix{};float kit_speed_bend=0,kit_speed_tuning=0,kit_speed_value=1;TrackInsertSlot kit_insert{};float kit_insert_target[4]={0,0.5f,0.25f,1},kit_insert_current[3]={0.5f,0.25f,1};uint16_t received_channel=65535; uint64_t off_at=0;
+  uint8_t instrument=unsigned(Instrument::Empty),channel=0,note=60,source_pattern=0,model=0,sample_slot=0,sample_root=60,choke_group=0;float sample_origin=0,sample_extent=1; float locked_sample_parameters[7]={1,0,1,2,4,0,8};float sample_speed=1;uint32_t sampler_source_epoch=0;SampleMode sample_mode=SampleMode::OneShot;bool midi_note=false,capture_note=false,released=false,looping=false;uint8_t capture_channel=0,capture_pitch=60; uint8_t input_note=60,kit_pad=255,kit_watch_lane=255;float kit_mix_target[5]={0.8f,0,1,0,0};uint8_t kit_hit_locks[9]{};KitVoiceMix kit_mix{};MixerSmoothing kit_fx_smoothing;float kit_speed_bend=0,kit_speed_tuning=0,kit_speed_value=1;TrackInsertSlot kit_insert{};float kit_insert_target[4]={0,0.5f,0.25f,1},kit_insert_current[3]={0.5f,0.25f,1};uint16_t received_channel=65535; uint64_t off_at=0;
   uint32_t voice_epoch=0,voice_instance=0; // W2 bundle invalidation stamps (runtime only)
  };
  static constexpr unsigned kReverbSmoother=kTrackParameters;
@@ -379,7 +379,7 @@ private:
   uint64_t automation_cell=0,automation_tick=0;uint16_t nrpn_sent[4]={65535,65535,65535,65535},nrpn_number[4]={65535,65535,65535,65535};uint8_t nrpn_channel=255,nrpn_type[4]={255,255,255,255};int16_t strip_pitch=0;float strip_mod=0,strip_mod_current=0;bool strip_pitch_active=false,strip_mod_active=false;uint16_t expression_bend=65535,expression_sent_bend=65535;uint8_t expression_sent_pressure=255,expression_channel=255;bool expression_held_bend=false,expression_held_pressure=false;uint8_t program_channel=255,program_sent=255,cc_channel=255,cc_sent[128]{};bool cc_held[128]{};uint64_t cc_hash=0;bool cc_primed=false,cc_dirty=true;uint64_t lane_triggers=0; StepState effective_step{}; int16_t accumulator_offset=0; bool accumulator_degrees=false;
   uint64_t period_q32=1,due=0;uint16_t timing_bpm=0;uint8_t timing_num=0,timing_den=0;uint32_t timing_tempo_q16=0;
   int64_t grid=0,last_grid=0;uint64_t last_period_q32=0,step_serial=0; uint32_t fraction=0;
-  MixerSmoothing strip_smoothing;bool inserts_settled=false,external_carrier=false,compressor_active=false,compressor_pending=false;float compressor_target[7]={0.5f,4,10,120,0,0,0},compressor_current[7]={0.5f,4,10,120,0,0,0};
+  MixerSmoothing strip_smoothing,insert_smoothing[2];bool inserts_settled=false,external_carrier=false,compressor_active=false,compressor_pending=false;float compressor_target[7]={0.5f,4,10,120,0,0,0},compressor_current[7]={0.5f,4,10,120,0,0,0};
   float target[kTrackParameters+1]={0.8f,0,1,0,0,0,0,1,0},current[kTrackParameters+1]={0.8f,0,1,0,0,0,0,1,0};
   ParameterLock active_locks[kLocks]{};uint64_t step_fp=0;bool step_fp_valid=false;float crush_amount=-1,crush_steps=0;
   TempoLfo tempo_lfo{};

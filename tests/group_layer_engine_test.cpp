@@ -26,6 +26,19 @@ static void check_shared_sources(){
  track_at(*project,0,12).steps[0].locks[1]={448,.73f,true};
  macro.routes[1]={true,385,uint16_t(1u<<15),0,.88f,LayerMode::Replace};
  macro.routes[2]={true,473,uint16_t((1u<<6)|(1u<<11)),.1f,.7f,LayerMode::Replace};
+ // A later route can add a lower-numbered winner. Preserve the winning
+ // track's automation and both macro operations in their original order.
+ macro.routes[3]={true,385,uint16_t((1u<<4)|(1u<<12)),.05f,.2f,LayerMode::Add};
+ macro.routes[4]={true,385,0xffff,.25f,.85f,LayerMode::Multiply};
+ auto& base=track_at(*project,0,0).automation[1];
+ base=lane.automation[0];base.parameter=385;
+ // A dynamic source has no modulation context on a shared bus. It must
+ // not displace an active automation lane on another track.
+ macro.routes[5]={true,464,0xffff,0,1,LayerMode::Replace};
+ macro.routes[5].source=ModSource::Envelope;
+ auto& parallel=track_at(*project,0,13).automation[1];
+ parallel=lane.automation[0];parallel.parameter=464;
+ macro.routes[6]={true,67,0xffff,.2f,.5f,LayerMode::Add};
  const uint16_t watched[]={385,448,464,472,473};
  auto engine=std::make_unique<Engine>(8000);
  for(unsigned i=0;i<5;++i)engine->visual_control(i,14,watched[i]);
