@@ -57,20 +57,28 @@ static void setup_project(ProjectState& p,bool dense){
 enum class Pump { None, Instant, Double, Thread, TwoThreads };
 struct RenderResult { std::vector<float> pcm; BundleCounts counts; double ms=0; };
 
-static RenderResult render_project(ProjectState& p,unsigned frames,Pump pump){
+static RenderResult render_project(ProjectState& p,unsigned frames,Pump pump,bool sync_first_batch=false){
  auto e=std::make_unique<Engine>(48000);
  assert(e->stage_project(p,nullptr));
  RenderBundleSlot slot(pump==Pump::TwoThreads);slot.set_render(&render_bundle_job);
  if(pump!=Pump::None){e->set_bundle_helper(&slot);}
  std::atomic<bool> stop{false};
  std::thread workers[2];
+ const unsigned lanes=pump==Pump::TwoThreads?2u:1u;
+ std::atomic<unsigned> ready{0},drained{0};
+ std::atomic<bool> drain{false};
  if(pump==Pump::Thread || pump==Pump::TwoThreads){
-  for(unsigned lane=0;lane<(pump==Pump::TwoThreads?2u:1u);++lane)workers[lane]=std::thread([&,lane]{
+  for(unsigned lane=0;lane<lanes;++lane)workers[lane]=std::thread([&,lane]{
    slot.worker_ready(lane);
+   ++ready;
    while(!stop.load(std::memory_order_acquire)){
-    if(!slot.process_one(lane))std::this_thread::yield();
+    if(drain.load(std::memory_order_acquire)){
+     while(slot.process_one(lane)){}
+     drained.fetch_or(1u<<lane);
+    }else if(!slot.process_one(lane))std::this_thread::yield();
    }
   });
+  while(ready.load()!=lanes)std::this_thread::yield();
  } else if(pump!=Pump::None){
   slot.worker_ready();
  }
@@ -85,6 +93,15 @@ static RenderResult render_project(ProjectState& p,unsigned frames,Pump pump){
   e->render(block,n);
   out.insert(out.end(),block,block+2*n);
   done+=n;
+  // Identity checks require actual worker adoption even when the producer
+  // can run an entire project in one CPU timeslice. Give the first batch
+  // a deterministic handoff, then race normally. Timed runs never pause.
+  if(sync_first_batch && slot.counts().submitted>=lanes){
+   drain.store(true,std::memory_order_release);
+   while(drained.load()!=(1u<<lanes)-1)std::this_thread::yield();
+   drain.store(false,std::memory_order_release);
+   sync_first_batch=false;
+  }
   if(pump==Pump::Instant){while(slot.process_one()){}}
   else if(pump==Pump::Double){slot.process_one();slot.process_one();}
  }
@@ -106,10 +123,10 @@ static void test_identity(){
  auto instant=render_project(p,192000,Pump::Instant);
  auto nopump=render_project(p,192000,Pump::None);
  auto dbl=render_project(p,192000,Pump::Double);
- auto threaded=render_project(p,192000,Pump::Thread);
+ auto threaded=render_project(p,192000,Pump::Thread,true);
  auto instant2=render_project(p,192000,Pump::Instant);
  for(unsigned run=0;run<2;++run){
-  auto dual=render_project(p,192000,Pump::TwoThreads);
+  auto dual=render_project(p,192000,Pump::TwoThreads,true);
   assert(dual.pcm.size()==serial.pcm.size());
   assert(std::memcmp(dual.pcm.data(),serial.pcm.data(),serial.pcm.size()*sizeof(float))==0);
   assert(dual.counts.adopted_samples && !dual.counts.mismatch);
