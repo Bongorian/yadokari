@@ -273,10 +273,10 @@ void Engine::render_ports(float* output,float* cue,const float* input,size_t fra
        (!r.inserts_settled && (!r.insert[0].idle() || !r.insert[1].idle())) ||
        r.compressor_target[5]>0.000001f || r.compressor_current[5]>0.000001f;
    const bool frozen_chain=state.frozen_asset<kSampleAssets;
-   // An empty main voice can still have poly sends, an insert tail, or a
-   // fade from the previous twin. Keep all smoothers above running even
-   // when there is nothing to mix. Capture/record inputs start at zero.
-   if(empty && !poly_mask && !chain_live && !frozen_chain && !r.compressor_active &&
+   // The voice and controls have already advanced. Silent instruments can
+   // skip the output strip too, but poly sends, tails, freeze and twin fades
+   // must survive even when the dry pair cancels. Capture inputs start at zero.
+   if(!poly_mask && !chain_live && !frozen_chain && !r.compressor_active &&
       !twin_fade_[t] && t!=twin_prepare_track_ && !(t==freeze_track_ && (twin_isolated_ || freeze_write_))){
     texture_next[3+t]=texture_next[35+t]={0,0};
     twin_last_l_[t]=twin_last_r_[t]=follower_next_[t]=0;

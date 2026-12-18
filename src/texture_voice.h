@@ -118,7 +118,9 @@ public:
   prepare();
   const unsigned sample=position_%24;
   if(!sample && output_window_){
-   if(!up_job_.take(output_,24))TextureFirWork::Up::render(output_window_,16,output_);
+   if(silent_frames_==kSilentWindow){
+    for(auto& frame:output_)frame={};
+   }else if(!up_job_.take(output_,24))TextureFirWork::Up::render(output_window_,16,output_);
    output_window_=nullptr;
   }
   l=output_[sample].l;
@@ -166,9 +168,22 @@ private:
   if(shared_){shared_->take(native_,result);shared_=nullptr;}
   else if(down_job_.take(native_,16))encode_texture_pcm(native_,result);
  }
+ // Count only completely zero PCM halves. The history is still appended
+ // in real time, including during silence, so the next attack sees the
+ // same prefix as the unconditionally rendered FIR.
+ static constexpr unsigned kSilentWindow=TextureFirWork::Up::kHistory+16;
+ static_assert(kSilentWindow%16==0);
+ unsigned silent_frames_=0;
  void stage_output(unsigned offset,RenderBundleSlot* helper,uint64_t deadline){
   decode_texture_pcm(short_out_+offset,native_);
   output_window_=up_.append(native_,16);
+  uint64_t words[sizeof(TextureFrame)*16/sizeof(uint64_t)];
+  memcpy(words,short_out_+offset,sizeof words);
+  uint64_t bits=0;
+  for(auto word:words)bits|=word;
+  if(bits)silent_frames_=0;
+  else if(silent_frames_<kSilentWindow)silent_frames_+=16;
+  if(silent_frames_==kSilentWindow)return;
   if(auto* job=up_job_.claim(helper)){
    job->fir.capture_up(output_window_);
    up_job_.publish(deadline);
@@ -178,7 +193,7 @@ private:
  TextureInputs::Entry* shared_=nullptr;
  TextureFirJob down_job_,up_job_;
  const TextureStereo* output_window_=nullptr;
- void reset_converter(){retire_fir();down_.reset();up_.reset();position_=0;strum_=false;for(auto& f:output_)f={};for(auto& f:short_out_)f={};pending_=false;}
+ void reset_converter(){retire_fir();silent_frames_=0;down_.reset();up_.reset();position_=0;strum_=false;for(auto& f:output_)f={};for(auto& f:short_out_)f={};pending_=false;}
  void prepare(){if(pending_)init(seed_);}
  TextureDsp dsp_;TextureRateConverter<2,3> down_;TextureRateConverter<3,2> up_;
  TextureStereo input_[24]{},output_[24]{},native_[16]{};TextureFrame short_in_[32]{},short_out_[32]{};

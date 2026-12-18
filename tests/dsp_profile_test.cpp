@@ -133,6 +133,10 @@ static void texture_output_timing(){
  using namespace groove;
  TextureDsp whole;
  TextureVoice live;live.assign_track(15);
+ auto slot=std::make_unique<RenderBundleSlot>();
+ slot->set_render(render_bundle_job);slot->worker_ready();
+ unsigned quiet_submissions=0;
+ bool resumed=false;
  TextureRateConverter<2,3> down;
  TextureRateConverter<3,2> up;
  TextureStereo input[48]{},output[48]{},native[32]{};
@@ -155,7 +159,16 @@ static void texture_output_timing(){
   params[11]=float(n/8000%4);
   input[pos]={float(int((n*173)%1000)-500)/500.f,float(int((n*79)%970)-485)/485.f};
   float l,r;
-  live.next(params,input[pos].l,input[pos].r,l,r);
+  // A dry impulse must keep its complete FIR tail. After a long gap the
+  // next attack must match the full converter, including its first frame.
+  params[6]=n<6000?0.f:.6f;
+  if(n>=1200 && n<4800)input[pos]=n==1200?TextureStereo{0,-.8f}:TextureStereo{};
+  if(n==4800)input[pos]={.65f,0};
+  const auto before=slot->counts().submitted;
+  live.next(params,input[pos].l,input[pos].r,l,r,n<6000?slot.get():nullptr,n);
+  if(n>=3600 && n<4560)quiet_submissions+=unsigned(slot->counts().submitted-before);
+  if(n>4800 && n<6000 && (l!=0 || r!=0))resumed=true;
+  if(n%96<48)while(slot->process_one()){}
   assert(l==output[pos].l && r==output[pos].r);
   peak=std::fmax(peak,std::fabs(l));
   if(++pos!=48)continue;
@@ -167,7 +180,8 @@ static void texture_output_timing(){
   decode_texture_pcm(processed,native);decode_texture_pcm(processed+16,native+16);
   up.block(native,32,output);
  }
- assert(peak>.01f);
+ // Twenty quiet blocks publish only the two input halves per block.
+ assert(quiet_submissions==40 && resumed && peak>.01f);
 }
 static void independent_tracts(){
  groove::TalkGroup group;groove::TalkTract voices[4];unsigned rng=17;
