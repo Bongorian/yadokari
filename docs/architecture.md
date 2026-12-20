@@ -116,7 +116,11 @@ The USB diagnostic `DSPPEAK` compares VA with 0, 16 and 31 TALK inserts, the
 dense mono-granular TEXTURE setting, and the drum/FX chain. Its last condition
 times every track and insert on the same slowest measured block. Insert times
 are included in their enclosing stage. The paired chain condition runs without
-the extra clock reads.
+the extra clock reads. The worker window counts all blocks. The DSP timing
+line also reports how many blocks carry per-effect sampling (one in 127),
+the number exceeding 500 µs in each group, and the maximum for the remaining
+blocks. The last condition retains stage and insert clocks in both groups.
+Filter and drive counters measure active processing only.
 
 ### Native texture adapter
 

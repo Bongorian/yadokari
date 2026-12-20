@@ -243,6 +243,23 @@ static void idle_strip_and_insert(){
  profile.stop();profiled->render(y,0);
  assert(profile.ready() && profile.counter(DspProfile::fx(0,11)).calls);
  assert(profile.snapshot().peak.inserts[0]);
+ const unsigned filter=DspProfile::system_base+DspProfile::Filter;
+ const unsigned drive=DspProfile::system_base+DspProfile::Drive;
+ assert(!profile.counter(filter).calls && !profile.counter(drive).calls);
+ track.cutoff=.4f;track.drive=.6f;
+ for(auto* engine:{plain.get(),profiled.get()}){
+  assert(engine->stage_project(*project));
+  engine->render(x,0);
+  assert(engine->submit(hit));
+ }
+ assert(profile.begin(clock_now));
+ profile.begin_measurement();
+ for(unsigned i=0;i<256;++i){
+  plain->render(x,24);profiled->render(y,24);
+  assert(!std::memcmp(x,y,sizeof x));
+ }
+ profile.stop();profiled->render(y,0);
+ assert(profile.ready() && profile.counter(filter).calls && profile.counter(drive).calls);
 }
 static void staggered_texture(){
  using namespace groove;
@@ -264,7 +281,22 @@ static void staggered_texture(){
   assert(peak>.1f);
  }
 }
+static void sampling_windows(){
+ auto p=std::make_unique<groove::DspProfile>();
+ assert(p->begin(clock_now));
+ p->begin_measurement();
+ for(unsigned i=0;i<256;++i){
+  p->block_begin();
+  const bool sampled=p->clock()!=nullptr;
+  p->block_end(24);
+  assert(p->last_block().sampled==sampled);
+  assert(sampled==(i%127==0));
+ }
+ p->stop();p->block_begin();p->block_end(24);
+ assert(!p->last_block().sampled);
+}
 int main(){
+ sampling_windows();
  staggered_texture();
  idle_strip_and_insert();
  independent_tracts();downsample_last_input();spread_texture_deadlines();shared_texture_inputs();fir_deadlines();texture_output_timing();

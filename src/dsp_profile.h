@@ -10,7 +10,7 @@ public:
  static constexpr unsigned engine_bins=32*32,fx_base=engine_bins,system_base=fx_base+5*kFxCount,stage_base=system_base+12,bins=stage_base+5;
  enum Stage:unsigned{Control,Events,Tracks,Output,Total};
  enum System:unsigned{Drive,Filter,TrackCompressor,Delay,Reverb,Throws,BeatRepeat,Performance,MasterCompressor,Limiter,RecordCapture,AssistDispatch};
- struct LastBlock {unsigned ticks=0,visual=0,trigger=0,parameters=0,poly_peak=0;};
+ struct LastBlock {unsigned ticks=0,visual=0,trigger=0,parameters=0,poly_peak=0;bool sampled=false;};
  const LastBlock& last_block()const{return last_;}
  struct Counter {uint64_t ticks=0,active_ticks=0,frames=0,calls=0,max_voice_q16=0;uint32_t max_block_ticks=0;};
  struct NativeCounter {uint64_t ticks=0,frames=0;unsigned sampled_blocks=0,max_block_ticks=0,bin=0;};
@@ -78,7 +78,7 @@ public:
   if(poly>snapshot_.poly_peak)snapshot_.poly_peak=poly;
   for(unsigned i=0;i<16;++i)if(reasons[i])snapshot_.layer_reasons[i]=reasons[i];
  }
- void block_end(unsigned frames){if(all_clock_ && measuring_){unsigned elapsed=all_clock_()-all_start_;last_={elapsed,visual_block_,va_trigger_block_,va_parameter_block_,snapshot_.poly_peak};if(elapsed>snapshot_.all_block_max){if(detail_clock_)snapshot_.peak=detail_;snapshot_.all_block_max=elapsed;snapshot_.peak_visual=visual_block_;snapshot_.peak_va_trigger=va_trigger_block_;snapshot_.peak_va_parameters=va_parameter_block_;}if(visual_block_>snapshot_.visual_block_max)snapshot_.visual_block_max=visual_block_;}if(!clock_)return;uint32_t elapsed=clock_()-block_start_;auto& total=counters_[stage_base+Total];total.ticks+=elapsed;total.frames+=frames;++total.calls;if(elapsed>total.max_block_ticks)total.max_block_ticks=elapsed;
+ void block_end(unsigned frames){if(all_clock_ && measuring_){unsigned elapsed=all_clock_()-all_start_;last_={elapsed,visual_block_,va_trigger_block_,va_parameter_block_,snapshot_.poly_peak,clock_!=nullptr};if(elapsed>snapshot_.all_block_max){if(detail_clock_)snapshot_.peak=detail_;snapshot_.all_block_max=elapsed;snapshot_.peak_visual=visual_block_;snapshot_.peak_va_trigger=va_trigger_block_;snapshot_.peak_va_parameters=va_parameter_block_;}if(visual_block_>snapshot_.visual_block_max)snapshot_.visual_block_max=visual_block_;}if(!clock_)return;uint32_t elapsed=clock_()-block_start_;auto& total=counters_[stage_base+Total];total.ticks+=elapsed;total.frames+=frames;++total.calls;if(elapsed>total.max_block_ticks)total.max_block_ticks=elapsed;
   for(unsigned n=0;n<touched_;++n){unsigned i=touched_bins_[n];auto& c=counters_[i];auto& b=scratch_[i];c.ticks+=b.ticks;c.active_ticks+=b.active_ticks;c.frames+=b.frames;c.calls+=b.calls;if(b.ticks>c.max_block_ticks)c.max_block_ticks=uint32_t(b.ticks);if(b.frames){uint64_t ratio=(b.active_ticks<<16)/b.frames;if(ratio>c.max_voice_q16)c.max_voice_q16=ratio;}b={};}
   for(unsigned t=0;t<16;++t){auto& b=native_scratch_[t];if(b.frames){auto& c=native_[t];c.ticks+=b.ticks;c.frames+=b.frames;++c.sampled_blocks;if(b.ticks>c.max_block_ticks)c.max_block_ticks=unsigned(b.ticks);b={};}}
   clock_=nullptr;
