@@ -134,6 +134,53 @@ class Grain {
     pre_delay_ -= int32_t(skipped);
     destination += 2 * skipped;
     size -= skipped;
+#if defined(__aarch64__)
+    // Keep a complete mono half-block in registers. The last phase is
+    // checked before writing anything so the scalar tail still owns the
+    // exact sample at which the grain stops.
+    if constexpr (num_channels == 1 && resolution == RESOLUTION_16_BIT) {
+      if (size == 16 && phase_increment_ == 65536 &&
+          (quality != GRAIN_QUALITY_HIGH || envelope_smoothness_ == 0.0f)) {
+        int32_t index = first_sample_ + (phase_ >> 16) + (quality == GRAIN_QUALITY_HIGH);
+        const int32_t ring = buffer[0].size();
+        if (index >= ring) index -= ring;
+        if (index + 16 <= ring) {
+          const float step = envelope_phase_increment_;
+          float phase = envelope_phase_;
+          float32x4_t phases[4];
+          if ((width_ & (width_ - 1)) == 0) {
+            // For power-of-two widths every phase is an exact binary fraction.
+            const float32x4_t offsets = {0.f, 1.f, 2.f, 3.f};
+            phases[0] = offsets * step + phase;
+            for (int i = 1; i < 4; ++i) phases[i] = phases[i-1] + 4.f * step;
+            phase += 16.f * step;
+          } else {
+            // Preserve all intermediate float roundings for arbitrary widths.
+            for (int i = 0; i < 4; ++i) {
+              const float a = phase, b = a + step, c = b + step, d = c + step;
+              phases[i] = float32x4_t{a, b, c, d};
+              phase = d + step;
+            }
+          }
+          if (phase < 2.f) {
+            for (int i = 0; i < 4; ++i) {
+              float32x4_t gain = vminq_f32(phases[i], 2.f - phases[i]);
+              if (quality >= GRAIN_QUALITY_MEDIUM && envelope_smoothness_ == 0.f)
+                gain = vminq_f32(gain * envelope_slope_, vdupq_n_f32(1.f));
+              const float32x4_t x = buffer[0].ReadFour16(index + 4*i) * gain;
+              auto out = vld2q_f32(destination + 8*i);
+              out.val[0] += x * gain_l_;
+              out.val[1] += x * gain_r_;
+              vst2q_f32(destination + 8*i, out);
+            }
+            envelope_phase_ = phase;
+            phase_ += 16 * 65536;
+            return;
+          }
+        }
+      }
+    }
+#endif
     const size_t count = envelope_smoothness_ == 0.0f
         ? RenderEnvelope<false, quality>(envelope, size)
         : RenderEnvelope<true, quality>(envelope, size);

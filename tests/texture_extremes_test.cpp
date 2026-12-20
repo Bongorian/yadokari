@@ -113,25 +113,27 @@ static void check_grain() {
 
 // Compare four-wide runs to one-sample calls on a nonempty stereo mix.
 // Vary the wrap, pre-delay, envelope shape and final partial vector.
-static void check_mono_accumulation() {
- constexpr int ring=127;
+template<clouds::GrainQuality quality> static void check_mono_accumulation() {
+ constexpr int ring=16411;
  clouds::AudioBuffer<clouds::RESOLUTION_16_BIT> buffer;
  int16_t memory[ring+kInterpolationTail]{},tail[kCrossFadeSize]{};
  buffer.Init(memory,ring+kInterpolationTail,tail);
  for(int i=0;i<ring;++i)buffer.Write(float((i*47)%113-56)/57);
- for(int offset=1;offset<=16;++offset){
+ for(int offset=1;offset<=16;++offset)
+ for(int width:{49+offset,64,128,381,1024,16384})
+ for(float shape:{.0f,.37f,.5f,.85f}){
   clouds::Grain batch,scalar;
   for(auto* grain:{&batch,&scalar}){
    grain->Init();
-   grain->Start(offset%5,ring,ring-offset,49+offset,65536,
-              offset%2?.37f:.85f,.31f,.82f,clouds::GRAIN_QUALITY_HIGH);
+   grain->Start(offset%5,ring,ring-offset,width,65536,
+              shape,.31f,.82f,quality);
   }
-  for(int block=0;block<5;++block){
+  for(int block=0;block<width/16+3;++block){
    float actual[32],expected[32],envelope[16];
    for(int i=0;i<32;++i)actual[i]=expected[i]=float(i-13)/37;
-   batch.OverlapAdd<1,clouds::GRAIN_QUALITY_HIGH>(&buffer,actual,envelope,16);
+   batch.OverlapAdd<1,quality>(&buffer,actual,envelope,16);
    for(int i=0;i<16;++i)
-    scalar.OverlapAdd<1,clouds::GRAIN_QUALITY_HIGH>(&buffer,expected+2*i,envelope,1);
+    scalar.OverlapAdd<1,quality>(&buffer,expected+2*i,envelope,1);
    assert(!std::memcmp(actual,expected,sizeof actual));
    assert(batch.active()==scalar.active());
   }
@@ -240,7 +242,9 @@ int main(){
  check_stretch_signs<clouds::RESOLUTION_16_BIT,2>();
  check_stretch_signs<clouds::RESOLUTION_8_BIT_MU_LAW,1>();
  check_stretch_signs<clouds::RESOLUTION_8_BIT_MU_LAW,2>();
- check_mono_accumulation();
+ check_mono_accumulation<clouds::GRAIN_QUALITY_LOW>();
+ check_mono_accumulation<clouds::GRAIN_QUALITY_MEDIUM>();
+ check_mono_accumulation<clouds::GRAIN_QUALITY_HIGH>();
  check_grain_resolution<clouds::RESOLUTION_16_BIT>();
  check_grain_resolution<clouds::RESOLUTION_8_BIT>();
  check_grain_resolution<clouds::RESOLUTION_8_BIT_DITHERED>();
