@@ -441,7 +441,15 @@ After recording, the section's K5/K6/K7 become <strong>TRACK / TICKS / PATTERN</
 
 ![MIXER](manual/mixer.png)
 
-MIXER's Top5 is FREEZE and Top6 is TWIN (different from the legend in the figure above). Top7 runs PAT NEXT. For details on TWIN, see [TWIN](twin.md).
+**Top1 SIGNAL** shows the selected track’s signal path, short peak hold (Peak) and recorded maximum (MAX). Top5 controls FREEZE / UNFREEZE and Top6 controls [TWIN](twin.md).
+
+![MIXER PEAKS](manual/peaks.png)
+
+**Top2 PEAKS** shows tracks 1–8 above tracks 9–16 on the right display. Bars show current levels. Numbers show maximum levels in dBFS, underlined at or above 0 dBFS. The left display keeps the selected bank of eight strips.
+
+- Top5 **LOUDEST** selects the track with the highest recorded peak across both banks. The lowest track number wins a tie.
+- Top6 **CLEAR PK** clears all 16 maxima. Both buttons are disabled until a nonzero peak arrives. During playback, the next meter update starts a new reading.
+- Maxima accumulate from received meter readings on every page and reset when a project loads. Top7 runs PAT NEXT in either view.
 
 The meter body uses the Track's kind color, and the short horizontal peak-hold line uses the motion color. The warning zone is warn, and danger takes priority for excess/clipping. The MASTER and input bodies are neutral colors. Under MONOTONE, the body's kind color is projected to gray.
 ![SEND FX](manual/fx.png)
@@ -449,7 +457,7 @@ The meter body uses the Track's kind color, and the short horizontal peak-hold l
 
 Use <strong>MIXER</strong> for levels, and move to FX with <strong>CHANNEL</strong> to adjust the Delay/Reverb Sends, the Master/Track Compressors, and INSERTS. Labels change with the selected page, so look at the names rather than memorizing K numbers alone. FX INSERTS has 2 slots, and Kit pads and Groups have their own dedicated editing. This is not an FX graph where you can wire anything freely.
 
-<strong>MIXER → Top5 "FREEZE"</strong> renders the selected Track into audio material to reduce load. You can return to the original engine with `UNFREEZE` or Undo. Watch the screen while it runs, wait for completion, and audition whether the sound and length match the original instrument.
+<strong>MIXER → SIGNAL → Top5 "FREEZE"</strong> renders the selected Track into audio material to reduce load. You can return to the original engine with `UNFREEZE` or Undo. Watch the screen while it runs, wait for completion, and audition whether the sound and length match the original instrument.
 
 ![AUTOMATION](manual/automation.png)
 ![MACRO MAP](manual/macro-map.png)
@@ -486,7 +494,7 @@ In SYNTH → DETAILS, knob 8 selects the table for the next note. AKWF scans the
 
 #### TWIN: switching a heavy engine to a prepared sampled version
 
-**MIXER → Top6 TWIN** starts automatic capture if nothing is prepared yet. You can set the range first with
+**MIXER → SIGNAL → Top6 TWIN** starts automatic capture if nothing is prepared yet. You can set the range first with
 **SHIFT+Top6 TWIN**. K1 LOW NOTE / K2 HIGH NOTE /
 K3 INTERVAL (semitones) / K4 VELOCITY / K5 HOLD MS / K6 LIMIT MS.
 Up to 16 notes, 1 velocity layer. If the note count on the settings screen exceeds the limit, you cannot PREPARE.

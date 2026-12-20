@@ -14,7 +14,7 @@
 | MODULATION | LFO / Automation / Macro Map / MIDI / RPN・NRPN |
 | FX | Sends, Compressor, Track/Pad Inserts, Chains |
 | ROUTING | Main/Cue, Groups, recording sources, Capture/Resample |
-| MIXER | Level, Mute, Freeze |
+| MIXER | Top1 SIGNAL for the selected track, FREEZE and TWIN. Top2 PEAKS for all 16 maxima, LOUDEST and CLEAR PK. [Meter controls](user-manual.md#7-mixing-automation-and-performance-effects) |
 | PERFORM | Morph, Macro, Gesture, Mutation, Live FX, the AUDIO entry |
 | GENERATE | Rhythm, Accumulator, Groove, Lanes, Arp |
 | PROJECT | SAVE / OPEN / NEW / SAVE AS / COLLECT / FILES / STORE POOL / RECALL POOL |

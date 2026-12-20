@@ -442,7 +442,15 @@ RECORDINGでFILEを押すと録音フォルダーが開きます。LOOPERとTIME
 
 ![MIXER](manual/mixer.png)
 
-MIXERのTop5はFREEZE、Top6はTWINです（上図の凡例とは異なります）。PAT NEXTはTop7です。TWINの詳細は[TWIN](twin.md)を参照してください。
+**Top1 SIGNAL** では、選択Trackの信号経路、短時間のピーク値（Peak）、記録した最大値（MAX）を確認できます。Top5はFREEZE／UNFREEZE、Top6は[TWIN](twin.md)です。
+
+![MIXER PEAKS](manual/peaks.png)
+
+**Top2 PEAKS** では、右画面の上段にTrack 1〜8、下段に9〜16を表示します。バーは現在のレベル、数字は最大値（dBFS）です。0 dBFS以上には下線が付きます。左画面には引き続き選択中の8本が表示されます。
+
+- Top5 **LOUDEST** で、最大値が最も高いTrackにバンクをまたいで移動します。同値なら番号の小さいTrackを選びます。
+- Top6 **CLEAR PK** で全16本の最大値を消去します。無音で記録がないときは両ボタンが無効になります。再生中は次のメーター更新から再び記録します。
+- 最大値は他のページでも受信したメーター値から記録し、プロジェクトの読み込みでリセットします。どちらの画面でもTop7はPAT NEXTです。
 
 メーター本体はTrackの種別色、ピーク保持の短い横線はmotion色です。警告域はwarn、過大・クリップはdangerが優先します。MASTER／入力の本体は中立色。MONOTONEでは本体の種別色を灰へ投影します。
 ![SEND FX](manual/fx.png)
@@ -450,7 +458,7 @@ MIXERのTop5はFREEZE、Top6はTWINです（上図の凡例とは異なります
 
 <strong>MIXER</strong>でレベル、<strong>CHANNELでFXへ</strong>移ってDelay／ReverbのSend、Master／Track Compressor、INSERTSを調整します。ラベルは選択ページで変わるため、K番号だけを暗記せず名称を見てください。FX INSERTSは2slot、Kit padやGroupにも専用編集があります。任意の配線を自由に作るFXグラフではありません。
 
-<strong>MIXER → Top5「FREEZE」</strong>は選択Trackを音声素材化して負荷を下げる操作です。`UNFREEZE`やUndoで元の音源へ戻せます。実行中の画面を見て完了を待ち、元の楽器と同じ音・長さになるか試聴します。
+<strong>MIXER → SIGNAL → Top5「FREEZE」</strong>は選択Trackを音声素材化して負荷を下げる操作です。`UNFREEZE`やUndoで元の音源へ戻せます。実行中の画面を見て完了を待ち、元の楽器と同じ音・長さになるか試聴します。
 
 ![AUTOMATION](manual/automation.png)
 ![MACRO MAP](manual/macro-map.png)
@@ -487,7 +495,7 @@ WAVETABLEでは **MODULATION → Top3 MACRO MAP** を開き、K3で POSITION、W
 
 #### TWIN：重い音源を準備済みのサンプル版へ切り替える
 
-**MIXER → Top6 TWIN** は、未準備なら自動取り込みを始めます。先に
+**MIXER → SIGNAL → Top6 TWIN** は、未準備なら自動取り込みを始めます。先に
 **SHIFT＋Top6 TWIN** で範囲を設定できます。K1 LOW NOTE／K2 HIGH NOTE／
 K3 INTERVAL（半音）／K4 VELOCITY／K5 HOLD MS／K6 LIMIT MSです。
 最大16音・ベロシティ1層。設定画面の音数が上限を超えるとPREPAREできません。

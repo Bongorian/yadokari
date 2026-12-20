@@ -14,8 +14,8 @@ static void legacy_meter(ui::Widgets& c,int x,int y,int w,int h,float level,bool
 static float amount(float peak){return ui::clamp01((20*log10f(peak+.00000001f)+60)/60);}
 int main(int argc,char** argv){
  auto live=std::make_unique<ui::Widgets>(),old=std::make_unique<ui::Widgets>();std::filesystem::path out=argc>1?argv[1]:"";if(argc>1)std::filesystem::create_directories(out);
- auto p=std::make_unique<ProjectState>();make_empty_project(*p);p->ui.motion=uint8_t(ui::Motion::Off);const Instrument inst[]={Instrument::PolySaw,Instrument::Sampler,Instrument::DrumKit,Instrument::Layer,Instrument::PolySaw,Instrument::ExternalMidi,Instrument::Empty};for(unsigned i=0;i<7;++i)p->tracks[i].instrument=inst[i];p->audio[4].kind=TrackKind::Audio;
- auto engine=std::make_unique<Engine>();assert(engine->stage_project(*p));auto perf=std::make_unique<Performance>(*engine,*p);float pcm[128]{},input[128]{};assert(engine->submit({CommandType::Trigger,0,0,127}));for(unsigned block=0;block<200;++block){for(unsigned n=0;n<64;++n){float v=.04f*sinf(float(block*64+n)*.057f);input[2*n]=v;input[2*n+1]=v*.5f;assert(engine->receive_audio(input[2*n],input[2*n+1]));}engine->render(pcm,64);perf->animate((block+1)*64/48);perf->poll();}
+ auto p=std::make_unique<ProjectState>();make_empty_project(*p);p->ui.motion=uint8_t(ui::Motion::Off);const Instrument inst[]={Instrument::PolySaw,Instrument::Sampler,Instrument::DrumKit,Instrument::Layer,Instrument::PolySaw,Instrument::ExternalMidi,Instrument::Empty};for(unsigned i=0;i<7;++i)p->tracks[i].instrument=inst[i];p->audio[4].kind=TrackKind::Audio;p->audio[4].gain=1.5f;p->audio[4].pan=-.5f;
+ auto engine=std::make_unique<Engine>();assert(engine->stage_project(*p));auto perf=std::make_unique<Performance>(*engine,*p);perf->animate(1);float pcm[128]{},input[128]{};assert(engine->submit({CommandType::Trigger,0,0,127}));for(unsigned block=0;block<200;++block){for(unsigned n=0;n<64;++n){float v=.04f*sinf(float(block*64+n)*.057f);input[2*n]=v;input[2*n+1]=v*.5f;assert(engine->receive_audio(input[2*n],input[2*n+1]));}engine->render(pcm,64);perf->animate(3000+(block+1)*64/48);perf->poll();}
  assert(perf->visual().peak[0]>0);auto screen=std::make_unique<UiRenderer>();unsigned checks=0;
  for(unsigned ti=0;ti<ui::Theme::kCount;++ti){const auto& theme=ui::Theme::by_index(ti);live->theme=old->theme=theme;
   for(unsigned kind=0;kind<7;++kind){const auto source=ui::track_color(*p,kind,theme);assert(source==ui::engine_kind_color(ui::EngineKind(kind),theme) && source!=theme.motion && source!=theme.raised);
@@ -38,10 +38,29 @@ int main(int argc,char** argv){
   const uint32_t source=ui::track_color(*p,0,theme);int y0=64+int(lroundf(float(103-76)*ui::Layout::body_h/131));assert(count(*screen,0,33,y0,6,100,source)>0);
   auto master=amount(perf->visual().master_peak);uint32_t master_color=master>11.f/12?theme.danger:master>9.f/12?theme.warn:theme.teal;assert(count(*screen,1,385,54,85,4,master_color)>0 && !count(*screen,1,385,54,85,4,theme.motion));
   if(argc>1)capture(*screen,out/(std::to_string(ti)+"-mixer.ppm"));
+  assert(perf->soft_selected(0) && perf->soft_key(1) && perf->mixer_peaks());
+  assert(perf->soft_selected(1) && perf->soft_enabled(4) && perf->soft_enabled(5));
+  screen->draw(*p,*perf);
+  if(argc>1)capture(*screen,out/(std::to_string(ti)+"-peaks.ppm"));
+  assert(perf->soft_key(0) && !perf->mixer_peaks());
  }
+ assert(perf->loudest_track()==0 && perf->mixer_peak(0)>=perf->visual().peak[0]);
+ assert(perf->select_track(4));
+ assert(perf->knob_value(0)==1.5f && perf->knob_display_normalized(0)==.75f);
+ assert(perf->knob_value(1)==-.5f && perf->knob_display_normalized(1)==.25f);
+ assert(perf->select_track(12) && perf->soft_key(1));
+ assert(perf->soft_key(4) && perf->selected_track()==0);
+ uint8_t leds[62]{};
+ perf->button_leds(leds);
+ assert(leds[16] && leds[17]);
+ assert(perf->soft_key(5) && perf->loudest_track()==kTracks);
+ perf->button_leds(leds);
+ assert(!leds[16] && !leds[17]);
+ assert(!perf->soft_enabled(4) && !perf->soft_enabled(5));
+ assert(!perf->soft_key(4) && !perf->soft_key(5));
  // Header input and master overload must also use danger, not the neutral
  // ink or motion. These are real Engine input/limiter values, not UI injection.
- p->routing.monitor=1;p->routing.monitor_bus=1;p->routing.main=1;assert(engine->stage_project(*p));engine->render(pcm,0);perf->project_loaded();for(unsigned block=0;block<200;++block){for(unsigned n=0;n<64;++n)assert(engine->receive_audio(1.5f,1.5f));engine->render(pcm,64);perf->animate(1000+(block+1)*64/48);perf->poll();}assert(perf->visual().input_lr[0]>=1 && amount(perf->visual().master_peak)>11.f/12);
+ p->routing.monitor=1;p->routing.monitor_bus=1;p->routing.main=1;assert(engine->stage_project(*p));engine->render(pcm,0);perf->project_loaded();assert(!perf->mixer_peaks() && perf->loudest_track()==kTracks);for(unsigned block=0;block<200;++block){for(unsigned n=0;n<64;++n)assert(engine->receive_audio(1.5f,1.5f));engine->render(pcm,64);perf->animate(4000+(block+1)*64/48);perf->poll();}assert(perf->visual().input_lr[0]>=1 && amount(perf->visual().master_peak)>11.f/12);
  for(unsigned ti=0;ti<ui::Theme::kCount;++ti){const auto& theme=ui::Theme::by_index(ti);auto settings=perf->device_settings();settings.theme=uint8_t(ti);assert(perf->set_device_settings(settings));perf->set_mode(UiMode::Mixer);screen->invalidate();screen->draw(*p,*perf);assert(count(*screen,1,258,51,76,3,theme.danger)>0 && count(*screen,1,258,57,76,3,theme.danger)>0 && count(*screen,1,385,54,85,4,theme.danger)>0);assert(!count(*screen,1,385,54,85,4,theme.motion));if(argc>1)capture(*screen,out/(std::to_string(ti)+"-clip.ppm"));}
  std::printf("Meter Plan A: %u normal/warn/clip pixel cases,9 themes x7 kinds, held-only motion/clip priority, unchanged geometry and real DSP MIXER/header frames passed\n",checks);
 }

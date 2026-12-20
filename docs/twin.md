@@ -10,7 +10,7 @@ Preparation deliberately uses two Pool slots: an independent User copy of the or
 
 ## Operation
 
-- MIXER Top6 **TWIN**: if not prepared, PREPARE with the default settings. If READY, arm a switch at the next bar. If ACTIVE, the same single operation returns to Source. If STALE, re-prepare; it never silently switches to a stale version that no longer matches the current sound source.
+- MIXER → SIGNAL → Top6 **TWIN**: if not prepared, PREPARE with the default settings. If READY, arm a switch at the next bar. If ACTIVE, the same single operation returns to Source. If STALE, re-prepare; it never silently switches to a stale version that no longer matches the current sound source.
 - FREEZE keeps the current physical Top5, and PAT NEXT is on Top7. TRACK NAME is available from SHIFT+Top6 on SYNTH. No exception is added that turns the left Top row into process buttons.
 - **SHIFT+Top6 TWIN**: LOW NOTE / HIGH NOTE / INTERVAL / VELOCITY / HOLD MS / LIMIT MS. Initial values are 36–84, 12 semitones, velocity 100, hold 500 ms, maximum 6000 ms. At most 16 notes, 1 layer. A specification that exceeds the range or interval is shown as such before starting, and cannot be started.
 - During PREPARE, progress is shown, with Top1 CANCEL. During playback, PREPARE isolates only the selected Track at the next bar. Its sequencing position keeps advancing while notes are sampled. The Track returns automatically after preparation or cancellation. Continuous-input Texture, Kit, External MIDI, Empty, Unknown, Audio/Looper, frozen tracks, and tracks already ACTIVE are excluded. No automatic chords are added; the capture records one key at a time, including the constituent notes of a Layer.

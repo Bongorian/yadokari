@@ -104,16 +104,71 @@ auto UiRenderer::clips(const ProjectState& p,const Performance& perf) -> void{
   label(1,24,196,"OVERRIDE ORDER: MANUAL > SCENE > SONG",theme.secondary,Font::Small,430);
  }
 auto UiRenderer::mixer(const ProjectState& p,const Performance& perf) -> void{
-  unsigned bank=perf.selected_track()/8;const auto& v=perf.visual();
-  for(unsigned i=0;i<8;++i){unsigned t=bank*8+i;const auto tr=track_at(p,p.clips[t].pattern,t);char name[24];format_value(name,t+1,0);mixer_strip(0,10+int(i)*58,79,52,128,name,tr.level,tr.pan,meter_amount(meters_[t].live),track_solo(p,t)?"SOLO":track_muted(p,t)?"MUTE":"LIVE",t==perf.selected_track(),ui::track_color(p,t,theme),meter_amount(meters_[t].held));}
-  const auto tr=track_at(p,p.active_pattern,perf.selected_track());panel(1,10,79,460,128);label(1,24,85,"Track signal path",theme.secondary,Font::Small,240);
-  static const char* stages[]={"FILTER","DRIVE","CRUSH","COMP","INSERTS","FADER"};ui::ContentNode nodes[6];bool enabled[]={tr.cutoff<.999f,tr.drive>0,tr.crusher>0,tr.compressor[5]>.000001f,tr.insert_fx[0]>0 || tr.insert_fx[4]>0,tr.level>0};for(unsigned i=0;i<6;++i)nodes[i]={stages[i],enabled[i]?"ON":"PASS",meter_amount(v.node_activity[perf.selected_track()][i]),false,enabled[i]};signal_chain(1,24,98,430,nodes,6,ui::track_color(p,perf.selected_track(),theme));
-  char peak[24];float held=meters_[perf.selected_track()].held;if(held<.0000001f)copy_text(peak,sizeof peak,"-inf");else format_value(peak,20*log10f(held),1);
+ const unsigned selected=perf.selected_track(),first=selected/8*8;
+ const auto& v=perf.visual();
+ const bool fresh=perf.visual_fresh();
+ auto decibels=[](char (&out)[24],float peak){
+  if(peak<.0000001f)copy_text(out,sizeof out,"-inf");
+  else format_value(out,20*log10f(peak),1);
+ };
+ panel(1,10,79,460,128);
+ for(unsigned t=0;t<kTracks;++t){
+  const auto color=ui::track_color(p,t,theme);
+  const bool focus=t==selected;
+  const float peak=perf.mixer_peak(t);
+  char name[24],maximum[24];
+  format_value(name,t+1,0);
+  if(perf.mixer_peaks()){
+   const int x=13+int(t%8)*57,y=82+int(t/8)*62;
+   relief(1,x,y,54,59,focus?theme.raised:theme.surface);
+   if(focus)selected_mark(1,x,y,54,59);
+   centered_label(1,x,y+2,54,18,name,focus?theme.text:theme.secondary,Font::Small);
+   level_meter(1,x+4,y+24,46,5,meter_amount(meters_[t].live),color);
+   decibels(maximum,peak);
+   centered_label(1,x,y+34,54,18,maximum,peak>=1?theme.danger:peak>0?theme.text:theme.secondary,Font::Small);
+   if(peak>=1)fill(1,x+5,y+53,44,2,theme.danger);
+  }
+  if(t<first || t>=first+8)continue;
+  const auto& lane=p.audio[t];
+  const bool audio=lane.kind!=TrackKind::Instrument;
+  const unsigned pattern=audio?0:p.clips[t].pattern;
+  const auto tr=track_at(p,pattern,t);
+  const bool live=fresh && v.expression_pattern[t]==pattern;
+  const auto* params=v.track_parameters[t];
+  const float level=audio?lane.gain:live?params[0]:tr.level;
+  const float pan=audio?lane.pan:live?params[1]:tr.pan;
+  const char* state=perf.mixer_muted(t)?"MUTE":perf.mixer_solo(t)?"SOLO":"LIVE";
+  mixer_strip(0,10+int(t-first)*58,79,52,128,name,audio?level*.5f:level,pan,
+              meter_amount(meters_[t].live),state,focus,color,meter_amount(meters_[t].held));
+  if(!focus || perf.mixer_peaks())continue;
+  label(1,24,85,"Track signal path",theme.secondary,Font::Small,240);
+  static const char* stages[]={"FILTER","DRIVE","CRUSH","COMP","INSERTS","FADER"};
+  const bool bypass=tr.frozen_asset<kSampleAssets;
+  const auto* inserts=live?v.track_insert[t]:tr.insert_fx;
+  const bool enabled[]={
+   !bypass && (live?params[2]:tr.cutoff)<.999f,
+   !bypass && (live?params[3]:tr.drive)>0,
+   !bypass && (live?params[5]:tr.crusher)>.001f,
+   !bypass && (live?v.track_compressor[t][5]:tr.compressor[5])>.000001f,
+   !bypass && ((!(tr.insert_disabled&1) && inserts[0]>0) || (!(tr.insert_disabled&2) && inserts[4]>0)),
+   level>0
+  };
+  ui::ContentNode nodes[6];
+  for(unsigned i=0;i<6;++i)nodes[i]={stages[i],enabled[i]?"ON":"PASS",fresh?meter_amount(v.node_activity[t][i]):0,false,enabled[i]};
+  signal_chain(1,24,98,430,nodes,6,color);
+  char held[24];
+  decibels(held,meters_[t].held);
+  decibels(maximum,peak);
   aligned_band(1,24,165,55,20,"Peak",theme.secondary,Font::Body,ui::TextAlign::Left,ui::TextKind::ValueLabel);
-  aligned_band(1,85,165,90,20,peak,theme.text,Font::Body,ui::TextAlign::Right,ui::TextKind::ValueNumber,true,true);
+  aligned_band(1,85,165,90,20,held,theme.text,Font::Body,ui::TextAlign::Right,ui::TextKind::ValueNumber,true,true);
   aligned_band(1,185,165,80,20,"dBFS",theme.secondary,Font::Body,ui::TextAlign::Left,ui::TextKind::ValueLabel);
-  label(1,24,190,"PAN",theme.secondary,Font::Small,40);label(1,82,190,"L",theme.secondary,Font::Small,12);slider(1,104,197,322,(tr.pan+1)*.5f,theme.blue);label(1,439,190,"R",theme.secondary,Font::Small,12);
+  label(1,282,169,"MAX",theme.secondary,Font::Small,48);
+  aligned_band(1,335,165,115,20,maximum,peak>=1?theme.danger:theme.text,Font::Body,ui::TextAlign::Right,ui::TextKind::ValueNumber,true,true);
+  label(1,24,190,"PAN",theme.secondary,Font::Small,40);label(1,82,190,"L",theme.secondary,Font::Small,12);
+  slider(1,104,197,322,(pan+1)*.5f,theme.blue);label(1,439,190,"R",theme.secondary,Font::Small,12);
  }
+}
+
 auto UiRenderer::modulation(const ProjectState& p,const Performance& perf) -> void{
   const auto t=track_at(p,p.active_pattern,perf.selected_track());unsigned track=perf.selected_track();panel(0,10,79,460,128);label(0,24,85,"Filter modulation",theme.secondary,Font::Small,400);
   relief(0,24,111,134,31,theme.raised);label(0,35,118,"Sine LFO",theme.blue,Font::Body,112);relief(0,24,164,134,31,theme.raised);label(0,35,171,"Pressure",theme.amber,Font::Body,112);relief(0,301,135,149,43,theme.raised);label(0,315,147,"Post-filter cutoff",theme.teal,Font::Body,120);

@@ -464,9 +464,22 @@ public:
  bool audio_undo_available(unsigned track)const{return track<16 && audio_undo_valid_[track];}
  const VisualAnalysisFrame* analysis()const;
  bool preview_frame_current()const{return visual_.preview_ticket==(engine_.preview_state()>>1);}
+ bool mixer_peaks()const{return mixer_peaks_;}
+ float mixer_peak(unsigned track)const{return track<kTracks?mixer_max_[track]:0;}
+ unsigned loudest_track()const{
+  unsigned best=kTracks;
+  for(unsigned t=0;t<kTracks;++t)if(mixer_max_[t]>mixer_peak(best))best=t;
+  return best;
+ }
+ bool mixer_solo(unsigned t)const{return arrangement_ui_active_?bool(arrangement_ui_solo_&(1u<<t)):track_solo(project_,t);}
+ bool mixer_muted(unsigned t)const{return audible_muted(t) || (!arrangement_ui_active_ && project_.solo_tracks && !track_solo(project_,t));}
  bool visual_fresh()const{return visual_.sample && now_ms_-visual_received_ms_<=250;}
  void service_visual_analysis();
  void poll_visual();
+ MixerControl mixer_control(unsigned index)const{
+  return mixer_button(index,track_const(selected_).frozen_asset<kSampleAssets,mixer_peaks_,
+                      mixer_peaks_ && index<2 && loudest_track()<kTracks,history_cursor_,history_size_);
+ }
  void poll() ;
  void clear_launches();
  bool launch_clip(unsigned t,unsigned pattern,bool quantized=true) ;
@@ -818,6 +831,8 @@ private:
  char network_midi_status_[48]{};DeviceSettings device_{};uint32_t device_revision_=0;bool device_saved_=true,storage_valid_=false;uint64_t storage_free_=0,storage_total_=0,tuner_sample_=0;TunerReading tuner_{};mutable char device_text_[32]{};
  LiveVisualAnalysisSlot local_visual_analysis_{};LiveVisualAnalysisSlot* visual_analysis_worker_=&local_visual_analysis_;bool visual_analysis_inline_=true,analysis_valid_=false;VisualAnalysisFrame analysis_{};uint64_t analysis_received_ms_=0,analysis_due_ms_=0,analysis_requested_sample_=0;unsigned analysis_backoff_=0;
  SynthMonitor synth_monitor_=SynthMonitor::Engine;
+ bool mixer_peaks_=false;
+ float mixer_max_[kTracks]{};
  char recovery_message_[64]{};UiNotice notice_=UiNotice::None;uint64_t notice_ms_=0;AudioVisualFrame visual_{};ui::VisualSettings settings_{};uint64_t knob_overlay_until_[8]{},knob_turn_until_[8]{};uint64_t now_ms_=0,launch_ms_=0,strip_interaction_until_ms_=0,visual_received_ms_=0,trigger_ms_[16]{};bool trigger_seen_[16]{},warning_=false,fill_active_=false,stutter_active_=false;uint8_t layer_cursor_=0,layer_edit_page_=0;uint16_t layer_pool_cursor_=0;uint8_t asset_cursor_=0,instrument_view_=0,settings_cursor_=0,settings_page_=0,source_cursor_=0,chain_node_=0,song_cursor_=0;bool source_select_=false;bool note_edit_=false,follow_display_=false;int8_t queued_scene_=-1;uint16_t queued_stops_=0;
  GrooveState groove_clipboard_{};int16_t groove_clip_timing_[16]{};bool groove_copied_=false,groove_clip_clipped_=false;
  History* history_=new History[64]{};RotationRevision* rotation_revisions_=new RotationRevision[128]{};unsigned rotation_cursor_=0;

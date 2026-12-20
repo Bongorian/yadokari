@@ -368,6 +368,7 @@ auto Performance::knob_normalized(unsigned index)const  -> float{if(composition_
   else if(control_all_ && mode_==UiMode::Perform && index+1==control_all_parameter_){minimum=-1;maximum=1;}
   else if(wave_control(index)>=0)maximum=float(wave_max(unsigned(wave_control(index))));
   else if(mode_==UiMode::Scene){if(index==0){minimum=20;maximum=300;}else if(index==1){minimum=1;maximum=16;}else if(index==3)maximum=2;else if(index==4)maximum=100;}
+  else if(mode_==UiMode::Mixer && index==0 && audio_lane().kind!=TrackKind::Instrument)maximum=2;
   else if(mode_==UiMode::Mixer || mode_==UiMode::Perform){uint16_t id=uint16_t(index+1);auto* p=target_descriptor(id);minimum=p->minimum;maximum=p->maximum;}
   else if(mode_==UiMode::Effects){maximum=index==1?0.95f:index==2?1000:1;}
   else if(mode_==UiMode::Sampler){maximum=index==0?127:index==1 || index==2?64:1;}

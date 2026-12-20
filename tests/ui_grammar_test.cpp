@@ -73,6 +73,11 @@ static void live_tools(){
  CHECK(u->soft_key(4));tick();CHECK(u->multitimbral() && !u->playing());
  CHECK(u->soft_key(4));tick();CHECK(!u->multitimbral() && !u->playing());
  u->set_mode(UiMode::Mixer);
+ CHECK(!std::strcmp(u->soft_label(0),"SIGNAL") && !std::strcmp(u->soft_label(1),"PEAKS"));
+ CHECK(u->soft_key(1));
+ CHECK(!std::strcmp(u->soft_label(4),"LOUDEST") && !std::strcmp(u->soft_label(5),"CLEAR PK"));
+ CHECK(u->soft_key(0));
+ CHECK(!std::strcmp(u->soft_label(4),"FREEZE") && !std::strcmp(u->soft_label(5),"TWIN"));
  CHECK(!std::strcmp(u->soft_label(6),"PAT NEXT"));
  CHECK(u->soft_key(6) && p->active_pattern==1);
  u->set_mode(UiMode::Keyboard);
