@@ -56,4 +56,23 @@ int main() {
   assert(frame->sample==1+n*2400u);
   assert(!display->pop_visual(*frame));
  }
+ // Replace a sounding project between two 20 Hz snapshots. The first
+ // frame in the silent project must not import the old metering window.
+ groove::make_empty_project(*project);
+ project->tracks[0].instrument=groove::Instrument::PolySaw;
+ assert(display->stage_project(*project));
+ assert(display->submit({groove::CommandType::Trigger,0,0,127}));
+ display->render(audio.data(),1280);
+ assert(display->pop_visual(*frame));
+ bool sounded=false;
+ for(unsigned i=1024;i<1280*2;++i)if(audio[i]!=0)sounded=true;
+ assert(sounded);
+ groove::make_empty_project(*project);
+ assert(display->stage_project(*project));
+ display->render(audio.data(),512);
+ assert(display->pop_visual(*frame));
+ assert(frame->generation==display->staged_generation());
+ assert(frame->peak[0]==0 && frame->master_peak==0);
+ for(float value:frame->master_wave)assert(value==0);
+ for(float value:frame->waveform[0])assert(value==0);
 }

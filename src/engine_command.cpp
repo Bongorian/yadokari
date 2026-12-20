@@ -249,6 +249,15 @@ void Engine::command(const CommandState& incoming,const SoundState* payload) {
    if(__atomic_load_n(&snapshot_pending_,__ATOMIC_ACQUIRE)) {RenderResetScope audit_scope(render_audit_,RenderAudit::SnapshotReset);
     speaker_=nullptr;speech_duck_=1;speaker_track_=kTracks;for(auto& pose:talk_pose_)pose={};
     chimera_speech_.apply_project();preview_.stop();compressor_.reset();if(staging_->routing.capture_bus!=project_->routing.capture_bus)captures_[capture_active_].reset();if(playing_){clock_event(ClockEventType::Stop);}playing_=false;restart_pending_=false;first_=false;stopped_at_=sample_count_;clock_phase_=bar_phase_=song_phase_=0;song_position_=0;fill_=stutter_=false;stutter_wet_=0;generation_=snapshot_generation_;clear_retro();scene_take_.reset();song_snapshot_=false;arrangement_tick_=arrangement_tick_phase_=0;arrangement_dirty_=false;arrangement_restarts_=0;__atomic_store_n(&project_event_loss_,0,__ATOMIC_RELEASE);expression_resend_mask_=0;auto* previous=project_; project_=staging_; staging_=previous;track_views_.bind(*project_);reset_clip_follow_seeds();external_clock_=project_->midi_clock_slave;external_clock_estimator_.reset();external_tempo_pending_=false; bpm_=project_->tempo;tempo_q16_=uint32_t(bpm_)<<16;slave_last_applied_q16_=tempo_q16_;slave_integrator_q32_=0;slave_base_valid_=false;slave_have_tick_=false;slave_anchored_=false;slave_locked_=false; random_=project_->random_seed;meta_random_=random_; if(plaits_)for(unsigned t=0;t<16;++t)plaits_[t].seed(random_ ^ (0x9e3779b9u*t));if(poly_plaits_){plaits_reset_seed_=random_;plaits_reset_pending_=uint16_t((1u<<kSharedVoiceCapacity)-1);}control_all_=false;control_all_delta_=0;
+    // The generation switch discards partial frames. Discard their
+    // unpublished peaks and waveform history at the same boundary.
+    for(float& peak:visual_peak_)peak=0;
+    for(float& peak:input_peaks_)peak=0;
+    visual_master_peak_=visual_input_peak_=visual_cue_peak_=visual_delay_input_=0;
+    visual_limit_main_=visual_limit_cue_=0;
+    visual_invalid_audio_=false;
+    __builtin_memset(visual_wave_,0,sizeof visual_wave_);
+    __builtin_memset(visual_master_wave_,0,sizeof visual_master_wave_);
     // A new project must not inherit signal or carrier selections from
     // the previous one. Bypass fades belong to edits within one project.
     {RenderResetScope audit_scope(render_audit_,RenderAudit::DelayReset);delay_.reset();}
