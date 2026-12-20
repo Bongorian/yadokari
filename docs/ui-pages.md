@@ -7,14 +7,14 @@
 | PAD / KEYBOARD / CHORDS | Playing Tracks, Kits, scales and chords |
 | STEP | Step selection, notes, the 256-Step pages, Locks |
 | CLIP | Starting/stopping Patterns per Track, Follow |
-| SCENE | Saving/recalling Clip configurations, Chains |
+| SCENE | Saving/recalling Clip configurations, Chains, Top4 GLIDE, Top8 PEAKS |
 | SONG | Scene configuration / Arrangement takes |
 | SYNTH | Generator / Tone / Shape, Engine selection, the Creative ENGINE LAB |
 | SAMPLER | Playback / Trim / Slices / Wave / Zones, Kit layers |
 | MODULATION | LFO / Automation / Macro Map / MIDI / RPN・NRPN |
 | FX | Sends, Compressor, Track/Pad Inserts, Chains |
 | ROUTING | Main/Cue, Groups, recording sources, Capture/Resample |
-| MIXER | Top1 SIGNAL for the selected track, FREEZE and TWIN. Top2 PEAKS for all 16 maxima, LOUDEST and CLEAR PK. [Meter controls](user-manual.md#7-mixing-automation-and-performance-effects) |
+| MIXER | Top1 SIGNAL for the selected track, FREEZE and TWIN. Top2 PEAKS for all 16 maxima, LOUDEST and CLEAR PK. Top3 MASTER for stereo RMS, correlation and overload history. [Meter controls](user-manual.md#7-mixing-automation-and-performance-effects) |
 | PERFORM | Morph, Macro, Gesture, Mutation, Live FX, the AUDIO entry |
 | GENERATE | Rhythm, Accumulator, Groove, Lanes, Arp |
 | PROJECT | SAVE / OPEN / NEW / SAVE AS / COLLECT / FILES / STORE POOL / RECALL POOL |

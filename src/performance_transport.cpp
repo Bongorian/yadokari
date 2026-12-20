@@ -115,9 +115,9 @@ auto Performance::top_slot(unsigned index)const -> unsigned{
   if(index==7 && bake_control())return 7;
   if(audio_page()){static const uint8_t normal[]={0,1,8,8,2,3,4,7},shift[]={0,8,8,8,2,6,5,1};return (shifted()?shift:normal)[index];}
   if(mode_==UiMode::Clip){static const uint8_t slots[]={4,5,8,8,0,1,2,3};return slots[index];}
-  if(mode_==UiMode::Scene){static const uint8_t slots[]={1,2,4,8,0,3,5,8};return slots[index];}
+  if(mode_==UiMode::Scene){static const uint8_t slots[]={1,2,4,6,0,3,5,7};return slots[index];}
   if(mode_==UiMode::Song){if(index<4)return 8;if(shifted() && index==4)return 7;if(shifted() && index==5 && !scene_take_requested_)return 6;static const uint8_t slots[]={4,5,0,1};return shifted() && index>=6?index-4:slots[index-4];}
-  if(mode_==UiMode::Mixer){static const uint8_t normal[]={2,3,8,8,0,1,5,7},shift[]={2,3,8,8,5,1,6,7};return (shifted()?shift:normal)[index];}
+  if(mode_==UiMode::Mixer){static const uint8_t normal[]={2,3,4,8,0,1,5,7},shift[]={2,3,4,8,5,1,6,7};return (shifted()?shift:normal)[index];}
   if(mode_==UiMode::Synth && !source_select_ && track_const(selected_).instrument==Instrument::Layer){const uint8_t slots[]={0,1,uint8_t(layer_page()?2:8),uint8_t(layer_page()?3:8),4,5,6,7};return slots[index];}
   if(mode_==UiMode::Synth && wave_profile()){static const uint8_t slots[]={0,1,8,8,4,5,2,3};return slots[index];}
   if(mode_==UiMode::Effects && fx_page_==3 && shifted()){static const uint8_t slots[]={0,1,2,8,5,4,6,7};return slots[index];}
@@ -240,10 +240,24 @@ auto Performance::layer_warning(bool runtime)const -> LayerReason{
 }
 auto Performance::poll_visual() -> void{AudioVisualFrame frame;while(engine_.pop_visual(frame))if(frame.generation==generation_){
  // Observe every delivered frame, even while another page is open.
- for(unsigned t=0;t<kTracks;++t)if(frame.peak[t]>mixer_max_[t] && __builtin_isfinite(frame.peak[t])){
-  mixer_max_[t]=frame.peak[t];
-  if(mode_==UiMode::Mixer && (mixer_peaks_ || t==selected_))dirty_=true;
+ uint16_t over=0;
+ for(unsigned t=0;t<kTracks;++t){
+  const float level=frame.peak[t];
+  if(!__builtin_isfinite(level))continue;
+  if(level>mixer_max_[t]){
+   mixer_max_[t]=level;
+   if(mode_==UiMode::Mixer && (mixer_view_ || t==selected_))dirty_=true;
+  }
+  if(level>=1){
+   over|=uint16_t(1u<<t);
+   if(!(clipping_&(1u<<t))){
+    for(unsigned i=7;i>0;--i)clip_tracks_[i]=clip_tracks_[i-1];
+    clip_tracks_[0]=t;
+   }
+  }
  }
+ clipping_=over;
+ if(mode_==UiMode::Mixer && mixer_master())dirty_=true;
  if(frame.performance_fx_pending!=visual_.performance_fx_pending || frame.performance_fx_mode!=visual_.performance_fx_mode){dirty_=true;}if((frame.attached_instrument[selected_]==unsigned(Instrument::Texture) || frame.attached_instrument[selected_]==unsigned(Instrument::Resonator)) && frame.layer_failure[selected_]==unsigned(LayerReason::Cost) && frame.layer_failure[selected_]!=visual_.layer_failure[selected_]){copy_text(browser_.status,sizeof browser_.status,"DSP budget / request refused");notify(UiNotice::Failed);}if(frame.attached_instrument[selected_]==unsigned(Instrument::SoundFont) && frame.layer_failure[selected_]==unsigned(LayerReason::Assets) && frame.layer_failure[selected_]!=visual_.layer_failure[selected_])notify(UiNotice::AssetReload);if(frame.multitimbral!=visual_.multitimbral)dirty_=true;if(frame.attached_instrument[selected_]==unsigned(Instrument::Layer) && frame.layer_failure[selected_]!=visual_.layer_failure[selected_]){dirty_=true;if(frame.layer_failure[selected_]>0 && frame.layer_failure[selected_]<unsigned(LayerReason::Assets)+1){notice_layer_reason_=LayerReason(frame.layer_failure[selected_]);notify(UiNotice::LayerRefused);}}visual_=frame;visual_received_ms_=now_ms_;}}
 auto Performance::poll()  -> void{engine_.reap_block_edit();for(unsigned i=0;i<8;++i)engine_.visual_control(i,selected_,knob_parameter(i));bool recording_pending=note_recording_ || note_finish_pending_ || has_record_ids();retry_releases(); EngineEvent event; while(engine_.pop_event(event))accept_event(event);uint32_t dropped=engine_.event_dropped();if((recording_pending || note_recording_ || note_finish_pending_ || has_record_ids()) && dropped!=event_dropped_seen_){note_finish_pending_=false;notify(UiNotice::RecordLost);}event_dropped_seen_=dropped;service_scene_take();poll_visual();service_visual_analysis(); }
 auto Performance::effects_controls()const -> EffectsContext{return {shifted(),fx_page_,track_const(selected_).instrument==Instrument::DrumKit,track_const(selected_).send_prefader,chain_node_,track_const(selected_).insert_disabled,history_cursor_>0,history_cursor_<history_size_};}

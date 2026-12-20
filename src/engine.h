@@ -379,6 +379,7 @@ private:
   uint64_t automation_cell=0,automation_tick=0;uint16_t nrpn_sent[4]={65535,65535,65535,65535},nrpn_number[4]={65535,65535,65535,65535};uint8_t nrpn_channel=255,nrpn_type[4]={255,255,255,255};int16_t strip_pitch=0;float strip_mod=0,strip_mod_current=0;bool strip_pitch_active=false,strip_mod_active=false;uint16_t expression_bend=65535,expression_sent_bend=65535;uint8_t expression_sent_pressure=255,expression_channel=255;bool expression_held_bend=false,expression_held_pressure=false;uint8_t program_channel=255,program_sent=255,cc_channel=255,cc_sent[128]{};bool cc_held[128]{};uint64_t cc_hash=0;bool cc_primed=false,cc_dirty=true;uint64_t lane_triggers=0; StepState effective_step{}; int16_t accumulator_offset=0; bool accumulator_degrees=false;
   uint64_t period_q32=1,due=0;uint16_t timing_bpm=0;uint8_t timing_num=0,timing_den=0;uint32_t timing_tempo_q16=0;
   int64_t grid=0,last_grid=0;uint64_t last_period_q32=0,step_serial=0; uint32_t fraction=0;
+  SceneGlide<kTrackParameters+1> scene_glide;
   MixerSmoothing strip_smoothing,insert_smoothing[2];bool inserts_settled=false,external_carrier=false,compressor_active=false,compressor_pending=false;float compressor_target[7]={0.5f,4,10,120,0,0,0},compressor_current[7]={0.5f,4,10,120,0,0,0};
   float target[kTrackParameters+1]={0.8f,0,1,0,0,0,0,1,0},current[kTrackParameters+1]={0.8f,0,1,0,0,0,0,1,0};
   ParameterLock active_locks[kLocks]{};uint64_t step_fp=0;bool step_fp_valid=false;float crush_amount=-1,crush_steps=0;
@@ -577,6 +578,7 @@ void resolve_voice_bank(unsigned track,Instrument engine,const float* bases,floa
  struct VaResolved {uint64_t sample=~uint64_t(0);unsigned generation=0;float values[kVirtualAnalogParameterCount]{};};VaResolved va_resolved_[16]{};
  bool insert_resources_ready_=true;float* modulation_storage_=nullptr;WavView samples_[kSampleAssets]{},staged_samples_[kSampleAssets]{},pattern_samples_[kSampleAssets]{};SampleMetadata pattern_sample_metadata_[kSampleAssets]{};bool pattern_assets_=false,staged_assets_=false; TrackRuntime runtime_[16]{}; Voice voices_[16]{}; uint8_t sample_zone_round_robin_[16]{}; GranularVoice* granular_=nullptr;TextureVoice* textures_=nullptr;uint16_t staged_texture_mask_=0;uint16_t suspended_textures_=0;bool external_fx_suspended_=false;TextureStereo texture_buses_[2][61]{};unsigned texture_read_bank_=0;ResonatorVoice* resonators_=nullptr;PlaitsVoice* plaits_=nullptr;PlaitsVoice* poly_plaits_=nullptr; DaisyDrumBank* public_drums_=nullptr;
  ParameterSnapshot morph_staging_[2][kTracks]{};uint8_t morph_stage_pending_[2]{};uint16_t control_refresh_mask_=0;uint8_t control_refresh_cursor_=0;uint64_t effects_refresh_due_=0;
+ unsigned pending_glide_=0;
  int8_t pending_pattern_[16]{}; int8_t pending_scene_=-1; bool chain_armed_=true; uint8_t chain_position_=0,chain_bars_=0; bool song_armed_=true,song_finished_=false; uint8_t song_section_=0; uint16_t song_bars_=0,song_section_bars_=1; int8_t song_transpose_=0; uint16_t song_mute_mask_=0; uint16_t pending_stop_=0,pending_midi_off_=0,panic_channels_=0,expression_resend_mask_=0;
  struct InputAudio {float l,r;};SpscQueue<InputAudio,4097> input_audio_;unsigned input_dropped_=0; float diagnostic_phase_=0,diagnostic_gain_=0.05f;unsigned diagnostic_remaining_=0;
  WavVoice preview_;float preview_gain_=1;uint32_t preview_serial_=0,preview_ticket_=0,preview_state_=0;
@@ -610,6 +612,7 @@ void resolve_voice_bank(unsigned track,Instrument engine,const float* bases,floa
  struct LocalMidiNote {bool held=false;uint8_t channel=0,note=0;bool releasing=false;};LocalMidiNote local_midi_[16][kStepNotes]{};
  void release_local_midi(unsigned pad);void release_local();
  float input_gain_=1,input_gain_target_=1;uint8_t tuner_source_=0;float tuner_ring_[1024]{},tuner_sum_=0;unsigned tuner_write_=0,tuner_div_=0;float input_peaks_[2]{};
+ StereoEnergy stereo_energy_{};
  float visual_peak_[16]{},visual_wave_[16][64]{},visual_master_peak_=0,visual_input_peak_=0,visual_delay_input_=0,visual_cue_peak_=0,visual_limit_main_=0,visual_limit_cue_=0,visual_master_wave_[64]{};bool visual_invalid_audio_=false;uint64_t visual_next_=0;float record_wave_[512]{};unsigned record_write_=0,record_column_count_=0;uint64_t record_columns_total_=0;float record_peak_=0;
  uint32_t visual_control_request_[8]{};
  unsigned visual_requested_track_=0xff00,visual_tap_track_=0,visual_tap_source_=255;uint32_t visual_tap_generation_=0;float visual_taps_[3][512]{},visual_nodes_[6]{};

@@ -387,6 +387,10 @@ The two grids show the current source and destination before applying the edit. 
 
 ![SCENE](manual/scene.png)
 
+**Top4 GLIDE** cycles through off, 1/4 beat, 1 beat and 4 beats for manual scene launches. Hold SHIFT to cycle backwards. At 120 BPM a quarter beat takes 125 ms. A queued launch starts the transition on the quantized boundary.
+
+Playing instrument tracks glide from their current strip values to the incoming pattern’s level, pan, filter, sends and other strip targets. Newly started tracks fade in. Stopped tracks use their ordinary release. Engine changes, audio tracks, automatic chain advances and song playback are outside the glide. Loading a project resets the setting to off. **Top8 PEAKS** jumps directly to the all-track meter view.
+
 1. For an intro, launch/stop each Track's Clip and wait until the switch is actually reflected.
 2. In <strong>SCENE</strong>, set K6 `STORE SLOT` to 1 and press <strong>Top5 "STORE SCENE"</strong>. Or save directly to a slot with <strong>SELECT+Pad1</strong>.
 3. Build a configuration with bass and hats added and save it to slot 2.
@@ -450,6 +454,12 @@ After recording, the section's K5/K6/K7 become <strong>TRACK / TICKS / PATTERN</
 - Top5 **LOUDEST** selects the track with the highest recorded peak across both banks. The lowest track number wins a tie.
 - Top6 **CLEAR PK** clears all 16 maxima. Both buttons are disabled until a nonzero peak arrives. During playback, the next meter update starts a new reading.
 - Maxima accumulate from received meter readings on every page and reset when a project loads. Top7 runs PAT NEXT in either view.
+
+![MIXER MASTER](manual/master.png)
+
+**Top3 MASTER** shows the left and right RMS levels in dBFS and the stereo correlation of the main output. +1 indicates matching polarity and −1 indicates opposite polarity. A silent channel gives “--”. Check mono playback if correlation stays negative.
+
+The bottom row shows the last eight tracks reaching 0 dBFS post-fader, newest first. Consecutive over-range readings count once. Top5 **LAST CLIP** selects the latest track. Top6 **CLEAR PK** clears this history and all track maxima. Meter readings update at about 20 Hz. A track overload can occur even when the master stays below full scale.
 
 The meter body uses the Track's kind color, and the short horizontal peak-hold line uses the motion color. The warning zone is warn, and danger takes priority for excess/clipping. The MASTER and input bodies are neutral colors. Under MONOTONE, the body's kind color is projected to gray.
 ![SEND FX](manual/fx.png)

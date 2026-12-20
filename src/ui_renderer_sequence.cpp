@@ -112,6 +112,37 @@ auto UiRenderer::mixer(const ProjectState& p,const Performance& perf) -> void{
   else format_value(out,20*log10f(peak),1);
  };
  panel(1,10,79,460,128);
+ if(perf.mixer_master()){
+  const auto& energy=v.stereo;
+  for(unsigned ch=0;ch<2;++ch){
+   const int y=85+int(ch)*23;
+   float rms=fresh && energy.frames?sqrtf((ch?energy.right:energy.left)/energy.frames):0;
+   char value[24];decibels(value,rms);
+   label(1,23,y,ch?"R":"L",theme.text,Font::Small,18);
+   level_meter(1,48,y+4,322,8,meter_amount(rms),theme.teal);
+   aligned_band(1,376,y,76,16,value,theme.text,Font::Small,ui::TextAlign::Right,ui::TextKind::ValueNumber);
+  }
+  const float product=energy.left*energy.right;
+  const bool valid=fresh && product>1e-16f;
+  const float corr=valid?fmaxf(-1,fminf(1,energy.cross/sqrtf(product))):0;
+  char value[24];
+  if(valid)format_value(value,corr,2);else copy_text(value,sizeof value,"--");
+  label(1,23,134,"CORR",theme.secondary,Font::Small,52);
+  label(1,77,134,"-1",theme.secondary,Font::Small,22);
+  fill(1,102,140,225,3,theme.border);
+  fill(1,214,136,1,11,theme.secondary);
+  if(valid)fill(1,212+int(corr*112),135,5,13,corr<0?theme.danger:theme.teal);
+  label(1,334,134,"+1",theme.secondary,Font::Small,28);
+  aligned_band(1,376,134,76,16,value,valid && corr<0?theme.danger:theme.text,Font::Small,ui::TextAlign::Right,ui::TextKind::ValueNumber);
+  label(1,23,157,"TRACK CLIPS   /   NEWEST FIRST",theme.secondary,Font::Small,409);
+  for(unsigned i=0;i<8;++i){
+   const unsigned t=perf.recent_clip(i);
+   int x=22+int(i)*55;
+   relief(1,x,177,49,23,theme.raised);
+   if(t<kTracks)format_value(value,t+1,0);else copy_text(value,sizeof value,"--");
+   centered_label(1,x,179,49,18,value,t<kTracks?theme.danger:theme.dim,Font::Small);
+  }
+ }
  for(unsigned t=0;t<kTracks;++t){
   const auto color=ui::track_color(p,t,theme);
   const bool focus=t==selected;
@@ -140,7 +171,7 @@ auto UiRenderer::mixer(const ProjectState& p,const Performance& perf) -> void{
   const char* state=perf.mixer_muted(t)?"MUTE":perf.mixer_solo(t)?"SOLO":"LIVE";
   mixer_strip(0,10+int(t-first)*58,79,52,128,name,audio?level*.5f:level,pan,
               meter_amount(meters_[t].live),state,focus,color,meter_amount(meters_[t].held));
-  if(!focus || perf.mixer_peaks())continue;
+  if(!focus || perf.mixer_view())continue;
   label(1,24,85,"Track signal path",theme.secondary,Font::Small,240);
   static const char* stages[]={"FILTER","DRIVE","CRUSH","COMP","INSERTS","FADER"};
   const bool bypass=tr.frozen_asset<kSampleAssets;

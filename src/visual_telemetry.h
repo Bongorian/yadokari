@@ -10,7 +10,15 @@ struct ControlOrigin {
  uint8_t sources=0,step=0,track=0;
  uint32_t key()const{return sources? sources | (uint32_t(step)<<8) | (uint32_t(track)<<16):0;}
 };
+// Sums are collected at the output rate. Square roots and logarithms
+// belong to the UI, never to the sample loop.
+struct StereoEnergy {
+ float left=0,right=0,cross=0;
+ unsigned frames=0;
+ void add(float l,float r){left+=l*l;right+=r*r;cross+=l*r;++frames;}
+};
 struct AudioVisualFrame {
+ StereoEnergy stereo{};
  ChimeraMix chimera_mix{};
  ChimeraGeometry chimera{};bool chimera_available=false,chimera_live=false;
  uint32_t controls_target[8]{};float controls_value[8]{};ControlOrigin controls_origin[8]{},effects_origin[13]{};

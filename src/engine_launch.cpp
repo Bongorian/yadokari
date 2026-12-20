@@ -167,6 +167,7 @@ void Engine::launch_clip(unsigned t,unsigned pattern,bool playing) {
  RenderEventScope audit(render_audit_,event_work_,RenderAudit::ClipReset);
  arrangement_restarts_|=uint16_t(1u<<t);arrangement_dirty_=true;
  auto& rt=runtime_[t];
+ rt.scene_glide.remaining=0;
  // A stopped, empty lane keeps its strip, voices and insert tails when a
  // scene selects another stopped phrase. Its static targets are identical.
  bool reuse=!playing && !rt.playing && !rt.automation_live && !rt.pressure_from_pad &&
@@ -207,7 +208,21 @@ void Engine::launch_scene(unsigned scene,bool manual) {
   event(EngineEventType::ChainFollowChanged,0,0);
  }
  const auto& state=project_->scenes[scene];
- for(unsigned t=0;t<16;++t) launch_clip(t,state.pattern_for_track[t],!(state.mute_mask&(1u<<t)));
+ const unsigned beats16[]={0,1,4,16};
+ const unsigned frames=manual && pending_glide_?
+     unsigned(uint64_t(rate_)*15*beats16[pending_glide_]/bpm_):0;
+ if(manual)pending_glide_=0;
+ for(unsigned t=0;t<16;++t){
+  const bool active=!(state.mute_mask&(1u<<t));
+  const bool entering=!runtime_[t].playing;
+  launch_clip(t,state.pattern_for_track[t],active);
+  auto& strip=runtime_[t];
+  if(frames && active && strip.playing && strip.pattern==state.pattern_for_track[t] && !(audio_lane_mask_&(1u<<t))){
+   strip.scene_glide.begin(strip.current,frames);
+   if(entering)strip.scene_glide.start[0]=0;
+   strip.strip_smoothing.wake();
+  }
+ }
  project_->active_scene=uint8_t(scene);announce_scene(scene); event(EngineEventType::SceneLaunched,0,uint8_t(scene));
 }
 uint16_t Engine::captured_mute_mask()const{uint16_t mask=0;for(unsigned t=0;t<kTracks;++t)if(audio_muted(t) || (audio_has_solo() && !audio_solo_track(t)))mask|=uint16_t(1u<<t);return mask;}

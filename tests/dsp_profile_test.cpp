@@ -244,7 +244,28 @@ static void idle_strip_and_insert(){
  assert(profile.ready() && profile.counter(DspProfile::fx(0,11)).calls);
  assert(profile.snapshot().peak.inserts[0]);
 }
+static void staggered_texture(){
+ using namespace groove;
+ TextureVoice regular,offset;
+ float params[15]={0,.4f,.7f,0,.7f,.5f,0,.3f,.2f,.1f,0,1,1,0,1};
+ for(unsigned pass=0;pass<2;++pass){
+  assert(regular.stage_layout(0,1) && offset.stage_layout(0,1));
+  regular.accept_layout(71);offset.accept_layout(71,true);
+  float peak=0;
+  for(unsigned i=0;i<1201;++i){
+   // Count actual block starts, including the first admission.
+   assert(regular.boundary()==(i%48==0));
+   assert(offset.boundary()==(i==0 || i%48==24));
+   float x=i%97==0?.7f:0,l,r,u,v;
+   regular.next(params,x,-x,l,r);offset.next(params,x,-x,u,v);
+   assert(l==u && r==v);
+   if(l>peak)peak=l;
+  }
+  assert(peak>.1f);
+ }
+}
 int main(){
+ staggered_texture();
  idle_strip_and_insert();
  independent_tracts();downsample_last_input();spread_texture_deadlines();shared_texture_inputs();fir_deadlines();texture_output_timing();
  reset_identity();

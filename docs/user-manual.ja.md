@@ -387,6 +387,10 @@ CLIP左は<strong>選択TrackのPattern一覧</strong>。下端の短い棒は�
 
 ![SCENE](manual/scene.png)
 
+**Top4 GLIDE** で手動のScene切り替えにかける時間を選びます。オフ、1/4拍、1拍、4拍の順に変わり、SHIFTを押しながら操作すると逆順です。120 BPMなら1/4拍は125 msです。量子化中は予約したSceneが始まる時点から移行します。
+
+再生を続ける楽器Trackでは、現在のレベル、パン、フィルター、センドなどが新しいパターンの値へ移ります。停止中から入るTrackはフェードインします。停止するTrackは通常のリリースに従います。音源の切り替え、Audio Track、Chainの自動進行、Songの再生には適用しません。設定はプロジェクト読み込み時にオフへ戻ります。**Top8 PEAKS** で全Trackのメーターに直接移動できます。
+
 1. イントロ用に各TrackのClipを起動／停止し、切替が実際に反映されるまで待ちます。
 2. <strong>SCENE</strong>でK6 `STORE SLOT`を1にし、<strong>Top5「STORE SCENE」</strong>。または<strong>SELECT+Pad1</strong>でそのslotへ直接保存。
 3. ベース・ハットを加えた構成を作り、slot2へ保存。
@@ -451,6 +455,12 @@ RECORDINGでFILEを押すと録音フォルダーが開きます。LOOPERとTIME
 - Top5 **LOUDEST** で、最大値が最も高いTrackにバンクをまたいで移動します。同値なら番号の小さいTrackを選びます。
 - Top6 **CLEAR PK** で全16本の最大値を消去します。無音で記録がないときは両ボタンが無効になります。再生中は次のメーター更新から再び記録します。
 - 最大値は他のページでも受信したメーター値から記録し、プロジェクトの読み込みでリセットします。どちらの画面でもTop7はPAT NEXTです。
+
+![MIXER MASTER](manual/master.png)
+
+**Top3 MASTER** でメイン出力の左右のRMS（dBFS）とステレオ相関（CORR）を確認します。+1は同相、−1は逆相です。片側が無音のときは「--」です。負の相関が続く場合はモノラル再生で音が薄くならないか確認してください。
+
+下段はフェーダー後の信号が0 dBFSに達したTrack番号を新しい順に8件表示します。連続超過は1件として扱います。Top5 **LAST CLIP** で直近のTrackを選び、Top6 **CLEAR PK** で履歴と全Trackの最大値を消去します。メーターは約20 Hzで更新されます。Trackが過大でも、マスター出力がクリップするとは限りません。
 
 メーター本体はTrackの種別色、ピーク保持の短い横線はmotion色です。警告域はwarn、過大・クリップはdangerが優先します。MASTER／入力の本体は中立色。MONOTONEでは本体の種別色を灰へ投影します。
 ![SEND FX](manual/fx.png)

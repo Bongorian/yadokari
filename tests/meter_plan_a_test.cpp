@@ -42,7 +42,11 @@ int main(int argc,char** argv){
   assert(perf->soft_selected(1) && perf->soft_enabled(4) && perf->soft_enabled(5));
   screen->draw(*p,*perf);
   if(argc>1)capture(*screen,out/(std::to_string(ti)+"-peaks.ppm"));
-  assert(perf->soft_key(0) && !perf->mixer_peaks());
+  assert(perf->soft_key(2) && perf->mixer_master() && perf->soft_selected(2));
+  assert(!perf->soft_enabled(4) && perf->recent_clip(0)==kTracks);
+  screen->draw(*p,*perf);
+  if(argc>1)capture(*screen,out/(std::to_string(ti)+"-master.ppm"));
+  assert(perf->soft_key(0) && !perf->mixer_view());
  }
  assert(perf->loudest_track()==0 && perf->mixer_peak(0)>=perf->visual().peak[0]);
  assert(perf->select_track(4));
@@ -58,6 +62,48 @@ int main(int argc,char** argv){
  assert(!leds[16] && !leds[17]);
  assert(!perf->soft_enabled(4) && !perf->soft_enabled(5));
  assert(!perf->soft_key(4) && !perf->soft_key(5));
+ perf->set_mode(UiMode::Scene);
+ assert(!perf->scene_glide() && !perf->soft_selected(3));
+ for(unsigned i=1;i<=4;++i){
+  assert(perf->soft_key(3) && perf->scene_glide()==i%4);
+  assert(perf->soft_selected(3)==(i%4!=0));
+ }
+ perf->set_shift(true);assert(perf->soft_key(3) && perf->scene_glide()==3);perf->set_shift(false);
+ if(argc>1){screen->invalidate();screen->draw(*p,*perf);capture(*screen,out/"scene.ppm");}
+ assert(perf->soft_key(7) && perf->mode()==UiMode::Mixer && perf->mixer_peaks());
+ // Entering a stopped track fades up at the chosen musical duration.
+ p->clips[0].playing=false;p->scenes[0].mute_mask=0;p->tempo=120;p->tracks[0].level=1;
+ assert(engine->stage_project(*p));engine->render(pcm,0);perf->project_loaded();
+ perf->set_mode(UiMode::Scene);
+ assert(perf->soft_key(3) && perf->scene_glide()==1 && perf->launch_scene(0,false));
+ for(unsigned n=0;n<150;++n){
+  engine->render(pcm,64);perf->poll();
+  if(n==56){const float level=perf->visual().track_parameters[0][0];assert(level>.38f && level<.44f);}
+ }
+ assert(perf->visual().track_parameters[0][0]==1.f);
+ // Post-fader overload before the main limiter. Consecutive over-range
+ // windows count as one event, and the jump crosses banks.
+ {
+  float wave[12000];
+  for(unsigned n=0;n<12000;++n)wave[n]=.95f*sinf(.11f*n);
+  auto tr=track_at(*p,0,12);
+  tr.instrument=Instrument::Sampler;tr.sample_slot=0;tr.output_trim=4;tr.level=1;
+  assert(engine->stage_project(*p));engine->render(pcm,0);perf->project_loaded();
+  Command bind{CommandType::BindSample,0,0,0};
+  bind.sample={reinterpret_cast<const uint8_t*>(wave),12000,48000,1,32,3};
+  assert(engine->submit(bind) && engine->submit({CommandType::Trigger,12,60,127}));
+  for(unsigned i=0;i<130;++i){engine->render(pcm,64);perf->poll();}
+  perf->set_mode(UiMode::Mixer);
+  assert(perf->soft_key(2) && perf->mixer_master());
+  assert(perf->mixer_peak(12)>=1 && perf->recent_clip(0)==12 && perf->recent_clip(1)==kTracks);
+  assert(perf->soft_key(4) && perf->selected_track()==12);
+  assert(perf->soft_key(5) && perf->recent_clip(0)==kTracks && !perf->soft_enabled(4));
+  tr.instrument=Instrument::Empty;tr.output_trim=1;
+  assert(engine->submit({CommandType::BindSample,0,0,0}));engine->render(pcm,0);
+ }
+ StereoEnergy phase;
+ for(unsigned i=0;i<64;++i)phase.add(.5f,-.5f);
+ assert(phase.frames==64 && phase.left==16 && phase.right==16 && phase.cross==-16);
  // Header input and master overload must also use danger, not the neutral
  // ink or motion. These are real Engine input/limiter values, not UI injection.
  p->routing.monitor=1;p->routing.monitor_bus=1;p->routing.main=1;assert(engine->stage_project(*p));engine->render(pcm,0);perf->project_loaded();assert(!perf->mixer_peaks() && perf->loudest_track()==kTracks);for(unsigned block=0;block<200;++block){for(unsigned n=0;n<64;++n)assert(engine->receive_audio(1.5f,1.5f));engine->render(pcm,64);perf->animate(4000+(block+1)*64/48);perf->poll();}assert(perf->visual().input_lr[0]>=1 && amount(perf->visual().master_peak)>11.f/12);

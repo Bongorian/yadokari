@@ -1,6 +1,23 @@
 #pragma once
 
 namespace groove {
+// A live launch samples its duration at the launch boundary. The end
+// point can move with automation, but the ramp always ends on time.
+template<unsigned N> struct SceneGlide {
+ float start[N]{},step=0;
+ unsigned remaining=0;
+ void begin(const float* current,unsigned frames){
+  remaining=frames;
+  if(!frames)return;
+  __builtin_memcpy(start,current,sizeof start);
+  step=1.f/frames;
+ }
+ void advance(float* current,const float* target){
+  const float old_weight=float(--remaining)*step;
+  for(unsigned i=0;i<N;++i)current[i]=target[i]+(start[i]-target[i])*old_weight;
+ }
+};
+
 // The float recurrence can reach a fixed point a few ULPs from its target.
 // Keep that exact value until a control edit wakes the bank.
 class MixerSmoothing {
