@@ -101,10 +101,18 @@ static void live_tools(){
   }
   u->set_shift(false);
   CHECK(u->soft_key(4) && u->encoder_push() && u->knob(0,100));
+  CHECK(u->page_map() && u->page_cursor()==unsigned(u->mode()));
+  draw();CHECK(seen("PAGE MAP    01 - 10"));
+  CHECK(u->encoder(1));
   CHECK(u->control(7,0) && !u->help_visible() && u->navigation()==original);
  };
  for(unsigned i=0;i<kPageDescriptorCount;++i){
   u->set_mode(UiMode(i));draw();CHECK(seen(page_family_name(UiMode(i))));inspect_help();
+  u->set_shift(true);CHECK(u->control(7,4));u->set_shift(false);
+  CHECK(u->encoder_push() && u->page_map());
+  int delta=i+1<kPageDescriptorCount?1:-1;
+  CHECK(u->encoder(delta) && u->encoder_push() && !u->page_map());
+  CHECK(u->control(7,0) && u->mode()==UiMode(int(i)+delta));
  }
  for(unsigned face=0;face<PerformPageCount;++face){
   CHECK(u->control(6,1) && u->control(6,0));

@@ -81,6 +81,37 @@ int main(int argc,char** argv){
   if(n==56){const float level=perf->visual().track_parameters[0][0];assert(level>.38f && level<.44f);}
  }
  assert(perf->visual().track_parameters[0][0]==1.f);
+ {
+  perf->set_shift(true);assert(perf->soft_key(5));perf->set_shift(false);
+  assert(perf->scene_panel() && perf->soft_key(3) && !perf->scene_mask());
+  assert(perf->pad(12,0x10,900));perf->pad(12,0,0);
+  assert(perf->scene_mask()==1 && perf->soft_key(4));
+  assert(p->scene_banks[0].mask==1);
+  perf->set_shift(true);assert(perf->soft_key(4));perf->set_shift(false);
+  assert(!p->scene_banks[0].mask && perf->undo() && p->scene_banks[0].mask==1);
+  engine->render(pcm,64);perf->poll();
+  p->tracks[0].level=.25f;
+  assert(engine->stage_project(*p));engine->render(pcm,0);perf->project_loaded();
+  perf->set_mode(UiMode::Scene);
+  perf->set_shift(true);assert(perf->soft_key(5));perf->set_shift(false);
+  auto tick=[&](unsigned blocks){while(blocks--){engine->render(pcm,64);perf->poll();}};
+  assert(perf->strip_input(16383,16383));tick(50);
+  assert(perf->visual().track_parameters[0][0]==1 && p->tracks[0].level==.25f);
+  assert(perf->strip_input(1,16383));tick(50);
+  assert(std::abs(perf->visual().track_parameters[0][0]-.25f)<.001f);
+  assert(perf->soft_key(1) && perf->scene_auto() && perf->launch_scene(0,false));
+  tick(750);
+  assert(perf->visual().blend_running && std::abs(perf->visual().blend_amount-.5f)<.04f);
+  if(argc>1)for(unsigned ti=0;ti<ui::Theme::kCount;++ti){
+   auto settings=perf->device_settings();settings.theme=uint8_t(ti);assert(perf->set_device_settings(settings));
+   screen->invalidate();screen->draw(*p,*perf);capture(*screen,out/(std::to_string(ti)+"-morph.ppm"));
+   perf->set_shift(true);assert(perf->control(7,4));perf->set_shift(false);
+   assert(perf->encoder_push() && perf->page_map());screen->draw(*p,*perf);
+   capture(*screen,out/(std::to_string(ti)+"-map.ppm"));assert(perf->control(7,0));
+  }
+  tick(820);assert(!perf->visual().blend_running && perf->visual().blend_amount==1);
+  assert(perf->soft_key(6));tick(120);assert(std::abs(perf->visual().track_parameters[0][0]-.25f)<.001f);
+ }
  // Post-fader overload before the main limiter. Consecutive over-range
  // windows count as one event, and the jump crosses banks.
  {

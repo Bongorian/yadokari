@@ -201,6 +201,43 @@ void Engine::announce_scene(unsigned scene){
   if(voice){speaker_=voice;speaker_track_=t;return;}
  }
 }
+void Engine::blend_scene(unsigned slot,uint16_t mask,unsigned bars,float position){
+ auto& mix=scene_blend_;
+ const uint16_t previous=mix.destination.mask;
+ if(slot>=kScenes)mask=0;
+ else mask&=project_->scene_banks[slot].mask;
+ mask&=uint16_t(~audio_lane_mask_);
+ if(mask && (bars || slot!=mix.slot || previous!=mask)){
+  for(unsigned t=0;t<kTracks;++t)if(mask&(1u<<t)){
+   SceneTone from;
+   capture_scene_tone(from,*project_,t);
+   if(mix.includes(t)){
+    for(unsigned i=0;i<SceneTone::count;++i)mix.resolve(t,SceneTone::target(i),from.strip[i]);
+    auto* d=engine_descriptor(unsigned(from.engine));
+    if(d)for(unsigned i=0;i<d->parameters.count && i<kEngineMorphParameters;++i)
+     mix.resolve(t,engine_target(from.engine,i),from.voice[i]);
+   }
+   mix.source.tones[t]=from;
+   mix.destination.tones[t]=project_->scene_banks[slot].tones[t];
+  }
+ }
+ mix.destination.mask=mask;mix.slot=mask?slot:kScenes;
+ mix.position=bars?0:position;
+ mix.start=sample_count_;mix.next=sample_count_;
+ mix.duration=mask && bars?uint64_t(rate_)*240*bars/bpm_:0;
+ gesture_overlay_.scene=mask?&mix:nullptr;
+ control_refresh_mask_|=previous|mask;
+ va_candidates_dirty_=true;
+}
+void Engine::update_scene_blend(){
+ auto& mix=scene_blend_;
+ if(!mix.duration || sample_count_<mix.next)return;
+ const auto elapsed=sample_count_-mix.start;
+ if(elapsed>=mix.duration){mix.position=1;mix.duration=0;}
+ else mix.position=float(elapsed)/float(mix.duration);
+ mix.next=sample_count_+rate_/200;
+ control_refresh_mask_|=mix.destination.mask;
+}
 void Engine::launch_scene(unsigned scene,bool manual) {
  if(scene>=kScenes) return;
  if(manual && project_->chain.enabled){
@@ -208,6 +245,8 @@ void Engine::launch_scene(unsigned scene,bool manual) {
   event(EngineEventType::ChainFollowChanged,0,0);
  }
  const auto& state=project_->scenes[scene];
+ if(manual && scene_bars_)blend_scene(scene,scene_arm_,scene_bars_,0);
+ else if(scene_blend_.destination.mask)blend_scene(kScenes,0,0,0);
  const unsigned beats16[]={0,1,4,16};
  const unsigned frames=manual && pending_glide_?
      unsigned(uint64_t(rate_)*15*beats16[pending_glide_]/bpm_):0;

@@ -265,14 +265,15 @@ static void staggered_texture(){
  using namespace groove;
  TextureVoice regular,offset;
  float params[15]={0,.4f,.7f,0,.7f,.5f,0,.3f,.2f,.1f,0,1,1,0,1};
- for(unsigned pass=0;pass<2;++pass){
+ for(unsigned pass=0;pass<8;++pass){
   assert(regular.stage_layout(0,1) && offset.stage_layout(0,1));
-  regular.accept_layout(71);offset.accept_layout(71,true);
+  regular.accept_layout(71);offset.accept_layout(71,pass);
+  const unsigned prefix=24*(pass%2)+12*((pass/2)%2);
   float peak=0;
   for(unsigned i=0;i<1201;++i){
    // Count actual block starts, including the first admission.
    assert(regular.boundary()==(i%48==0));
-   assert(offset.boundary()==(i==0 || i%48==24));
+   assert(offset.boundary()==(i==0 || (i+prefix)%48==0));
    float x=i%97==0?.7f:0,l,r,u,v;
    regular.next(params,x,-x,l,r);offset.next(params,x,-x,u,v);
    assert(l==u && r==v);

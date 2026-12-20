@@ -19,6 +19,7 @@ struct StereoEnergy {
 };
 struct AudioVisualFrame {
  StereoEnergy stereo{};
+ uint8_t blend_scene=16;float blend_amount=0;bool blend_running=false;
  ChimeraMix chimera_mix{};
  ChimeraGeometry chimera{};bool chimera_available=false,chimera_live=false;
  uint32_t controls_target[8]{};float controls_value[8]{};ControlOrigin controls_origin[8]{},effects_origin[13]{};

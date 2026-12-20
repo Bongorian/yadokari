@@ -7,7 +7,7 @@
 #include <math.h>
 namespace groove {
 bool Engine::unmodulated_track(unsigned t){
- if(track(t).mod_routes.count || project_->morph_enabled || gesture_overlay_.morph_active || gesture_overlay_.count || control_all_)return false;
+ if(scene_blend_.includes(t) || track(t).mod_routes.count || project_->morph_enabled || gesture_overlay_.morph_active || gesture_overlay_.count || control_all_)return false;
  for(unsigned i=0;i<8;++i)if(project_->macros[i].active || gesture_overlay_.macro_active[i])return false;
  const auto& r=runtime_[t];for(const auto& lock:r.active_locks)if(lock.enabled)return false;
  if(r.automation_live)for(const auto& lane:track(t).automation)if(lane.enabled)return false;

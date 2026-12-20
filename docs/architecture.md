@@ -146,6 +146,15 @@ mirrored history and AArch64 NEON FMAs. The converter groups input history
 by phase so each coefficient feeds eight stereo outputs in the same tap order.
 A scalar loop handles the remainder of a partial tile. The fixed 48/32-frame interface and latency apply throughout.
 
+### Scene Morph
+
+The audio owner snapshots source and destination values at launch. A
+retarget uses the in-flight interpolation as its starting point. The
+sample clock advances timed runs at the launch tempo with 200 Hz control
+updates. A shared refresh mask bounds the work per sample. Matching
+engine targets and the 27 strip targets take precedence over A/B Morph
+before the automation, macro and lock stages.
+
 ### Mixer control evaluation
 
 At a control boundary the audio owner reads each track's 27 mixer, compressor and insert controls together. It applies scene morph, automation, gestures, macro routes, step locks and Control All in that order. Ordered rows within a layer retain their order. The scene interpolation cache belongs to the track and checks both endpoints and the mix position. Dynamic sources are sampled on every refresh. Master, group and performance FX select one track per shared control before resolving its value. The strongest active layer wins and the lowest track index breaks ties. The resolver applies all layers on the selected track in order, including those beneath additive or multiplicative macros. Shared controls have no voice modulation context.
@@ -377,6 +386,11 @@ in a spare buffer for each TEXTURE track. ApplySnapshot transfers its ownership
 to the audio thread. A lock that changes the requested mode or quality before
 the first native quantum selects the normal seeded initialization. The spare
 is allocated on the control thread and retained for the next exchange.
+
+With four or more staged Texture voices, track order assigns native
+block offsets of 0, 24, 12 and 36 host frames in rotation. The silent
+prefix initializes the converter histories before the first real sample.
+Every offset preserves the 2:3 phase and 48-frame dry latency.
 
 TEXTURE converts 24 host frames to 16 native frames at a time. Clouds still
 receives 32 native frames per process call. While the first half plays,

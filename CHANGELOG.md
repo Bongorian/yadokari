@@ -4,6 +4,15 @@ YADOKARI's public releases start here. Versions use the packed
 semver numbering described in the release notes
 (0.9.0 → 900, 1.0.0 → 10000, monotonic).
 
+## 1.3.0
+
+Firmware version code **10300**.
+
+- Mix recall restores a live mix in one undoable action. Two verified autosaves support recovery of unnamed songs. Recall Notes preserves played gate lengths.
+- Scene Morph adds per-scene instrument and strip snapshots, track selection, strip control and 1–16 bar runs. MGXC13 songs with snapshots use SCEN revision 2.
+- Page Map connects the 20 pages through HELP. The mixer adds peak and master views. Scene launches also support short GLIDE transitions.
+- Texture distributes native block starts across four phases and shares matching input conversions. The audio owner retains a local fallback for worker deadlines.
+
 ## 1.2.1
 
 Firmware version code **10201**.

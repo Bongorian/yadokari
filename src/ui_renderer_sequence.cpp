@@ -23,6 +23,38 @@ auto UiRenderer::step_chord_detail(const ProjectState& p,const Performance& perf
 auto UiRenderer::scenes(const ProjectState& p,const Performance& perf) -> void{
   ui::LedFrame leds;perf.led_frame(leds);
   unsigned selected=perf.scene_slot();bool matches=perf.scene_matches_live(p.active_scene);
+  if(perf.scene_panel()){
+   const auto stored=p.scene_banks[selected].mask;
+   const auto& live=perf.visual();
+   label(0,16,79,"SCENE MORPH",theme.text,Font::Heading,164);
+   value(0,185,78,35,selected+1,theme.teal,Font::Body,0);
+   label(0,245,82,"PADS / SELECT TRACKS",theme.secondary,Font::Small,216);
+   for(unsigned t=0;t<16;++t){
+    const int x=12+int(t%4)*115,y=102+int(3-t/4)*26;
+    const bool armed=perf.scene_mask()&(1u<<t);
+    relief(0,x,y,109,23,armed?theme.raised:theme.surface);
+    if(armed)selected_mark(0,x,y,109,23);
+    value(0,x+9,y+1,26,t+1,armed?theme.accent:theme.secondary,Font::Body,0);
+    if(stored&(1u<<t))label(0,x+43,y+4,"SAVED",theme.teal,Font::Small,64);
+   }
+   panel(1,10,79,460,128);
+   label(1,24,88,perf.scene_auto()?"AUTO ON LAUNCH":"MANUAL",theme.text,Font::Heading,260);
+   value(1,342,88,38,perf.scene_bars(),theme.teal,Font::Body,0);
+   label(1,386,91,perf.scene_bars()==1?"BAR":"BARS",theme.secondary,Font::Small,65);
+   const bool active=live.blend_scene<kScenes;
+   label(1,24,120,active?(live.blend_running?"RUNNING / SCENE":"HOLD / SCENE"):(stored&perf.scene_mask())?"READY / TOUCH STRIP":stored?"SELECT A SAVED TRACK":"STORE TRACKS TO BEGIN",theme.secondary,Font::Small,238);
+   if(active){
+    value(1,266,117,40,live.blend_scene+1,theme.teal,Font::Body,0);
+    value(1,365,117,56,int(live.blend_amount*100+.5f),theme.text,Font::Body,0);
+    label(1,425,120,"%",theme.secondary,Font::Small,20);
+   }
+   fill(1,24,145,432,8,theme.raised);
+   if(active)fill(1,24,145,int(live.blend_amount*432),8,theme.teal);
+   label(1,24,163,"K1 SCENE   K2 BARS   STRIP POSITION",theme.text,Font::Small,430);
+   label(1,24,184,"SHIFT + STORE CLEARS THE SNAPSHOT",theme.secondary,Font::Small,430);
+   advice("STORE: BASE VALUES   RUN: TIMED MORPH");
+   return;
+  }
   label(0,24,80,"SCENES",theme.secondary,Font::Small,70);
   label(0,110,80,"LIVE:",theme.secondary,Font::Small,45);value(0,158,76,30,p.active_scene+1,matches?theme.teal:theme.text,Font::Body,0);
   if(selected!=p.active_scene)label(0,205,80,"SELECTED IS NOT LIVE",theme.amber,Font::Small,220);
@@ -32,7 +64,7 @@ auto UiRenderer::scenes(const ProjectState& p,const Performance& perf) -> void{
    value(0,x+7,y+1,25,i+1,active?theme.teal:theme.text,Font::Body,0);
    label(0,x+39,y+3,queued?"NEXT":active?(perf.playing()?"LIVE":"STOPPED"):focus?"SELECTED":"",queued?theme.amber:theme.secondary,Font::Small,63);
    activity_strip(0,x+39,y+17,sounding,active?theme.teal:theme.secondary);}
-  advice(perf.select_held()?"SELECT + PAD: STORE CURRENT":"PAD: LAUNCH   SELECT + PAD: STORE");
+  advice(perf.select_held()?"SELECT + PAD: STORE CURRENT":perf.scene_auto()?"AUTO MORPH ON   SHIFT + TOP 6: MORPH":"PAD: LAUNCH   SHIFT + TOP 6: MORPH");
   panel(1,10,79,460,128);label(1,24,85,"SCENE",theme.secondary,Font::Small,55);value(1,80,80,30,selected+1,theme.teal,Font::Body,0);label(1,129,85,(perf.pending_scene()>=0 && p.chain.enabled)?"FOLLOW UNTIL LAUNCH":"PATTERN FOR EACH TRACK",theme.secondary,Font::Small,220);label(1,350,85,perf.launch_quantized()?"NEXT BAR":"IMMEDIATE",theme.teal,Font::Small,105);
   label(1,24,103,"CELL: TRACK No. -> PATTERN No.   -- = TRACK OFF",theme.secondary,Font::Small,430);
   const auto& scene=p.scenes[selected];for(unsigned t=0;t<16;++t){int x=24+int(t%8)*53,y=122+int(t/8)*34;bool stopped=(scene.mute_mask&(1u<<t))!=0;bool diff=scene.pattern_for_track[t]!=p.clips[t].pattern;relief(1,x,y,49,29,theme.raised);value(1,x+2,y+1,20,t+1,theme.secondary,Font::Small,0);if(stopped)label(1,x+24,y+3,"--",theme.disabled,Font::Small,23);else value(1,x+24,y+1,23,scene.pattern_for_track[t]+1,theme.text,Font::Small,0);if((!stopped)!=p.clips[t].playing || (diff && !stopped))fill(1,x+24,y+24,20,2,theme.amber);}

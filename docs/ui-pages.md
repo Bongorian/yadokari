@@ -7,7 +7,7 @@
 | PAD / KEYBOARD / CHORDS | Playing Tracks, Kits, scales and chords |
 | STEP | Step selection, notes, the 256-Step pages, Locks |
 | CLIP | Starting/stopping Patterns per Track, Follow |
-| SCENE | Saving/recalling Clip configurations, Chains, Top4 GLIDE, Top8 PEAKS |
+| SCENE | Saving/recalling Clip configurations, Chains, Top4 GLIDE, SHIFT+Top6 MORPH, Top8 PEAKS |
 | SONG | Scene configuration / Arrangement takes |
 | SYNTH | Generator / Tone / Shape, Engine selection, the Creative ENGINE LAB |
 | SAMPLER | Playback / Trim / Slices / Wave / Zones, Kit layers |
@@ -109,6 +109,14 @@ Themes are consolidated into the THEME item of DISPLAY, and the 9 names are show
 ## Rules for adding screens
 
 The UI organization plan is canonical: the 20 pages are classified into 5 families (Performance / Writing / Composition / Sound / Management). The classification is also declared in `PageDescriptor.family`. Normal family movement uses the physical entry points / history / HOME. Descending from the performance Top5 and the ENGINE press to the shared sound selection is a regular exception, not a new management hub.
+
+On any regular page hold SHIFT + PAGE RIGHT and push 4-D for PAGE MAP.
+Turn to move through the 20 pages, push to open, or release PAGE RIGHT
+before the second push to cancel. The teal marker identifies the current page.
+
+In SCENE MORPH, Top1–4 are SCENES, AUTO, ALL and NONE. Top5–8 are
+STORE (SHIFT clears), RUN, BYPASS and PEAKS. Pads toggle tracks.
+K1 selects the Scene, K2 chooses 1–16 bars, and the strip sets position.
 
 Hold SHIFT + PAGE RIGHT on a regular page to inspect its HELP. Turn 4-D in either direction to reach the physical Top and knob assignments. The control page follows the current SHIFT bank. Releasing PAGE RIGHT dismisses HELP. Name entry, transfer and confirmation use their own instructions.
 

@@ -70,7 +70,9 @@ inline void resolve_strip_parameters(StripParameters& strip,StripMorphCache& mor
  const ProjectState& project,const ConstTrackView& track,unsigned t,const ParameterLock* locks,
  unsigned cell,bool automation,const GestureOverlay& gesture,unsigned pattern,
  const ModRuntime& mod,bool control_all,ParameterTarget control_id,float delta){
- if(project.morph_enabled || gesture.morph_active)
+ if(gesture.scene && gesture.scene->includes(t)){
+  for(unsigned i=0;i<strip.count;++i)gesture.scene->resolve(t,strip.target(i),strip.values[i]);
+ }else if(project.morph_enabled || gesture.morph_active)
   morph.apply(strip,project.morph_a[t],project.morph_b[t],gesture.morph_active?gesture.morph:project.morph_position);
  if(automation)for(const auto& lane:track.automation){
   const unsigned i=StripParameters::index(lane.parameter);

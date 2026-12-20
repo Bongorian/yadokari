@@ -78,7 +78,35 @@ auto Performance::launch_clip(unsigned t,unsigned pattern,bool quantized)  -> bo
   if(queued_scene_>=0){clear_launches();notify(UiNotice::SceneReplaced);}pending_[t]=int8_t(pattern);queued_stops_&=uint16_t(~(1u<<t));if(t==selected_){select_pattern(pattern);following_clip_=true;} dirty_=true; return true;
  }
 auto Performance::stop_clip(unsigned t,bool quantized)  -> bool{ if(t>=16 || !send({CommandType::StopClip,uint8_t(t),uint8_t(quantized),0})) return false;if(queued_scene_>=0){clear_launches();notify(UiNotice::SceneReplaced);}pending_[t]=-1;queued_stops_|=uint16_t(1u<<t); dirty_=true; return true; }
-auto Performance::launch_scene(unsigned scene,bool quantized)  -> bool{ Command cmd{CommandType::LaunchScene,0,uint8_t(quantized),uint16_t(scene)};cmd.parameter=scene_glide_;if(scene>=kScenes || !send(cmd)) return false; clear_launches();queued_scene_=int8_t(scene);for(unsigned t=0;t<16;++t) pending_[t]=int8_t(project_.scenes[scene].pattern_for_track[t]);select_pattern(project_.scenes[scene].pattern_for_track[selected_]);following_clip_=true; dirty_=true; return true; }
+bool Performance::run_tones(unsigned slot,unsigned bars,float amount){
+ if(slot<kScenes && !(project_.scene_banks[slot].mask&scene_mask_))return false;
+ Command cmd{CommandType::SetScene,0,2,uint16_t(slot)};
+ cmd.frames=bars;cmd.parameter=scene_mask_;cmd.scalar=amount;
+ return send(cmd);
+}
+bool Performance::store_tones(unsigned slot,uint16_t mask){
+ const auto& bank=project_.scene_banks[slot];
+ SceneBank next;
+ for(unsigned t=0;t<kTracks;++t){
+  if(!(mask&(1u<<t)) || project_.audio[t].kind!=TrackKind::Instrument)continue;
+  auto& tone=next.tones[t];
+  capture_scene_tone(tone,project_,t);
+  if(tone.engine!=Instrument::Empty && tone.valid())next.mask|=uint16_t(1u<<t);
+ }
+ if(mask && !next.mask)return composition_notice("SELECT AN INSTRUMENT",true);
+ const uint16_t changed=bank.mask|next.mask;
+ if(engine_.command_space()<kTracks+1)return composition_notice("SCENE BUSY",true);
+ EditGroup group(*this);
+ for(unsigned t=0;t<kTracks;++t)if(changed&(1u<<t)){
+  Command after{CommandType::SetScene,uint8_t(t),1,uint16_t(slot)},before=after;
+  before.parameter=(bank.mask>>t)&1;before.scene_tone=bank.tones[t];
+  after.parameter=(next.mask>>t)&1;after.scene_tone=next.tones[t];
+  if(!edit(after,before))return group.finish(false);
+ }
+ dirty_=true;
+ return group.finish(true);
+}
+auto Performance::launch_scene(unsigned scene,bool quantized)  -> bool{ Command cmd{CommandType::LaunchScene,0,uint8_t(quantized),uint16_t(scene)};cmd.parameter=scene_glide_;if(scene_auto_){cmd.frames=scene_bars_;cmd.pattern_revision=scene_mask_;}if(scene>=kScenes || !send(cmd)) return false; clear_launches();queued_scene_=int8_t(scene);for(unsigned t=0;t<16;++t) pending_[t]=int8_t(project_.scenes[scene].pattern_for_track[t]);select_pattern(project_.scenes[scene].pattern_for_track[selected_]);following_clip_=true; dirty_=true; return true; }
 auto Performance::set_clip_follow(const ClipFollow& f) -> bool{if(!valid_clip_follow(f))return false;Command after{CommandType::SetClipFollow,selected_,0,0},before=after;after.clip_follow=f;before.clip_follow=track_const(selected_).clip_follow;return edit(after,before);}
 auto Performance::scene_take_status()const -> const char*{auto state=engine_.scene_take_state();if(scene_take_requested_){if(state==SceneTake::Armed)return "ARMED / starts at next bar";if(state==SceneTake::Recording)return "RECORDING / 960 ticks per beat / END at next bar";if(state==SceneTake::Finishing)return keep_take_playing_?"KEEP at next bar / transport continues":"END at next bar / transport stops";return "Arrangement / waiting for audio owner";}return scene_take_message_;}
 auto Performance::scene_take_toggle(bool keep_playing) -> bool{

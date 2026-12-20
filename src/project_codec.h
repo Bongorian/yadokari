@@ -194,6 +194,10 @@ inline bool write_morph_snapshot(ChunkWriter<ChunkBuffer>& w,const ParameterSnap
  for(unsigned i=0;i<count;++i)if(!w.f32(s.engine_values[i]))return false;
  return true;
 }
+inline bool has_scene_tones(const ProjectState& p){
+ for(const auto& bank:p.scene_banks)if(bank.mask)return true;
+ return false;
+}
 inline bool write_scen_section(ChunkWriter<ChunkBuffer>& w,const ProjectState& p){
  for(const auto& scene:p.scenes){for(uint8_t x:scene.pattern_for_track)if(!w.u8(x))return false;if(!w.u16(scene.mute_mask))return false;}
  if(!w.u8(p.chain.length)||!w.u8(p.chain.bars)||!w.u8(p.chain.enabled))return false;
@@ -201,6 +205,20 @@ inline bool write_scen_section(ChunkWriter<ChunkBuffer>& w,const ProjectState& p
  if(!w.u8(uint8_t(p.chain.mode))||!w.u8(p.chain.probability))return false;
  for(const auto& rule:p.chain.follow)if(!w.u8(rule.bars)||!w.u8(rule.probability)||!w.u8(rule.weight)||!w.u8(uint8_t(rule.condition)))return false;
  for(const auto& clip:p.clips)if(!w.u8(clip.pattern)||!w.u8(clip.playing))return false;
+ if(has_scene_tones(p))for(const auto& bank:p.scene_banks){
+  if(!w.u16(bank.mask))return false;
+  for(unsigned t=0;t<kTracks;++t)if(bank.mask&(1u<<t)){
+   const auto& tone=bank.tones[t];
+   if(!tone.valid())return false;
+   const auto* guid=engine_guid(tone.engine);
+   unsigned n=0;while(guid[n])++n;
+   if(!n || n>64 || !w.u8(uint8_t(n)) || !w.block(reinterpret_cast<const uint8_t*>(guid),n))return false;
+   for(float v:tone.strip)if(!w.f32(v))return false;
+   unsigned count=engine_descriptor(unsigned(tone.engine))->parameters.count;
+   if(!w.u8(uint8_t(count)))return false;
+   for(unsigned i=0;i<count;++i)if(!w.f32(tone.voice[i]))return false;
+  }
+ }
  return true;
 }
 inline bool write_song_section(ChunkWriter<ChunkBuffer>& w,const ProjectState& p){
@@ -401,7 +419,7 @@ inline bool encode_project_buffer(ChunkBuffer& out,const ProjectState& project,c
  };
  if(project.content_kind!=ContentKind::Song && !write_identity_frame(out,project.tracks[0].preset_identity))return false;
  if((project.content_kind==ContentKind::Song && !section(kChunkProj,3,write_proj_section)) || !section(kChunkAsst,1,write_asst_section))return false;
- if(project.content_kind==ContentKind::Song && (!section(kChunkAudio,1,write_audio_section) || !section(kChunkScen,1,write_scen_section) || !section(kChunkSong,2,write_song_section) || !section(kChunkMacr,5,write_macr_section) || !section(kChunkMfx,1,write_mfx_section)))return false;
+ if(project.content_kind==ContentKind::Song && (!section(kChunkAudio,1,write_audio_section) || !section(kChunkScen,has_scene_tones(project)?2:1,write_scen_section) || !section(kChunkSong,2,write_song_section) || !section(kChunkMacr,5,write_macr_section) || !section(kChunkMfx,1,write_mfx_section)))return false;
  for(const auto& ipa:project.chimera_ipa)if(ipa.size){
   if(!section(kChunkIpas,1,write_ipa_section))return false;
   break;
@@ -525,7 +543,7 @@ inline bool read_morph_snapshot(ChunkReader<ChunkSource>& r,ParameterSnapshot& s
  for(unsigned i=0;i<count;++i){float v;if(!r.f32(v))return false;s.engine_values[i]=v;}
  return valid_engine_morph(s);
 }
-inline bool read_scen_section(ChunkSource& src,ProjectState& p){
+inline bool read_scen_section(ChunkSource& src,ProjectState& p,unsigned revision=1){
  ChunkReader<ChunkSource> r(src);
  for(auto& scene:p.scenes){for(uint8_t& x:scene.pattern_for_track)if(!r.u8(x))return false;if(!r.u16(scene.mute_mask))return false;}
  if(!r.u8(p.chain.length)||!r.u8(p.chain.bars)||!read_bool8(r,p.chain.enabled))return false;
@@ -533,6 +551,23 @@ inline bool read_scen_section(ChunkSource& src,ProjectState& p){
  uint8_t mode;if(!r.u8(mode)||!r.u8(p.chain.probability))return false;p.chain.mode=FollowMode(mode);
  for(auto& rule:p.chain.follow){uint8_t condition;if(!r.u8(rule.bars)||!r.u8(rule.probability)||!r.u8(rule.weight)||!r.u8(condition))return false;rule.condition=FollowCondition(condition);}
  for(auto& clip:p.clips)if(!r.u8(clip.pattern)||!read_bool8(r,clip.playing))return false;
+ for(auto& bank:p.scene_banks){
+  bank.mask=0;
+  if(revision==1)continue;
+  if(!r.u16(bank.mask))return false;
+  for(unsigned t=0;t<kTracks;++t)if(bank.mask&(1u<<t)){
+   auto& tone=bank.tones[t];
+   uint8_t n,count;char guid[65]{};
+   if(!r.u8(n) || !n || n>64)return false;
+   for(unsigned i=0;i<n;++i){uint8_t ch;if(!r.u8(ch) || !ch)return false;guid[i]=char(ch);}
+   if(!engine_from_guid(guid,n,tone.engine))return false;
+   for(float& v:tone.strip)if(!r.f32(v))return false;
+   const auto* d=engine_descriptor(unsigned(tone.engine));
+   if(!d || !r.u8(count) || count!=d->parameters.count || count>kEngineMorphParameters)return false;
+   for(unsigned i=0;i<count;++i)if(!r.f32(tone.voice[i]))return false;
+   if(!tone.valid())return false;
+  }
+ }
  return src.at_end();
 }
 inline bool read_song_section(ChunkSource& src,ProjectState& p){
@@ -867,7 +902,7 @@ template<class Source> bool decode_project_impl(Source& source,ProjectState* pro
   ChunkBuffer payload;ChunkSource section;
   if(!r.payload(length,section,payload)){ok=false;break;}
   section.error=error?error:&decode_error;
-  bool known_typed=(chunk_version==project_section_revision(kind)) && (kind==kChunkTwin || kind==kChunkIpas || kind==kChunkPunk || kind==kChunkIden || kind==kChunkPtrm || kind==kChunkPfxs || kind==kChunkTrks || kind==kChunkType || kind==kChunkPref || kind==kChunkAudio || kind==kChunkProj || kind==kChunkAsst || kind==kChunkScen || kind==kChunkSong || kind==kChunkMacr || kind==kChunkMfx || kind==kChunkPtrn || kind==kChunkSnds);
+  bool known_typed=(chunk_version==project_section_revision(kind) || (kind==kChunkScen && chunk_version==2)) && (kind==kChunkTwin || kind==kChunkIpas || kind==kChunkPunk || kind==kChunkIden || kind==kChunkPtrm || kind==kChunkPfxs || kind==kChunkTrks || kind==kChunkType || kind==kChunkPref || kind==kChunkAudio || kind==kChunkProj || kind==kChunkAsst || kind==kChunkScen || kind==kChunkSong || kind==kChunkMacr || kind==kChunkMfx || kind==kChunkPtrn || kind==kChunkSnds);
   if(!known_typed){
    if(active_store)active_store->add_chunk(kind,chunk_version,flags,section.data,section.size);
    continue;
@@ -895,7 +930,7 @@ template<class Source> bool decode_project_impl(Source& source,ProjectState* pro
    case kChunkAudio: ok=read_audio_section(section,*fresh);break;
    case kChunkProj: ok=read_proj_section(section,*fresh);break;
    case kChunkAsst: ok=read_asst_section(section,*fresh);break;
-   case kChunkScen: ok=read_scen_section(section,*fresh);break;    case kChunkSong: ok=read_song_section(section,*fresh);break;
+   case kChunkScen: ok=read_scen_section(section,*fresh,chunk_version);break;    case kChunkSong: ok=read_song_section(section,*fresh);break;
    case kChunkMacr: ok=read_macr_section(section,*fresh);break;
    case kChunkMfx: ok=read_mfx_section(section,*fresh);break;
    case kChunkPtrn: {unsigned index=section.size?section.data[0]:kPatterns;if(index>=kPatterns || saw_pattern[index]){ok=false;break;}ok=parse_ptrn(section,*fresh,active_store);saw_pattern[index]=ok;break;}

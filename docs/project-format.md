@@ -75,7 +75,7 @@ Top-level chunks:
 | `AUDO` | audio lanes and clips |
 | `PROJ` revision 3 | tempo, active pattern/scene, mute/solo masks, MIDI input routes, clock slave flag, random seed, tuning, gesture recording, UI state |
 | `ASST` | the 64 sample assets (path + metadata) |
-| `SCEN` | scenes, scene chain, clips |
+| `SCEN` revision 1 or 2 | scenes, scene chain, clips and optional Scene Morph banks |
 | `SONG` revision 2 | active Scene/Arrangement sections, enabled/loop flags |
 | `MACR` revision 5 | macros, morph on/off + position, morph A/B snapshots |
 | `MFX ` | master effects and routing (incl. group buses) |
@@ -227,6 +227,22 @@ GUID bytes or out-of-range local indices reject the load transactionally. The ta
 is included in project snapshots and cleared on NEW; it is not a preset pool.
 
 `MACR` revision 5 stores four mandatory A/B sets. Each snapshot contains 407 common f32 values in `morph_parameter_at` order, a u8 GUID byte length (1–64), GUID bytes, a u16 declaration count (0–32), and that many f32 engine values in declaration order. Known GUIDs require the exact descriptor count/ranges; unknown GUIDs retain bounded finite values verbatim. Engine values do not occupy common numeric-ID slots. MODEL and ADSR participate through local declarations; TEXTURE INPUT stays common.
+
+## Scene Morph (`SCEN`, revision 2)
+
+A song with any stored scene tones uses revision 2. Its prefix is the
+revision 1 payload. Next come 16 banks in scene order. Each starts with
+a little-endian u16 track mask followed immediately by one record per set
+bit in ascending track order (bit 0 is Track 1).
+
+Each record contains a u8 GUID length (1–64), that many non-NUL engine
+GUID bytes, 27 f32 base values in target order 1–12 then 87–101, a u8
+local parameter count and that many f32 values in descriptor order.
+The engine must be recognized, the count must match its descriptor
+and fit 32 slots, and values must satisfy the corresponding targets.
+Revision 1 has empty banks. The live track selection, AUTO, timing and
+playback position are session controls. They are separate from the saved
+banks and the four A/B Morph sets.
 
 ## Song / Arrangement (`SONG`, revision 2)
 

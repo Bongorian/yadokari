@@ -105,16 +105,15 @@ public:
  bool ready()const{return dsp_.ready();}
  void init(uint32_t seed){dsp_.init(seed);reset_converter();}
  bool stage_layout(unsigned mode,unsigned quality){return dsp_.stage_layout(mode,quality);}
- void accept_layout(uint32_t seed,bool half_start=false){
+ void accept_layout(uint32_t seed,unsigned cohort=0){
   dsp_.accept_layout(seed);
   reset_converter();
-  // The leading native half represents silence before sample zero. Both
-  // converters already have zero histories. The first real input still
-  // emerges after exactly 48 host samples, including the silent prefix.
-  if(half_start){
-   for(unsigned i=0;i<16;++i)short_in_[i]={};
-   half_start_=true;
-  }
+  // Split each 24-frame USB period twice, keeping paired voices in
+  // opposite halves. Multiples of three preserve the 2:3 FIR phase.
+  // Prefix both conversion stages with silence, never delay real input.
+  initial_offset_=24*(cohort&1)+12*((cohort>>1)&1);
+  if(initial_offset_>=24)for(unsigned i=0;i<16;++i)short_in_[i]={};
+  for(unsigned i=0;i<initial_offset_%24;++i)input_[i]={};
  }
  // Logical reset is constant-time. Old buffers cannot be read before the next
  // audio-owner use has performed the same seeded init as an eager reset.
@@ -127,7 +126,7 @@ public:
            RenderBundleSlot* helper=nullptr,uint64_t sample_clock=0,TextureInputs* inputs=nullptr,unsigned source=0){
   prepare();
   // Keep boundary() true until the first parameter and admission pass.
-  if(half_start_){position_=24;half_start_=false;}
+  if(initial_offset_){position_=initial_offset_;initial_offset_=0;}
   const unsigned sample=position_%24;
   if(!sample && output_window_){
    if(silent_frames_==kSilentWindow){
@@ -205,8 +204,8 @@ private:
  TextureInputs::Entry* shared_=nullptr;
  TextureFirJob down_job_,up_job_;
  const TextureStereo* output_window_=nullptr;
- bool half_start_=false;
- void reset_converter(){half_start_=false;retire_fir();silent_frames_=0;down_.reset();up_.reset();position_=0;strum_=false;for(auto& f:output_)f={};for(auto& f:short_out_)f={};pending_=false;}
+ unsigned initial_offset_=0;
+ void reset_converter(){initial_offset_=0;retire_fir();silent_frames_=0;down_.reset();up_.reset();position_=0;strum_=false;for(auto& f:output_)f={};for(auto& f:short_out_)f={};pending_=false;}
  void prepare(){if(pending_)init(seed_);}
  TextureDsp dsp_;TextureRateConverter<2,3> down_;TextureRateConverter<3,2> up_;
  TextureStereo input_[24]{},output_[24]{},native_[16]{};TextureFrame short_in_[32]{},short_out_[32]{};

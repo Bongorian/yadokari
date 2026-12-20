@@ -2,7 +2,7 @@
 # Package a fresh regular image for each board from completed signed-update builds.
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
-export FIRMWARE_VERSION=${FIRMWARE_VERSION:-10201}
+export FIRMWARE_VERSION=${FIRMWARE_VERSION:-10300}
 out=${1:?Usage: release-sd.sh NEW_OUTPUT_DIRECTORY [both|pi4|pi5]}
 if (( $# > 2 )); then echo "Unexpected release arguments" >&2; exit 2; fi
 case ${2-both} in

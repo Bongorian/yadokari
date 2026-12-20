@@ -2,7 +2,30 @@
 #include "project.h"
 namespace groove {
 enum ParameterSource:unsigned { FromMorph=1,FromAutomation=2,FromMacro=4,FromLock=8,FromControlAll=16,FromGesture=32,FromSoundRoute=64 };
-struct GestureOverlay {GesturePoint points[128]{};unsigned count=0;bool morph_active=false,macro_active[8]{};float morph=0,macros[8]{};
+// Audio-owned endpoints. Re-targeting starts at the previous blend and
+// never writes back to the project or the four ordinary Morph sets.
+struct SceneBlend {
+ SceneBank source{},destination{};
+ uint64_t start=0,duration=0,next=0;
+ float position=0;
+ unsigned slot=kScenes;
+ bool includes(unsigned t)const{return t<kTracks && (destination.mask&(1u<<t));}
+ bool resolve(unsigned t,ParameterTarget id,float& result)const{
+  if(!includes(t))return false;
+  const auto& a=source.tones[t];const auto& b=destination.tones[t];
+  if(engine_target(id)){
+   unsigned i=target_local(id);
+   if(i>=kEngineMorphParameters || a.engine!=target_engine(id) || b.engine!=a.engine)return false;
+   result=interpolate_target(id,a.voice[i],b.voice[i],position);
+  }else{
+   unsigned i=SceneTone::index(id);
+   if(i>=SceneTone::count)return false;
+   result=interpolate_target(id,a.strip[i],b.strip[i],position);
+  }
+  return true;
+ }
+};
+struct GestureOverlay {const SceneBlend* scene=nullptr;GesturePoint points[128]{};unsigned count=0;bool morph_active=false,macro_active[8]{};float morph=0,macros[8]{};
  void clear(){count=0;morph_active=false;for(auto& on:macro_active)on=false;}
  void apply(const GesturePoint& p){if(p.target==GestureTarget::Morph){morph_active=true;morph=p.value;return;}if(p.target==GestureTarget::Macro){macro_active[p.parameter]=true;macros[p.parameter]=p.value;return;}for(unsigned i=0;i<count;++i)if(points[i].track==p.track && points[i].pattern==p.pattern && points[i].parameter==p.parameter){points[i]=p;return;}if(count<128)points[count++]=p;}
 };
@@ -31,6 +54,9 @@ inline void apply_mod_route(ParameterValue& result,ParameterTarget id,const Rout
  result.sources|=provenance;
 }
 inline void apply_target_morph(ParameterValue& result,const ProjectState& project,const ConstTrackView& track,unsigned track_index,ParameterTarget id,const GestureOverlay* gesture){
+ if(gesture && gesture->scene && gesture->scene->resolve(track_index,id,result.value)){
+  result.sources|=FromMorph;return;
+ }
  if(!project.morph_enabled && !(gesture && gesture->morph_active))return;
  const bool local=engine_target(id);const unsigned index=local?target_local(id):morph_index(id);
  const bool opted=local || id<128 || id>=262 || (id<256 && (track.midi_cc_used[(id-128)/8]&(1u<<((id-128)%8)))) || (id>=256 && id<260 && track.nrpn[id-256].enabled) || (id>=260 && id<=261 && (track.expression_used&(1u<<(id-260))));
@@ -80,7 +106,7 @@ template<bool C> inline bool resolve_unlayered_engine(const ProjectState& projec
  if(routed_locals)*routed_locals=0;
  const auto* descriptor=engine_descriptor(unsigned(engine));if(!descriptor)return false;
  auto inside=[&](ParameterTarget target){return (engine_target(target) && !unavailable_target(target) && target_engine(target)==engine) || (common && target==common);};
- if(project.morph_enabled || (gesture && gesture->morph_active) || (control_all && inside(control_id)))return false;
+ if(project.morph_enabled || (gesture && (gesture->morph_active || (gesture->scene && gesture->scene->includes(track_index)))) || (control_all && inside(control_id)))return false;
  if(automation_running)for(const auto& lane:track.automation)if(lane.enabled && inside(lane.parameter))return false;
  if(gesture)for(unsigned i=0;i<gesture->count;++i){const auto& e=gesture->points[i];if(e.track==track_index && e.pattern==pattern && inside(e.parameter))return false;}
  const auto& sound=sound_routes?*sound_routes:track.mod_routes;

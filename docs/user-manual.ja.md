@@ -140,6 +140,12 @@ MASCHINE MK3を単体グルーヴボックスにする、Raspberry Pi 4／5用�
 
 ---
 
+### Page Map
+
+SHIFT + PAGE RIGHTを押しながら4-Dを押すと、全20ページが左右の画面に並びます。PAGE RIGHTを押したまま4-Dを回し、もう一度押すと移動します。決定前にPAGE RIGHTを離すと元のページに戻ります。
+
+![Page Map](manual/page-map.png)
+
 ## 3. まず1小節の曲を作る
 
 ### 3-1. 新規プロジェクトとドラム
@@ -402,6 +408,17 @@ CLIP左は<strong>選択TrackのPattern一覧</strong>。下端の短い棒は�
 ![Scene複製](manual/scene-duplicate.png)
 
 **Grooveを別の曲で使う** — VARIATION → Top3 GROOVE → Top5 EXTRACTで、演奏のタイミングと強弱を16セルに抽出します。**SHIFT＋Top5 SAVE GROOVE** で `GROOVES/Groove-001.grv` のような空き番号のファイルに保存します。別の曲でFILESからそのファイルをOPENし、Top6 PASTEで選択中トラック、SHIFT＋Top6 APPLY ALLで全トラックに適用します。OPENの時点では曲は変わりません。
+
+### Scene Morph
+
+![Scene Morph](manual/scene-morph.png)
+
+1. 移動先の音色とミックスを作り、SCENEで **SHIFT + Top6** を押します。K1で保存先のSceneを選びます。
+2. Top4 NONEで全選択を解除し、パッドで対象トラックを選びます。Top3 ALLは全選択です。Top5 STOREでそのSceneの音色とミックスの保存内容を置き換えます。SAVEDは保存済みのトラックです。曲も保存してください。
+3. 音色やレベルを変更してから同じ画面を開きます。ストリップ左端が開始値、右端が保存値です。指を離すとその位置を保持します。K2で1〜16小節を選び、Top6 RUNで自動遷移します。
+4. Top2 AUTOをオンにし、Top1 SCENESで戻ると、手動でSceneを起動した時点で遷移が始まります。QUANTIZEDなら切り替えの境界まで待ちます。
+
+Top7 BYPASSで元の設定に戻ります。SHIFT + Top5で選択したSceneの音色とミックスの保存内容を消去します。クリップ配置は変わりません。EVENTSで保存と消去を取り消せます。
 
 ### 手で並べてSongを作る
 

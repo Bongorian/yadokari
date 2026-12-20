@@ -270,7 +270,7 @@ void Engine::refresh_parameters(unsigned t,const StepState* step) {
  // Scene launches refresh every strip on the same sample. With no dynamic
  // source the common controls already hold their validated effective values.
  // Sound-local routes address engine parameters and are resolved below.
- bool layered=project_->morph_enabled || gesture_overlay_.morph_active || gesture_overlay_.count || control_all_;
+ bool layered=scene_blend_.includes(t) || project_->morph_enabled || gesture_overlay_.morph_active || gesture_overlay_.count || control_all_;
  for(unsigned m=0;m<8 && !layered;++m)layered=project_->macros[m].active || gesture_overlay_.macro_active[m];
  for(const auto& lock:r.active_locks)layered|=lock.enabled;
  if(r.automation_live)for(const auto& lane:state.automation)layered|=lane.enabled;

@@ -4,6 +4,14 @@ Honest, release-time facts about what YADOKARI does not do (yet).
 No test records live in this repository — this page is the whole
 story, kept current per release.
 
+## Scene Morph
+
+- Snapshots cover instrument base values. Audio lanes, samples, routing,
+  master effects and automation data stay with the project. Engine-local
+  parameters interpolate only when the source and destination engines match.
+- AUTO follows manual Scene launches. Timed runs use four beats per bar
+  at the tempo when the run starts. The duration stays fixed during the run.
+
 ## Connectivity
 
 - **Wi-Fi is disabled in the release build.** The WLAN support

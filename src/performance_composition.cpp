@@ -178,7 +178,7 @@ auto Performance::song_skeleton() -> bool{
  song_cursor_=0;return composition_notice("SKELETON: 4 / 8 / 8 / 8 / 4 BARS");
 }
 auto Performance::scene_empty(unsigned slot)const -> bool{
- if(slot>=kScenes || slot==project_.active_scene || int(slot)==queued_scene_)return false;
+ if(slot>=kScenes || project_.scene_banks[slot].mask || slot==project_.active_scene || int(slot)==queued_scene_)return false;
  const auto& s=project_.scenes[slot];if(s.mute_mask)return false;for(auto pattern:s.pattern_for_track)if(pattern)return false;
  for(unsigned i=0;i<project_.chain.length;++i)if(project_.chain.scenes[i]==slot)return false;
  for(unsigned i=0;i<project_.song.length;++i)if(!project_.song.sections[i].ticks && project_.song.sections[i].scene==slot)return false;
@@ -192,7 +192,16 @@ auto Performance::begin_scene_duplicate() -> bool{
 }
 auto Performance::duplicate_scene(unsigned source,unsigned target) -> bool{
  if(source>=kScenes || source==target || !scene_empty(target))return composition_notice("DEST SCENE OCCUPIED / LIVE OR REFERENCED",true);
+ if(engine_.command_space()<kTracks+2)return composition_notice("SCENE BUSY",true);
+ EditGroup group(*this);
  Command after{CommandType::SetScene,0,0,uint16_t(target)},before=after;after.scene=project_.scenes[source];before.scene=project_.scenes[target];if(!edit(after,before))return composition_notice("SCENE EDIT BUSY / ORIGINAL KEPT",true);
+ const auto& bank=project_.scene_banks[source];
+ for(unsigned t=0;t<kTracks;++t)if(bank.mask&(1u<<t)){
+  Command assign{CommandType::SetScene,uint8_t(t),1,uint16_t(target)},clear=assign;
+  assign.parameter=1;assign.scene_tone=bank.tones[t];
+  if(!edit(assign,clear))return group.finish(false);
+ }
+ group.finish(true);
  scene_slot_=uint8_t(target);return composition_notice("SCENE COPIED / NOT LAUNCHED / ONE UNDO");
 }
 }

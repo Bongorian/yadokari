@@ -39,7 +39,7 @@ class BrowserFileGuard {
    if(total-consumed<12 || !r.u32(kind) || !r.u16(revision) || !r.u16(flags) || !r.u32(n) || n>total-consumed-12)return FileReferences::Unknown;
    consumed+=12+n;
    bool known=kind==kChunkTwin || kind==kChunkPtrm || kind==kChunkIden || kind==kChunkPfxs || kind==kChunkTrks || kind==kChunkType || kind==kChunkPref || kind==kChunkAudio || kind==kChunkProj || kind==kChunkAsst || kind==kChunkScen || kind==kChunkSong || kind==kChunkMacr || kind==kChunkMfx || kind==kChunkPtrn || kind==kChunkSnds;
-   if(!known || revision!=project_section_revision(kind) || flags)return FileReferences::Unknown;
+   if(!known || (revision!=project_section_revision(kind) && !(kind==kChunkScen && revision==2)) || flags)return FileReferences::Unknown;
    if(kind==kChunkAsst){if(saw_assets || revision!=1 || n!=64*(96+19) || !r.block(payload.data(),n))return FileReferences::Unknown;saw_assets=true;
     for(unsigned i=0;i<64;++i){const char* path=reinterpret_cast<const char*>(payload.data()+i*115);bool terminated=false;for(unsigned j=0;j<96;++j)terminated|=path[j]==0;if(!terminated)return FileReferences::Unknown;if(*path){char resolved[192];if(!canonical_path(resolved,sizeof resolved,base,path))return FileReferences::Unknown;used|=browser_path_equal(resolved,target) || (crc_valid && wav_u32(payload.data()+i*115+104)==target_crc);}}
    }else while(n){unsigned count=n>kFileScanBufferBytes?kFileScanBufferBytes:n;if(!r.block(payload.data(),count))return FileReferences::Unknown;n-=count;}

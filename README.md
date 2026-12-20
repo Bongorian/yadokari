@@ -92,6 +92,15 @@ The image includes the FluidR3 GM bank and the shared samples used by the factor
 <!-- Videos come later (user decision, 2026-11-11): when demo footage is
      ready, add an "In motion" section here. Until then, no section. -->
 
+### Scene Morph and Page Map
+
+| [Scene Morph](docs/user-manual.md#scene-morph) | [Page Map](docs/user-manual.md#page-map) |
+|---|---|
+| ![Scene Morph at 48 percent](docs/manual/scene-morph.png) | ![All 20 pages on both displays](docs/manual/page-map.png) |
+| In SCENE press SHIFT + Top6. Store instrument settings, choose tracks on the pads and sweep the strip or run a 1–16 bar transition. | Hold SHIFT + PAGE RIGHT and push the 4-D encoder. Turn to select a page and push to open it. |
+
+[日本語の操作ガイド](docs/user-manual.ja.md) · [Firmware updates](docs/firmware-updates.md)
+
 ## ✨ Features
 
 **🎛️ Performance-first**

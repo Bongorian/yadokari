@@ -357,6 +357,27 @@ auto UiRenderer::source_detail(const ProjectState& p,const Performance& perf) ->
 auto UiRenderer::draw_visual(unsigned side,const VisualDeclaration& declaration,const VisualData& data,const Performance& perf,uint64_t token,int x,int y,int w,int h) -> void{unsigned key=(unsigned(declaration.element)<<12)|(unsigned(declaration.source)<<6)|unsigned(declaration.model);key^=(perf.selected_track()<<16)^unsigned(perf.visual().generation*16777619u)^(perf.editing_pattern()<<24);key^=perf.visual_source()<<20;auto shown=visual_motion_[side].update(key,token,perf.ui_time(),data,perf.visual_settings().motion!=ui::Motion::Off && data.live,declaration.element==VisualElement::Ring || declaration.source==VisualSource::WavetableScan);visual_element(side,x,y,w,h,declaration,shown,theme.accent);}
 auto UiRenderer::toast(const char* text,uint32_t color) -> void{rounded(1,14,74,452,34,ui::Geometry::button,theme.background,250);outline(1,14,74,452,34,ui::Geometry::button,theme.border);fill(1,19,81,3,20,color);label(1,30,ui::centered_text_y(Font::Small,74,34),text,color,Font::Small,424);}
 auto UiRenderer::hints(const Performance& perf,const SoundModRoutes& routes) -> void{
+  if(perf.page_map()){
+   static_assert(kPageDescriptorCount==unsigned(UiMode::Library)+1);
+   for(unsigned side=0;side<2;++side){
+    rounded(side,6,68,468,174,ui::Geometry::dialog,theme.background,255);
+    outline(side,6,68,468,174,ui::Geometry::dialog,theme.border);
+    label(side,18,74,side?"11 - 20":"PAGE MAP    01 - 10",theme.text,Font::Heading,260);
+    label(side,286,77,side?"RELEASE TO CANCEL":"TURN / PUSH TO OPEN",theme.secondary,Font::Small,174);
+    for(unsigned i=0;i<10;++i){
+     unsigned n=10*side+i;
+     const auto mode=UiMode(n);
+     const bool focus=n==perf.page_cursor();
+     const int x=16+int(i/5)*228,y=101+int(i%5)*27;
+     relief(side,x,y,220,24,focus?theme.raised:theme.surface);
+     if(focus)selected_mark(side,x,y,220,24);
+     if(mode==perf.mode())fill(side,x+5,y+6,3,12,theme.teal);
+     label(side,x+13,y+4,page_descriptor(mode)->name,focus?theme.accent:theme.text,Font::Small,129);
+     label(side,x+144,y+4,page_family_name(mode),theme.secondary,Font::Small,73);
+    }
+   }
+   return;
+  }
   ui::PageAdvice lines;
   lines.add(perf.encoder_hint());lines.add(perf.pad_hint());
   if(perf.mode()==UiMode::Scene)lines.add("Tap the queued Scene pad again to cancel before the bar");
@@ -442,7 +463,7 @@ auto UiRenderer::hints(const Performance& perf,const SoundModRoutes& routes) -> 
   }
   if(!any_knob)label(1,22,100,"No knobs assigned on this page",theme.secondary,Font::Small,434);
   label(0,20,222,"TURN 4-D: PAGE GUIDE",theme.accent,Font::Small,438);
-  label(1,20,222,"RELEASE HELP KEY TO RETURN",theme.secondary,Font::Small,438);
+  label(1,20,222,"SHIFT + PAGE RIGHT + 4D PUSH: PAGE MAP",theme.secondary,Font::Small,438);
  }
 auto UiRenderer::soft_keys(const Performance& perf) -> void{
  for(unsigned i=0;i<8;++i){
@@ -590,6 +611,13 @@ auto UiRenderer::draw(const ProjectState& p,const Performance& perf,unsigned pea
   if(perf.mode()==UiMode::Browser || perf.mode()==UiMode::Library || perf.source_select() || perf.browser_editing()){const auto& b=perf.browser();auto key=[&](unsigned v){context=(context^v)*1099511628211ull;};auto text_key=[&](const char* text){for(;*text;++text)key(uint8_t(*text));key(0);};key(b.library_list);key(b.processing);key(unsigned(perf.pending_file_action()));key(b.library_offset);key(b.library_total);key(b.folder_offset);key(b.folder_total);key(b.library_kits);key(b.library_originals);key(b.edit.duplicate);key(b.cursor);key(b.count);key(unsigned(b.edit.operation));key(b.edit.cursor);key(b.edit.include_fx);key(b.previewing);text_key(b.directory);text_key(b.status);text_key(b.edit.name);for(unsigned i=0;i<b.count;++i){text_key(b.entries[i].name);key(b.entries[i].directory);key(unsigned(b.library_engine[i]));key(b.library_factory[i]);key(b.library_revision[i]);}}
   if(perf.recording_page() || perf.mode()==UiMode::Sampler || (perf.mode()==UiMode::Routing && !perf.routing_fx_page())){const auto target=perf.recording_target();const auto take=perf.resample_view();const unsigned state[]={target.track,target.pattern,target.kit_pad,perf.recording_source(),unsigned(perf.recording_origin()),unsigned(perf.recording_controls().stopping),unsigned(perf.recording_quantized()),unsigned(perf.pending_file_action()),unsigned(perf.recording_file_busy()),unsigned(perf.resampling()),unsigned(perf.resample_cancel_pending()),take.source,take.bars,take.target.track,take.target.pattern,take.target.kit_pad,unsigned(perf.audio_available()),unsigned(perf.scene_take_requested())};for(unsigned v:state)context=(context^v)*1099511628211ull;}
   if(perf.mode()==UiMode::Sampler || perf.mode()==UiMode::Browser){const auto& b=perf.browser();context=(context^uintptr_t(b.analysis_source))*1099511628211ull;context=(context^uintptr_t(sample.reader?static_cast<const void*>(sample.reader):static_cast<const void*>(sample.data)))*1099511628211ull;context=(context^sample.frames)*1099511628211ull;context=(context^unsigned(b.analysis_pending))*1099511628211ull;}
+  if(perf.help_visible())context=fnv(context,perf.page_map()?perf.page_cursor()+1:0);
+  if(perf.mode()==UiMode::Scene){
+   context=fnv(context,perf.scene_panel()|(perf.scene_auto()<<1)|(perf.scene_bars()<<2));
+   context=fnv(context,perf.scene_mask());context=fnv(context,p.scene_banks[perf.scene_slot()].mask);
+   context=fnv(context,perf.visual().blend_scene|(perf.visual().blend_running<<5));
+   context=fnv(context,unsigned(perf.visual().blend_amount*432));
+  }
   if(perf.mode()==UiMode::Mixer)context=fnv(context,perf.mixer_view());
   context_matches_=context==last_context_;text_clock(now,!context_matches_);
   const char* toast_text=perf.notice()!=UiNotice::None?perf.notice_text():perf.file_notice_text();
@@ -677,7 +705,7 @@ auto UiRenderer::draw(const ProjectState& p,const Performance& perf,unsigned pea
   if(transition_.active())repaint_body_=true;
   for(unsigned side=0;side<2;++side){fill(side,0,0,480,64,theme.background);if(repaint_body_){fill(side,0,64,480,ui::Layout::body_h,theme.background);fill(side,4,65,472,1,theme.border);fill(side,4,66,1,ui::Layout::body_h-5,theme.surface);}}
   soft_keys(perf);
-  const char* right=perf.mode()==UiMode::Mixer && perf.mixer_master()?"Stereo / RMS dBFS":perf.mode()==UiMode::Mixer && perf.mixer_peaks()?"16 tracks / max dBFS":perf.on_perform_page(PerformTimeline)?"Song audio":perf.audio_page()?"Loop recording":perf.mode()==UiMode::Perform && perf.performance_page()>=PerformTools?perf.page_title():perf.mode()==UiMode::Library?(perf.file_navigation_processing()?"PROCESSING":perf.browser().library_kits?"Kit":"Preset"):perf.mode()==UiMode::Browser?(perf.browser().new_project_list?"Template / empty":perf.file_navigation_processing()?"PROCESSING":perf.midi_browser()?"MIDI import":"Waveform / audition"):perf.mode()==UiMode::Routing?(perf.routing_fx_page()?(perf.group_send_page()?"Group sends":"Group insert"):"Audio buses"):perf.mode()==UiMode::Diagnostics?"Hardware monitor":perf.mode()==UiMode::Mixer?"Channel / routing":perf.mode()==UiMode::Effects?(perf.fx_page()==5?"FX chain":perf.fx_page()==4?"Pad insert":perf.fx_page()==3?"Track inserts":perf.fx_page()==2?"Track compressor":perf.fx_page()==1?"Master compressor":"Delay / Reverb"):perf.mode()==UiMode::Sampler?(perf.sampler_page()==1?"Trim / envelope":perf.sampler_page()==2?(t.instrument==Instrument::DrumKit?"Kit layers":"Slice mapping"):"Sample playback"):perf.mode()==UiMode::Perform?(perf.performance_page()==4?"Live FX":perf.performance_page()==3?"Pattern mutation":perf.performance_page()==2?"Gesture recorder":perf.performance_page()==1?"Performance macros":perf.control_all()?"Control All":"A/B morph"):perf.mode()==UiMode::Clip?"Clip detail":perf.mode()==UiMode::Scene?"Scene follow":perf.mode()==UiMode::Settings?"Device settings":perf.mode()==UiMode::Project?"Project assets":perf.mode()==UiMode::Modulation?(perf.modulation_page()==0?"LFO / pressure":perf.modulation_page()==1?"Automation":perf.modulation_page()==2?"Macro routing":perf.modulation_page()==4?"RPN / NRPN":"MIDI routing"):perf.mode()==UiMode::Generate?"Generative tools":track_display_name(t,p.audio[perf.selected_track()].kind);
+  const char* right=perf.mode()==UiMode::Mixer && perf.mixer_master()?"Stereo / RMS dBFS":perf.mode()==UiMode::Mixer && perf.mixer_peaks()?"16 tracks / max dBFS":perf.on_perform_page(PerformTimeline)?"Song audio":perf.audio_page()?"Loop recording":perf.mode()==UiMode::Perform && perf.performance_page()>=PerformTools?perf.page_title():perf.mode()==UiMode::Library?(perf.file_navigation_processing()?"PROCESSING":perf.browser().library_kits?"Kit":"Preset"):perf.mode()==UiMode::Browser?(perf.browser().new_project_list?"Template / empty":perf.file_navigation_processing()?"PROCESSING":perf.midi_browser()?"MIDI import":"Waveform / audition"):perf.mode()==UiMode::Routing?(perf.routing_fx_page()?(perf.group_send_page()?"Group sends":"Group insert"):"Audio buses"):perf.mode()==UiMode::Diagnostics?"Hardware monitor":perf.mode()==UiMode::Mixer?"Channel / routing":perf.mode()==UiMode::Effects?(perf.fx_page()==5?"FX chain":perf.fx_page()==4?"Pad insert":perf.fx_page()==3?"Track inserts":perf.fx_page()==2?"Track compressor":perf.fx_page()==1?"Master compressor":"Delay / Reverb"):perf.mode()==UiMode::Sampler?(perf.sampler_page()==1?"Trim / envelope":perf.sampler_page()==2?(t.instrument==Instrument::DrumKit?"Kit layers":"Slice mapping"):"Sample playback"):perf.mode()==UiMode::Perform?(perf.performance_page()==4?"Live FX":perf.performance_page()==3?"Pattern mutation":perf.performance_page()==2?"Gesture recorder":perf.performance_page()==1?"Performance macros":perf.control_all()?"Control All":"A/B morph"):perf.mode()==UiMode::Clip?"Clip detail":perf.mode()==UiMode::Scene?(perf.scene_panel()?"Scene morph":"Scene follow"):perf.mode()==UiMode::Settings?"Device settings":perf.mode()==UiMode::Project?"Project assets":perf.mode()==UiMode::Modulation?(perf.modulation_page()==0?"LFO / pressure":perf.modulation_page()==1?"Automation":perf.modulation_page()==2?"Macro routing":perf.modulation_page()==4?"RPN / NRPN":"MIDI routing"):perf.mode()==UiMode::Generate?"Generative tools":track_display_name(t,p.audio[perf.selected_track()].kind);
   header(0,perf.twin_dialog()?"TWIN":perf.composition_dialog()==3?"BLOCK EDIT":perf.composition_dialog()?"DUPLICATE":perf.page_title(),perf,p);header(1,perf.twin_dialog()?"Prepare instrument":perf.composition_dialog()==3?"Destination":perf.composition_dialog()==2?"Scene destination":perf.composition_dialog()?"Pattern variation":right,perf,p);
   layout_band(76,131,64,ui::Layout::body_h);clip_y(ui::Layout::body_y,ui::Layout::legend_y);
   if(repaint_body_)page_advice.clear();

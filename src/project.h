@@ -90,7 +90,33 @@ struct PatternState {uint16_t name_mask=0;char track_names[kTracks][96]{};TrackI
 struct SceneState { uint8_t pattern_for_track[kTracks]{}; uint16_t mute_mask=0; };
 enum class ContentKind:uint8_t {Song=1,Kit=2,Preset=3};
 
-struct ProjectState {TwinState twins[kTracks]{};ChimeraIpaText chimera_ipa[kTracks]{};UnavailableTargetOwners unavailable_targets{};ContentKind content_kind=ContentKind::Song;PresetFxSnapshot preset_fx{};AudioLane audio[kTracks]{};uint16_t muted_tracks=0,solo_tracks=0;uint8_t midi_input_route[16]={15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15};RoutingState routing{};ProjectUi ui{};GestureState gesture{};float tuning[12]{};bool midi_clock_slave=false;uint16_t tempo=120; TrackSettings tracks[kTracks]{};PhrasePattern patterns[kPatterns]{}; SceneState scenes[kScenes]{}; uint8_t active_pattern=0, active_scene=0;
+// A scene owns controls, never sample memory or a replacement instrument.
+struct SceneTone {
+ static constexpr unsigned count=27;
+ static constexpr unsigned index(ParameterTarget id){
+  return id>=1 && id<=12?id-1:id>=87 && id<=101?12+id-87:count;
+ }
+ static constexpr ParameterTarget target(unsigned i){return ParameterTarget(i<12?1+i:87+i-12);}
+ Instrument engine=Instrument::Empty;
+ float strip[count]{},voice[kEngineMorphParameters]{};
+ bool valid()const{
+  const auto* d=engine_descriptor(unsigned(engine));
+  if(!d || engine==Instrument::Unknown || d->parameters.count>kEngineMorphParameters)return false;
+  for(unsigned i=0;i<count;++i)if(!valid_target_value(target(i),strip[i]))return false;
+  for(unsigned i=0;i<d->parameters.count && i<kEngineMorphParameters;++i)
+   if(!valid_target_value(engine_target(engine,i),voice[i]))return false;
+  return true;
+ }
+};
+struct SceneBank {
+ uint16_t mask=0;
+ SceneTone tones[kTracks]{};
+ void set(unsigned t,bool enabled,const SceneTone& tone){
+  if(enabled){tones[t]=tone;mask|=uint16_t(1u<<t);}
+  else mask&=uint16_t(~(1u<<t));
+ }
+};
+struct ProjectState {SceneBank scene_banks[kScenes]{};TwinState twins[kTracks]{};ChimeraIpaText chimera_ipa[kTracks]{};UnavailableTargetOwners unavailable_targets{};ContentKind content_kind=ContentKind::Song;PresetFxSnapshot preset_fx{};AudioLane audio[kTracks]{};uint16_t muted_tracks=0,solo_tracks=0;uint8_t midi_input_route[16]={15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15};RoutingState routing{};ProjectUi ui{};GestureState gesture{};float tuning[12]{};bool midi_clock_slave=false;uint16_t tempo=120; TrackSettings tracks[kTracks]{};PhrasePattern patterns[kPatterns]{}; SceneState scenes[kScenes]{}; uint8_t active_pattern=0, active_scene=0;
  MacroState macros[8]{};SampleAssetState assets[kSampleAssets]{}; uint32_t random_seed=0x13579bdf; ClipState clips[kTracks]{}; SoundState sounds[kPresetSlots]{}; SceneChain chain{}; SongState song{}; MasterEffects effects{};
  ParameterSnapshot morph_a[kTracks]{},morph_b[kTracks]{}; bool morph_enabled=false; float morph_position=0;
  // Stage 4: four morph sets. morph_a/morph_b always hold the ACTIVE
@@ -276,6 +302,8 @@ inline bool valid_advanced_track(ConstTrackView  t) {
 }
 inline bool valid_track(ConstTrackView t,const UnavailableTargetOwners* owners=nullptr) {if(!valid_sound_routes(t.mod_routes,t.instrument) || !valid_chimera_ipa(t.chimera_phrase))return false;if(!valid_parameter(11,t.lfo_sync) || !valid_parameter(12,t.lfo_division) || floorf(t.lfo_sync)!=t.lfo_sync || floorf(t.lfo_division)!=t.lfo_division)return false;if(owners)for(const auto& lane:t.automation)if(!target_owner_present(lane.parameter,*owners))return false; if(!valid_preset_name(t.track_name) || !t.preset_identity.valid() || !t.preset_fx.valid() || !valid_output_trim(t.output_trim) || (t.preset_slot!=kNoPreset && t.preset_slot>=kPresetSlots) || !valid_preset_name(t.preset_name) || !valid_layer(t.layer))return false; if(!valid_additive(t.additive) || !valid_phase_dist(t.phase_dist) || !valid_formant(t.formant) || !valid_granular(t.granular) || !valid_chimera(t.chimera) || !valid_soundfont(t.soundfont) || !valid_fm6(t.fm6) || !valid_virtual_analog(t.virtual_analog) || !valid_wavetable(t.wavetable) || !valid_texture(t.texture) || !valid_resonator(t.resonator))return false; if(!valid_clip_follow(t.clip_follow) || (t.sound_override!=65535 && t.sound_override>=kPresetSlots))return false; for(unsigned i=0;i<8;++i)if(!valid_parameter(uint16_t(94+i),t.insert_fx[i]) || (i%4==0 && floorf(t.insert_fx[i])!=t.insert_fx[i]))return false;for(unsigned i=0;i<7;++i)if(!valid_parameter(uint16_t(87+i),t.compressor[i]))return false; if(t.arp_mode>4 || t.arp_rate>3 || t.arp_octaves<1 || t.arp_octaves>4 || !t.mutation.seed || t.mutation.amount>100 || !valid_parameter(10,t.reverb_send) || t.output_bus>3 || t.send_prefader>3 || t.insert_disabled>3 || !valid_sample_edit(t.sample_edit) || !valid_creative(t.creative) || !valid_advanced_track(t))return false; if(t.length<1 || t.length>kSteps || t.midi_channel>15 || t.root_note>127 || t.plaits_model>=24 || !(t.level>=0 && t.level<=1) || !(t.pan>=-1 && t.pan<=1) || unsigned(t.instrument)>unsigned(Instrument::Unknown)) return false; for(unsigned i=0;i<4;++i){if(!valid_parameter(uint16_t(104+i),t.daisy_adsr[i]))return false;} if(t.sample_slot>=kSampleAssets || (t.frozen_asset!=255 && t.frozen_asset>=kSampleAssets))return false; if(t.transpose< -48 || t.transpose>48 || !t.scale_mask || t.scale_mask>0x0fff || t.scale_root>11 || !(t.velocity_scale>=0 && t.velocity_scale<=2)) return false; if(unsigned(t.direction)>2 || !t.speed_num || t.speed_num>8 || !t.speed_den || t.speed_den>8 || !t.sample_slices || t.sample_slices>64 || t.sample_slice>=t.sample_slices) return false; const float extra[]={t.cutoff,t.drive,t.delay_send,t.crusher,t.lfo_depth,t.lfo_rate,t.aftertouch_depth}; for(unsigned i=0;i<7;++i) if(!valid_parameter(uint16_t(i+3),extra[i])) return false; for(float value:t.engine_parameters) if(!(value>=0 && value<=1)) return false; for(const auto& s:t.steps) if(!valid_step(s,owners)) return false;if(t.instrument==Instrument::DrumKit && !valid_drum_kit(t.kit))return false;if(t.mutation.frozen)for(const auto& s:t.mutation_source)if(!valid_step(s,owners))return false; return true; }
 inline bool valid_project(const ProjectState& p) {
+ for(const auto& bank:p.scene_banks)for(unsigned t=0;t<kTracks;++t)
+  if((bank.mask&(1u<<t)) && !bank.tones[t].valid())return false;
  for(const auto& ipa:p.chimera_ipa)if(ipa.size && (p.content_kind!=ContentKind::Song ||
     ipa.size>kChimeraIpaBytes || !yadokari_chimera_valid_ipa(ipa.data,ipa.size)))return false;
  for(unsigned t=0;t<kTracks;++t){const auto& twin=p.twins[t];if(!twin.prepared()){if(twin.source!=kNoPreset || twin.sampled!=kNoPreset || twin.active)return false;}else{if(twin.active!=(p.tracks[t].instrument==Instrument::Sampler && p.tracks[t].preset_slot==twin.sampled))return false;if(p.content_kind!=ContentKind::Song || p.sounds[twin.source].instrument==Instrument::Empty || p.sounds[twin.sampled].instrument!=Instrument::Sampler || !p.sounds[twin.sampled].sample_edit.zone_count)return false;for(unsigned j=0;j<t;++j)if(p.twins[j].prepared() && (twin.source==p.twins[j].source || twin.source==p.twins[j].sampled || twin.sampled==p.twins[j].source || twin.sampled==p.twins[j].sampled))return false;}}
@@ -384,6 +412,13 @@ inline bool set_engine_parameter(TrackView t,unsigned local,float value){
 }
 
 inline void capture_engine_morph(ParameterSnapshot& s,ConstTrackView t){if(t.instrument==Instrument::Unknown)return;s.engine=t.instrument;s.unknown_guid[0]=0;s.unknown_count=0;for(unsigned i=0;i<kEngineMorphParameters;++i)s.engine_values[i]=engine_parameter_value(t,i);}
+inline void capture_scene_tone(SceneTone& tone,const ProjectState& p,unsigned t){
+ const auto tr=track_at(p,p.clips[t].pattern,t);
+ tone.engine=tr.instrument;
+ for(unsigned i=0;i<SceneTone::count;++i)tone.strip[i]=parameter_base(p,tr,SceneTone::target(i));
+ const auto* d=engine_descriptor(unsigned(tr.instrument));
+ if(d)for(unsigned i=0;i<d->parameters.count && i<kEngineMorphParameters;++i)tone.voice[i]=engine_parameter_value(tr,i);
+}
 inline void capture_parameter_snapshot(ParameterSnapshot& s,const ProjectState& p,unsigned t){auto track=track_at(p,p.clips[t].pattern,t);for(unsigned i=0;i<kCommonMorphParameters;++i)if(morph_common_parameter(morph_parameter_at(i)))s.values[i]=parameter_base(p,track,morph_parameter_at(i));capture_engine_morph(s,track);}
 inline void capture_track_morph(TrackMorphState& s,const ProjectState& p,unsigned t){s.instrument=p.tracks[t].instrument;s.a[0]=p.morph_a[t];s.b[0]=p.morph_b[t];for(unsigned n=0;n<3;++n){s.a[n+1]=p.morph_extra_a[n][t];s.b[n+1]=p.morph_extra_b[n][t];}}
 inline void restore_track_morph(ProjectState& p,unsigned t,const TrackMorphState& state){
@@ -417,7 +452,7 @@ inline bool set_parameter_base(ProjectState& p,TrackView  t,uint16_t id,float va
 // ~62 KiB, so a fresh automatic copy can overflow Circle's 128 KiB stack.
 // Callers reset owned scratch states and reacquire borrowed views afterwards.
 template<class T> __attribute__((noinline)) void reset_to_default(T& target){static_assert(__is_trivially_copyable(T),"project defaults must be data-only");target.~T();::new(static_cast<void*>(&target)) T();}
-inline void make_empty_project(ProjectState& p){for(auto& twin:p.twins)twin=TwinState{};for(auto& ipa:p.chimera_ipa)ipa.size=0;p.unavailable_targets.count=0;p.content_kind=ContentKind::Song;reset_to_default(p.song);p.morph_set=0;for(auto& a:p.audio)a=AudioLane{};p.muted_tracks=p.solo_tracks=0;for(auto& route:p.midi_input_route)route=15;reset_to_default(p.routing);reset_to_default(p.ui);reset_to_default(p.gesture);for(float& c:p.tuning)c=0;p.midi_clock_slave=false;p.tempo=120;p.active_pattern=p.active_scene=0;p.random_seed=0x13579bdf;p.morph_enabled=false;p.morph_position=0;reset_scene_chain(p.chain);reset_to_default(p.effects);for(auto& a:p.assets)reset_to_default(a);for(auto& s:p.scenes)reset_to_default(s);for(auto& s:p.sounds)reset_to_default(s);for(auto& c:p.clips)reset_to_default(c);for(auto& m:p.macros)reset_to_default(m);for(unsigned t=0;t<16;++t){reset_to_default(p.morph_a[t]);reset_to_default(p.morph_b[t]);for(unsigned s=0;s<3;++s){reset_to_default(p.morph_extra_a[s][t]);reset_to_default(p.morph_extra_b[s][t]);}}auto* empty_phrase=new PhraseState();for(auto& pattern:p.patterns){pattern.swing=0;pattern.mute_mask=0;for(auto& t:pattern.tracks)t=*empty_phrase;}delete empty_phrase;
+inline void make_empty_project(ProjectState& p){for(auto& bank:p.scene_banks)bank.mask=0;for(auto& twin:p.twins)twin=TwinState{};for(auto& ipa:p.chimera_ipa)ipa.size=0;p.unavailable_targets.count=0;p.content_kind=ContentKind::Song;reset_to_default(p.song);p.morph_set=0;for(auto& a:p.audio)a=AudioLane{};p.muted_tracks=p.solo_tracks=0;for(auto& route:p.midi_input_route)route=15;reset_to_default(p.routing);reset_to_default(p.ui);reset_to_default(p.gesture);for(float& c:p.tuning)c=0;p.midi_clock_slave=false;p.tempo=120;p.active_pattern=p.active_scene=0;p.random_seed=0x13579bdf;p.morph_enabled=false;p.morph_position=0;reset_scene_chain(p.chain);reset_to_default(p.effects);for(auto& a:p.assets)reset_to_default(a);for(auto& s:p.scenes)reset_to_default(s);for(auto& s:p.sounds)reset_to_default(s);for(auto& c:p.clips)reset_to_default(c);for(auto& m:p.macros)reset_to_default(m);for(unsigned t=0;t<16;++t){reset_to_default(p.morph_a[t]);reset_to_default(p.morph_b[t]);for(unsigned s=0;s<3;++s){reset_to_default(p.morph_extra_a[s][t]);reset_to_default(p.morph_extra_b[s][t]);}}auto* empty_phrase=new PhraseState();for(auto& pattern:p.patterns){pattern.swing=0;pattern.mute_mask=0;for(auto& t:pattern.tracks)t=*empty_phrase;}delete empty_phrase;
  for(unsigned t=0;t<kTracks;++t){reset_to_default(p.tracks[t]);p.tracks[t].midi_channel=uint8_t(t);}
  for(auto& pattern:p.patterns)for(auto& t:pattern.tracks)for(auto& lane:t.automation)for(float& v:lane.values)v=1;
  const uint16_t targets[]={3,4,10,1,5,6,7,8};for(unsigned m=0;m<8;++m){auto& r=p.macros[m].routes[0];r.enabled=true;r.parameter=targets[m];const auto* d=parameter_descriptor(r.parameter);r.low=m==0?1:d->minimum;r.high=m==0?0.05f:d->maximum;}

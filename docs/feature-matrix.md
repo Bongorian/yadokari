@@ -6,6 +6,9 @@ What the instrument does, area by area. File formats are specified in
 
 ## Performance & sequencing
 
+- Scene Morph stores up to 16 instrument snapshots per Scene, with manual strip control or 1–16 bar transitions.
+- Page Map provides direct navigation across 20 pages from SHIFT + PAGE RIGHT and a 4-D push.
+
 - 16 persistent Tracks and 16 Patterns of up to 256 Steps. Steps carry
   probability, conditions, Swing, Ratchet, Gate, microtiming, and up to
   8 notes.

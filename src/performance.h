@@ -58,7 +58,7 @@ class Performance {
  ModalState modal_;
  ui::FileToast file_notice_;
  uint8_t pinned_keyboard_=kTracks;
- bool help_chord_=false;int help_page_=0;
+ bool help_chord_=false,page_map_=false;unsigned page_cursor_=0;int help_page_=0;
  bool help_down_=false,help_shown_=false;UiMode help_mode_=UiMode::Pad;uint64_t help_since_=0;uint32_t help_seen_=0;
  MidiImportRequest midi_import_request_{};uint32_t midi_loss_approval_=0;uint32_t midi_import_ticket_=0,midi_import_cancel_ticket_=0;
  ModalField<uint8_t> stretch_modal_{modal_,ModalOwner::Stretch};
@@ -468,6 +468,12 @@ public:
  bool mixer_peaks()const{return mixer_view_==1;}
  bool mixer_master()const{return mixer_view_==2;}
  unsigned recent_clip(unsigned i)const{return i<8?clip_tracks_[i]:kTracks;}
+ bool page_map()const{return page_map_ && help_visible();}
+ unsigned page_cursor()const{return page_cursor_;}
+ bool scene_panel()const{return mode_==UiMode::Scene && scene_panel_;}
+ bool scene_auto()const{return scene_auto_;}
+ unsigned scene_bars()const{return scene_bars_;}
+ uint16_t scene_mask()const{return scene_mask_;}
  unsigned scene_glide()const{return scene_glide_;}
  float mixer_peak(unsigned track)const{return track<kTracks?mixer_max_[track]:0;}
  unsigned loudest_track()const{
@@ -835,6 +841,11 @@ private:
  char network_midi_status_[48]{};DeviceSettings device_{};uint32_t device_revision_=0;bool device_saved_=true,storage_valid_=false;uint64_t storage_free_=0,storage_total_=0,tuner_sample_=0;TunerReading tuner_{};mutable char device_text_[32]{};
  LiveVisualAnalysisSlot local_visual_analysis_{};LiveVisualAnalysisSlot* visual_analysis_worker_=&local_visual_analysis_;bool visual_analysis_inline_=true,analysis_valid_=false;VisualAnalysisFrame analysis_{};uint64_t analysis_received_ms_=0,analysis_due_ms_=0,analysis_requested_sample_=0;unsigned analysis_backoff_=0;
  SynthMonitor synth_monitor_=SynthMonitor::Engine;
+ bool scene_panel_=false,scene_auto_=false;
+ uint16_t scene_mask_=0xffff;
+ uint8_t scene_bars_=1;
+ bool store_tones(unsigned slot,uint16_t mask);
+ bool run_tones(unsigned slot,unsigned bars,float amount);
  uint8_t mixer_view_=0,scene_glide_=0;
  uint16_t clipping_=0;
  unsigned clip_tracks_[8]={kTracks,kTracks,kTracks,kTracks,kTracks,kTracks,kTracks,kTracks};

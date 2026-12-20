@@ -131,6 +131,25 @@ static void wavetable_files(){
 
 int main() {
  wavetable_files();
+ {
+  using namespace groove;
+  auto p=std::make_unique<ProjectState>();make_empty_project(*p);
+  p->tracks[0].instrument=Instrument::PolySaw;
+  p->tracks[0].level=.375f;
+  SceneTone tone;capture_scene_tone(tone,*p,0);assert(tone.valid());
+  for(auto& bank:p->scene_banks)for(unsigned t=0;t<kTracks;++t)bank.set(t,true,tone);
+  ChunkBuffer file;assert(encode_project_buffer(file,*p));
+  ChunkSource input{file.data,file.size,0};
+  auto result=std::make_unique<ProjectState>();assert(decode_project(input,*result));
+  for(const auto& bank:result->scene_banks){
+   assert(bank.mask==0xffff);
+   for(const auto& saved:bank.tones){
+    assert(saved.engine==tone.engine && saved.valid());
+    assert(!std::memcmp(saved.strip,tone.strip,sizeof tone.strip));
+    assert(!std::memcmp(saved.voice,tone.voice,sizeof tone.voice));
+   }
+  }
+ }
  // The final save buffer is also a checked, borrowed decoder source.
  // Streaming and borrowed paths must reproduce bytes and reject identical
  // CRC damage/truncation; a failed slice must never fall back to reads.

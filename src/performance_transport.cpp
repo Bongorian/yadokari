@@ -239,6 +239,7 @@ auto Performance::layer_warning(bool runtime)const -> LayerReason{
  return LayerReason::Ready;
 }
 auto Performance::poll_visual() -> void{AudioVisualFrame frame;while(engine_.pop_visual(frame))if(frame.generation==generation_){
+ if(scene_panel() && (frame.blend_amount!=visual_.blend_amount || frame.blend_scene!=visual_.blend_scene || frame.blend_running!=visual_.blend_running))dirty_=true;
  // Observe every delivered frame, even while another page is open.
  uint16_t over=0;
  for(unsigned t=0;t<kTracks;++t){
@@ -302,6 +303,8 @@ auto Performance::strip_input(int position,int maximum) -> bool{
   if(transfer_view_.active)return false;
   if(position<=0){strip_interaction_until_ms_=now_ms_;return release_strip();}
   if(modal_active() || position>maximum || maximum<2)return false;
+  if(help_chord_)return true;
+  if(scene_panel())return run_tones(scene_slot_,0,float(position-1)/(maximum-1));
   if(strip_release_pending_ && !release_strip())return false;
   if(axes_.strip_mode==StripMode::Perform){if(mode_!=UiMode::Perform || performance_page_>=PerformLooper)return true;if(performance_fx_mode_!=PerformanceFx::Off){if(!set_performance_fx(performance_fx_mode_,float(position)/maximum,performance_fx_latched_))return false;}else if(!morph(float(position)/maximum))return false;}
   else {
@@ -328,7 +331,7 @@ auto Performance::control(unsigned byte,uint8_t value)  -> bool{NavigationScope 
   if(byte<1 || byte>10) return false;
   uint8_t old=controls_[byte-1]; controls_[byte-1]=value; uint8_t rising=value & uint8_t(~old);
   if(byte==7 && ((old^value)&0x04)){
-   if(help_chord_ && !(value&0x04)){help_chord_=false;dirty_=true;return true;}
+   if(help_chord_ && !(value&0x04)){page_map_=help_chord_=false;dirty_=true;return true;}
    if((rising&0x04) && shifted() && !modal_active() && !transfer_view_.active && !page_left_down_){
     help_chord_=true;help_page_=0;dirty_=true;return true;
    }
@@ -534,6 +537,7 @@ auto Performance::pad_input(uint8_t hardware,uint8_t tag,uint16_t pressure)  -> 
    case UiMode::Step:if(tracker_view_)follow_display_=false;if(tag==0x10)held_step_hardware_=hardware;selected_step_=uint8_t(page_*16+p);if(shifted() || (controls_[4]&0x08))return true;if(track_const(selected_).instrument==Instrument::DrumKit){auto step=track_const(selected_).kit.steps[selected_kit_pad_][selected_step_];step.enabled=(controls_[5]&0x04)?0:!step.enabled;return set_kit_step(selected_kit_pad_,selected_step_,step);}return set_step(selected_step_,(controls_[5]&0x04)?false:!track(selected_).steps[selected_step_].enabled);
    case UiMode::Clip:if(controls_[4]&0x08)return select_pattern(p);return shifted()?stop_clip(selected_,launch_quantized_):launch_clip(selected_,p,launch_quantized_);
    case UiMode::Scene:
+    if(scene_panel()){scene_mask_^=uint16_t(1u<<p);dirty_=true;return true;}
     scene_slot_=uint8_t(p);
     if(select_held())return store_scene(p);
     if(shifted())return append_chain(p);
@@ -659,7 +663,7 @@ auto Performance::pad_feedback(unsigned n)const -> ui::LedState{
    case R::Kit:case R::KitSelect:state=t.kit.pads[n].sample[0]<kSampleAssets || t.kit.pads[n].sample[1]<kSampleAssets?S::Assigned:S::Idle;if(n==selected_kit_pad_)state=S::Selected;if(t.kit.pads[n].muted || (t.kit.solo_mask && !(t.kit.solo_mask&(1u<<n))))state=S::Muted;break;
    case R::Slices:{unsigned count=t.sample_edit.slice_count?t.sample_edit.slice_count:t.sample_slices;if(!count)count=1;state=project_.assets[t.sample_slot].path[0]?S::Assigned:S::Idle;if(t.sample_edit.pads[n]%count==t.sample_slice%count)state=S::Selected;break;}
    case R::Clips:state=S::Assigned;if(project_.active_pattern==n)state=S::Selected;if(project_.clips[selected_].pattern==n && playing_ && project_.clips[selected_].playing)state=S::Playing;if(pending_[selected_]==int(n) || (pending_stop(selected_) && project_.clips[selected_].pattern==n))state=S::Queued;break;
-   case R::Scenes:state=n==scene_slot_?S::Selected:S::Assigned;if(project_.active_scene==n && scene_matches_live(n) && playing_)state=S::Playing;if(queued_scene_==int(n))state=S::Queued;break;
+   case R::Scenes:if(scene_panel()){state=(scene_mask_&(1u<<n))?S::Selected:(project_.scene_banks[scene_slot_].mask&(1u<<n))?S::Assigned:S::Off;break;}state=n==scene_slot_?S::Selected:S::Assigned;if(project_.active_scene==n && scene_matches_live(n) && playing_)state=S::Playing;if(queued_scene_==int(n))state=S::Queued;break;
    case R::Mute:state=audible_muted(n)?S::Muted:S::Assigned;break;
    case R::KitMute:state=t.kit.pads[n].muted?S::Muted:S::Assigned;break;
    case R::Solo:state=track_solo(project_,n)?S::Selected:S::Idle;break;
@@ -706,7 +710,12 @@ auto Performance::led_frame(ui::LedFrame& out)const -> void{
   out.buttons[60]=encoder_direction_available(0x08)?mk3::indexed(ui::LedStateEngine::token_hue(ui::Theme::by_index(settings_.theme).accent,ui::Theme::by_index(settings_.theme)),2):0;
   out.buttons[61]=encoder_direction_available(0x10)?mk3::indexed(ui::LedStateEngine::token_hue(ui::Theme::by_index(settings_.theme).accent,ui::Theme::by_index(settings_.theme)),2):0;
   if(warning())out.buttons[43]=ui::LedStateEngine::mono_state(ui::LedState::Warning,beat,now_ms_,settings_.motion);
-  if(mode_==UiMode::Perform && now_ms_<strip_interaction_until_ms_){
+  if(scene_panel()){
+   if(visual_.blend_scene<kScenes){
+    unsigned cursor=unsigned(ui::clamp01(visual_.blend_amount)*24+.5f);
+    for(unsigned i=0;i<=cursor;++i)out.strip_level[i]=uint8_t(i==cursor?3:1);
+   }
+  }else if(mode_==UiMode::Perform && now_ms_<strip_interaction_until_ms_){
    float amount=performance_fx_mode_!=PerformanceFx::Off?performance_fx_amount_:performance_page_==3?float(selected.mutation.amount)/100:control_all_?control_all_position_:morph_position();unsigned cursor=unsigned(ui::clamp01(amount)*24+0.5f);
    for(unsigned i=0;i<25;++i)out.strip_level[i]=uint8_t(i==cursor?3:i<cursor?1:0);
   }else{
@@ -841,7 +850,10 @@ auto Performance::mirror(const Command& c)  -> void{
    case CommandType::SetMacroValue:project_.macros[c.step].value=c.scalar;project_.macros[c.step].active=c.value!=0;break;
    case CommandType::SetMacroRoute:project_.macros[c.step].routes[c.value]=c.route;break;
    case CommandType::SetSongFlag:if(c.step){project_.song.enabled=c.value!=0;if(!c.value)arrangement_ui_active_=false;}else project_.song.loop=c.value!=0;break;
-   case CommandType::SetChain:project_.chain=c.chain;break;case CommandType::SetScene:project_.scenes[c.value]=c.scene;break;    case CommandType::SetSong:project_.song=c.song_state;
+   case CommandType::SetChain:project_.chain=c.chain;break;case CommandType::SetScene:
+    if(c.step==1)project_.scene_banks[c.value].set(c.track,c.parameter!=0,c.scene_tone);
+    else if(!c.step)project_.scenes[c.value]=c.scene;
+    break;    case CommandType::SetSong:project_.song=c.song_state;
     if(song_cursor_>=song_display_count())song_cursor_=uint8_t(song_display_count()?song_display_count()-1:0);
     if(!c.song_state.enabled)arrangement_ui_active_=false;
     break;

@@ -51,6 +51,7 @@ Priority is: warning → recording → stop processing → record standby → st
 | Normal performance (PAD, SYNTH, etc.) | Track. When a Kit is selected in PAD, the Kit pads |
 | KEYBOARD / CHORDS | The notes / chords to play. SHIFT+KEYBOARD is the Step chord voicing |
 | STEP | The current 16 steps. While SELECT is held in a Kit, Kit pad selection |
+| SCENE MORPH | Selected pads are armed. Stored, unarmed tracks are assigned. The calibrated strip shows the live position. |
 | CLIP / SCENE | The edited Pattern / selected Scene, and running/reserved configurations |
 | SAMPLER / FX PAD INSERT | Slice / Kit pad. Note-ons from other tracks are not mixed in |
 | Normal pages of ROUTING / AUDIO / Modulation | Track selection. Not lit as if a note had been played when pressed |

@@ -140,6 +140,12 @@ Not all of the sub-labels printed on the pad surface (Undo, Redo, Quantize, etc.
 
 ---
 
+### Page Map
+
+Hold SHIFT + PAGE RIGHT and push 4-D to see all 20 pages. Keep PAGE RIGHT held, turn 4-D to select a destination, then push again to open it. Release PAGE RIGHT before confirming to cancel.
+
+![Page Map](manual/page-map.png)
+
 ## 3. Making your first one-bar song
 
 ### 3-1. A new project and drums
@@ -402,6 +408,17 @@ Playing instrument tracks glide from their current strip values to the incoming 
 ![Scene duplication](manual/scene-duplicate.png)
 
 **Reuse a groove in another song.** Open VARIATION → Top3 GROOVE and press Top5 EXTRACT to capture 16 cells of timing and dynamics. **SHIFT + Top5 SAVE GROOVE** writes the next available file in `GROOVES/`, starting with `Groove-001.grv`. In the destination song, OPEN the file in FILES. Top6 PASTE applies it to the selected track and SHIFT + Top6 APPLY ALL applies it to all tracks. Opening a template alone leaves the project intact.
+
+### Scene Morph
+
+![Scene Morph](manual/scene-morph.png)
+
+1. Dial in the destination sound and mix. In SCENE press **SHIFT + Top6**. Choose the destination Scene with K1.
+2. Press Top4 NONE, then tap pads to arm individual tracks. Top3 ALL arms all tracks. Top5 STORE replaces the Scene’s snapshot with the selected instruments’ base settings. SAVED marks stored tracks. Save the song to keep the snapshots.
+3. Change the sound or level and reopen the panel. Sweep the strip from the starting values on the left to the stored values on the right. Release to hold. For a timed transition choose 1–16 bars with K2 and press Top6 RUN.
+4. Turn on Top2 AUTO and return with Top1 SCENES to start transitions when launching Scenes manually. Quantized launches wait for the launch boundary.
+
+Top7 BYPASS returns to the underlying settings. SHIFT + Top5 clears the selected Scene’s snapshot while keeping its Clip layout. EVENTS undoes a store or clear.
 
 ### Building a Song by hand
 
