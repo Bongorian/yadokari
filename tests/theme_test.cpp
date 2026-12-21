@@ -28,9 +28,9 @@ static double dist565(uint32_t a, uint32_t b) {
  return std::sqrt(double(dr * dr + dg * dg + db * db));
 }
 int main() {
- unsigned floor_failures=0;assert(Theme::kCount == 9);
+ unsigned floor_failures=0;assert(Theme::kCount == 5);
  const Theme& def=Theme::by_index(Theme::kDefault);
- assert(std::string(Theme::name(Theme::kDefault))=="CYBER 2");
+ assert(std::string(Theme::name(Theme::kDefault))=="OCEAN");
  assert(Theme{}.background==def.background && Theme{}.accent==def.accent);
  assert(Theme::by_index(999).accent==def.accent);
  for (unsigned i = 0; i < Theme::kCount; ++i) {
@@ -42,6 +42,8 @@ int main() {
   assert(contrast(t.text, t.background) >= 15.0);
   assert(contrast(t.text, t.raised) >= 9.5);
   assert(contrast(t.secondary, t.background) >= 7.5);
+  assert(contrast(t.accent, t.raised)>=4.5);
+  assert(contrast(t.secondary,t.raised)>=4.5);
   // Semantic colour separation after 565 quantization.
   const uint32_t sem[5] = {t.accent, t.warn, t.danger, t.mod,t.motion};
   for (unsigned a = 0; a < 5; ++a) for (unsigned b = a + 1; b < 5; ++b) if(sem[a]!=sem[b])assert(dist565(sem[a], sem[b]) >= 65.0);
@@ -55,6 +57,6 @@ int main() {
   // Track colour separation.
   for (unsigned a = 0; a < 16; ++a) for (unsigned b = a + 1; b < 16; ++b) assert(dist565(t.track[a], t.track[b]) >= 26.0);
  }
- std::printf("themes (9 exact token sets, contrast + separation floors) passed\n");
+ std::printf("themes (5 exact token sets, contrast + separation floors) passed\n");
  return floor_failures?1:0;
 }

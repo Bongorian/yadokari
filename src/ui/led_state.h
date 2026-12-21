@@ -59,6 +59,7 @@ public:
   if(led.state==LedState::Off || led.state==LedState::Idle)return 0;
   uint32_t color=t.track[led.hue%16];unsigned level=led.state==LedState::Assigned?2:led.state==LedState::Muted || led.state==LedState::MutedPattern || led.state==LedState::MutedBoth?1:3;
   switch(led.state){
+   case LedState::Selected:case LedState::Editing:color=t.accent;break;
    case LedState::Playing:case LedState::Triggered:case LedState::PerformanceActive:color=t.motion;break;
    case LedState::Queued:case LedState::Finalizing:case LedState::Warning:color=t.warn;break;
    case LedState::Armed:case LedState::Recording:color=t.danger;break;

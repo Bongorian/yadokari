@@ -73,3 +73,27 @@ this repository. Official release images are signed with the
 maintainer's release key, so a self-built unit and an official
 image do not cross-update — switching means re-flashing the SD
 card. See the README's "Update signing" section.
+
+## Manuals and screen captures
+
+Run `python3 tools/build-manual.py` with markdown-it-py installed to build
+the offline Japanese manual at `build/manual/user-manual.html`. It uses the
+checked-in gallery. For a fresh capture install Pillow and run from the
+repository root in the normal build environment.
+
+```sh
+ulimit -s 262144
+python3 tools/ui/themes.py
+make -f Makefile -f tools/manual.mk build/manual-render build/ui-visual-capture build/test-insights-rework
+python3 tools/publish-manual-index.py
+build/test-insights-rework build/led-preview.json
+python3 tools/led-legend.py build/led-preview.json
+MGX_VISUAL_EVIDENCE_ROOT="$(mktemp -d)" python3 tools/ui-motion-pack.py
+python3 tools/build-manual.py --publish-assets
+make docs-check
+```
+
+The gallery contains the OCEAN screens and one PAD view per other theme.
+For a local comparison of every screen, run
+`MGX_SCREEN_REUSE_RENDER=1 python3 tools/ui-screen-pack.py` immediately
+after capture and open `build/theme-comparison/screens.html`.

@@ -1,8 +1,8 @@
 #pragma once
 #include "ui/control_descriptor.h"
 namespace groove {
-enum class SceneAction:uint8_t {None,Panel,Auto,All,NoneArmed,SaveTone,ClearTone,Run,Bypass,Store,Follow,LaunchMode,Perform,ClipFollow,PatNext,Undo,Redo,Duplicate,Glide,Peaks};
-constexpr ui::TopWork top_work(SceneAction a){switch(a){case SceneAction::None:return ui::TopWork::Empty;case SceneAction::Auto:case SceneAction::All:case SceneAction::NoneArmed:case SceneAction::Follow:case SceneAction::LaunchMode:case SceneAction::ClipFollow:case SceneAction::Glide:return ui::TopWork::Selection;case SceneAction::Panel:case SceneAction::Peaks:case SceneAction::Perform:case SceneAction::PatNext:return ui::TopWork::Exit;default:return ui::TopWork::Execute;}}
+enum class SceneAction:uint8_t {None,Panel,Scenes,Auto,All,NoneArmed,SaveTone,ClearTone,Run,Bypass,Store,Follow,LaunchMode,Perform,ClipFollow,PatNext,Undo,Redo,Duplicate,Glide,Peaks};
+constexpr ui::TopWork top_work(SceneAction a){switch(a){case SceneAction::None:return ui::TopWork::Empty;case SceneAction::Scenes:case SceneAction::Auto:case SceneAction::All:case SceneAction::NoneArmed:case SceneAction::Follow:case SceneAction::LaunchMode:case SceneAction::ClipFollow:case SceneAction::Glide:return ui::TopWork::Selection;case SceneAction::Panel:case SceneAction::Peaks:case SceneAction::Perform:case SceneAction::PatNext:return ui::TopWork::Exit;default:return ui::TopWork::Execute;}}
 constexpr uint8_t icon_for(SceneAction action){switch(action){case SceneAction::Duplicate:return ui::icons::Copy;case SceneAction::Store:return ui::icons::Store;case SceneAction::Follow:return ui::icons::Follow;case SceneAction::ClipFollow:return ui::icons::Follow;case SceneAction::PatNext:return ui::icons::Forward;case SceneAction::Undo:return ui::icons::Undo;case SceneAction::Redo:return ui::icons::Redo;default:return ui::icons::None;}}
 
 using SceneControl=ui::ControlDescriptor<SceneAction>;
@@ -11,7 +11,7 @@ inline SceneControl scene_button(unsigned index,bool launch_quantized,bool follo
  if(panel){
   switch(index){
    case 0:return shift?SceneControl{"CLEAR",SceneAction::ClearTone,true}:SceneControl{"STORE",SceneAction::SaveTone,mask!=0};
-   case 1:return {"SCENES",SceneAction::Panel,true};
+   case 1:return {"SCENES",SceneAction::Scenes,true};
    case 2:d={"AUTO",SceneAction::Auto,true};d.selected=automatic;return d;
    case 3:return {"RUN",SceneAction::Run,mask!=0};
    case 4:d={"ALL",SceneAction::All,true};d.selected=mask==0xffff;return d;

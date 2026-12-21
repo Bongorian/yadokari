@@ -44,9 +44,8 @@ for name,rows in groups.items():
  records.append({'case':name,'animation':str(animation.relative_to(OUT.parent)),'contact':f'motion/{name}.png','frames':24,'stop_frame':12,'hero_roi':[20,82,460,242],'side':1,'active_hash_count':len(set(hashes[:12])),'quiet_pcm':quiet,'quiet_last_four_hash_count':len(set(hashes[-4:])),'sha256':hashlib.sha256(animation.read_bytes()).hexdigest()})
 (EVIDENCE/'motion-check-errors.json').write_text(json.dumps(failures,indent=2)+'\n')
 if failures:raise AssertionError(failures)
-manifest=ROOT/'docs/manual/screens.json';data=json.loads(manifest.read_text());data['motion']=records;manifest.write_text(json.dumps(data,indent=2)+'\n')
-html=['<!doctype html><meta charset=utf-8><title>Wave 11 measured motion</title><style>body{background:#101017;color:#eee;font:16px sans-serif}img{max-width:100%}a{color:#bca0ff}</style><h1>Actual DSP / Wave 11</h1><p>Host fixture, no physical capture. 24 frames at 33ms, STOP at frame 12. Contact sheet: 0 / 6 / 12 / 23. Source: screens.json.</p>']
-for record in records:html.append(f'<h2>{record["case"]}</h2><img src="{record["case"]}.gif"><p><a href="{record["case"]}.png">Contact sheet</a></p>')
+html=['<!doctype html><meta charset=utf-8><meta name="viewport" content="width=device-width, initial-scale=1"><title>YADOKARI · Display motion</title><style>body{background:#080e15;color:#edf3fa;font:16px sans-serif}img{max-width:100%}a{color:#69b9ff}</style><h1>YADOKARI · Display motion</h1><p>Each loop shows the live display during playback and after STOP. Open a contact sheet to compare four frames.</p>']
+for record in records:html.append(f'<h2>{record["case"]}</h2><img alt="{record["case"]}" loading="lazy" src="{record["case"]}.gif"><p><a href="{record["case"]}.png">Contact sheet</a></p>')
 (OUT/'index.html').write_text('\n'.join(html)+'\n')
 (EVIDENCE/'motion-summary.json').write_text(json.dumps({'cases':records,'checks':'real DSP changes; last four stopped hero ROI hashes identical; headers excluded'},indent=2)+'\n')
 print('Seven real DSP motion fixtures passed; raw frames and hashes retained')

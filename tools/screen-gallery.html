@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>YADOKARI · Screen gallery</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;max-width:1600px;background:#080e15;color:#edf3fa;font:16px/1.5 system-ui,sans-serif;padding:2vw}
+header{position:sticky;top:0;background:#080e15;padding:12px 0;border-bottom:1px solid #40576b;display:flex;flex-wrap:wrap;align-items:center;gap:14px}
+h1{font-size:1.15rem;margin:0 auto 0 0}
+input,select{padding:8px;font:inherit;border:1px solid #40576b;border-radius:5px;color:inherit;background:#101d29;max-width:100%}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,530px),1fr));gap:24px 16px}
+a{color:#69b9ff}main a{padding:8px;border:1px solid #40576b;background:#101d29;text-decoration:none}
+a:hover,a:focus-visible{outline:2px solid #69b9ff}
+img{width:100%;height:auto;display:block;margin-bottom:8px}small{color:#b6c4d4;float:right}
+</style>
+<header><h1>YADOKARI · Screens / 画面一覧</h1>
+<input type="search" aria-label="Search screens" placeholder="Search / 画面を検索">
+<select aria-label="Page"><option value="">All pages / 全ページ</option></select>
+<output aria-live="polite"></output></header>
+<p>Open any screen at full size. 画像を選ぶと等倍で開きます。 · <a href="motion/index.html">Motion / 動き</a> · <a href="../images/ui-led-legend.svg">LED</a></p>
+<main><!-- frames --></main>
+<script>
+const cards=Array.from(document.querySelectorAll('main a'));
+const query=document.querySelector('input'),page=document.querySelector('select');
+for(const name of [...new Set(cards.map(card=>card.querySelector('small').textContent))].sort())
+ page.add(new Option(name,name));
+function filter(){
+ const words=query.value.toLowerCase().split(/[\s-]+/);
+ let count=0;
+ for(const card of cards){
+  card.hidden=(page.value && card.querySelector('small').textContent!==page.value)||
+   !words.every(word=>card.textContent.toLowerCase().includes(word));
+  if(!card.hidden)count++;
+ }
+ document.querySelector('output').textContent=count+' / '+cards.length;
+}
+query.oninput=page.onchange=filter;filter();
+</script></html>

@@ -20,6 +20,7 @@ int main(int argc,char** argv){
   if(fixture==6){p->tracks[0].compressor[0]=.06f;p->tracks[0].compressor[1]=6;p->tracks[0].compressor[3]=10;p->tracks[0].compressor[5]=1;}
   auto e=std::make_unique<Engine>();auto u=std::make_unique<Performance>(*e,*p);auto screen=std::make_unique<UiRenderer>();require(e->stage_project(*p));u->project_loaded();u->set_mode(UiMode::Synth);
   std::vector<int16_t> loop(48000);for(unsigned i=0;i<loop.size();++i)loop[i]=int16_t(12000*sinf(6.283185307f*220*i/48000));
+  if(fixture==3)require(u->encoder_push() && u->synth_monitor()==Performance::SynthMonitor::Scope);
   if(fixture==5){AudioLane lane;lane.kind=TrackKind::Looper;lane.clips[0].asset=0;lane.clips[0].frames=loop.size();WavView view{reinterpret_cast<const uint8_t*>(loop.data()),uint32_t(loop.size()),48000,1};SampleMetadata metadata;metadata.frames=loop.size();metadata.rate=48000;metadata.bits=16;metadata.channels=1;require(u->set_audio_lane(0,lane,false,0,view,metadata));u->set_mode(UiMode::Perform);for(unsigned i=0;i<5;++i)u->encoder_direction(0x08);require(u->audio_page());require(u->play());}
   else{Command note{CommandType::MidiInput,0,60,0x90};note.scalar=110;require(e->submit(note));}
   if(fixture==4 || fixture==6){u->set_mode(UiMode::Effects);require(u->soft_key(fixture==4?3:2));}

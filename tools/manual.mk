@@ -6,7 +6,7 @@ build/manual-render: build/manual-render.o build/test-core-engine.o $(HOST_SUPPO
 .PHONY: manual-screens
 manual-screens: build/manual-render
 	UBSAN_OPTIONS=halt_on_error=1 ./build/manual-render
-	@echo "Current renderer frames and controls are in build/manual-*; archived v386 manual is unchanged."
+	@echo "Current renderer frames and controls are in build/manual-*; use tools/publish-manual-index.py to update documentation."
 
 build/ui-visual-capture.o: tools/ui_visual_capture.cpp $(DEMO_HEADERS)
 	$(CXX) $(HOST_FLAGS) -O0 -Wall -Wextra -Werror -Wno-unused-parameter -Wno-unused-variable -Wno-unused-local-typedefs $(SAN) -c $< -o $@

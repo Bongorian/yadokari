@@ -4,6 +4,12 @@ Honest, release-time facts about what YADOKARI does not do (yet).
 No test records live in this repository — this page is the whole
 story, kept current per release.
 
+## Pad LED preview
+
+The MK3 receives indexed colours at three brightness levels. The LIGHTS
+preview and the documentation swatches approximate those values. The
+controller and display can differ in hue and apparent brightness.
+
 ## Scene Morph
 
 - Snapshots cover instrument base values. Audio lanes, samples, routing,

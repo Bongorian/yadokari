@@ -1,14 +1,22 @@
-# YADOKARI — device start
+# YADOKARI first start
 
-This card runs on a Raspberry Pi 4 or 5 (4 GB RAM or more) as a bare-metal AArch64 Circle instrument — not Linux, and not Native Instruments software.
+## Connect and play
 
-Connect MASCHINE MK3 to Pi USB-A with suitable power. Connect LINE OUT to monitors and PHONES for Cue. Start at low monitoring volume. PAD MODE plays sounds; STEP edits notes; PLAY/STOP controls transport.
+1. Connect the MASCHINE MK3 to USB-A on a Raspberry Pi 4 or 5 with at least 4 GB RAM. Power the Pi and controller as described in the [hardware guide](hardware.md).
+2. Connect LINE OUT to your monitors and PHONES for cueing. Begin with the volume down.
+3. Press PAD MODE and tap a pad. Use STEP to edit notes and PLAY or STOP to control playback. BROWSER opens the preset and kit library.
+4. To find another page, hold SHIFT + PAGE RIGHT and push the 4-D encoder. Turn, then push again. Release PAGE RIGHT to close the overlay.
 
-FILE opens FILES. Press Top7 PROJECT, then Top3 NEW to start a song. SAVE writes the current song; NEW followed by SAVE asks for a name. SAVE AS creates another named song. OPEN selects an existing song. Wait for the completion message before switching off. COLLECT gathers the song and its referenced samples; copy the entire export folder.
+## Save a song
 
-SETTINGS → SYSTEM → FILE TRANSFER opens file transfer over Ethernet (Wi-Fi is disabled in this build). Press START, then open the displayed address and enter the connection code. Add files to their automatic content shelves, download or delete user content. BROWSER or CLOSE ends transfer; the mode also expires after ten minutes. Playback is stopped during transfer.
+Press FILE → Top7 PROJECT → Top3 NEW. SAVE asks for a name on the first save. SAVE AS creates a separate song. OPEN recalls one. Wait for the completion message before powering off. To move a song and its samples, use COLLECT and copy the entire export folder.
 
-USB-C and Ethernet provide private development/update control, not general PC audio, MIDI or disk sharing. Online updates preserve DATA and recovery. Do not rewrite the whole card for an ordinary update.
+## Transfer and update
 
-Manual, build instructions and known limitations:
+- **Ethernet** — Connect to the same network as the computer. Open SETTINGS → SYSTEM → FILE TRANSFER and press START. Open the displayed address and enter the connection code. Use CLOSE before playing again.
+- **USB-C** — Follow the [USB transfer instructions](reference/usb-files.md). The file tool communicates directly with the firmware.
+- **Firmware** — Use the [signed update procedure](firmware-updates.md) to preserve DATA and recovery. Writing an entire SD image replaces the contents of the card.
+
+[User manual](user-manual.md) · [日本語マニュアル](user-manual.ja.md) · [Known limitations](known-limitations.md)
+
 https://github.com/Bongorian/yadokari/tree/main/docs

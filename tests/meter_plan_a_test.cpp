@@ -84,7 +84,7 @@ int main(int argc,char** argv){
  {
   perf->set_shift(true);assert(perf->soft_key(5));perf->set_shift(false);
   assert(perf->scene_panel() && perf->soft_key(3) && !perf->scene_mask());
-  assert(perf->pad(12,0x10,900));perf->pad(12,0,0);
+  assert(perf->pad(12,0x10,900));perf->pad(12,0x20,0);
   assert(perf->scene_mask()==1 && perf->soft_key(4));
   assert(p->scene_banks[0].mask==1);
   perf->set_shift(true);assert(perf->soft_key(4));perf->set_shift(false);
@@ -139,5 +139,5 @@ int main(int argc,char** argv){
  // ink or motion. These are real Engine input/limiter values, not UI injection.
  p->routing.monitor=1;p->routing.monitor_bus=1;p->routing.main=1;assert(engine->stage_project(*p));engine->render(pcm,0);perf->project_loaded();assert(!perf->mixer_peaks() && perf->loudest_track()==kTracks);for(unsigned block=0;block<200;++block){for(unsigned n=0;n<64;++n)assert(engine->receive_audio(1.5f,1.5f));engine->render(pcm,64);perf->animate(4000+(block+1)*64/48);perf->poll();}assert(perf->visual().input_lr[0]>=1 && amount(perf->visual().master_peak)>11.f/12);
  for(unsigned ti=0;ti<ui::Theme::kCount;++ti){const auto& theme=ui::Theme::by_index(ti);auto settings=perf->device_settings();settings.theme=uint8_t(ti);assert(perf->set_device_settings(settings));perf->set_mode(UiMode::Mixer);screen->invalidate();screen->draw(*p,*perf);assert(count(*screen,1,258,51,76,3,theme.danger)>0 && count(*screen,1,258,57,76,3,theme.danger)>0 && count(*screen,1,385,54,85,4,theme.danger)>0);assert(!count(*screen,1,385,54,85,4,theme.motion));if(argc>1)capture(*screen,out/(std::to_string(ti)+"-clip.ppm"));}
- std::printf("Meter Plan A: %u normal/warn/clip pixel cases,9 themes x7 kinds, held-only motion/clip priority, unchanged geometry and real DSP MIXER/header frames passed\n",checks);
+ std::printf("Meter Plan A: %u normal/warn/clip pixel cases,5 themes x7 kinds, held-only motion/clip priority, unchanged geometry and real DSP MIXER/header frames passed\n",checks);
 }

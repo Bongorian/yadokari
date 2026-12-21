@@ -1,9 +1,13 @@
 {
   "renderer": "tools/manual_render.cpp",
   "physical_images": false,
-  "default_theme": "cyber-2",
+  "default_theme": "ocean",
   "themes": [
-    "cyber-2"
+    "ocean",
+    "iris",
+    "bloom",
+    "citron",
+    "mono"
   ],
   "frames": [
     {
@@ -12,9 +16,19 @@
       "engine": 11,
       "engine_page": 0,
       "title": "PAD",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "pad.png",
-      "sha256": "c772768e193adb1fe88b0d398e592a33cd8054456bd0291c8ba01698e423321a"
+      "sha256": "58935514cf8d4632435f8ef2a07f5b6c56e8dc23ca519e00a4cfe4bbc4e1769e"
+    },
+    {
+      "page": "page-map",
+      "mode": "PAD",
+      "engine": 11,
+      "engine_page": 0,
+      "title": "PAD",
+      "theme": "ocean",
+      "file": "page-map.png",
+      "sha256": "ba21528aac94f9f03f034df46c07f26f7a85633729194ace23c47861483034fd"
     },
     {
       "page": "step-attributes-shift",
@@ -22,9 +36,9 @@
       "engine": 6,
       "engine_page": 0,
       "title": "STEP",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "step-attributes-shift.png",
-      "sha256": "fa0ff874630a8a98bbd434bac553096de347c7741ac4018caa4257347dfed6e5"
+      "sha256": "c935b035875855a5f2c04de201235b68c275ad46e90df6e35be67086afdfb276"
     },
     {
       "page": "step-attributes",
@@ -32,9 +46,9 @@
       "engine": 6,
       "engine_page": 0,
       "title": "STEP",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "step-attributes.png",
-      "sha256": "fd6189bd8c7a5207b18428124c209523e9e7382544e508cbe3733f43c04eb9cf"
+      "sha256": "b2f9ce7409036302b736b4751fa01a788e516d19035d200026dfd3fff60eb727"
     },
     {
       "page": "step-attributes-overview",
@@ -42,9 +56,9 @@
       "engine": 6,
       "engine_page": 0,
       "title": "STEP",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "step-attributes-overview.png",
-      "sha256": "480bf9db895b902504e50d0be406076fcb25788d9494ab0ef4fc61eab860391c"
+      "sha256": "bb324d0a8af48a42ca6d8377d2d7c3ad92fc7aefeb1b411637b03a2bb7d82d49"
     },
     {
       "page": "tracker-attributes",
@@ -52,9 +66,9 @@
       "engine": 6,
       "engine_page": 0,
       "title": "STEP",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "tracker-attributes.png",
-      "sha256": "6abd5c82da28a0e54a1e61b84edbfbdd5d00546f38fe3392b1fbb1ffd9090d26"
+      "sha256": "e5312c6be3e39d6348693451d445a3867f03c2e5d41b0bae199ad5bd1c03d6a2"
     },
     {
       "page": "step",
@@ -62,9 +76,9 @@
       "engine": 11,
       "engine_page": 0,
       "title": "STEP",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "step.png",
-      "sha256": "0177be81627fc4043d0e2ff6ced5343745127951de610758d8aa90870994a8f1"
+      "sha256": "3df25fbce2241df4aeae66cf5a6984da4ba33efb1221d10e56b9e036b0e619c1"
     },
     {
       "page": "step-shift",
@@ -72,9 +86,9 @@
       "engine": 11,
       "engine_page": 0,
       "title": "STEP",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "step-shift.png",
-      "sha256": "f6a5366c5323e279341e9673ce698c20796d02db92536f85345a59f912faa988"
+      "sha256": "e03f1e10025f0f48d91abcc6e6ac01c819773f0984d3ff859121626e08170faa"
     },
     {
       "page": "tracker",
@@ -82,9 +96,9 @@
       "engine": 11,
       "engine_page": 0,
       "title": "STEP",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "tracker.png",
-      "sha256": "eba0fdb5198ed5bfa429eb4ba0e4434bae10989ace869664703417ddc9b382eb"
+      "sha256": "4cc4b4d3fba2e2ebef3b021ed86492f85de1d5f1850e6c472e7eccaa2e775710"
     },
     {
       "page": "tracker-overlay",
@@ -92,9 +106,9 @@
       "engine": 11,
       "engine_page": 0,
       "title": "STEP",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "tracker-overlay.png",
-      "sha256": "978ff894eea065c1a7347094b21adb5ec370ff6382c14ae57dbc590cd92c0d7c"
+      "sha256": "183c0c734137f42a85a87a1ddbc916c4393377000ee93cc5d5e9f4fd986c692e"
     },
     {
       "page": "tracker-multitouch-overlay",
@@ -102,9 +116,9 @@
       "engine": 11,
       "engine_page": 0,
       "title": "STEP",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "tracker-multitouch-overlay.png",
-      "sha256": "eb09ed896800feb530ae3fd5466e61ff2ce66d122641f3fdff36562d61c6a5f1"
+      "sha256": "01eb9c439eb1baa1634993e4d5798816a4e8d2fab05959450719255fd5ed8558"
     },
     {
       "page": "step-help",
@@ -112,9 +126,9 @@
       "engine": 11,
       "engine_page": 0,
       "title": "STEP",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "step-help.png",
-      "sha256": "5071fc751676b3d0f4b605adb75f3c95c7284614ef8594faee84db8e843c7766"
+      "sha256": "e122874007c498a7bd9c3c9e7b02d45bb05cdec637bbbdeda258f322060c6d20"
     },
     {
       "page": "synth",
@@ -122,9 +136,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "synth.png",
-      "sha256": "70541b201abba47e9721723cf9e5cc3890021a9fea3bfed66c559fb3c909ef78"
+      "sha256": "fc910d5dbc742feb302c5859bc064d21478b7966359f6d5d0da61cd396a23437"
     },
     {
       "page": "source",
@@ -132,9 +146,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "ENGINE",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "source.png",
-      "sha256": "d194523152daaf839e5cf7e93bf682cea698d431386cd3875b490a3225c303e2"
+      "sha256": "bb4810b6124c59a05b2db7179a50811cd4453a8607598d2db2f910bd4ba6e6af"
     },
     {
       "page": "engine-sounds",
@@ -142,9 +156,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "ENGINE",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-sounds.png",
-      "sha256": "ba5d531de005a2e91bb92f1029c28ae436385ac4e4b2ea1ec4ef358fbce3398c"
+      "sha256": "33506317f1a4c2ebabfcc4d8978862727605c0fabab3604daa153f190e6048a2"
     },
     {
       "page": "presets",
@@ -152,9 +166,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "PRESETS",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "presets.png",
-      "sha256": "025124fb1db5b32475cdac1b4e56c750569f82cd4621740783f5827d652ca3a2"
+      "sha256": "0e25abfdd6ca1cb46ab8be69bea1d0086dcc28cf53725017c37bf675bd482cd0"
     },
     {
       "page": "kits",
@@ -162,9 +176,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "KITS",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "kits.png",
-      "sha256": "d4c8c8c2025239ce3a5452663539b4f52b896241170f387bde878bf85858b75e"
+      "sha256": "be10bf25cbf540141273dc8f6fbaf571d5bcb0e6c98be3262ae617c8b4a9d240"
     },
     {
       "page": "engine-no-sounds",
@@ -172,9 +186,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "ENGINE",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-no-sounds.png",
-      "sha256": "09c6e15c1f65f1a81eeff2dc8cd6ab63ad36da15165e783bd24efa3cc09a2d11"
+      "sha256": "0b18a9595a7b088f0e352f2fac8f2d4b0e275adc5abf4d7c5e6e1e6baeeebefd"
     },
     {
       "page": "new-templates",
@@ -182,9 +196,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "NEW PROJECT",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "new-templates.png",
-      "sha256": "844d4da24bcb2ed5f67e2a79c1796b549391bd6b8668ef8be070bec97864c06f"
+      "sha256": "36deaab9ee3119bc9537a6611359bd1793c0d557cd9b74330036704f87a78ccb"
     },
     {
       "page": "keyboard",
@@ -192,9 +206,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "KEYBOARD",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "keyboard.png",
-      "sha256": "98d35566bdee930fc89e2d92b3b51465e57e9cda69b9f86da28f8144ae7bcce5"
+      "sha256": "4aa80519701fda6d48825d59367148a74fb7dd905b93bc1f567e0da10c851ecb"
     },
     {
       "page": "chords",
@@ -202,9 +216,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "CHORDS",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "chords.png",
-      "sha256": "c710fcc061a8dce5bcf52bf54e82ce5707506e9fbddddb699e7898e53605e5ea"
+      "sha256": "be61b2ee1dcfccd01e5367f4d9a0a9782988b43a0515769cac2634f5e3cfeed8"
     },
     {
       "page": "clip",
@@ -212,9 +226,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "CLIP",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "clip.png",
-      "sha256": "261830995fe24dd936bce7a6b96d97c45434b846214308f8b1bb89ede2e5ed2d"
+      "sha256": "62c8a08a072f22be9eb52a37e01c50dfe5ce477736907fd71e1a7456c4fac318"
     },
     {
       "page": "clip-copy-scope",
@@ -222,9 +236,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "CLIP",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "clip-copy-scope.png",
-      "sha256": "a916807dab84df1b1e814dbcf311fbdba0d9c6e9ca58751d3756cd28be8c886d"
+      "sha256": "e041669b8c12748de30ec3e9db7f8efa76d826e7b191a057ffd8d5d8c0e4b261"
     },
     {
       "page": "clip-variation",
@@ -232,9 +246,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "CLIP",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "clip-variation.png",
-      "sha256": "6262ce46a85ef77c42e096e1022347d3052d6fcf732f2c7e7b39399850129ece"
+      "sha256": "a48a87bde3b65d1c73b19a061c678d77552af93d3161b8729a2d1a433d028c90"
     },
     {
       "page": "clip-follow",
@@ -242,9 +256,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "CLIP",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "clip-follow.png",
-      "sha256": "fd29c1a5bdd6d3c356c224166e66d92db3f2c1f9400ead9dcea2fabece6f555f"
+      "sha256": "1306966495911f02a43ecb2234084e564184bb2bf54446acb982422b5e23afa1"
     },
     {
       "page": "scene",
@@ -252,9 +266,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "SCENE",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "scene.png",
-      "sha256": "e99c9daf940ec93b9b773201c14207d8b7e11b72f174df6042cdcb15316fd43b"
+      "sha256": "442128e6f35e6dcb50191e65b566d8e440ad8fe755010491f9469dbb2012595e"
     },
     {
       "page": "scene-duplicate",
@@ -262,9 +276,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "SCENE",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "scene-duplicate.png",
-      "sha256": "f6e48fe59693120e7d2d7da5eb8c8116abd75556fdd32203137d26c402a8f8ed"
+      "sha256": "fd16ecae383d505b598a1c9a09c241c5173939b941a7d9ef6d3fa741a0015ce1"
     },
     {
       "page": "scene-varied",
@@ -272,9 +286,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "SCENE",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "scene-varied.png",
-      "sha256": "66dea32e465d0da272f7869776352d47a890052cc171ffe1565600b15785e421"
+      "sha256": "50e415d82f1c6dbe45fc1f64ecbb832b77011792ffa786034c92eadf1939a5c9"
     },
     {
       "page": "song",
@@ -282,9 +296,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "SONG",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "song.png",
-      "sha256": "05545d695ad1e32359ecd71d12f6031ab1cc609af173c39eccfb1ebe7b4d9cf0"
+      "sha256": "4966e4f390042cd5262784f5253d5680ca80320dc2ab6e5f55910416b649441f"
     },
     {
       "page": "song-empty",
@@ -292,9 +306,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "SONG",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "song-empty.png",
-      "sha256": "05545d695ad1e32359ecd71d12f6031ab1cc609af173c39eccfb1ebe7b4d9cf0"
+      "sha256": "4966e4f390042cd5262784f5253d5680ca80320dc2ab6e5f55910416b649441f"
     },
     {
       "page": "song-skeleton",
@@ -302,9 +316,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "SONG",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "song-skeleton.png",
-      "sha256": "62ede8336b4e33ece882dee5c440ce4ac7dcc5603851f3261110065e79810033"
+      "sha256": "014900a17cdd15f8cd922f6145978ebb7804dd23464fc844d8190fc27b8dbfa7"
     },
     {
       "page": "song-sections",
@@ -312,9 +326,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "SONG",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "song-sections.png",
-      "sha256": "c85125860298d591b6990b4416b8eeedca0e70bb27078767cca38e3bcef0f349"
+      "sha256": "1d96ea13b7073c9c26882d0d0bf1eff526097ce3e70f08d927389a52b6acfdd5"
     },
     {
       "page": "song-snapshot",
@@ -322,9 +336,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "SONG",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "song-snapshot.png",
-      "sha256": "6cca374706f3fab8cbb7173a3be241c27aef1e4a1161f7f9dfdc14343c13cb92"
+      "sha256": "70ff4e9dff06b6f060ec7d1480bf308c401441a7eb26dbb969611cc3bc437e43"
     },
     {
       "page": "song-take",
@@ -332,9 +346,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "SONG",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "song-take.png",
-      "sha256": "af101bbcc162edb8cd55c5a4ff559e212df8aacebe965e06bd0932ef7003300d"
+      "sha256": "e45eb25fc470b267ff05ebb34a638148d04e5487c06912b94da02a18b607f69b"
     },
     {
       "page": "mixer",
@@ -342,9 +356,29 @@
       "engine": 4,
       "engine_page": 0,
       "title": "MIXER",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "mixer.png",
-      "sha256": "6df5061911bbd4860bdf3e85ef590a625309ed0563ba7a1aae8ebfd4721a7a01"
+      "sha256": "6135348f94c2db590585e5e5b19f6c92b7b10e7258a2533314984675e9b1d3b8"
+    },
+    {
+      "page": "peaks",
+      "mode": "MIXER",
+      "engine": 4,
+      "engine_page": 0,
+      "title": "MIXER",
+      "theme": "ocean",
+      "file": "peaks.png",
+      "sha256": "e303771e909a8621633a02f6c4c4fdbb3044f94f539113064900b24388a4907c"
+    },
+    {
+      "page": "master",
+      "mode": "MIXER",
+      "engine": 4,
+      "engine_page": 0,
+      "title": "MIXER",
+      "theme": "ocean",
+      "file": "master.png",
+      "sha256": "7274223cd5d9273c01e99f5f81b620ebf0d300685c05d5bf83b4b18252fb2222"
     },
     {
       "page": "fx",
@@ -352,9 +386,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "FX",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "fx.png",
-      "sha256": "bb9f466e19f70c964b03db34998e83d2964c65022343f386ba186b3573bd8b98"
+      "sha256": "f380edeca1220fe822875163e5ef1a970d9cc86f68804edd6a7e4b13eb7883c8"
     },
     {
       "page": "inserts",
@@ -362,9 +396,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "FX",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "inserts.png",
-      "sha256": "578745e4032aafe451517fb6640df9bfc61cecf48bf74944a406748fccb4ef8c"
+      "sha256": "6bfafb1a078c26bde1ab641bf05f5e49138c615a6bf0b45f6ddcc659ff213d1b"
     },
     {
       "page": "insert-0",
@@ -372,9 +406,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "FX",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "insert-0.png",
-      "sha256": "36b859656e6766b89b9f48d248acd7cdcd555abe727f0bd65996663f07946e79"
+      "sha256": "d3b6761cf230c233debce5794cae1b2b8463f13dc4144efba75fb44099b52224"
     },
     {
       "page": "insert-1",
@@ -382,9 +416,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "FX",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "insert-1.png",
-      "sha256": "b1ac0ae463d7b70ca9ae0185173de6de598636614cc093a76e0d1668af1ca0b1"
+      "sha256": "37df1bd84855397b1f9d47b1c428c010c0f2a8a5e3fe2b4ef87f06b417eadd43"
     },
     {
       "page": "insert-2",
@@ -392,9 +426,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "FX",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "insert-2.png",
-      "sha256": "c71bc73901361ff42eb2811ab58587215a4c54ae81996f1f1ffba405fb8a1fec"
+      "sha256": "89bf78931f9a1c8bd66638aec54f1590c87fce95651b33ba6d50ccd1c08c4482"
     },
     {
       "page": "insert-3",
@@ -402,9 +436,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "FX",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "insert-3.png",
-      "sha256": "ceee62a7a0b3c8c4a178522fb2807e2802ba0b59d28f74c69eba65133cbdcced"
+      "sha256": "f07c05c9ddbc6c0c08191ac9466ac1dbc7cafd0b7637095e0a036c060be713c2"
     },
     {
       "page": "insert-4",
@@ -412,9 +446,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "FX",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "insert-4.png",
-      "sha256": "fec17b6b91178e6fb24b3929c317199113181755f449ce85c6c4f7cb1e555fdd"
+      "sha256": "1b79c385d9dd9c49e8a44c2f6e16db02893442841d4ed8c1bae59a9c27bf089e"
     },
     {
       "page": "insert-5",
@@ -422,9 +456,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "FX",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "insert-5.png",
-      "sha256": "f2ae1ce3797317e217b9a53a67555ff311fd7da7e1b6c69eed073bb3f1ee1531"
+      "sha256": "6c88d9889ef7b2d64c0879983a0403d47d23943ff8dad575783316f39e3ad202"
     },
     {
       "page": "insert-6",
@@ -432,9 +466,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "FX",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "insert-6.png",
-      "sha256": "593189a95f815969cfd0e28856ea7b2ad0f09ab5c1e9e12abbee64e222453608"
+      "sha256": "dcbcfbd8a6e708035c290656238629bd7256c8869424231d2a9d207ab1e05e32"
     },
     {
       "page": "insert-7",
@@ -442,9 +476,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "FX",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "insert-7.png",
-      "sha256": "697a90b071b9918938796914c5edac5a72b4c0173f8d987da884c4cce1bae194"
+      "sha256": "37c8b7804201385252845a21422afaa1f01793f3602790b5b388beb4516ec869"
     },
     {
       "page": "insert-8",
@@ -452,9 +486,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "FX",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "insert-8.png",
-      "sha256": "7036985ca7fd7ed14789621579057f75ce0fccf3168d235b17cc42c120178abd"
+      "sha256": "72daa2d87578b16f00cf56c6aaffbe5a445fed4473cfbe5df0cba56eb3d51975"
     },
     {
       "page": "insert-9",
@@ -462,9 +496,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "FX",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "insert-9.png",
-      "sha256": "a78f5a79d698cfb49245e8ff9a8517af2af39876d34d58461ee0dd6714c59c1a"
+      "sha256": "c1f9a6430fdd5e413907065699fd2bfa762c066b7a7e09865dab2237b90006c2"
     },
     {
       "page": "insert-10",
@@ -472,9 +506,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "FX",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "insert-10.png",
-      "sha256": "de3304e9e46f04e6ea4e578ce53e3a6e05a48a1875bd94d31d730f3d39e8fb60"
+      "sha256": "9888a4d07cb7090162623f626443a8474526ca251193f50e354719f012ed275e"
     },
     {
       "page": "insert-11",
@@ -482,9 +516,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "FX",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "insert-11.png",
-      "sha256": "dd01fe381f7fd9189361f015bc7ea41b794b241ad5d4705a6070d79c9c8fa796"
+      "sha256": "99f6d6a2b3ae6ab5da11258ce6efebd2716771df5df02cc6bc904110bcfe311d"
     },
     {
       "page": "insert-12",
@@ -492,9 +526,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "FX",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "insert-12.png",
-      "sha256": "8f4e6f1bb1d39ec97405567218261ae6140f861eb831dadb6fde3e948ecc40ec"
+      "sha256": "226b4dec623ced0623c8c614a566fdf9661eb63f1490f6a7a80d9627dfe0803a"
     },
     {
       "page": "insert-13",
@@ -502,9 +536,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "FX",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "insert-13.png",
-      "sha256": "0d76bdea34c365d5c6fd2be00a24b052b21ca4cc2b2803e27a4a209c8b63530e"
+      "sha256": "1082652506036f042547545d60361258508fa83b81a93f4950067a12b9d7f2d6"
     },
     {
       "page": "insert-14",
@@ -512,9 +546,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "FX",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "insert-14.png",
-      "sha256": "a78594d1e2b492a28e12ca03bbac50cf6fdb8ad9aa479bfd014472a731ebe8e7"
+      "sha256": "d9d037b37c4337c50dd017948b6c1d99b3d3ec0511e874742761ea8b41a9b21c"
     },
     {
       "page": "insert-15",
@@ -522,9 +556,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "FX",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "insert-15.png",
-      "sha256": "adbc033e7818bae0d8daf5d2d6ac3c380fcbda90656f59db460013a048411517"
+      "sha256": "e58779cf37b37439601975ee1d595b8da76bede5aff3e231225fa9aff71191d4"
     },
     {
       "page": "insert-16",
@@ -532,9 +566,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "FX",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "insert-16.png",
-      "sha256": "8ab697eb92b624a2a4fe7f471cb9f8d73192aa6be894685e7a3f257f51a64099"
+      "sha256": "716255b9b55314dc18f06c6ba9212a62ab202cc36d97c3368520876159e55482"
     },
     {
       "page": "insert-17",
@@ -542,9 +576,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "FX",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "insert-17.png",
-      "sha256": "4ba9c638be613a801ce92e7558a8bf9dc976c8ee6731048e6fd4c2a419eb7211"
+      "sha256": "ef1f9032b71d135929dae4d07de2e90c9907314c1f089f73286eaac0e5375a01"
     },
     {
       "page": "insert-18",
@@ -552,9 +586,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "FX",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "insert-18.png",
-      "sha256": "c7569b14a59b5a74f510455b6c980c53ed8f75f2edf7c205cd6f06513822e455"
+      "sha256": "507ef3fd28bcafd182721b3c1c24db88e3d972d8b91b43efa1f450c4b9a96ea8"
     },
     {
       "page": "insert-19",
@@ -562,9 +596,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "FX",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "insert-19.png",
-      "sha256": "adfa1cecb9a85a000c79d23b565704bbcdd51a297e10bb4ad468474a7f3f79f9"
+      "sha256": "dbcadf3a5a097e06b6564dbf4c251dd6fe3c91e122b37a07045c5ae6ff67bad0"
     },
     {
       "page": "compressor",
@@ -572,9 +606,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "FX",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "compressor.png",
-      "sha256": "3cb12a652ab2fa7ebe7f0ee3acc3011d3da78a98c3a8e65752aa0e7d86d71f45"
+      "sha256": "cc6849f81d812bce69d4ca20622cbdd453ad5ef8bad3979884fff1b3a774886e"
     },
     {
       "page": "automation",
@@ -582,9 +616,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "MODULATION",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "automation.png",
-      "sha256": "57a58388ff8bc3b07c1815d571b8fb7cb3e1263235fb817d073479e3b0411b36"
+      "sha256": "3e147cadda944611591e1380a7eb99f490f2eb39fd0e2baf4a12a8357696726d"
     },
     {
       "page": "macro-map",
@@ -592,9 +626,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "MODULATION",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "macro-map.png",
-      "sha256": "16f74ad3348cf12492976d04ec56598eeb05dbcd0ef1bb21316c2f063f1d2db3"
+      "sha256": "c65a7b74d1980efc898e4096eb62699428ca2f1c01eccfcad416d75edc895beb"
     },
     {
       "page": "midi",
@@ -602,9 +636,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "MODULATION",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "midi.png",
-      "sha256": "cab4041deeb34946a6387d21ed07997ec7b75ad55fa0535bd93ee8629f167174"
+      "sha256": "f4fd0684a1f8b28b156377319912711e2874898a1ed8c725ebda61921781ca1a"
     },
     {
       "page": "midi-input",
@@ -612,9 +646,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "MODULATION",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "midi-input.png",
-      "sha256": "4bfa33e583af60d22aad6947b7bbdf97fd3b00d93fd335d531acffad9efa5769"
+      "sha256": "f0f0c6c9e18c4b79d36b43bc23fc01aa27d01d913f163bdff435cfe427d253a2"
     },
     {
       "page": "nrpn",
@@ -622,9 +656,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "MODULATION",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "nrpn.png",
-      "sha256": "b4790bcd87a5d09564034dd061d53a0125b87ad587981d9c632c8d9619155294"
+      "sha256": "4f7f14f167195189c1417234e57a155f2fabe7e3e057e93e9a45245061016b01"
     },
     {
       "page": "perform",
@@ -632,9 +666,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "A/B MORPH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "perform.png",
-      "sha256": "6d481dd4423311f742264732a54b717632f14bac74185c415a5926f6eef632f9"
+      "sha256": "b296290699a792146c833b1f433e9320e8f124ebb99a04021191276d0bd42419"
     },
     {
       "page": "macros",
@@ -642,9 +676,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "MACROS",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "macros.png",
-      "sha256": "5bf0bc0fc966fbf471a341b55a9d38ca770462a0a3f79ba3af2da702818b4008"
+      "sha256": "e74ff009fd8d5126e3ee1f91c2e3e83436fba7b013b9c1010125a3b117051d66"
     },
     {
       "page": "live-fx",
@@ -652,9 +686,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "LIVE FX",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "live-fx.png",
-      "sha256": "2c39255465897e0c47874a30825a3c9b86cf0b30e87e2b421d5895b7f1350b23"
+      "sha256": "012f4d6db3572653ccb561c894fc0e1db1c716c14d483da34df5caab82e93051"
     },
     {
       "page": "live-fx-bank-2",
@@ -662,9 +696,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "LIVE FX",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "live-fx-bank-2.png",
-      "sha256": "da70c58dfdbbf68f5a09e1de4f31d4cfd3bb0a91776249fb75a52f5280b86799"
+      "sha256": "a1637524afd9c8a4196370e02cc6d7097fc08dfd0e05c07db563a13c5a674060"
     },
     {
       "page": "live-fx-pitch",
@@ -672,9 +706,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "LIVE FX",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "live-fx-pitch.png",
-      "sha256": "6985589864ca640acb66c24f59ec940eb6f25ab9d8c4eed1ca5f51cfc07901c3"
+      "sha256": "a8e6cd1ec114e991b2470855e98d56233a41bb7759c709ed789e8040527daf16"
     },
     {
       "page": "gesture",
@@ -682,9 +716,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "GESTURE",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "gesture.png",
-      "sha256": "4b54887ae55eaa1b91dafe7c47d54f6d8ba758f02b89780fbb08563829353b9f"
+      "sha256": "ef52d35f82d8483b53d4a4d8fb3b2eec8fc07066e1d69751fe9a70233bf78287"
     },
     {
       "page": "mutation",
@@ -692,9 +726,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "MUTATION",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "mutation.png",
-      "sha256": "6f8387a74929eb42798aa3e5cfbbe02cd6214e65db40c2fa3feb07bdc5f57f69"
+      "sha256": "d970ee52813177575b7fce743344ad588e948a940ac15c44d7119f4a327d6f4f"
     },
     {
       "page": "vocoder",
@@ -702,9 +736,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "VOCODER",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "vocoder.png",
-      "sha256": "4d16c1fa2017f9b69326f263f5e8639bdfd8a41b762b57f6ecc1bd44201d6362"
+      "sha256": "e556b1b99d9c2aa62219a9bc5e5033717fa9140e831b2f2b00f6be92972f7e14"
     },
     {
       "page": "live-tools",
@@ -712,9 +746,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "LIVE TOOLS",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "live-tools.png",
-      "sha256": "33341856eeefb08f612e2b66c91d520d4f29faf8fa31027899f69a2c79a342b5"
+      "sha256": "396c8351523976379f6482ac0a569c791a3ef81497e72ace863a1c1469218a51"
     },
     {
       "page": "live-tools-help",
@@ -722,9 +756,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "LIVE TOOLS",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "live-tools-help.png",
-      "sha256": "13b29dc46b37bc177dbf74462442c53dc44f98dcd38d9d5af569a7236d7677d3"
+      "sha256": "e2667d15df2792a4e453a440b1943414410bb71d0c568983cf9660a1fa58f011"
     },
     {
       "page": "live-tools-help-controls",
@@ -732,9 +766,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "LIVE TOOLS",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "live-tools-help-controls.png",
-      "sha256": "29bff49bbccc29fbd7e4bb3c260591f23699f0b57a2e02a4dc5eb3f8409b9f2a"
+      "sha256": "955e68abcb1fc9dcf4474115c0c6423dfd46d782e2cfb2e530346b49ad998994"
     },
     {
       "page": "recording",
@@ -742,9 +776,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "RECORDING",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "recording.png",
-      "sha256": "040b77e8677fd20fcce71057a3330f6431adbc7d67d457b5a5efd4e783648ea9"
+      "sha256": "3b06b827abb3642a23ad98c9948e05e7b1a3fa93df3fe6603d3e1fdeda01429f"
     },
     {
       "page": "fx-map",
@@ -752,9 +786,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "FX MAP",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "fx-map.png",
-      "sha256": "80998ba1722a389ed60744df5f2caa26b052bb9d04696e39c843143736e177fc"
+      "sha256": "9d5c4585d389e86c4903ff41686fedf0f556ca7d937bba5643fce9b9d5bdddb6"
     },
     {
       "page": "midi-module",
@@ -762,9 +796,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "MIDI MODULE",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "midi-module.png",
-      "sha256": "b58839998b07555aaa6e0782e66baa8a9de9372a43b375d48af1653e1313caaa"
+      "sha256": "8a2b3f60ff164ea4004098a787641292d025052b9c770437fd4eed48468b8f91"
     },
     {
       "page": "generate",
@@ -772,9 +806,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "GENERATE",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "generate.png",
-      "sha256": "c6bd0e90b5cea7d5fc94b892992dafdbba11d9a8fc9b1c5876b87b95a74faf04"
+      "sha256": "df7bc11cd0f1883864e415fa6ffb36c8570cf2bd0fac944d5c1d70cc96d0f16a"
     },
     {
       "page": "groove-apply-all",
@@ -782,9 +816,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "GENERATE",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "groove-apply-all.png",
-      "sha256": "847842e69e528e0796113373f90010a6f3799cd1f5c7996c6b66f400afdd15e6"
+      "sha256": "03648f6304bf9f0016583adfbd862083a6dedcac04391efd11d20151aa651631"
     },
     {
       "page": "modulation",
@@ -792,9 +826,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "MODULATION",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "modulation.png",
-      "sha256": "200510835d310b494d856a699d28a5f5479faefe234bfdb9c18fd1f9eccd0a96"
+      "sha256": "30cdf58447e9da51a02fee36b2624b5446f75e691c0a52d45f95b7ee7921d1b0"
     },
     {
       "page": "modulation-sync",
@@ -802,9 +836,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "MODULATION",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "modulation-sync.png",
-      "sha256": "20ab602917de6aa042ec87e808bf5979ed6d6dc34dc81973aef4784895f690ed"
+      "sha256": "9348ee19a1c12ad9f0d00953acbde989490220d20e39ff889098baf64cf9d78f"
     },
     {
       "page": "GENERATE-page-0",
@@ -812,9 +846,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "GENERATE",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "GENERATE-page-0.png",
-      "sha256": "30e96851437b4f61108a7923c09de333cfc2912091591dfb126ac4afc4f07dea"
+      "sha256": "df7bc11cd0f1883864e415fa6ffb36c8570cf2bd0fac944d5c1d70cc96d0f16a"
     },
     {
       "page": "GENERATE-page-1",
@@ -822,9 +856,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "GENERATE",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "GENERATE-page-1.png",
-      "sha256": "ab20f109191f3aaab3876cd5fe33997f679f7746f9869a4402b20107e8324cc2"
+      "sha256": "d785ea9b484270c6ea9ccd278565a667780a632ce346240d12839a540b7f533f"
     },
     {
       "page": "GENERATE-page-2",
@@ -832,9 +866,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "GENERATE",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "GENERATE-page-2.png",
-      "sha256": "64016f2f25a828fabf735125caf1940038f3b9b0f1863df9d522e84db5ca9b68"
+      "sha256": "0fda171c76a07fda1547b8ee9d7a42a6779278efedf31dfa43c9e676ecbfb97a"
     },
     {
       "page": "GENERATE-page-3",
@@ -842,9 +876,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "GENERATE",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "GENERATE-page-3.png",
-      "sha256": "c29473778139db57e781c273e3ee5efac997c0b7cca4a1e25a6ce48ed99f10f1"
+      "sha256": "8eabfadca50d9bf972dd7b29afb4e28893307af3d47496713ec2f44047b20d5a"
     },
     {
       "page": "GENERATE-page-4",
@@ -852,9 +886,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "GENERATE",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "GENERATE-page-4.png",
-      "sha256": "a3255bc64fd861aee7534e1bcbec33c1669bb36e3f4c29b82ed7db3a4f871f17"
+      "sha256": "b41e0f6734b915c9751d85b6f933c570011949c43bdc06e9bb247deb6da9b15f"
     },
     {
       "page": "GENERATE-page-5",
@@ -862,9 +896,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "GENERATE",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "GENERATE-page-5.png",
-      "sha256": "80c95113a582afda7e903b342b64b7dc3eaa5c3305f1f9acf7fc07cdf852ab74"
+      "sha256": "bc49407944261e2c656aab22f2b2900777707929ad11550d1148d7e9fa8ee7ef"
     },
     {
       "page": "PERFORM-page-0",
@@ -872,9 +906,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "A/B MORPH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "PERFORM-page-0.png",
-      "sha256": "6d481dd4423311f742264732a54b717632f14bac74185c415a5926f6eef632f9"
+      "sha256": "b296290699a792146c833b1f433e9320e8f124ebb99a04021191276d0bd42419"
     },
     {
       "page": "PERFORM-page-1",
@@ -882,9 +916,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "MACROS",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "PERFORM-page-1.png",
-      "sha256": "3ed76d8fc52994d468cd594bedefd2e1c652628836e50aed8daf144d2bcac6f0"
+      "sha256": "e74ff009fd8d5126e3ee1f91c2e3e83436fba7b013b9c1010125a3b117051d66"
     },
     {
       "page": "PERFORM-page-2",
@@ -892,9 +926,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "GESTURE",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "PERFORM-page-2.png",
-      "sha256": "f385e517bd33a51235a4130d85c1fc142a509bbacbf758b18fa1a7397520ad27"
+      "sha256": "ef52d35f82d8483b53d4a4d8fb3b2eec8fc07066e1d69751fe9a70233bf78287"
     },
     {
       "page": "PERFORM-page-3",
@@ -902,9 +936,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "MUTATION",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "PERFORM-page-3.png",
-      "sha256": "8dee956643cab40fc5bd23fe723e2d43450310deafe71fdd99f2203ca5eeb402"
+      "sha256": "d970ee52813177575b7fce743344ad588e948a940ac15c44d7119f4a327d6f4f"
     },
     {
       "page": "PERFORM-page-4",
@@ -912,9 +946,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "LIVE FX",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "PERFORM-page-4.png",
-      "sha256": "f9f41c41ecef12307db2892d438db184706dc8fe6a359c17bd03d7f4f590433c"
+      "sha256": "012f4d6db3572653ccb561c894fc0e1db1c716c14d483da34df5caab82e93051"
     },
     {
       "page": "PERFORM-page-5",
@@ -922,9 +956,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "LOOPER",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "PERFORM-page-5.png",
-      "sha256": "a60e2cc54ae3931f8c91330f701cf69241b0e51bd923be97aa9edd2f99b16cf9"
+      "sha256": "0f8f4452e337533173c9f1c8e2d1ecd9ff727688434b72a4cb789469b0b16e01"
     },
     {
       "page": "effects-page-0",
@@ -932,9 +966,9 @@
       "engine": 13,
       "engine_page": 0,
       "title": "FX",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "effects-page-0.png",
-      "sha256": "10c5801cd7b11a85106b0359c40e1c1cfedeb14507c135134b79da1c86cd7483"
+      "sha256": "e17fe2d4bae72e3e53410edfefa8079b33c6b6bb02e1d8a981301d20ed081569"
     },
     {
       "page": "effects-page-1",
@@ -942,9 +976,9 @@
       "engine": 13,
       "engine_page": 0,
       "title": "FX",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "effects-page-1.png",
-      "sha256": "9387c2c5824ac23f8ba2a961f31fe374260dd7a21185f009b70581704a9cd54b"
+      "sha256": "f8234b72deeba50ea916fe2eb43080697a51310e13694e6d7937d4f96b3bc9ab"
     },
     {
       "page": "effects-page-2",
@@ -952,9 +986,9 @@
       "engine": 13,
       "engine_page": 0,
       "title": "FX",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "effects-page-2.png",
-      "sha256": "9632577d3087092070d99e607db9fbf3b2479a8cb9a6086e594e74e3982c9a0a"
+      "sha256": "5fc81df27530e1fce777140593f5a600ebe228ba6cc61f6c01c9bc0d5801a967"
     },
     {
       "page": "effects-page-3",
@@ -962,9 +996,9 @@
       "engine": 13,
       "engine_page": 0,
       "title": "FX",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "effects-page-3.png",
-      "sha256": "e7566b7cd3fa1ba63fc556695574576f503355767dd064a09469eeda8e5b456b"
+      "sha256": "bd4bed00ecd17d3e971496923e1b162a455967ea0dab1bb6587a92031b2f99b7"
     },
     {
       "page": "effects-page-4",
@@ -972,9 +1006,9 @@
       "engine": 13,
       "engine_page": 0,
       "title": "FX",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "effects-page-4.png",
-      "sha256": "86342e6b2fd9b80b04fea1f208d2e9009886fe6df0e6eea45e73ee64407d6de1"
+      "sha256": "1f00314cb06b7b9bbee84f169cc0daa6fd221fb4e3cdbe0552901004022a8670"
     },
     {
       "page": "effects-page-5",
@@ -982,9 +1016,9 @@
       "engine": 13,
       "engine_page": 0,
       "title": "FX",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "effects-page-5.png",
-      "sha256": "26368375d53a74354d1409a201849db2520dffed695d4751c1ae09b7f75edb46"
+      "sha256": "4f9dfae5aa5b9e3403b6bcadff51d3e4aa7872fe1af7443711d974319d2e2524"
     },
     {
       "page": "kit-pads",
@@ -992,9 +1026,9 @@
       "engine": 13,
       "engine_page": 0,
       "title": "PAD",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "kit-pads.png",
-      "sha256": "4bf7124098a38781d3d07ae4788393d8641c142c596c243fe8205b4d1585cbf2"
+      "sha256": "76ae5f8d83486348195920f9d3992a190ebefdf37191dc6ca0efcb5d8fde2109"
     },
     {
       "page": "clip-kit",
@@ -1002,9 +1036,9 @@
       "engine": 13,
       "engine_page": 0,
       "title": "CLIP",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "clip-kit.png",
-      "sha256": "3e50ac9f0b50e8b9ec5abb9346b41fa1500df47dbc5414f31dc4b58489d5a5e9"
+      "sha256": "9e4da149b771c625999cc9f9275acd7b97591becc5ee316b72a9f84d29eeaf1d"
     },
     {
       "page": "looper",
@@ -1012,9 +1046,9 @@
       "engine": 13,
       "engine_page": 0,
       "title": "LOOPER",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "looper.png",
-      "sha256": "398a36e0e9a474a50380a2efbba4aea5c461a3e0a3663048e905823b7b8c382f"
+      "sha256": "a7e09155eb57e1f0ec5474ad33b9fb4bfe3344d1c4c3c1d4535c5fb64669514e"
     },
     {
       "page": "audio-timeline",
@@ -1022,9 +1056,9 @@
       "engine": 13,
       "engine_page": 0,
       "title": "AUDIO TIMELINE",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "audio-timeline.png",
-      "sha256": "75893cfc71ab3f64465af4bf00d79692194800a054a816ecc11180804dc4fcda"
+      "sha256": "2167ccc4786c5c86acec0505bcc238ac0702712ff2bd9dfa610681a5a831185a"
     },
     {
       "page": "sampler",
@@ -1032,9 +1066,9 @@
       "engine": 1,
       "engine_page": 0,
       "title": "SAMPLER",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "sampler.png",
-      "sha256": "74cc5b75cb5731b902f55a6ef2ba2b94c51ca8bf8bb72a4ddebb35670dcc2550"
+      "sha256": "2c347874514baf7d1aac9a91a363c38513a390797795613fa3fb6bb6725b6f56"
     },
     {
       "page": "trim",
@@ -1042,9 +1076,9 @@
       "engine": 1,
       "engine_page": 0,
       "title": "SAMPLER",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "trim.png",
-      "sha256": "cb2a8d589a923862fa66590ff69d45172a25df25a490823d15b27cb36cc2df76"
+      "sha256": "dea987f799ef657851b8ac846b693355a434ff588bcc1b856afdf51aee34a194"
     },
     {
       "page": "slices",
@@ -1052,9 +1086,9 @@
       "engine": 1,
       "engine_page": 0,
       "title": "SAMPLER",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "slices.png",
-      "sha256": "22ca9da3455c3058ccd97af982b32c3415c7fb29c6ced7d64b1e6c636c373c0c"
+      "sha256": "adfca01e1693f9b8cfaded7ca06f8087d1b949f7dde563f3dba2ab2d3c02c261"
     },
     {
       "page": "sampler-record",
@@ -1062,9 +1096,9 @@
       "engine": 1,
       "engine_page": 0,
       "title": "SAMPLER",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "sampler-record.png",
-      "sha256": "21e91938f340091658e7139d932110540f671a1f498e833f9b29db9d947b1879"
+      "sha256": "d72435f980507f989c27fd2967f1e96a155b05448d0f35531d2e078e82a8abcc"
     },
     {
       "page": "sampler-source-idle",
@@ -1072,9 +1106,9 @@
       "engine": 1,
       "engine_page": 0,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "sampler-source-idle.png",
-      "sha256": "915afd41f281be679ac937b6ca15ec0df1ebb07c19d6c3c6e087050834cf49ed"
+      "sha256": "b16a4bb41673fa252d2bafb9e6a38aea9ddc46fc05cb527b54c83b442b8f0ed6"
     },
     {
       "page": "sampler-source-playing",
@@ -1082,9 +1116,9 @@
       "engine": 1,
       "engine_page": 0,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "sampler-source-playing.png",
-      "sha256": "3568b5cda5ff5f4dd0198b4ec39266486b30c96618ea3a4d886b098a0746ef14"
+      "sha256": "b6e086a76be2e146de191ac2972f83e9a692eed0623e17b71c209c27e645a732"
     },
     {
       "page": "sampler-analysis-pending",
@@ -1092,9 +1126,9 @@
       "engine": 1,
       "engine_page": 0,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "sampler-analysis-pending.png",
-      "sha256": "95c08706568d423cf68ad40d6e21abf9efa6767cda94c8ff666fb2a538574061"
+      "sha256": "a177170ba0473cad0716a422b67ca8d75095f8e27b9f6592b80eec92060b1099"
     },
     {
       "page": "sampler-start-marker",
@@ -1102,9 +1136,9 @@
       "engine": 1,
       "engine_page": 0,
       "title": "SAMPLER",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "sampler-start-marker.png",
-      "sha256": "73184b690bbbe1444d9433ca0d78772c11d4aa9fc7fbf16bce2c4af6f2c8e4bc"
+      "sha256": "8ff8fe8d7987715d2fbf22c356ec8c8d9f8ae91d3fa61b56783c71b8ac312277"
     },
     {
       "page": "sampler-end-marker",
@@ -1112,9 +1146,9 @@
       "engine": 1,
       "engine_page": 0,
       "title": "SAMPLER",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "sampler-end-marker.png",
-      "sha256": "fd0479794d602a7e610b4b9ed26afd3a78d403d3580fa35b20247c4b95654211"
+      "sha256": "7a8ee76826667a1548c064b755d4408b2d030dd9fa7353e727a3e6d05174419a"
     },
     {
       "page": "wave",
@@ -1122,9 +1156,9 @@
       "engine": 1,
       "engine_page": 0,
       "title": "SAMPLER",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "wave.png",
-      "sha256": "563b1334a8559a7403b1cf86755b211037fdbccc2b066a53c337028e35efa06c"
+      "sha256": "50a62301c0174d50dd83979ac1d88e766ee06aa05fff870ae1734693aeb5712d"
     },
     {
       "page": "zones",
@@ -1132,9 +1166,9 @@
       "engine": 1,
       "engine_page": 0,
       "title": "SAMPLER",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "zones.png",
-      "sha256": "3f65095ac2b20ebf813fd2097578ac60433f85ee62066ac8a1cf123ed0d0e4bc"
+      "sha256": "04496337300f0857139a0adb1f8d41533a3cdb0316c44c30ee5c5d1571a4b22d"
     },
     {
       "page": "routing",
@@ -1142,9 +1176,9 @@
       "engine": 1,
       "engine_page": 0,
       "title": "ROUTING",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "routing.png",
-      "sha256": "d72d998442e774fe5658fe8ddac09b7bd6bbe2dd3e5d9f081aec78bd6ee1aa8e"
+      "sha256": "c181361f2b5946136a492e94366b5701261d7d8b7d265c1aa3a0c3d4c90f899a"
     },
     {
       "page": "resample",
@@ -1152,9 +1186,9 @@
       "engine": 1,
       "engine_page": 0,
       "title": "ROUTING",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "resample.png",
-      "sha256": "6e903482f02b2bc1447c1921e5b5f57d5053ca40d86709dfab94001a1d8f7f15"
+      "sha256": "01de040c3b2f6f11988aec95d1b50164e26411d51c0e79f6ffdadfbffd32c4ae"
     },
     {
       "page": "group-fx",
@@ -1162,9 +1196,9 @@
       "engine": 1,
       "engine_page": 0,
       "title": "ROUTING",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "group-fx.png",
-      "sha256": "d1e16637010fe833fd1eeb3f51ba951a66ae83402826d05b6b796b0a5aabdedb"
+      "sha256": "7d067e095ff74644ad6f4c59cedda703953033606e093047d455bfbb57802bfb"
     },
     {
       "page": "group-sends",
@@ -1172,9 +1206,9 @@
       "engine": 1,
       "engine_page": 0,
       "title": "ROUTING",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "group-sends.png",
-      "sha256": "e3cc74ae40dae704f7a0107f7742a70bc3b9f692a14710a34cd1076a8a38048a"
+      "sha256": "2640c120adf86844ad832e545a2e57aa54897026cefc5afaf4c15f63b8e4a075"
     },
     {
       "page": "group-parallel",
@@ -1182,9 +1216,9 @@
       "engine": 1,
       "engine_page": 0,
       "title": "ROUTING",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "group-parallel.png",
-      "sha256": "5dbd74bd536aad882e3ca31039aa34295a65dd546db34959e33e2b7467c19ccf"
+      "sha256": "9aa2e9b63ad2db018bed75fcf245e9cfbfc15a81d0ac20206964ddd63a6e9cc3"
     },
     {
       "page": "project",
@@ -1192,9 +1226,9 @@
       "engine": 1,
       "engine_page": 0,
       "title": "PROJECT",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "project.png",
-      "sha256": "9c12eca69531b91069451e1df2d21eb27bbebe2499384e1a8571a3c38ebeeea0"
+      "sha256": "2d7c8eb0bfc296fccdb4577072d955bf990312cdd06d055e44cd359274beef65"
     },
     {
       "page": "midi-export",
@@ -1202,9 +1236,9 @@
       "engine": 1,
       "engine_page": 0,
       "title": "PROJECT",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "midi-export.png",
-      "sha256": "1beb92b019a77f880f6093973d7ab56cf886bf2829cd8201441fa95031f498ab"
+      "sha256": "9644e809c9e3fd868663e064eeb37daa762a165dcc4c3122249c8ba8764196ee"
     },
     {
       "page": "new-confirm",
@@ -1212,9 +1246,9 @@
       "engine": 1,
       "engine_page": 0,
       "title": "PROJECT",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "new-confirm.png",
-      "sha256": "3a82d2f6024c3548db39463afc0f9f3f253e91b7f5d68d12d16d9d38e4451dc9"
+      "sha256": "61b2b6d902f56f61dd24cd6fe5a08d47b3014df5aa7e7d3b6d24a591e03b3ce2"
     },
     {
       "page": "settings",
@@ -1222,9 +1256,9 @@
       "engine": 1,
       "engine_page": 0,
       "title": "SETTINGS",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "settings.png",
-      "sha256": "3b2c479e24bc911e2cd19f62499c5d7306de2a5ef3722cec913d0f94f08f6804"
+      "sha256": "532e7e2bc70446eb4388f3d93d02a82221282fe7e066ab1ff2e6f1db02b32b54"
     },
     {
       "page": "settings-display",
@@ -1232,9 +1266,9 @@
       "engine": 1,
       "engine_page": 0,
       "title": "SETTINGS",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "settings-display.png",
-      "sha256": "a20841567b6050ad78635569cd762a30bd6997838b131ad241d1af7d714d2b5d"
+      "sha256": "542b9018d0172228821131bcd709ecd7a64cb8f062151b92420e3578e7ffd93b"
     },
     {
       "page": "settings-theme",
@@ -1242,9 +1276,9 @@
       "engine": 1,
       "engine_page": 0,
       "title": "SETTINGS",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "settings-theme.png",
-      "sha256": "b7826cfe7f0f37ac997b02669109856a41c5eac0797da1377e7fe4758fe82abb"
+      "sha256": "709dda3fa0f490c41ce2cfec6b04ba4f28e6611e7013a57ad2c9c13025f025b8"
     },
     {
       "page": "settings-display-last",
@@ -1252,9 +1286,9 @@
       "engine": 1,
       "engine_page": 0,
       "title": "SETTINGS",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "settings-display-last.png",
-      "sha256": "f9c26c52ef75ef63abb351ada00b632ff6b834ac182031fc229e695c618bdb5c"
+      "sha256": "03ae34cf55d74a38f8bfbfe12bf116224d51113633165e6ee173174160103a12"
     },
     {
       "page": "settings-lights",
@@ -1262,9 +1296,9 @@
       "engine": 1,
       "engine_page": 0,
       "title": "SETTINGS",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "settings-lights.png",
-      "sha256": "a83d4739306fa7b4574f7f6bbbb5777be488e33db9d6ad0282c86a3b97d23a25"
+      "sha256": "0e9f239778b1f8b8547ffc15c300813734a5cee22ebff1908d0432a7dce46174"
     },
     {
       "page": "settings-pad",
@@ -1272,9 +1306,9 @@
       "engine": 1,
       "engine_page": 0,
       "title": "SETTINGS",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "settings-pad.png",
-      "sha256": "16330f46dc0e510e0e4b61a7a33cb53e7643b42866ffabd0101f3d6581564dc8"
+      "sha256": "4b799e5655c72853a605e9024d0dc8d28df010b916e6c89490f5a0cb20ca7b60"
     },
     {
       "page": "settings-audio",
@@ -1282,9 +1316,9 @@
       "engine": 1,
       "engine_page": 0,
       "title": "SETTINGS",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "settings-audio.png",
-      "sha256": "4bb71811d5d6807fe14b6663f3b97182a30abfc3a2939e7eced9cef98bfe01bd"
+      "sha256": "1bc4d50291db90e8b6e8242c15b12e955cfd7f46cc87555d124067fca03f558e"
     },
     {
       "page": "settings-audio-overlay",
@@ -1292,9 +1326,9 @@
       "engine": 1,
       "engine_page": 0,
       "title": "SETTINGS",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "settings-audio-overlay.png",
-      "sha256": "b04fcb65c04a8ceb2a20c31c629dd5cca39ce9bd97dd3d7d7daf0dd21005006d"
+      "sha256": "948bd4da10f8150ef7da01e0772ec65af8099c1d1c98c750ff9dece2ea7b705d"
     },
     {
       "page": "settings-midi",
@@ -1302,9 +1336,9 @@
       "engine": 1,
       "engine_page": 0,
       "title": "SETTINGS",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "settings-midi.png",
-      "sha256": "651f652d544f0b7cf9bc720f4ae4f5aa8c3dde62dca361bf3820dbeefc3e511e"
+      "sha256": "93463027e1fbcf8845217e672bc2024cff7672d34cd84f84503b284524bf08b8"
     },
     {
       "page": "settings-system",
@@ -1312,9 +1346,9 @@
       "engine": 1,
       "engine_page": 0,
       "title": "SETTINGS",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "settings-system.png",
-      "sha256": "ff673672858093108dee9d69bc5c065a51047583500be509d0882fc8dc7ba14e"
+      "sha256": "f1a0ec276e54e42abf9cc551ddde827d8e99b05a5f77c8906a75982e2d9b01be"
     },
     {
       "page": "browser",
@@ -1322,9 +1356,9 @@
       "engine": 1,
       "engine_page": 0,
       "title": "FILES",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "browser.png",
-      "sha256": "e23501493a97b4c75af02b2af35a1027718a8d7903214406ac15c21a6db84be7"
+      "sha256": "34a97cfbdbf1977c65b42bc14356b3fcf96bf682a2c08c3af5c57fb3993dc78f"
     },
     {
       "page": "browser-shift",
@@ -1332,9 +1366,9 @@
       "engine": 1,
       "engine_page": 0,
       "title": "FILES",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "browser-shift.png",
-      "sha256": "f09a137ece88bace5c4f60fdcd5d4f9cfaad1c7bb35d1aa40f942a40d25eb51d"
+      "sha256": "c34e6040b72813b6b6f47cfe45348ff583ad77ec9af17f8ca5028afa9487106d"
     },
     {
       "page": "folder-name",
@@ -1342,9 +1376,9 @@
       "engine": 1,
       "engine_page": 0,
       "title": "FILES",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "folder-name.png",
-      "sha256": "f542a5b5c274aeb821a08e1e2c3f0d24c6b77b9eb8d086d8dc7463fb9752c34d"
+      "sha256": "75119a814279038cf13f1494413166bfa7771e07ad71026b3a5d879c17cb7687"
     },
     {
       "page": "rename",
@@ -1352,9 +1386,9 @@
       "engine": 1,
       "engine_page": 0,
       "title": "FILES",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "rename.png",
-      "sha256": "ae33076661bb09d5bbb54100eb59813d65612ef1cd719a072ed2ec3fca7b6ccc"
+      "sha256": "997a79320b23bd26c8a832eca297c279709633ccc8591bd6821fffbcc023436e"
     },
     {
       "page": "delete-confirm",
@@ -1362,9 +1396,9 @@
       "engine": 1,
       "engine_page": 0,
       "title": "FILES",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "delete-confirm.png",
-      "sha256": "52b9ce1f167948d2a9ebc41d36fe7b955ce339fa9ac92ab3376c7e7e084d911c"
+      "sha256": "ea3643f5933ed1520349d79aabec700563b445b51b554c72986fc5a4ec3f1f5b"
     },
     {
       "page": "diagnostics",
@@ -1372,9 +1406,9 @@
       "engine": 1,
       "engine_page": 0,
       "title": "DIAGNOSTICS",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "diagnostics.png",
-      "sha256": "2875547af90ba3a01537fd2b4e2494578758965e1feaa878fde94da61912a484"
+      "sha256": "3f8b5d1136c5c692b8d2e9a2a79fb1813260e5fdc76139e49c01ea6b501960ac"
     },
     {
       "page": "clip-pending",
@@ -1382,9 +1416,9 @@
       "engine": 1,
       "engine_page": 0,
       "title": "CLIP",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "clip-pending.png",
-      "sha256": "ddbc047628f71e67d3c472a7f4e28a5d378cb703870d67949d7cb648f80bf3dd"
+      "sha256": "5859ca1aa967d16b712aabc32a37db969ac5d72c2e1330143dedd5ca67bfee52"
     },
     {
       "page": "scene-pending",
@@ -1392,9 +1426,19 @@
       "engine": 1,
       "engine_page": 0,
       "title": "SCENE",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "scene-pending.png",
-      "sha256": "531ec3bf1ad6b6cb3a401df1fefc09cdabb1043d97bd5cc63aa52aacc6bcf2ee"
+      "sha256": "4648900f03cf41f34befa0e5ffe0435c98b2b24578db175da843c4e6e4cfd53e"
+    },
+    {
+      "page": "scene-morph",
+      "mode": "SCENE",
+      "engine": 1,
+      "engine_page": 0,
+      "title": "SCENE",
+      "theme": "ocean",
+      "file": "scene-morph.png",
+      "sha256": "f0faf70a2e5f8bf1b6e1dced06e60731a479a7a6b3b5b9df8d3c393782eae7dd"
     },
     {
       "page": "midi-import-confirm",
@@ -1402,9 +1446,9 @@
       "engine": 1,
       "engine_page": 0,
       "title": "FILES",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "midi-import-confirm.png",
-      "sha256": "30361207b21174bc3a9b31c3a5e1216c79de94f1e03e5f1123824549552f0b3e"
+      "sha256": "37fa16777bfc212d052660c8bae2ce7ed2ff28358a49626882668761980c3854"
     },
     {
       "page": "engine-00-page-0",
@@ -1412,9 +1456,9 @@
       "engine": 0,
       "engine_page": 0,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-00-page-0.png",
-      "sha256": "da773de86e4e0a461eb5679045af0bb0b16300fd687e493bd6fb083fd7344644"
+      "sha256": "3f38e104e1121627f367c8a5c8555760734a81277fffccc2c4155e02fab8fe19"
     },
     {
       "page": "engine-00-page-1",
@@ -1422,9 +1466,9 @@
       "engine": 0,
       "engine_page": 1,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-00-page-1.png",
-      "sha256": "a5ec4c7c79bb8c1e0106b8d0bf70323a3cca12c44d6808d76139332d594c3d33"
+      "sha256": "993598cd921f99b37b7b09ac2767ade70b9aa09f10e084c81539dc9174ac17df"
     },
     {
       "page": "engine-00-page-2",
@@ -1432,9 +1476,9 @@
       "engine": 0,
       "engine_page": 2,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-00-page-2.png",
-      "sha256": "ee4dbfe5a2c8f6c42704b8dd7330289499f87b42829e1e50bec8e9882137421d"
+      "sha256": "3a1e1839107a93365f3162fe25cd4eb8e97d3f96baff759933c3511dc118376e"
     },
     {
       "page": "engine-01-page-0",
@@ -1442,9 +1486,9 @@
       "engine": 1,
       "engine_page": 0,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-01-page-0.png",
-      "sha256": "bf88813e0c87ed3eaacfcdab81e9322e499d9867ce0e5d8b56d2b758dd5129a5"
+      "sha256": "15c0defa4ab76699a1d5f4addbdc1ad4df5fccfb4214e81aedfc9b967874c0d4"
     },
     {
       "page": "engine-01-page-1",
@@ -1452,9 +1496,9 @@
       "engine": 1,
       "engine_page": 1,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-01-page-1.png",
-      "sha256": "8f1bcf776abd97b9baff3755d87af5c55e44e0030b54d23daddc418c600a6a27"
+      "sha256": "7e89d7d827ed9e822e85dea726d8cc11039dadd7610a152ab895e90e25f8c1a9"
     },
     {
       "page": "engine-02-page-0",
@@ -1462,9 +1506,9 @@
       "engine": 2,
       "engine_page": 0,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-02-page-0.png",
-      "sha256": "1041e5efc120d5503e356db9307c64fe3063c9a8992c41ebc7eea6f21db67c2b"
+      "sha256": "0071382fb7110d9b0cefb1797fe5a7ed61fb1cf550b5153af993e6b3a7b41833"
     },
     {
       "page": "engine-02-page-1",
@@ -1472,9 +1516,9 @@
       "engine": 2,
       "engine_page": 1,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-02-page-1.png",
-      "sha256": "8a203960985ed5ae7914d351accbffa04d56f26bda7476fe46bb1cc2064c9a0f"
+      "sha256": "b7b9e846072ac67c6fde16d6d81ebcc121abc915369f5d87f451e50f3c640b42"
     },
     {
       "page": "engine-02-page-2",
@@ -1482,9 +1526,9 @@
       "engine": 2,
       "engine_page": 2,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-02-page-2.png",
-      "sha256": "49f63615a4125c48fbc660096fbf7bf6776f1aac057b1ee145595d54ce2a0090"
+      "sha256": "6f4243885e5b7d2bd5498e563bac8fb1c262db21c7b20754c9adb2752f742a75"
     },
     {
       "page": "engine-03-page-0",
@@ -1492,9 +1536,9 @@
       "engine": 3,
       "engine_page": 0,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-03-page-0.png",
-      "sha256": "892af0de14bf44583fbde85a4ef686f0693f3e5c39cf63a671a1c8d3f00ef246"
+      "sha256": "d6e185723fb83744d381d51579065c8470cc71720a48ba889d846cfb51175fbd"
     },
     {
       "page": "engine-03-page-1",
@@ -1502,9 +1546,9 @@
       "engine": 3,
       "engine_page": 1,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-03-page-1.png",
-      "sha256": "3177ca9abbd3c5159c4db227bbc952c7fd1d1ea785f8c9e46b024adac2da903f"
+      "sha256": "7b6b89da35f34a1ceb9fda6dc857d772a036629701be3e28ec27e09704c94bb4"
     },
     {
       "page": "engine-03-page-2",
@@ -1512,9 +1556,9 @@
       "engine": 3,
       "engine_page": 2,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-03-page-2.png",
-      "sha256": "0011e1fef544634d028b0a78b59780fc5cd10afed14b547d9737a4e23e04d182"
+      "sha256": "c7875fee97976246ba02b1b1e2e2f4997e20dd7d2999e77d2ba86180843c3740"
     },
     {
       "page": "engine-04-page-0",
@@ -1522,9 +1566,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-04-page-0.png",
-      "sha256": "aab6e3bfcd3a4a18c1b25bd7bd28d2d6b0c9a219c4b6acc358a5c9c62f18c4cf"
+      "sha256": "b8d6be27b8b4606a78f00bdeeb69cf08a2688cdbfbd3e94dfcb5ba6517fd8424"
     },
     {
       "page": "engine-04-page-1",
@@ -1532,9 +1576,9 @@
       "engine": 4,
       "engine_page": 1,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-04-page-1.png",
-      "sha256": "8f41bcf4fd24209992160568615a7e1957aef89bf0982aea1fcf7c97e2ad6eb5"
+      "sha256": "fdb1032ab08a43182af7eb3c8aadc7719d2e2c3a11884ad9cfc350eb6c85c4f2"
     },
     {
       "page": "engine-04-page-2",
@@ -1542,9 +1586,9 @@
       "engine": 4,
       "engine_page": 2,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-04-page-2.png",
-      "sha256": "234278d19591adac4a7c7bdd66b7d643b953cec37e5520bcdbcfbd91af33f5ef"
+      "sha256": "bfb66d5a3982731f3df5ac605992609add26c5e296fbc62f4a8d033abcb08da1"
     },
     {
       "page": "engine-05-page-0",
@@ -1552,9 +1596,9 @@
       "engine": 5,
       "engine_page": 0,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-05-page-0.png",
-      "sha256": "045c4cc43e1774266ed9059324d27036c1a6cb724d80939e84a1e3dfc054edb1"
+      "sha256": "304265da2500a5606d881951f491e61d61e1a0a2d9237800eee191ba8d2f7c93"
     },
     {
       "page": "engine-06-page-0",
@@ -1562,9 +1606,9 @@
       "engine": 6,
       "engine_page": 0,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-06-page-0.png",
-      "sha256": "78ffff3624fcfaeb280bd852b9aca0128dfc8d4ebff68094b369642f3a15a254"
+      "sha256": "d75469fed488001218c340e55df24f07132ffeece751a69b8c525b834b22a860"
     },
     {
       "page": "engine-06-page-1",
@@ -1572,9 +1616,9 @@
       "engine": 6,
       "engine_page": 1,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-06-page-1.png",
-      "sha256": "fa92d22f6f92534068d5b551bfe0ad32a8d9b5f9eb449e596255dea024f5babc"
+      "sha256": "98da1b131dc5ff7c480aa5da09f925eefe0d43ed8e9c04dc1ce7de442d7f0722"
     },
     {
       "page": "engine-06-page-2",
@@ -1582,9 +1626,9 @@
       "engine": 6,
       "engine_page": 2,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-06-page-2.png",
-      "sha256": "9b803d9747319abb1a6ad517356c231ff6b82528943107e84f5de88f17f386e2"
+      "sha256": "0bf4e17fad5ec03ef3a0e0b52e5c359c1feecf18b0af6136ba59e9928521f099"
     },
     {
       "page": "engine-07-page-0",
@@ -1592,9 +1636,9 @@
       "engine": 7,
       "engine_page": 0,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-07-page-0.png",
-      "sha256": "9204c8dff4d2463d3eb8925461a5038df237b4a81974452ee73217e0d274d135"
+      "sha256": "a7d4fdc3d910d1e87e4ae3d03ca42eb070f40490c356c8bb7046722f124a2533"
     },
     {
       "page": "engine-07-page-1",
@@ -1602,9 +1646,9 @@
       "engine": 7,
       "engine_page": 1,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-07-page-1.png",
-      "sha256": "eb13adf72bc68936e4a44fd155896d83794e1db2886ce61ee78ecba7b6811807"
+      "sha256": "61e854106223ab282ed02121cbcf2d3b43736a29745c36f499921f89ef6d00a1"
     },
     {
       "page": "engine-07-page-3",
@@ -1612,9 +1656,9 @@
       "engine": 7,
       "engine_page": 3,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-07-page-3.png",
-      "sha256": "d8edc77b9efb6a2ce304522c9cebc445796c0687271c9d1a4ac0c595a610e641"
+      "sha256": "b4df9f06627c6c769a727aa8c5ce5a4ab67bc35bb27bae470efb23ab1dfae903"
     },
     {
       "page": "engine-08-page-0",
@@ -1622,9 +1666,9 @@
       "engine": 8,
       "engine_page": 0,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-08-page-0.png",
-      "sha256": "d4d581f456633d4ad55f2e3bf638f45261e4ec3b0d6da55b53e52681a8677ce2"
+      "sha256": "6af6c49f8f5e51720a62babbc121b95674bfa1eac0ab9bee13a93ca3fddb3a0d"
     },
     {
       "page": "engine-08-page-1",
@@ -1632,9 +1676,9 @@
       "engine": 8,
       "engine_page": 1,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-08-page-1.png",
-      "sha256": "29432ff31d1efaccfcf0c97d642f7111dc4931bce2be521823f14fd0f34544ab"
+      "sha256": "b94d1cd19a904a690bdfc39fb19e23035f93b1ae2033e7d38e0120606884c325"
     },
     {
       "page": "engine-08-page-3",
@@ -1642,9 +1686,9 @@
       "engine": 8,
       "engine_page": 3,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-08-page-3.png",
-      "sha256": "9ab548a964e38231df1a65b107d8c7e5b8c5d6909babdbd0d0cacff23e6946f9"
+      "sha256": "0012aeb559106309501882aca7ef0ddb5cffd6ccb65bb875d6d413c19a34ffcb"
     },
     {
       "page": "engine-09-page-0",
@@ -1652,9 +1696,9 @@
       "engine": 9,
       "engine_page": 0,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-09-page-0.png",
-      "sha256": "30f01127465d04d3c335a6e6f2b5b25eec935b24e7478f75ef00ac51d511e348"
+      "sha256": "a36ab684601c58fe7b66810388d179a46d32e78f8d7750b30f87cd1c211c23cd"
     },
     {
       "page": "engine-09-page-1",
@@ -1662,9 +1706,9 @@
       "engine": 9,
       "engine_page": 1,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-09-page-1.png",
-      "sha256": "8e54215eb14dba262ea6e5f6fe2bfb531113e9e9b7c9a9fb0fea06e31c9cd247"
+      "sha256": "76b6bed6f931a3c6e0554f131b61c25e7e9f24831c4ae59d152ee0b58c778223"
     },
     {
       "page": "engine-09-page-2",
@@ -1672,9 +1716,9 @@
       "engine": 9,
       "engine_page": 2,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-09-page-2.png",
-      "sha256": "3a06f9eeea0e9aab8e231ecdbddd1133254ef2d4a765757cf48347259865adfa"
+      "sha256": "0814a0d1123e82b9d581f4deed3ab39cdd3965a167dd37eabe23b2058e9d53b9"
     },
     {
       "page": "engine-09-page-3",
@@ -1682,9 +1726,9 @@
       "engine": 9,
       "engine_page": 3,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-09-page-3.png",
-      "sha256": "ad84b39bf55215f22b7839b89504340b3ba19b9b6fc940f2499b3dd8deb22d00"
+      "sha256": "9b2baaa0b8f9d1c1f3afaa67963de0fc3f003199a81a7ff44a3aa76869b77339"
     },
     {
       "page": "engine-10-page-0",
@@ -1692,9 +1736,9 @@
       "engine": 10,
       "engine_page": 0,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-10-page-0.png",
-      "sha256": "d695c7a4d542a556e96ef417603a5d8c236350756c77579243fd890f8a6cb941"
+      "sha256": "ae62f4c0b8afcd51ce5fb8a613c7c9f2c3c15f1b405a4e30f733ca4844ec9067"
     },
     {
       "page": "engine-10-page-1",
@@ -1702,9 +1746,9 @@
       "engine": 10,
       "engine_page": 1,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-10-page-1.png",
-      "sha256": "fa1bf40fa4d6f00843a788fda05695ea27032c134b25f6a148a991ccdcaac598"
+      "sha256": "f6248069d56c1e960e6ff3791d0bfd88523496ca75406fdb7e28cfb2734c8ed3"
     },
     {
       "page": "engine-10-page-3",
@@ -1712,9 +1756,9 @@
       "engine": 10,
       "engine_page": 3,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-10-page-3.png",
-      "sha256": "d55af8008846910e75c3792d96b4fa2ac2d78a989841d4dff850535453b2458c"
+      "sha256": "cf7b240192e8d1ee9bf56eeb795bac840892d42bb2adb30a52b7165393f13458"
     },
     {
       "page": "engine-11-page-0",
@@ -1722,9 +1766,9 @@
       "engine": 11,
       "engine_page": 0,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-11-page-0.png",
-      "sha256": "0e264c27ce778c06a8443e0498655fff482f7e362f7c4718992c7ec677b9f514"
+      "sha256": "7ac6acac15b42d07be3916fa3d06993661abef2ed8bd22f60b9e881cb2c5cd1d"
     },
     {
       "page": "engine-11-page-1",
@@ -1732,9 +1776,9 @@
       "engine": 11,
       "engine_page": 1,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-11-page-1.png",
-      "sha256": "61e72d9a580e021007813f14d40631de911492736f39cb89514a4fb537064e50"
+      "sha256": "d82209ff585770c7b2547101839ae200e7f32c3531ace27cff52c05c59b96d5c"
     },
     {
       "page": "engine-12-page-0",
@@ -1742,9 +1786,9 @@
       "engine": 12,
       "engine_page": 0,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-12-page-0.png",
-      "sha256": "eafa6a834c6c36a352bbe45bba7d68c111a4d42ffd7b649fa50315651d7fb7b0"
+      "sha256": "ed9dd830950cc4a8f258a65b63f6bc4cc38922805d9fabd0ddb4c2a31ed3d08a"
     },
     {
       "page": "engine-12-page-1",
@@ -1752,9 +1796,9 @@
       "engine": 12,
       "engine_page": 1,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-12-page-1.png",
-      "sha256": "6eddc4d12fa332d47e66b1dc54bc9a9697bf4fc9fa4737b45a35dc9985736bde"
+      "sha256": "967d4d4c84cdecfdac7ab149347fdfc028ed85831c2a1c46138ac3fa2dc88d4e"
     },
     {
       "page": "engine-13-page-0",
@@ -1762,9 +1806,9 @@
       "engine": 13,
       "engine_page": 0,
       "title": "KIT PADS",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-13-page-0.png",
-      "sha256": "c4339e63c605033c25d8d366ca6b0a8dfa26fc17dae93fd417fe168dfa3390b7"
+      "sha256": "dce69cf1d7db16e86b956dc9ff950ae7773bbdaf1b7f61fedf4d38a55e5655b5"
     },
     {
       "page": "engine-13-page-1",
@@ -1772,9 +1816,9 @@
       "engine": 13,
       "engine_page": 1,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-13-page-1.png",
-      "sha256": "318a3d2256738d7819106f5dfa42543aa7ffa1b197c2db006eb64f9b3b5b4365"
+      "sha256": "33cbb0b4f53ecbbff7fbdf3f870087f34f0157bf5977bec05ac8650da3ebd584"
     },
     {
       "page": "engine-14-page-0",
@@ -1782,9 +1826,9 @@
       "engine": 14,
       "engine_page": 0,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-14-page-0.png",
-      "sha256": "53a02f7f7c01d5aacd04980047fdc964c491a5c444e45893c298d1823b8a69d2"
+      "sha256": "38992072c1676c8df0279e3ccb8f50f2f525aa438403c3717f534b7643e61702"
     },
     {
       "page": "engine-14-page-1",
@@ -1792,9 +1836,9 @@
       "engine": 14,
       "engine_page": 1,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-14-page-1.png",
-      "sha256": "4708aa44e9abd7b05fbc85dbcb6d58d67b530583dbe6ba8443aa21a9098522ce"
+      "sha256": "f6d7df31a34a08918c2617013942aa3d9975272a3a62a5c95b0c57dc1ecb996c"
     },
     {
       "page": "engine-14-page-2",
@@ -1802,9 +1846,9 @@
       "engine": 14,
       "engine_page": 2,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-14-page-2.png",
-      "sha256": "1abe156aaf999fb646dbd5a6c4b7e89d582648f04293ca709932821fcae4c277"
+      "sha256": "b94f2fff85b2ba69f88ae57bbbfdd92b61288b9cbee970977cd22035f13dbd30"
     },
     {
       "page": "engine-15-page-0",
@@ -1812,9 +1856,9 @@
       "engine": 15,
       "engine_page": 0,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-15-page-0.png",
-      "sha256": "593b7fb6e3b3f8947f107dfb582495f728d84ddf262117b5d017c897e74f1e15"
+      "sha256": "f86f84257fd08543ecbcc68701dc3f147852c630996b628d489f246b56709793"
     },
     {
       "page": "engine-15-page-1",
@@ -1822,9 +1866,9 @@
       "engine": 15,
       "engine_page": 1,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-15-page-1.png",
-      "sha256": "8effc5ca05b635ab674d02e056080028a87a8f219c55ec0ede193857bf4a9e2a"
+      "sha256": "5f60030bd0eeb80b85e0f0bfc54640b77345b308e818667eb5fd2936aebd7557"
     },
     {
       "page": "engine-15-page-2",
@@ -1832,9 +1876,9 @@
       "engine": 15,
       "engine_page": 2,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-15-page-2.png",
-      "sha256": "d15e6c987b5ba16ca1a84d4853398930c99387475eabdb270d6bca07a2e3d660"
+      "sha256": "15668a11bc8f4fafb476d27f9b38d2f975c6d531fe9f1a0e73a5a91de1fa4fa0"
     },
     {
       "page": "engine-15-page-3",
@@ -1842,9 +1886,9 @@
       "engine": 15,
       "engine_page": 3,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-15-page-3.png",
-      "sha256": "eb4ad2a775493840b25b332ba0a70697783da2c7b9201c721ce607300a769535"
+      "sha256": "596aea0c4e1b6e4f11d7e76ec941f2596bea1608f60a4f597659d1bde6b2ac73"
     },
     {
       "page": "engine-16-page-0",
@@ -1852,9 +1896,9 @@
       "engine": 16,
       "engine_page": 0,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-16-page-0.png",
-      "sha256": "a1593f580e64530a8c3e6423a0f692b13b9bbae5cb5fe42f8fc507dc3853d882"
+      "sha256": "2e61673a0692986bdf76028c034c772079c3cb9af64ebf5c889a409e95403566"
     },
     {
       "page": "engine-16-page-1",
@@ -1862,9 +1906,9 @@
       "engine": 16,
       "engine_page": 1,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-16-page-1.png",
-      "sha256": "6f5c12b4a913855e4e1b5f616c4403398b548186603fc4c77b4f1420506dc501"
+      "sha256": "e1d2941a787a8fd1b75d645fff97b8ef93707b3f06a564bb678959ed92c5c2a7"
     },
     {
       "page": "engine-17-page-0",
@@ -1872,9 +1916,9 @@
       "engine": 17,
       "engine_page": 0,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-17-page-0.png",
-      "sha256": "f8ac76013f32dce2120a4f7787f0f0bd2c814023668f1174addd2ee94a427989"
+      "sha256": "e2d7659244f83786f0a8e8897bad2252487995b782e20886967d6863325bf928"
     },
     {
       "page": "engine-17-page-1",
@@ -1882,9 +1926,9 @@
       "engine": 17,
       "engine_page": 1,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-17-page-1.png",
-      "sha256": "af2ec6a333f9e2daf99433354b09edf8ebcc1f0342803726f1a57423e1d16cc9"
+      "sha256": "3a7a98d1c3c83725f3c26762a6a2dff50b36c9a1d75ece3357f2f85656b87d68"
     },
     {
       "page": "engine-17-page-3",
@@ -1892,9 +1936,9 @@
       "engine": 17,
       "engine_page": 5,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-17-page-3.png",
-      "sha256": "733afa35d465ba66f11c2e8fffa30536077794816142285402200a4276706756"
+      "sha256": "f3b0ff6a023dc51b728ba22f153387e6963aa2908b0457f3e923382d9ddb5f9f"
     },
     {
       "page": "engine-18-page-0",
@@ -1902,9 +1946,9 @@
       "engine": 18,
       "engine_page": 0,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-18-page-0.png",
-      "sha256": "7968ed5648f49bedbfe0e661816f4887d8a3c6fee728b6dd370859197e4e20c0"
+      "sha256": "2993d8b4c69132da09bfc082ca58ae8343844644b99f7514eb83ef2a72fe657c"
     },
     {
       "page": "engine-18-page-1",
@@ -1912,9 +1956,9 @@
       "engine": 18,
       "engine_page": 1,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-18-page-1.png",
-      "sha256": "a8cff32f8b68b8272caf920ecd4427483089c4f87c85d84f943b2cb0eb74e202"
+      "sha256": "d15eaac90fb3a488b87bc4215c8f706506706edbb269517c0bd5e81900073c5d"
     },
     {
       "page": "engine-18-page-2",
@@ -1922,9 +1966,9 @@
       "engine": 18,
       "engine_page": 2,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-18-page-2.png",
-      "sha256": "949a66d88d53c8d890e111fcb1f2d9dd4cd3937ffd144fd73a9436edab9623b3"
+      "sha256": "ea1da078b969022044b685b75c90774241c866118de66d5deebfb37e0aa84215"
     },
     {
       "page": "engine-18-page-3",
@@ -1932,9 +1976,9 @@
       "engine": 18,
       "engine_page": 5,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-18-page-3.png",
-      "sha256": "2dfe8a6cb8c65f5b80fb8f954282ed74b6946477a8d167c0833be38dcf76cb4a"
+      "sha256": "7acfee3da18ded3e0719ff78bf64a1e438ed974de5d310297cdd0700734e6544"
     },
     {
       "page": "engine-19-page-0",
@@ -1942,9 +1986,9 @@
       "engine": 19,
       "engine_page": 0,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-19-page-0.png",
-      "sha256": "a907938577f12a3397c314cedf3eed64b2e5a204216d73061c9fcbe039caf93e"
+      "sha256": "2b22965b7fd50e5435702ffb3a1158de906ffd59f9e609d28d343124e314c243"
     },
     {
       "page": "engine-19-page-1",
@@ -1952,9 +1996,9 @@
       "engine": 19,
       "engine_page": 1,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-19-page-1.png",
-      "sha256": "e03e61ddedb9cdf1f462bbd8ba5a2809de887e9bf3ca8f86f8a4b5d768145f85"
+      "sha256": "d2aa9e005607d806e1cb7c46f457774238e2d757c84ca1cf1cad1a3d33ecd272"
     },
     {
       "page": "engine-19-page-3",
@@ -1962,9 +2006,9 @@
       "engine": 19,
       "engine_page": 5,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-19-page-3.png",
-      "sha256": "a8347a2556d15459a4e73b2404b84ef03baff74e2897e84874f510f41c15db63"
+      "sha256": "4a1e200e3d8deaad7d839798584ab70e1ccd0ad1f89e93bbb08f412299b1280f"
     },
     {
       "page": "engine-20-page-0",
@@ -1972,9 +2016,9 @@
       "engine": 20,
       "engine_page": 0,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-20-page-0.png",
-      "sha256": "d776aff73387cd8ea994de2001b597261b1ba2529b4ac4dc47d2dd4048074502"
+      "sha256": "8119c891c904143e26586e1c24014226eb84effc28531741fd3547fdbf7dfc5d"
     },
     {
       "page": "engine-20-page-1",
@@ -1982,9 +2026,9 @@
       "engine": 20,
       "engine_page": 1,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-20-page-1.png",
-      "sha256": "d20e9410fec3ce83e3efe689bc1087db02098f042768899ba339030581bdcd25"
+      "sha256": "5c08cc93a3ea6a8f534ebfeac6924c35627fc37ad42c9c905b56d432fa03fce4"
     },
     {
       "page": "engine-21-page-0",
@@ -1992,9 +2036,9 @@
       "engine": 21,
       "engine_page": 0,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-21-page-0.png",
-      "sha256": "a6622f6a43ba8f7ec4c6cab0e75c94fe7169abfce0eb277f743bef5333570402"
+      "sha256": "4ea0c6539efd6f96f12a476736f247b7dd4d9703773b96ffc8610640c34a5e52"
     },
     {
       "page": "engine-21-page-1",
@@ -2002,9 +2046,9 @@
       "engine": 21,
       "engine_page": 1,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-21-page-1.png",
-      "sha256": "94fbb13746e736585a59ccd926c6899aeb78b85fc82905f7f7f8580ec6c0a693"
+      "sha256": "f8f4e31e564dc41069a5c873708f6a060f3133d3e6abbfd4f1d9c521b1ddd668"
     },
     {
       "page": "engine-21-page-2",
@@ -2012,9 +2056,9 @@
       "engine": 21,
       "engine_page": 2,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-21-page-2.png",
-      "sha256": "92620b3d26db28be072c763e813b2865dff0a1f4b934be928a21fc1b97528790"
+      "sha256": "b35bf9afeaea666c993d73da76eb1580396510c4a23c53e6747c442c3dec24bd"
     },
     {
       "page": "engine-21-page-3",
@@ -2022,9 +2066,9 @@
       "engine": 21,
       "engine_page": 5,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-21-page-3.png",
-      "sha256": "7a67a25a268e0d7ea2bb726a6bf4c22fcb1d9d20fb80e4546ea08886514c5fe7"
+      "sha256": "64cfbc0343cdb5879848aa027b08484613a90c1477a9ee50cf0be8889bb6318e"
     },
     {
       "page": "engine-22-page-0",
@@ -2032,9 +2076,9 @@
       "engine": 22,
       "engine_page": 0,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-22-page-0.png",
-      "sha256": "f4c4a47d98d5656e5da327cc032ed876f77b0a26c5faa5d79aa4b1d6e47d3c04"
+      "sha256": "7415469198d2cc80316e96832c85d23e6346e4ab8493ba85acc9fdb8e07c37d5"
     },
     {
       "page": "engine-22-page-1",
@@ -2042,9 +2086,9 @@
       "engine": 22,
       "engine_page": 1,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-22-page-1.png",
-      "sha256": "fb4e8a0711713124409a4bc2b5231b4e200ef2bb4c54d68ae6d0def5db33a3f8"
+      "sha256": "454ec21bfab350e712810ab97044493d90a495c9c8b5792061e76e54b8ad2ea5"
     },
     {
       "page": "engine-22-page-2",
@@ -2052,9 +2096,9 @@
       "engine": 22,
       "engine_page": 2,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-22-page-2.png",
-      "sha256": "3f070af309edfcf250c1cf86b470d13aeb1a9c0b7c18fb404467c842dffcb91f"
+      "sha256": "5b28a9084f50138c87f062e4b15bdc022d47bb645c530d3d8e5cdb88092e0a7a"
     },
     {
       "page": "engine-23-page-0",
@@ -2062,9 +2106,9 @@
       "engine": 23,
       "engine_page": 0,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-23-page-0.png",
-      "sha256": "fd8813e407b38e31a742c01b156317f8afba855bfce2daf56602d916cd13af17"
+      "sha256": "fe3cb4577dd31c8bf804bc75d977b7aec4eb7e143573e195d9b349cee7947e0e"
     },
     {
       "page": "engine-23-page-1",
@@ -2072,9 +2116,9 @@
       "engine": 23,
       "engine_page": 1,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-23-page-1.png",
-      "sha256": "3c6c4a9584b745be6313fba2c09e666339f186dd657324874fffc8c234d103a4"
+      "sha256": "889b5b7e99bb9b45b71017621ea3c92b570073f8a49138b9ffe7b28181a98845"
     },
     {
       "page": "engine-24-page-0",
@@ -2082,9 +2126,9 @@
       "engine": 24,
       "engine_page": 0,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-24-page-0.png",
-      "sha256": "2757231e7121999f2ce22edec7604313b31ebaa3763c8973e32876af8b030044"
+      "sha256": "4668903fa09e77b63e6035e7e4228750f6a1b1002b23bc468b8355f8ba1b1c86"
     },
     {
       "page": "engine-24-page-1",
@@ -2092,9 +2136,9 @@
       "engine": 24,
       "engine_page": 1,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-24-page-1.png",
-      "sha256": "5ac26f94453649066615def145bf69c38375e5ef32244a6784cc647a083ef7fa"
+      "sha256": "1a0eab955aaecf5aa97b2f89a8d2e730414655d6ca643c3a06da3749e0c2870f"
     },
     {
       "page": "engine-24-page-2",
@@ -2102,9 +2146,9 @@
       "engine": 24,
       "engine_page": 2,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-24-page-2.png",
-      "sha256": "fe57f2c12295835f3b9d05c833ec495870ffbc78fdb85707de0eb6dde04ef591"
+      "sha256": "7ef017aadbf2e2e8d099600cca3b9694ac0c63ca8b9e38e1b3f3d5a7fc3c8073"
     },
     {
       "page": "engine-25-page-0",
@@ -2112,9 +2156,9 @@
       "engine": 25,
       "engine_page": 0,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-25-page-0.png",
-      "sha256": "a85cd27c3ef7da3a1c3e811a1f25d1c4bcdf2d9cd4b28524f7f1c0e9fc0de218"
+      "sha256": "f40ec421e09b9a3aafcc3442bd838b4c26f63e71717e9b7bec15415709185b24"
     },
     {
       "page": "engine-25-page-1",
@@ -2122,9 +2166,9 @@
       "engine": 25,
       "engine_page": 1,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-25-page-1.png",
-      "sha256": "c6165ec832b23220a5be1c9712237a4469af6830ca2634d639f816a03c35e39a"
+      "sha256": "45bbe34994c495a1d3df45c66d873399477a4212f63890e84c495dcb020842f8"
     },
     {
       "page": "engine-25-page-2",
@@ -2132,9 +2176,9 @@
       "engine": 25,
       "engine_page": 2,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-25-page-2.png",
-      "sha256": "8161b6a8dd37d71892cdacd301143c76fe42ef8d4bf3fa6c2393e644253a3a14"
+      "sha256": "56a9c836c72bc2b0e096bc920306734d4988c09bb6d23cd6a3933bfe2c1ab2e9"
     },
     {
       "page": "engine-26-page-0",
@@ -2142,9 +2186,9 @@
       "engine": 26,
       "engine_page": 0,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-26-page-0.png",
-      "sha256": "62ba2c9bb5bbbe7e2af50f93c80c18d11e3c98be42d0004974a008206c41990c"
+      "sha256": "fcc9a94082d97b3cf3af6f3529303217ba856b974b7d84915685cbcf89561dc8"
     },
     {
       "page": "engine-26-page-1",
@@ -2152,9 +2196,9 @@
       "engine": 26,
       "engine_page": 1,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-26-page-1.png",
-      "sha256": "7705d40a3d38900be842607ce36e2a33da993be6d12a845d4fc7d22f3fce3e4f"
+      "sha256": "70b783b5655af013b92d59736e5c1f5739d5e3398ff3c4c614a5992e918f8eff"
     },
     {
       "page": "engine-26-page-2",
@@ -2162,9 +2206,9 @@
       "engine": 26,
       "engine_page": 2,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-26-page-2.png",
-      "sha256": "a42cbadde896fe2c9d918752bc9019c6e625594d0a90cb4cff082406d6fe5e4b"
+      "sha256": "5029178201ff5268b3de829f09ccd3ea2630b9932487bf57d0d3b54b5d5faa45"
     },
     {
       "page": "engine-26-page-3",
@@ -2172,9 +2216,9 @@
       "engine": 26,
       "engine_page": 3,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "engine-26-page-3.png",
-      "sha256": "a0fab46a46cf2261cf06e742e0d30bd0996b3d2554db1912026ea085af52fcff"
+      "sha256": "63a7b1092f6a26b1935179f0f804343d938b1f157f03831bbe7e52baff2f053f"
     },
     {
       "page": "layer-edit-0",
@@ -2182,9 +2226,9 @@
       "engine": 23,
       "engine_page": 0,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "layer-edit-0.png",
-      "sha256": "6501b2998f06ce55d6523ba674237dc358187bfe9a1e9ae3d127c1e0f803f7b8"
+      "sha256": "b725643c26f2c6443e91021e1728cc699e8452ff4cf9af72b93af57c977ce063"
     },
     {
       "page": "layer-edit-1",
@@ -2192,9 +2236,9 @@
       "engine": 23,
       "engine_page": 0,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "layer-edit-1.png",
-      "sha256": "6b2444df537dec5ac6840fe5d04c07ffedbd603823dd01d97ded17f28acf299c"
+      "sha256": "8424bfb48c55eab4829092678a3c81fd87ee63064f6a5d85cf1090390a23aff6"
     },
     {
       "page": "layer-edit-2",
@@ -2202,9 +2246,9 @@
       "engine": 23,
       "engine_page": 0,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "layer-edit-2.png",
-      "sha256": "f49e7be9b42dba3e387f5cb7acc846a44cc9736de621d70a6ba9270690b5b767"
+      "sha256": "9102a2139ef2e18fa56d72ec111e47104b959f02464a5f610f8bd2e1f8f3f8f8"
     },
     {
       "page": "layer-edit-3",
@@ -2212,9 +2256,9 @@
       "engine": 23,
       "engine_page": 0,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "layer-edit-3.png",
-      "sha256": "90ee75b095bbc8398d4fde2f0d88b62ac4ecf81faf35eb07a10bd059554b3526"
+      "sha256": "24484b73c287eca474abec06c53b9316a433dc8fa60b3d42eafe816335129912"
     },
     {
       "page": "layer-edit-4",
@@ -2222,9 +2266,9 @@
       "engine": 23,
       "engine_page": 0,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "layer-edit-4.png",
-      "sha256": "7f79fff08e550c6c8a77609e7d6bc66ddf9316320978ef4fbce9b7d11f2ec0f2"
+      "sha256": "cb2c414fded1842cae64130c2c762350c0ba6d97f755ec6c400661641c2e36a3"
     },
     {
       "page": "synth-fm",
@@ -2232,9 +2276,9 @@
       "engine": 4,
       "engine_page": 0,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "synth-fm.png",
-      "sha256": "dae6b65ccb675d357a683bf59dc65c071da37fa137e366297f76f014c711733f"
+      "sha256": "57ea2d9ce210419b983985ab47e139d7cd6bdea99d637a57a6c6c196ee5d4237"
     },
     {
       "page": "synth-tone",
@@ -2242,9 +2286,9 @@
       "engine": 4,
       "engine_page": 1,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "synth-tone.png",
-      "sha256": "8f41bcf4fd24209992160568615a7e1957aef89bf0982aea1fcf7c97e2ad6eb5"
+      "sha256": "fdb1032ab08a43182af7eb3c8aadc7719d2e2c3a11884ad9cfc350eb6c85c4f2"
     },
     {
       "page": "synth-adsr",
@@ -2252,9 +2296,9 @@
       "engine": 2,
       "engine_page": 2,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "synth-adsr.png",
-      "sha256": "49f63615a4125c48fbc660096fbf7bf6776f1aac057b1ee145595d54ce2a0090"
+      "sha256": "6f4243885e5b7d2bd5498e563bac8fb1c262db21c7b20754c9adb2752f742a75"
     },
     {
       "page": "synth-folder",
@@ -2262,9 +2306,9 @@
       "engine": 9,
       "engine_page": 2,
       "title": "SYNTH",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "synth-folder.png",
-      "sha256": "3a06f9eeea0e9aab8e231ecdbddd1133254ef2d4a765757cf48347259865adfa"
+      "sha256": "0814a0d1123e82b9d581f4deed3ab39cdd3965a167dd37eabe23b2058e9d53b9"
     },
     {
       "page": "effects-pitch-shift",
@@ -2272,9 +2316,9 @@
       "engine": 18,
       "engine_page": 0,
       "title": "FX",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "effects-pitch-shift.png",
-      "sha256": "22a4b65debde0a0361f55b85134fec8ba8e9072ed4e02381aee38b8211ca80f2"
+      "sha256": "cbf770992c43cf9196ec9db3c59e9256087453780b401253d271b4d6047d949e"
     },
     {
       "page": "effects-rotary",
@@ -2282,9 +2326,9 @@
       "engine": 18,
       "engine_page": 0,
       "title": "FX",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "effects-rotary.png",
-      "sha256": "9e9efe7e56e1bd427d5f0713242e7ef6db7f544d921d87ed1726185b0c495679"
+      "sha256": "4ecf7dae3ae3931f44359d3fd6837a547dadc1fce3ccc09393db3549f3f4c526"
     },
     {
       "page": "preset-include-fx",
@@ -2292,9 +2336,9 @@
       "engine": 18,
       "engine_page": 0,
       "title": "FILES",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "preset-include-fx.png",
-      "sha256": "2dbd343138ab559fe2ccf5aad477505d161a43c6a14dd07df8db383964db7109"
+      "sha256": "f93662e98f20a16f985e1e17e6573a807dd49daaa4a0c573787ce2e622dbfc0b"
     },
     {
       "page": "save-as",
@@ -2302,9 +2346,9 @@
       "engine": 18,
       "engine_page": 0,
       "title": "PROJECT",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "save-as.png",
-      "sha256": "b057e83e82879c76302517199841da9655c08d97314a88c266c7565953ac6fe8"
+      "sha256": "d7fc7147f5e542bedd6d9789fad8426496f619672cfd65c8e9bb9fe1e76d9dc3"
     },
     {
       "page": "transfer-ready",
@@ -2312,9 +2356,9 @@
       "engine": 18,
       "engine_page": 0,
       "title": "FILE TRANSFER",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "transfer-ready.png",
-      "sha256": "a6a9a4e0efbd5face8d5fe083067308133a745df21b2da43e8f219c5ceca6533"
+      "sha256": "7f1e2cee0b1650245d739f6e8af956cbd364dd8e31aa5aa437120a046a9b3cdb"
     },
     {
       "page": "transfer-receiving",
@@ -2322,9 +2366,9 @@
       "engine": 18,
       "engine_page": 0,
       "title": "FILE TRANSFER",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "transfer-receiving.png",
-      "sha256": "b9a4fa3daa5606c1800d1610953f1d78ad65ca5f83bf96fad83bd72ff727f5f9"
+      "sha256": "86fdb9a1d3af3f7fcfe636f734e6e282b979b2c2083bbffe6df5e688822aedc6"
     },
     {
       "page": "transfer-error",
@@ -2332,9 +2376,9 @@
       "engine": 18,
       "engine_page": 0,
       "title": "FILE TRANSFER",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "transfer-error.png",
-      "sha256": "18ffc7a1fce0e9f752aa870a6e61053529a6ce388d6e46bb0ca51cd892dd9493"
+      "sha256": "28b8c1b0064b79e77e4e04e8f47fe056cd20153f9070421ea49ab7789f8d9f9c"
     },
     {
       "page": "transfer-usb",
@@ -2342,9 +2386,9 @@
       "engine": 18,
       "engine_page": 0,
       "title": "FILE TRANSFER",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "transfer-usb.png",
-      "sha256": "c6fb63597dea9c17c868ec17845f364335cc53ce3ba8af40f9da2eee863ae10a"
+      "sha256": "6d3975263e8a40713820fcaa27aaaeef2d03383d890ab392f35077be78db5a0a"
     },
     {
       "page": "type-099",
@@ -2352,9 +2396,9 @@
       "engine": 18,
       "engine_page": 0,
       "title": "PAD",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "type-099.png",
-      "sha256": "91a7118ba33251effb5bda3d78e023cf51c4467ac3b9639f484b5ae721ebe5db"
+      "sha256": "d0b086162ba1fea03495be5458b49c040c4830a807f2541450214cff159cc86b"
     },
     {
       "page": "type-100",
@@ -2362,9 +2406,59 @@
       "engine": 18,
       "engine_page": 0,
       "title": "PAD",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "type-100.png",
-      "sha256": "aa3a9e9705a2cc94afb07d25bfb83a00c53ffc6dafda9a77578cc2f85a6bf6c9"
+      "sha256": "10446bf808b729d30beaecebfe07db50e4786826cb12adb5dcfd94c70106be39"
+    },
+    {
+      "page": "input-step",
+      "mode": "STEP",
+      "engine": 18,
+      "engine_page": 0,
+      "title": "STEP",
+      "theme": "ocean",
+      "file": "input-step.png",
+      "sha256": "42c7b9c8f6a7fe7cd347a03c1267c24da9dde6130612bf470f5da710bbb06901"
+    },
+    {
+      "page": "step-chord-edit",
+      "mode": "KEYBOARD",
+      "engine": 18,
+      "engine_page": 0,
+      "title": "KEYBOARD",
+      "theme": "ocean",
+      "file": "step-chord-edit.png",
+      "sha256": "d83b4671ac86f882038b4bad996d034f5cc579ad64a737b2d219f91583198739"
+    },
+    {
+      "page": "input-keyboard",
+      "mode": "KEYBOARD",
+      "engine": 18,
+      "engine_page": 0,
+      "title": "KEYBOARD",
+      "theme": "ocean",
+      "file": "input-keyboard.png",
+      "sha256": "fba8c8a50b1f85616f383b7c46c7a95eec0010427c76004fcf0ad39312078445"
+    },
+    {
+      "page": "input-chords",
+      "mode": "CHORDS",
+      "engine": 18,
+      "engine_page": 0,
+      "title": "CHORDS",
+      "theme": "ocean",
+      "file": "input-chords.png",
+      "sha256": "9f8b2d8959ff3ff75b0032a2560611b6aea0a5eb3e42ed4ad7eb43de76fa4829"
+    },
+    {
+      "page": "chords-held",
+      "mode": "CHORDS",
+      "engine": 18,
+      "engine_page": 0,
+      "title": "CHORDS",
+      "theme": "ocean",
+      "file": "chords-held.png",
+      "sha256": "d66d587b4b3147e804bc66b31624992d80565b7abd05d9a6505b316697e9489a"
     },
     {
       "page": "clip-block",
@@ -2372,19 +2466,19 @@
       "engine": 18,
       "engine_page": 0,
       "title": "CLIP",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "clip-block.png",
-      "sha256": "84e2f05070883eed76a87e3366138c4e35acd6918e914910aedd61f5da285959"
+      "sha256": "fab7c8661dc5a5f15b3c46db7c4df36a12b6b7e7631e3edda2e1dc72041c4227"
     },
     {
       "page": "sampler-rec-source",
       "mode": "SAMPLER",
-      "engine": 18,
+      "engine": 16,
       "engine_page": 0,
       "title": "SAMPLER",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "sampler-rec-source.png",
-      "sha256": "703559f5ee13ef5120fc4224310685bc700ad1e02ec092f0f7e7b17baf52bd8a"
+      "sha256": "7d3899874ab9c3f67bbbd7edf3938e0c2aa7a4bddf3927dbde0399828abfcd48"
     },
     {
       "page": "icons",
@@ -2392,9 +2486,49 @@
       "engine": -1,
       "engine_page": 0,
       "title": "Icons",
-      "theme": "cyber-2",
+      "theme": "ocean",
       "file": "icons.png",
-      "sha256": "9c3600ab33e4879f7a9f0e364532ddf466de0198d48938ba01ecfac439128b9f"
+      "sha256": "7cdd6784884773298d7cd65597bb1cefacc3c9258d5607ef9727ebd781285796"
+    },
+    {
+      "page": "theme-iris",
+      "mode": "PAD",
+      "engine": 11,
+      "engine_page": 0,
+      "title": "IRIS",
+      "theme": "iris",
+      "file": "theme-iris.png",
+      "sha256": "6d0532ac16dff482670f8acaedeb0d9e9d2a427017b268580b1fa09fc99813b5"
+    },
+    {
+      "page": "theme-bloom",
+      "mode": "PAD",
+      "engine": 11,
+      "engine_page": 0,
+      "title": "BLOOM",
+      "theme": "bloom",
+      "file": "theme-bloom.png",
+      "sha256": "1609e91e5a48bcc25b4796405b8968caaca95cbd0736062fba5efd071e59c0db"
+    },
+    {
+      "page": "theme-citron",
+      "mode": "PAD",
+      "engine": 11,
+      "engine_page": 0,
+      "title": "CITRON",
+      "theme": "citron",
+      "file": "theme-citron.png",
+      "sha256": "48cf81ed0b56682c91dadaced3b89e91362b88da1d9a1ea3a624db731dabf630"
+    },
+    {
+      "page": "theme-mono",
+      "mode": "PAD",
+      "engine": 11,
+      "engine_page": 0,
+      "title": "MONO",
+      "theme": "mono",
+      "file": "theme-mono.png",
+      "sha256": "97ae558d5a3b749f4efc17bd022186d54d307e7af4f49e6f2b83ee34095e2089"
     }
   ]
 }

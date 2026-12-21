@@ -423,7 +423,8 @@ auto Performance::page_top_key(unsigned index) -> bool{NavigationScope navigatio
    default:return false;
   }}
   if(mode_==UiMode::Scene){switch(scene_button(index,launch_quantized_,following_clip_,project_.chain.enabled,history_cursor_,history_size_,shifted(),scene_glide_,scene_panel_,scene_auto_,scene_mask_).action){
-   case SceneAction::Panel:scene_panel_=!scene_panel_;dirty_=true;return true;
+   case SceneAction::Scenes:scene_panel_=false;dirty_=true;return true;
+   case SceneAction::Panel:scene_panel_=true;dirty_=true;return true;
    case SceneAction::Auto:scene_auto_=!scene_auto_;dirty_=true;return true;
    case SceneAction::All:scene_mask_=0xffff;dirty_=true;return true;
    case SceneAction::NoneArmed:scene_mask_=0;dirty_=true;return true;

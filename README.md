@@ -51,7 +51,7 @@ leaves no trace on the controller.
 > **Unofficial, independent project.** Not affiliated with, endorsed by, or
 > sponsored by Native Instruments. MASCHINE is a trademark of Native
 > Instruments GmbH. This firmware is an original implementation and contains
-> no Native Instruments code, binaries or assets — see [Legal](#-legal).
+> no Native Instruments code, binaries or assets — see [Legal](#legal).
 
 ## 🧰 Requirements
 
@@ -73,33 +73,25 @@ The image includes the FluidR3 GM bank and the shared samples used by the factor
 
 ## 📸 Screenshots
 
-| Perform | Generate |
-|---|---|
-| ![Perform](docs/manual/PERFORM-page-0.png)<br><sub>16 tracks, live on the pads</sub> | ![Generate](docs/manual/GENERATE-page-0.png)<br><sub>Ideas on demand</sub> |
+The two displays below are shown together at their native 960 × 272 resolution. Select a screenshot to see it at full size.
 
-| Clip / Scene | Step automation |
-|---|---|
-| ![Clip](docs/manual/clip.png)<br><sub>Clips, scenes, song sections</sub> | ![Automation](docs/manual/automation.png)<br><sub>Per-step locks and curves</sub> |
+**[Scene Morph](docs/user-manual.md#scene-morph)** · SCENE → SHIFT + Top6. Choose tracks on the pads, store a snapshot and sweep the strip or run a timed transition.
 
-| Browser | Chords |
-|---|---|
-| ![Browser](docs/manual/browser.png)<br><sub>The factory library, on-device</sub> | ![Chords](docs/manual/chords.png)<br><sub>One finger, full voicings</sub> |
+![Four tracks selected for Scene Morph, with the transition in progress](docs/manual/scene-morph.png)
 
-| Audio tracks | Compressor |
-|---|---|
-| ![Audio timeline](docs/manual/audio-timeline.png)<br><sub>Recorded takes on the timeline</sub> | ![Compressor](docs/manual/compressor.png)<br><sub>Values you can see as shapes</sub> |
+**[Mixer peaks](docs/user-manual.md#7-mixing-automation-and-performance-effects)** · MIXER → Top2. Check the held peak on each track, then use LOUDEST to jump to the strongest signal.
 
-<!-- Videos come later (user decision, 2026-11-11): when demo footage is
-     ready, add an "In motion" section here. Until then, no section. -->
+![Mixer channels and the 16-track peak overview during playback](docs/manual/peaks.png)
 
-### Scene Morph and Page Map
+**[Page Map](docs/user-manual.md#page-map)** · Hold SHIFT + PAGE RIGHT and push 4-D. Turn to select, push to open or release PAGE RIGHT to cancel.
 
-| [Scene Morph](docs/user-manual.md#scene-morph) | [Page Map](docs/user-manual.md#page-map) |
-|---|---|
-| ![Scene Morph at 48 percent](docs/manual/scene-morph.png) | ![All 20 pages on both displays](docs/manual/page-map.png) |
-| In SCENE press SHIFT + Top6. Store instrument settings, choose tracks on the pads and sweep the strip or run a 1–16 bar transition. | Hold SHIFT + PAGE RIGHT and push the 4-D encoder. Turn to select a page and push to open it. |
+![Twenty destinations across the two displays](docs/manual/page-map.png)
 
-[日本語の操作ガイド](docs/user-manual.ja.md) · [Firmware updates](docs/firmware-updates.md)
+**[Display and pad colours](docs/led-behavior.md)** · SETTINGS → DISPLAY → THEME. Turn K1 to choose the selection colour. Playback stays green, queued actions amber and recording red.
+
+![Five theme swatches and event colours](docs/manual/settings-theme.png)
+
+[Screen guide](docs/README.md#screen-guide) · [Japanese manual / 日本語](docs/user-manual.ja.md) · [Firmware updates](docs/firmware-updates.md)
 
 ## ✨ Features
 
@@ -264,7 +256,7 @@ DaisySP, msfa, TinySoundFont, Monocypher, FatFs and AKWF — full list with
 licences and pinned revisions in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 UI font: Barlow Semi Condensed (OFL).
 
-## ⚖️ Legal
+## Legal
 
 This is an independent, unofficial open-source project. It is not affiliated
 with, endorsed by, or sponsored by Native Instruments GmbH.

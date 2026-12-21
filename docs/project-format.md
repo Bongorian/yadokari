@@ -390,7 +390,7 @@ FM 6 and SoundFont use descriptor-owned GUID chunks. The Vocoder is insert type 
 
 ### Device theme
 
-The single `ui.theme` byte retained in MGXC is a reserved field: it is read and discarded, and saves always write 0. Its value never causes a song to be rejected and is never applied to the device. In MDEV v2 (`GROOVE/DEVICE.CFG`, 16 bytes), byte 11 is the theme index 0–8, default 6 = CYBER 2. A v1 configuration has no theme, so 6 is supplied while the other device preferences are kept. Changing the theme does not change the MGXC version or any sound values.
+The reserved MGXC `ui.theme` byte reads as ignored and writes as zero. Theme selection belongs to `GROOVE/DEVICE.CFG`. MDEV v2 and v3 store a stable ID in byte 11. OCEAN uses 6, IRIS 1, BLOOM 0, CITRON 4 and MONO 8. IDs 2, 3, 5 and 7 resolve to BLOOM, CITRON, IRIS and OCEAN respectively. MDEV v1 defaults to OCEAN. Loading a song leaves these preferences intact.
 
 ## Synth extension chunks
 

@@ -159,13 +159,13 @@ What the instrument does, area by area. File formats are specified in
 - One typeface (Barlow Semi Condensed), descriptor-derived Top / state /
   family / Strip icons, and an in-cell ARC shown only for the touched
   knob. Screen flows are described in [ui-pages.md](ui-pages.md).
-- 9 colour themes. Track identification colours share the seven
+- Five display themes share a selection colour with the pads. Track identification colours share the seven
   EngineKind categories across the LCD and the pad LEDs — see
   [track-kind-colour.md](track-kind-colour.md) — and the SELECT
   Track-selection map is bottom-left = 1. Level meters use the
   Track-kind colour for the body, motion for the hold mark, warn/danger
   for warnings and overload, and a neutral colour for non-Track meters.
-  Pad LEDs use five colours plus off with time-based rules — see
+  Pad LEDs separate track type, selection and timed events — see
   [led-behavior.md](led-behavior.md).
 - Operation grammar: control types with left/right roles, Top
   descriptors on all pages, EVENTS Undo/Redo, STEP cycling and

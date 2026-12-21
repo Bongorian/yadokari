@@ -40,7 +40,7 @@ Each screen holds exactly one immutable snapshot in flight. Even when a new 30Hz
 
 USB packets reversibly compress runs of identical RGB565 pairs into command 01 and send everything else as command 00. If compression would not be shorter than raw, the conventional format is used. Characters, line counts, scrolling and pixel values are unchanged; compression happens only in the display worker. After a successful ACK, the shadow is updated from the retained snapshot. The protocol's sources and verification are in the F-fix design.
 
-Current images are collected into a [single index of pages × themes](manual/screens.html). The 20 main page types plus the registered sound-engine editors, sub-pages, confirmations and temporary-layer fixtures are drawn with the same shared renderer, and cap centering, integer origins, left/right headers, and placement under numeric digit changes are recorded with image comparisons. Old images are kept distinct from current ones under archive/screens/pre-wave6, pre-wave7, pre-wave8 and pre-wave8-followup. A hint appears only while the physical button that opens the page is held for 400ms; results are a temporary toast. Note editing by long-pressing STEP is retained, and Modal ownership takes precedence. Transitions take at most 3 drawn frames, do not stop input, and are replaced by movement in progress.
+Current images are collected into a [screen gallery](manual/screens.html). The 20 main page types plus the registered sound-engine editors, sub-pages, confirmations and temporary-layer fixtures are drawn with the same shared renderer, and cap centering, integer origins, left/right headers, and placement under numeric digit changes are recorded with image comparisons. Old images are kept distinct from current ones under archive/screens/pre-wave6, pre-wave7, pre-wave8 and pre-wave8-followup. A hint appears only while the physical button that opens the page is held for 400ms; results are a temporary toast. Note editing by long-pressing STEP is retained, and Modal ownership takes precedence. Transitions take at most 3 drawn frames, do not stop input, and are replaced by movement in progress.
 
 ## Icons
 
@@ -75,7 +75,7 @@ When adding a sound engine, register EngineDescriptor.visual (including the defa
 - The bounds/align of semantic fields are recorded in TextPlacement and audited. The final pack, covering all 20 pages, mechanically checks cap centers, left/right edges, caption centers and the heading band, and does not include the header marquee / clock in image differences.
 
 
-The canonical audit sources are [alignment_errors](../src/ui/text_alignment.h) and [TextPlacement](../src/software_canvas.h). They check the left/right edges and center of fields against the native cap center, and align the main heading band's cap center to native y=84px. Editing matrices such as the Tracker keep their independent cell geometry. The renderer audit covers all 20 main modes, transfer states, and temporary controls in all nine themes. The screen index identifies the mode and engine for each captured state.
+The canonical audit sources are [alignment_errors](../src/ui/text_alignment.h) and [TextPlacement](../src/software_canvas.h). They check the left/right edges and center of fields against the native cap center, and align the main heading band's cap center to native y=84px. Editing matrices such as the Tracker keep their independent cell geometry. The renderer audit covers all 20 main modes, transfer states, and temporary controls in all five themes. The screen index identifies the mode and engine for each captured state.
 
 Surface drawing rules: Scope = real PCM filled from the center line; Curve = the declared waveform / ADSR filled; Bars = relative components / declared controls shown on a fixed rail. Wavetable shows the waveform model interpolated from the bundled table plus the scan range / real position; Additive shows partials normalized by the largest recipe component × the real envelope; an idle generator shows the declared control recipe. Model vs. measurement captions are maintained, and no fictitious idle spectrum is added to Spectrum. Numeric formatters preserve the declared 0–6 digits and do not abbreviate values such as an ADSR 0.005 seconds.
 
@@ -116,10 +116,14 @@ DrumKit's SYNTH CORE is declared as a selection type that selects a child Pad (l
 
 ## Color and lines
 
-The [canonical 9 themes](reference/themes9.json) and the generated Theme are used; the default is CYBER 2. For the lightness corrections to three themes, see the record. The theme is stored in DEVICE.CFG and is not restored from song UI. DISPLAY → THEME is a 3×3 list of the 9 names. APPEARANCE is Motion.
+The [five palettes](reference/themes.json) share one set of roles. OCEAN is the default. [LIGHTS](led-behavior.md) previews the final indexed pad colours.
 
-Surfaces are bg / surface / raised; selection is raised + an inner accent 2px underline; playback is a motion 3px top-edge line. Both marks — selection and playback — are layered; large surfaces are neither dyed with color nor enclosed in frames. Lines are unified to auxiliary 1 / functional 2 / emphasis 3 / meter fill 6px, with right angles as the basis. Shapes that themselves represent a form, such as round knobs and signal nodes, are separate. The LCD uses theme tokens; the pad LEDs use fixed semantic indices, kept distinct from uncalibrated physical colors.
+| Meaning | Screen cue | Pad cue |
+|---|---|---|
+| Selection or editing | Raised surface and a 2 px underline | Theme colour at the highest configured level |
+| Playback or trigger | Green play symbol or top edge | Green |
+| Pending or warning | Amber text and state label | Amber pulse |
+| Recording | Red record symbol and transport label | Red, pulsing when armed |
+| Track type | [Kind chip](track-kind-colour.md) and meter body | Medium brightness, dimmed on mute |
 
-The track-identification base color shares the [fixed 7 EngineKinds](track-kind-colour.md), and seat-number colors are not used. In MONOTONE, base colors / kind chips are projected to gray, and existing event tokens are maintained. The 4×4 of Track selection is physical bottom-left = 1, and side-by-side tables such as Mixer / Tracker / MIDI channel keep reading order.
-
-Pad LEDs use the [fixed semantic colors](led-behavior.md) and are not approximated from the LCD theme's RGB. The MONOTONE projection of the on-screen kind chips is maintained, and the responsibilities of screen and wire are separated. The rules for adding screens, families and the 3 layers are collected in the [page definitions](ui-pages.md).
+A selected step can also be playing. Its underline and playback edge occupy opposite sides of the cell. With motion off, the pending and armed states are steady. MONO uses grey surfaces and track chips while retaining event colours.

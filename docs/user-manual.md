@@ -16,21 +16,23 @@ For features and limitations, see the [feature list](feature-matrix.md); for a l
 
 - [1. Things to know first](#1-things-to-know-first)
 - [2. Reading the panel and screens](#2-reading-the-panel-and-screens)
+  - [Page Map](#page-map)
 - [3. Making your first one-bar song](#3-making-your-first-one-bar-song)
-- [4. Building from samples / building with a DRUM KIT](#4-building-from-samples-building-with-a-drum-kit)
+- [4. Building from samples / building with a DRUM KIT](#4-building-from-samples--building-with-a-drum-kit)
 - [5. Recording audio: choosing between the four methods](#5-recording-audio-choosing-between-the-four-methods)
 - [6. From Clips to Scenes, from Scenes to a song](#6-from-clips-to-scenes-from-scenes-to-a-song)
+  - [Scene Morph](#scene-morph)
 - [7. Mixing, Automation, and performance effects](#7-mixing-automation-and-performance-effects)
-- [8. Saving and resuming / taking it to a PC](#8-saving-and-resuming-taking-it-to-a-pc)
+- [8. Saving and resuming / taking it to a PC](#8-saving-and-resuming--taking-it-to-a-pc)
 - [9. Working with external MIDI equipment](#9-working-with-external-midi-equipment)
 - [10. Worked example: making a song throughout](#10-worked-example-making-a-song-throughout)
 - [Sound engines in detail](#sound-engines-in-detail)
-  - [Additional engines RESONATOR / TEXTURE](#additional-engines-resonator-texture)
+  - [Additional engines RESONATOR / TEXTURE](#additional-engines-resonator--texture)
   - [Editing Plaits](#editing-plaits)
   - [FM 6 and DX7 banks](#fm-6-and-dx7-banks)
   - [SoundFont banks](#soundfont-banks)
   - [Opening a large SoundFont](#opening-a-large-soundfont)
-  - [Additional engine: ADDITIVE / PHASE DIST](#additional-engine-additive-phase-dist)
+  - [Additional engine: ADDITIVE / PHASE DIST](#additional-engine-additive--phase-dist)
   - [LAYER](#layer)
   - [VA DUAL polyphony](#va-dual-polyphony)
   - [Operating the synth extensions](#operating-the-synth-extensions)
@@ -48,7 +50,7 @@ For features and limitations, see the [feature list](feature-matrix.md); for a l
   - [Reading the visualizations](#reading-the-visualizations)
   - [Operation grammar](#operation-grammar)
   - [Reading colours, peaks and samples](#reading-colours-peaks-and-samples)
-  - [Step SLIDE / ACCENT](#step-slide-accent)
+  - [Step SLIDE / ACCENT](#step-slide--accent)
 - [Settings](#settings)
   - [Brightness, pad sensitivity and settings retention](#brightness-pad-sensitivity-and-settings-retention)
   - [Input gain and tuner](#input-gain-and-tuner)
@@ -57,7 +59,8 @@ For features and limitations, see the [feature list](feature-matrix.md); for a l
 - [Files, connections and startup](#files-connections-and-startup)
   - [Organizing DATA and files](#organizing-data-and-files)
   - [File transfer over Ethernet](#file-transfer-over-ethernet)
-  - [USB-C transfer and the device theme](#usb-c-transfer-and-the-device-theme)
+  - [USB-C transfer](#usb-c-transfer)
+  - [Screen and pad colours](#screen-and-pad-colours)
   - [The boot display and standard data](#the-boot-display-and-standard-data)
 - [Limitations](#limitations)
 
@@ -180,7 +183,7 @@ Knobs operated while you keep a pad held down may become a different kind of edi
 3. Adjust the sound with `GENERATOR` / `TONE` / `ENVELOPE` under <strong>PLUG-IN</strong>. Change ACID's CUTOFF and RESONANCE little by little. SHIFT+knob becomes a Lock on the selected Step, so release SHIFT when you want to change the overall sound.
 4. Prepare a chord-friendly <strong>VA SAW</strong> or similar on <strong>E</strong>, select with <strong>CHORDS → Top1/2 SHAPE −/+ or K7 SHAPE</strong>, etc., and play the pads. KEYBOARD is single-note input; CHORDS is chord input.
 
-**The root/tonic pads in KEYBOARD and CHORDS are white, and the other scale pads use the fixed color of the Track type.** Changing the theme does not change the LED colors, and event indications for sounding, recording, and waiting take priority.
+**In KEYBOARD and CHORDS the root pads use the theme accent.** Other scale notes use the track colour. Playing, recording and queued events take priority.
 
 In **KEYBOARD**, the left Top1/2 cycle through 21 SCALE types, and Top3/4 lower/raise the OCTAVE. The pads have changed from a chromatic snap scheme to 16 consecutive scale notes with no duplication. Pads that would exceed the range are blank and do not sound. K2 ROOT changes the reference note and the scale's root together; you can also adjust with K3 SCALE and K4 OCTAVE. The normal K5 VELOCITY is the Track's velocity multiplier. Only while editing a Step chord do K5/6 become STEP VEL / STEP GATE. OCTAVE does not change the Track's ROOT and is saved in the Song.
 
@@ -202,7 +205,9 @@ The save format is MGXC13. Files in older formats are not migrated; an error is 
 ![KEYBOARD](manual/keyboard.png)
 ![CHORDS](manual/chords.png)
 
-![STEP chord edit](manual/step-chord-edit.png)
+![Holding a chord on the pad grid](manual/chords-held.png)
+
+![Editing notes in a step chord](manual/step-chord-edit.png)
 
 ![User and Factory kits](manual/kits.png)
 
@@ -478,7 +483,7 @@ After recording, the section's K5/K6/K7 become <strong>TRACK / TICKS / PATTERN</
 
 The bottom row shows the last eight tracks reaching 0 dBFS post-fader, newest first. Consecutive over-range readings count once. Top5 **LAST CLIP** selects the latest track. Top6 **CLEAR PK** clears this history and all track maxima. Meter readings update at about 20 Hz. A track overload can occur even when the master stays below full scale.
 
-The meter body uses the Track's kind color, and the short horizontal peak-hold line uses the motion color. The warning zone is warn, and danger takes priority for excess/clipping. The MASTER and input bodies are neutral colors. Under MONOTONE, the body's kind color is projected to gray.
+The meter body identifies the track type. Green marks the held peak, amber indicates the warning zone and red indicates clipping. MONO shows track types in grey. MASTER and input meters use neutral colours.
 ![SEND FX](manual/fx.png)
 ![TRACK INSERTS](manual/inserts.png)
 
@@ -1044,7 +1049,7 @@ One line at the bottom of the screen always shows the short names of K1–K8. Th
 
 When you reserve a NEXT BAR launch with CLIP or SCENE during PLAY, the reservation destination and the frame's progress are displayed in step with the bar position, and the reservation display disappears when the switch happens.
 
-The screen list is in the [page × theme index](manual/screens.html).
+The screen list is in the [screen gallery](manual/screens.html).
 
 ### Reading the icons
 
@@ -1063,7 +1068,7 @@ The small marks in the left header mean the following, from the left.
 | 5 | Clock = external Clock follower setting. Not a display that guarantees sync accuracy |
 | 6 | Vertical Strip + shape = PERFORM / PITCH / MOD / NOTES. The current assignment is also distinguished by shape |
 
-The marks at the start of the right header and in the ENGINE list are the engine families. The shape and meaning are the same in all nine themes; they are not judged by colour alone.
+The marks at the start of the right header and in the ENGINE list are the engine families. The shape and meaning are the same in all five themes; they are not judged by colour alone.
 
 ![TRACKER: K1 and K6 touched at the same time](manual/tracker-multitouch-overlay.png)
 
@@ -1108,9 +1113,9 @@ For images, see the [full-screen index](manual/screens.html); for the knob assig
 
 ### Reading colours, peaks and samples
 
-The fixed colour chip above a PAD's name is the engine kind (SYNTH / SAMPLER / KIT / LAYER / AUDIO / MIDI / EMPTY). The pad LEDs, the mixer's strips and the PAD chips are unified in the current kind colour of the target Track. SYNTH blue / SAMPLER green / KIT orange / LAYER purple / AUDIO light blue (including the Looper) / MIDI pink / EMPTY grey. The same kind is the same colour, distinguished by number, name and selection brightness. Under MONOTONE 1, the ground colour and chips are grey, and the recording, playback and warning colours are as before. In STEP / KEYBOARD / KIT, the kind colour of the Track being edited is used. The PAD Track map is 1 at bottom-left and 16 at top-right. In SYNTH / FX / ROUTING / AUDIO / Modulation and the like, where you choose a Track while holding SELECT, the same 4×4 map is displayed temporarily, and releasing returns to the editing screen. The numbers and playing operations of Kit / Notes / Steps do not change. The mixer and Tracker are reading-order lists, not diagrams of the physical pad positions. The Keyboard keeps the existing scale-note layout, lighting the root note at 100%, the other constituent notes at 55%, and invalid notes off. Notes chosen with StepChord are also 100%. The samples on the right of LIGHTS and the 16 Pad preview on the left are displayed in colours approximated to the wire colours' hue and brightness steps.
+The chip above each PAD name and the MIXER meter body identify the [track type](track-kind-colour.md). Pad 1 is at the bottom left and Pad 16 at the top right. Release SELECT to return from the temporary track map.
 
-In addition to the moving bar, MIXER holds the highest reached segment with a white mark for about one second, then lowers it at 9 dB/second. The `Peak … dBFS` on the right is the same held value. PAN is a separate row, and the small tick at the top of the meter is 0 dBFS.
+In addition to the moving bar, MIXER holds the highest reached segment with a green mark for about one second, then lowers it at 9 dB/second. The `Peak … dBFS` on the right is the same held value. PAN is a separate row, and the small tick at the top of the meter is 0 dBFS.
 
 On the right of the Sampler's SYNTH GENERATOR is the waveform of the saved material, whether silent or sounding. Areas outside the range are darkened, `START` / `END` and the current position are overlaid, and `SPEED` is shown numerically. Touching K1 START / K2 END under SAMPLING → TRIM makes the corresponding marker and label become the accent. The previous waveform is kept even while the same material is being re-analysed. During the first analysis of a different material, the previous material is not shown; ANALYZING is displayed. On explicit page switches in TONE / TRIM, the filter or envelope is displayed.
 
@@ -1199,17 +1204,32 @@ Connect the Pi and the computer to the same Ethernet network with DHCP. Open **S
 
 A COLLECTed bundle has its container at `PROJECTS/project.mgxs` or `PRESETS/preset.mgxp`, and its materials in the same bundle's `ASSETS/SAMPLES` / `ASSETS/SOUNDFONTS`. Adding the container and the needed materials keeps the relative references. If you add the container alone and materials are short, it does not sound with some other sound instead. Same-name existing files are replaced, so check the save name when handing a bundle to another environment too.
 
-If, in that boot, you want to change to a different method after having chosen Ethernet / AP / STATION, a reboot is required. AP is an open network, and the file API is authenticated with the code on the screen. AP / HTTP are not started during normal performance. For transfer over USB-C, see the next section, "USB-C transfer and the device theme".
+Use Ethernet or USB-C with the official images. See [connectivity limits](known-limitations.md#connectivity).
 
 COLLECT's material copies get short index / CRC names. A long-named EXPORT folder becomes an abbreviation + an identifying hash, while the original song, sound and material file names are kept. Check the actual destination in the completion display.
 
-### USB-C transfer and the device theme
+### USB-C transfer
 
 With `DATA/REMOTE.ON` present at boot, connect the development host to Pi USB-C and run `python3 tools/files/usb_files.py start` from the repository. Run `status` with the same tool and check for `usb_files=1`. Use `--session list projects`, `--session put Song.mgxs` or `--session get PROJECTS/Song.mgxs received.mgxs` while it is open. Run `stop` to finish. USB needs no screen interaction or connection code. Closing the transfer screen, disconnecting USB or leaving the file session idle for 30 seconds also ends it.
 
 Alongside Ethernet file transfer, a development host can transfer Songs and materials directly from the [USB file CLI](reference/usb-files.md). A PUT replaces a same-name file only if it verifies, and the open song and declared referenced materials are protected. During recording or file processing the reply is BUSY. After the USB session closes, OPEN the transferred .mgxs under FILE → PROJECTS.
 
-For the theme: SETTINGS → DISPLAY → select THEME with the 4-D → K1. The right LCD's 3×3 list shows the fixed nine names. CYBER 2 is the default. A selection is reflected in the display immediately, is saved to DEVICE.CFG, and is not overwritten by loading or saving a song.
+### Screen and pad colours
+
+In **SETTINGS → DISPLAY**, select THEME with 4-D and turn K1. The underline, selected pad and keyboard roots follow the same accent. The device remembers the choice across songs.
+
+![Theme swatches and event colours](manual/settings-theme.png)
+
+| Look for | Meaning |
+|---|---|
+| Accent | Selection. Choose OCEAN (blue, default), IRIS (violet), BLOOM (pink), CITRON (yellow-green) or MONO (white). |
+| Green | Playback or trigger. In STEP, follow the top edge of the cell. |
+| Amber | Queued action or warning. A queued action pulses. |
+| Red | Recording. An armed pad pulses and a recording pad stays lit. |
+
+In **SETTINGS → LIGHTS**, select LED LEVEL and turn K1 to adjust brightness. MOTION OFF makes pulses steady. MONO retains event colours. [Compare the five themes and pad colours](led-behavior.md).
+
+![Pad states and track kinds](manual/settings-lights.png)
 
 ### The boot display and standard data
 

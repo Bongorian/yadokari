@@ -744,7 +744,10 @@ auto Performance::led_frame(ui::LedFrame& out)const -> void{
     out.buttons[i]=on && indexed?mk3::indexed(17,device_.led):ui::LedStateEngine::mono(on);
    }
   }
-  if(device_.led<3){for(unsigned i=0;i<16;++i){auto& code=out.pads[i];if(code){unsigned level=code&3;bool pulse=out.pad_state[i]==ui::LedState::Queued || out.pad_state[i]==ui::LedState::Armed || out.pad_state[i]==ui::LedState::Warning;code=device_.led==1 && level==1 && pulse?0:uint8_t((code&~3u)|(level<device_.led?level:device_.led));}}for(unsigned i=0;i<58;++i)if((i<29 || i>36) && out.buttons[i])out.buttons[i]=uint8_t(unsigned(out.buttons[i])*device_.led/3);
+  if(device_.led<3){
+   const auto& theme=ui::Theme::by_index(settings_.theme);
+   for(unsigned i=0;i<16;++i)out.pads[i]=ui::PadPalette::dim(out.pads[i],out.pad_state[i],device_.led,theme);
+   for(unsigned i=0;i<58;++i)if((i<29 || i>36) && out.buttons[i])out.buttons[i]=uint8_t(unsigned(out.buttons[i])*device_.led/3);
    for(unsigned i=58;i<62;++i){unsigned level=out.buttons[i]&3;if(level>device_.led)out.buttons[i]=uint8_t((out.buttons[i]&~3u)|device_.led);}
    for(unsigned i=0;i<25;++i){if(out.strip_level[i]>device_.led)out.strip_level[i]=device_.led;if(out.strip[i])out.strip[i]=settings_.strip==ui::StripProfile::PaletteHypothesis?mk3::indexed(ui::LedStateEngine::token_hue(ui::Theme::by_index(settings_.theme).mod,ui::Theme::by_index(settings_.theme)),out.strip_level[i]):uint8_t(unsigned(out.strip[i])*device_.led/3);}}
   const auto& tokens=ui::Theme::by_index(settings_.theme);

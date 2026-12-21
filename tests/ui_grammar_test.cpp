@@ -108,6 +108,11 @@ static void live_tools(){
  };
  for(unsigned i=0;i<kPageDescriptorCount;++i){
   u->set_mode(UiMode(i));draw();CHECK(seen(page_family_name(UiMode(i))));inspect_help();
+  if(u->mode()==UiMode::Scene){
+   u->set_shift(true);CHECK(u->soft_key(5) && u->scene_panel());grammar(*u);
+   u->set_shift(false);grammar(*u);
+   CHECK(u->soft_key(0) && !u->scene_panel());
+  }
   u->set_shift(true);CHECK(u->control(7,4));u->set_shift(false);
   CHECK(u->encoder_push() && u->page_map());
   int delta=i+1<kPageDescriptorCount?1:-1;

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the one current renderer pack, its type audit and page/theme index.
+"""Generate a local comparison sheet and type audit across the display themes.
 
 Build manual-render first. Historical artifacts are never overwritten here.
 """
@@ -7,12 +7,12 @@ from pathlib import Path
 import csv,json,hashlib,subprocess,shutil,html,re,os
 from PIL import Image,ImageChops
 ROOT=Path(__file__).resolve().parents[1]
-OUT=ROOT/'docs/manual';OUT.mkdir(exist_ok=True)
+OUT=ROOT/'build/theme-comparison';OUT.mkdir(parents=True,exist_ok=True)
 previous_pages={row['page'] for row in json.loads((OUT/'screens.json').read_text()).get('frames',[])} if (OUT/'screens.json').exists() else set()
 EVIDENCE=Path(os.environ.get('MGX_SCREEN_EVIDENCE_ROOT',ROOT/'build/wave11/screens'));EVIDENCE.mkdir(exist_ok=True)
-THEME_NAMES=list(json.loads((ROOT/'docs/reference/themes9.json').read_text()))
+THEME_NAMES=list(json.loads((ROOT/'docs/reference/themes.json').read_text()))
 THEMES=[name.lower().replace(' ','-') for name in THEME_NAMES]
-DEFAULT=THEMES.index('cyber-2')
+DEFAULT=THEMES.index('ocean')
 # Replace only the owned current theme pack; historical captures stay archived.
 if (OUT/'themes').exists():shutil.rmtree(OUT/'themes')
 manifest={'source':subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),'renderer':'tools/manual_render.cpp','physical_images':False,'default_theme':THEMES[DEFAULT],'themes':THEMES,'frames':[]}
@@ -154,10 +154,10 @@ for name,rows in sorted(by_page.items()):
  for theme in THEMES:
   path=rows[theme]['file'];parts+=[f'<td><a href="{path}"><img loading="lazy" src="{path}" alt="{html.escape(name)} / {theme}"></a></td>']
  parts+=['</tr>']
-parts+=['</table><h2>Motion evidence</h2><p><a href="motion/index.html">Seven actual DSP fixtures / fixed hero ROI / STOP at frame 12</a></p>'];(OUT/'screens.html').write_text('\n'.join(parts)+'\n')
+parts+=['</table>'];(OUT/'screens.html').write_text('\n'.join(parts)+'\n')
 audit['checks']={'all_main_pages_all_themes':True,'semantic_field_alignment':True,'hero_caption_centres':True,'band_cap_center':True,'integer_origins':True,'shared_header_y':True,'numeric_adjacent_labels_stable':True,'all_icon_masks_visible_unique_and_theme_invariant':True};(EVIDENCE/'type-audit.json').write_text(json.dumps(audit,indent=2)+'\n')
 shutil.copyfile(ROOT/f'build/manual-themes/{DEFAULT}/controls.tsv',ROOT/'build/manual-controls.tsv')
-subprocess.run(['python3','tools/build-manual.py','--publish-assets'],cwd=ROOT,check=True)
+
 print(f'{len(by_page)} page/state frames × {len(THEMES)} themes = {len(manifest["frames"])} current images; type audit passed')
 
 archive=ROOT/'docs/archive/screens/pre-wave11/manual'

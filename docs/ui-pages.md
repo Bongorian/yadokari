@@ -101,9 +101,9 @@ On a normal Synth page, the left shows the common value row of the existing 8 kn
 
 The input, saving and GM boundaries follow the input contract. The Kit list is a indexed KITS list: USER / FACTORY are chosen in the same list, and PREVIEW / LOAD are separate. Step chord editing places the focus on KEYBOARD, keeps the selected Step and note names, and returns to the original screen. K5 in normal input is a velocity multiplier; only K5/6 in Step chord editing are STEP VEL / STEP GATE.
 
-In SETTINGS → SYSTEM, the right Top5 is FILE TRANSFER. On the transfer face, the left Top1 AP / Top2 STATION are the connection method, and the right Top5 START / Top6 FILES / Top8 CLOSE are execution and exit. After starting, the method and START are disabled, and the knobs and Pads are not operated. The SSID / code / URL / state, progress and the remaining seconds to automatic end are displayed. [Operation and restrictions](user-manual.ja.md).
+SETTINGS → SYSTEM → Top5 FILE TRANSFER opens the transfer screen. In the official build, use ETHERNET and Top5 START. For USB-C use the [USB file tool](reference/usb-files.md).
 
-Themes are consolidated into the THEME item of DISPLAY, and the 9 names are shown in a 3×3 list on the right LCD. APPEARANCE is MOTION. In both, an item is selected with the 4-D and its value is changed with K1. Only the theme is owned by DEVICE.CFG, independent of the song's UI state, and is maintained after a song load. During a transfer, performance input is stopped over both USB and Wi-Fi, and the transfer ends with CLOSE or FILES.
+In SETTINGS → DISPLAY choose THEME with 4-D. Turn K1 to move through five swatches. The [LED guide](led-behavior.md) explains the selection and event colours. APPEARANCE → MOTION controls movement. The device stores the palette independently of songs.
 
 
 ## Rules for adding screens

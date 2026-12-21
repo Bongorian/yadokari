@@ -2,11 +2,11 @@
 #include <stdint.h>
 #include "layout.h"
 namespace groove { namespace ui {
-// Fixed semantic tokens, generated without colour adjustment from themes9.json.
+// Fixed semantic tokens, generated without colour adjustment from themes.json.
 // Compatibility aliases retain token meaning, not any retired palette.
 struct Theme {
  bool monochrome=false;
-#include "generated/themes9.inc"
+#include "generated/themes.inc"
 };
 struct Geometry {
  static constexpr int indicator=2,meter=6,cell=0,button=0,panel=0,card=0,dialog=0,border=1,gap=6,padding=10;

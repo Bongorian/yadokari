@@ -2,10 +2,10 @@
 #include "led_state.h"
 #include "engine_kind.h"
 namespace groove { namespace ui {
-// Fixed semantic pad palette; previews decode final wire bytes. The theme
-// affects the LCD only, never the pad hue or pulse grammar.
+// Focus follows the LCD swatch. Transport, recording and waiting retain
+// their own hues. Preview colours are derived from the final wire bytes.
 struct PadPalette {
- static constexpr unsigned ready=10,focus=17,active=7,pending=4,record=1;
+ static constexpr unsigned ready=17,active=7,pending=4,record=1;
  static constexpr PadGround neutral{EngineKind::Empty,true};
  static constexpr uint64_t trigger_ms=120;
  static unsigned percent(LedState state,uint64_t ms,Motion motion){
@@ -23,20 +23,32 @@ struct PadPalette {
   switch(ground.kind){case EngineKind::Synth:return 10;case EngineKind::Sampler:return 7;case EngineKind::Kit:return 4;case EngineKind::Layer:return 14;case EngineKind::Audio:return 8;case EngineKind::Midi:return 15;case EngineKind::Empty:return 17;}
   return ready;
  }
- static unsigned token(LedState state,PadGround ground){
+ static unsigned token(LedState state,PadGround ground,const Theme& theme){
   switch(state){
    case LedState::Playing:case LedState::Triggered:case LedState::PerformanceActive:return active;
    case LedState::Recording:case LedState::Armed:return record;
    case LedState::Warning:case LedState::Queued:case LedState::Finalizing:return pending;
-   case LedState::Selected:case LedState::Editing:return focus;
+   case LedState::Selected:case LedState::Editing:return theme.focus_led;
    default:return ground_token(ground);
   }
  }
- static uint32_t base(LedState state,const Theme&,PadGround ground){return mk3::indexed_appearance(token(state,ground));}
- static uint8_t encode(LedState state,uint64_t ms,Motion motion,const Theme& =Theme::by_index(Theme::kDefault),PadGround ground={}){
+ static uint32_t base(LedState state,const Theme& theme,PadGround ground){return mk3::indexed_appearance(token(state,ground,theme));}
+ static uint8_t encode(LedState state,uint64_t ms,Motion motion,const Theme& theme=Theme::by_index(Theme::kDefault),PadGround ground={}){
   unsigned p=percent(state,ms,motion);unsigned level=p==100?3:p==55?2:1;
   if(state==LedState::Assigned && !ground.neutral && ground.kind==EngineKind::Empty)level=1;
-  return p?mk3::indexed(token(state,ground),level):0;
+  return p?mk3::indexed(token(state,ground,theme),level):0;
+ }
+ // At low brightness a cap can collapse a ground onto a full-strength
+ // selection or event. Reserve its hue and use a neutral ground instead.
+ static uint8_t dim(uint8_t code,LedState state,unsigned limit,const Theme& theme){
+  if(!code || !limit)return 0;
+  unsigned level=code&3,hue=code>>2;
+  const bool pulse=state==LedState::Queued || state==LedState::Armed || state==LedState::Warning;
+  if(limit==1 && level==1 && pulse)return 0;
+  if(level>=limit && level<3 && !pulse &&
+     (hue==theme.focus_led || hue==active || hue==pending || hue==record))
+   hue=theme.focus_led==17?10:17;
+  return mk3::indexed(hue,level<limit?level:limit);
  }
  static uint32_t rgb(LedState state,const Theme& theme,PadGround ground,uint64_t ms,Motion motion){return LedStateEngine::preview(encode(state,ms,motion,theme,ground),theme);}
 };

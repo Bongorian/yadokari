@@ -31,6 +31,38 @@ pad	PAD	1	button	7	STORE POOL	1	instrument	execute	6		0	87	0
 pad	PAD	1	knob	7	ACCENT	1	instrument	value	6	0.500000	36	45	0
 pad	PAD	1	button	8	REDO	0	instrument	execute	7		0	48	0
 pad	PAD	1	knob	8	LENGTH	1	instrument	value	7	16.000000	0	45	0
+page-map	PAD	0	button	1	STEP 1-16	1	instrument	selection	0		0	59	0
+page-map	PAD	0	knob	1	TEMPO	1	instrument	value	0	120.000000	0	38	0
+page-map	PAD	0	button	2	STEP 17-32	1	instrument	selection	1		0	66	0
+page-map	PAD	0	knob	2		0	instrument	value	1	0.000000	0	0	0
+page-map	PAD	0	button	3	STEP 33-48	1	instrument	selection	2		0	66	0
+page-map	PAD	0	knob	3	VOICE	1	instrument	value	2	0.000000	32	34	0
+page-map	PAD	0	button	4	STEP 49-64	1	instrument	selection	3		0	66	0
+page-map	PAD	0	knob	4	TUNE	1	instrument	value	3	0.500000	33	30	0
+page-map	PAD	0	button	5	PRESETS	1	instrument	exit	4		0	51	0
+page-map	PAD	0	knob	5	TONE	1	instrument	value	4	0.500000	34	30	0
+page-map	PAD	0	button	6	CHORD EDIT	1	instrument	exit	5		0	67	0
+page-map	PAD	0	knob	6	DECAY	1	instrument	value	5	0.500000	35	37	0
+page-map	PAD	0	button	7	UNDO	0	instrument	execute	6		0	49	0
+page-map	PAD	0	knob	7	ACCENT	1	instrument	value	6	0.500000	36	45	0
+page-map	PAD	0	button	8	REDO	0	instrument	execute	7		0	48	0
+page-map	PAD	0	knob	8	NOTE	1	instrument	value	7	48.000000	0	30	0
+page-map	PAD	1	button	1	STEP 1-16	1	instrument	selection	0		0	59	0
+page-map	PAD	1	knob	1	TEMPO	1	instrument	value	0	120.000000	0	38	0
+page-map	PAD	1	button	2	STEP 17-32	1	instrument	selection	1		0	66	0
+page-map	PAD	1	knob	2	SOUND LOCK	1	instrument	value	1	65535.000000	0	71	0
+page-map	PAD	1	button	3	STEP 33-48	1	instrument	selection	2		0	66	0
+page-map	PAD	1	knob	3	VOICE	1	instrument	value	2	0.000000	32	34	0
+page-map	PAD	1	button	4	STEP 49-64	1	instrument	selection	3		0	66	0
+page-map	PAD	1	knob	4	TUNE	1	instrument	value	3	0.500000	33	30	0
+page-map	PAD	1	button	5	PREV PRESET	1	instrument	execute	4		0	77	0
+page-map	PAD	1	knob	5	TONE	1	instrument	value	4	0.500000	34	30	0
+page-map	PAD	1	button	6	NEXT PRESET	1	instrument	execute	5		0	77	0
+page-map	PAD	1	knob	6	DECAY	1	instrument	value	5	0.500000	35	37	0
+page-map	PAD	1	button	7	STORE POOL	1	instrument	execute	6		0	87	0
+page-map	PAD	1	knob	7	ACCENT	1	instrument	value	6	0.500000	36	45	0
+page-map	PAD	1	button	8	REDO	0	instrument	execute	7		0	48	0
+page-map	PAD	1	knob	8	LENGTH	1	instrument	value	7	16.000000	0	45	0
 step-attributes-shift	STEP	0	button	1	1 - 16	1	writing	selection	0		0	34	0
 step-attributes-shift	STEP	0	knob	1	TEMPO	1	writing	value	0	120.000000	0	38	0
 step-attributes-shift	STEP	0	button	2	17 - 32	1	writing	selection	1		0	41	0
@@ -773,7 +805,7 @@ scene	SCENE	0	button	2	QUANTIZED	1	arrangement	selection	2		0	64	0
 scene	SCENE	0	knob	2	CHAIN BARS	1	arrangement	value	1	1.000000	0	68	0
 scene	SCENE	0	button	3	CLIP FOLLOW	1	arrangement	selection	4		0	93	0
 scene	SCENE	0	knob	3	CHAIN ON	1	arrangement	value	2	0.000000	0	54	0
-scene	SCENE	0	button	4		0	arrangement	empty	8		0	0	0
+scene	SCENE	0	button	4	GLIDE OFF	1	arrangement	selection	6		0	58	0
 scene	SCENE	0	knob	4	FOLLOW MODE	1	arrangement	value	3	0.000000	0	80	0
 scene	SCENE	0	button	5	STORE SCENE	1	arrangement	execute	0		0	95	0
 scene	SCENE	0	knob	5	FOLLOW %	1	arrangement	value	4	100.000000	0	60	0
@@ -781,7 +813,7 @@ scene	SCENE	0	button	6	PERFORM	1	arrangement	exit	3		0	53	0
 scene	SCENE	0	knob	6	STORE SLOT	1	arrangement	value	5	1.000000	0	69	0
 scene	SCENE	0	button	7	PAT NEXT	1	arrangement	exit	5		0	73	0
 scene	SCENE	0	knob	7	SCENE BARS	1	arrangement	value	6	0.000000	0	70	0
-scene	SCENE	0	button	8		0	arrangement	empty	8		0	0	0
+scene	SCENE	0	button	8	PEAKS	1	arrangement	exit	7		0	37	0
 scene	SCENE	0	knob	8	SCENE %	1	arrangement	value	7	-1.000000	0	51	0
 scene	SCENE	1	button	1	FOLLOW	1	arrangement	selection	1		0	64	0
 scene	SCENE	1	knob	1	TEMPO	1	arrangement	value	0	120.000000	0	38	0
@@ -789,15 +821,15 @@ scene	SCENE	1	button	2	QUANTIZED	1	arrangement	selection	2		0	64	0
 scene	SCENE	1	knob	2	CHAIN BARS	1	arrangement	value	1	1.000000	0	68	0
 scene	SCENE	1	button	3	CLIP FOLLOW	1	arrangement	selection	4		0	93	0
 scene	SCENE	1	knob	3	CHAIN ON	1	arrangement	value	2	0.000000	0	54	0
-scene	SCENE	1	button	4		0	arrangement	empty	8		0	0	0
+scene	SCENE	1	button	4	GLIDE OFF	1	arrangement	selection	6		0	58	0
 scene	SCENE	1	knob	4	FOLLOW MODE	1	arrangement	value	3	0.000000	0	80	0
 scene	SCENE	1	button	5	DUP SCENE	1	arrangement	execute	0		0	81	0
 scene	SCENE	1	knob	5	FOLLOW %	1	arrangement	value	4	100.000000	0	60	0
-scene	SCENE	1	button	6	PERFORM	1	arrangement	exit	3		0	53	0
+scene	SCENE	1	button	6	MORPH	1	arrangement	exit	3		0	39	0
 scene	SCENE	1	knob	6	STORE SLOT	1	arrangement	value	5	1.000000	0	69	0
 scene	SCENE	1	button	7	PAT NEXT	1	arrangement	exit	5		0	73	0
 scene	SCENE	1	knob	7	WEIGHT	1	arrangement	value	6	1.000000	0	44	0
-scene	SCENE	1	button	8		0	arrangement	empty	8		0	0	0
+scene	SCENE	1	button	8	PEAKS	1	arrangement	exit	7		0	37	0
 scene	SCENE	1	knob	8	CONDITION	1	arrangement	value	7	0.000000	0	62	0
 scene-duplicate	SCENE	0	button	1	APPLY	1	transient	execute	0		0	55	0
 scene-duplicate	SCENE	0	knob	1	DEST SCENE	1	transient	value	0	16.000000	0	70	0
@@ -837,7 +869,7 @@ scene-varied	SCENE	0	button	2	QUANTIZED	1	arrangement	selection	2		0	64	0
 scene-varied	SCENE	0	knob	2	CHAIN BARS	1	arrangement	value	1	1.000000	0	68	0
 scene-varied	SCENE	0	button	3	CLIP FOLLOW	1	arrangement	selection	4		0	93	0
 scene-varied	SCENE	0	knob	3	CHAIN ON	1	arrangement	value	2	0.000000	0	54	0
-scene-varied	SCENE	0	button	4		0	arrangement	empty	8		0	0	0
+scene-varied	SCENE	0	button	4	GLIDE OFF	1	arrangement	selection	6		0	58	0
 scene-varied	SCENE	0	knob	4	FOLLOW MODE	1	arrangement	value	3	0.000000	0	80	0
 scene-varied	SCENE	0	button	5	STORE SCENE	1	arrangement	execute	0		0	95	0
 scene-varied	SCENE	0	knob	5	FOLLOW %	1	arrangement	value	4	100.000000	0	60	0
@@ -845,7 +877,7 @@ scene-varied	SCENE	0	button	6	PERFORM	1	arrangement	exit	3		0	53	0
 scene-varied	SCENE	0	knob	6	STORE SLOT	1	arrangement	value	5	2.000000	0	69	0
 scene-varied	SCENE	0	button	7	PAT NEXT	1	arrangement	exit	5		0	73	0
 scene-varied	SCENE	0	knob	7	SCENE BARS	1	arrangement	value	6	0.000000	0	70	0
-scene-varied	SCENE	0	button	8		0	arrangement	empty	8		0	0	0
+scene-varied	SCENE	0	button	8	PEAKS	1	arrangement	exit	7		0	37	0
 scene-varied	SCENE	0	knob	8	SCENE %	1	arrangement	value	7	-1.000000	0	51	0
 scene-varied	SCENE	1	button	1	FOLLOW	1	arrangement	selection	1		0	64	0
 scene-varied	SCENE	1	knob	1	TEMPO	1	arrangement	value	0	120.000000	0	38	0
@@ -853,15 +885,15 @@ scene-varied	SCENE	1	button	2	QUANTIZED	1	arrangement	selection	2		0	64	0
 scene-varied	SCENE	1	knob	2	CHAIN BARS	1	arrangement	value	1	1.000000	0	68	0
 scene-varied	SCENE	1	button	3	CLIP FOLLOW	1	arrangement	selection	4		0	93	0
 scene-varied	SCENE	1	knob	3	CHAIN ON	1	arrangement	value	2	0.000000	0	54	0
-scene-varied	SCENE	1	button	4		0	arrangement	empty	8		0	0	0
+scene-varied	SCENE	1	button	4	GLIDE OFF	1	arrangement	selection	6		0	58	0
 scene-varied	SCENE	1	knob	4	FOLLOW MODE	1	arrangement	value	3	0.000000	0	80	0
 scene-varied	SCENE	1	button	5	DUP SCENE	1	arrangement	execute	0		0	81	0
 scene-varied	SCENE	1	knob	5	FOLLOW %	1	arrangement	value	4	100.000000	0	60	0
-scene-varied	SCENE	1	button	6	PERFORM	1	arrangement	exit	3		0	53	0
+scene-varied	SCENE	1	button	6	MORPH	1	arrangement	exit	3		0	39	0
 scene-varied	SCENE	1	knob	6	STORE SLOT	1	arrangement	value	5	2.000000	0	69	0
 scene-varied	SCENE	1	button	7	PAT NEXT	1	arrangement	exit	5		0	73	0
 scene-varied	SCENE	1	knob	7	WEIGHT	1	arrangement	value	6	1.000000	0	44	0
-scene-varied	SCENE	1	button	8		0	arrangement	empty	8		0	0	0
+scene-varied	SCENE	1	button	8	PEAKS	1	arrangement	exit	7		0	37	0
 scene-varied	SCENE	1	knob	8	CONDITION	1	arrangement	value	7	0.000000	0	62	0
 song	SONG	0	button	1		0	arrangement	empty	8		0	0	0
 song	SONG	0	knob	1	SECTION	1	arrangement	value	0	1.000000	0	49	0
@@ -1055,11 +1087,11 @@ song-take	SONG	1	button	7	IMPORT	0	arrangement	execute	2		0	60	0
 song-take	SONG	1	knob	7	REPEATS	1	arrangement	value	6	0.000000	0	51	0
 song-take	SONG	1	button	8	CLEAR	0	arrangement	execute	3		0	55	0
 song-take	SONG	1	knob	8	TRANSPOSE	1	arrangement	value	7	0.000000	0	67	0
-mixer	MIXER	0	button	1		0	signal	empty	8		0	0	0
+mixer	MIXER	0	button	1	SIGNAL	1	signal	selection	2		0	42	0
 mixer	MIXER	0	knob	1	LEVEL	1	signal	value	0	0.600000	1	36	0
-mixer	MIXER	0	button	2		0	signal	empty	8		0	0	0
+mixer	MIXER	0	button	2	PEAKS	1	signal	selection	3		0	37	0
 mixer	MIXER	0	knob	2	PAN	1	signal	value	1	0.000000	2	23	0
-mixer	MIXER	0	button	3		0	signal	empty	8		0	0	0
+mixer	MIXER	0	button	3	MASTER	1	signal	selection	4		0	45	0
 mixer	MIXER	0	knob	3	CUTOFF	1	signal	value	2	1.000000	3	44	0
 mixer	MIXER	0	button	4		0	signal	empty	8		0	0	0
 mixer	MIXER	0	knob	4	DRIVE	1	signal	value	3	0.000000	4	34	0
@@ -1071,11 +1103,11 @@ mixer	MIXER	0	button	7	PAT NEXT	1	signal	exit	5		0	73	0
 mixer	MIXER	0	knob	7	LFO DEPTH	1	signal	value	6	0.000000	7	62	0
 mixer	MIXER	0	button	8	REDO	1	signal	execute	7		0	48	0
 mixer	MIXER	0	knob	8	LFO HZ	1	signal	value	7	1.000000	8	40	0
-mixer	MIXER	1	button	1		0	signal	empty	8		0	0	0
+mixer	MIXER	1	button	1	SIGNAL	1	signal	selection	2		0	42	0
 mixer	MIXER	1	knob	1	LEVEL	1	signal	value	0	0.600000	1	36	0
-mixer	MIXER	1	button	2		0	signal	empty	8		0	0	0
+mixer	MIXER	1	button	2	PEAKS	1	signal	selection	3		0	37	0
 mixer	MIXER	1	knob	2	PAN	1	signal	value	1	0.000000	2	23	0
-mixer	MIXER	1	button	3		0	signal	empty	8		0	0	0
+mixer	MIXER	1	button	3	MASTER	1	signal	selection	4		0	45	0
 mixer	MIXER	1	knob	3	CUTOFF	1	signal	value	2	1.000000	3	44	0
 mixer	MIXER	1	button	4		0	signal	empty	8		0	0	0
 mixer	MIXER	1	knob	4	DRIVE	1	signal	value	3	0.000000	4	34	0
@@ -1087,6 +1119,70 @@ mixer	MIXER	1	button	7	UNDO	1	signal	execute	6		0	49	0
 mixer	MIXER	1	knob	7	LFO DEPTH	1	signal	value	6	0.000000	7	62	0
 mixer	MIXER	1	button	8	REDO	1	signal	execute	7		0	48	0
 mixer	MIXER	1	knob	8	LFO HZ	1	signal	value	7	1.000000	8	40	0
+peaks	MIXER	0	button	1	SIGNAL	1	signal	selection	2		0	42	0
+peaks	MIXER	0	knob	1	LEVEL	1	signal	value	0	0.600000	1	36	0
+peaks	MIXER	0	button	2	PEAKS	1	signal	selection	3		0	37	0
+peaks	MIXER	0	knob	2	PAN	1	signal	value	1	0.000000	2	23	0
+peaks	MIXER	0	button	3	MASTER	1	signal	selection	4		0	45	0
+peaks	MIXER	0	knob	3	CUTOFF	1	signal	value	2	1.000000	3	44	0
+peaks	MIXER	0	button	4		0	signal	empty	8		0	0	0
+peaks	MIXER	0	knob	4	DRIVE	1	signal	value	3	0.000000	4	34	0
+peaks	MIXER	0	button	5	LOUDEST	1	signal	execute	0		0	51	0
+peaks	MIXER	0	knob	5	DELAY SEND	1	signal	value	4	0.400000	5	70	0
+peaks	MIXER	0	button	6	CLEAR PK	1	signal	execute	1		0	55	0
+peaks	MIXER	0	knob	6	CRUSH	1	signal	value	5	0.000000	6	38	0
+peaks	MIXER	0	button	7	PAT NEXT	1	signal	exit	5		0	73	0
+peaks	MIXER	0	knob	7	LFO DEPTH	1	signal	value	6	0.000000	7	62	0
+peaks	MIXER	0	button	8	REDO	1	signal	execute	7		0	48	0
+peaks	MIXER	0	knob	8	LFO HZ	1	signal	value	7	1.000000	8	40	0
+peaks	MIXER	1	button	1	SIGNAL	1	signal	selection	2		0	42	0
+peaks	MIXER	1	knob	1	LEVEL	1	signal	value	0	0.600000	1	36	0
+peaks	MIXER	1	button	2	PEAKS	1	signal	selection	3		0	37	0
+peaks	MIXER	1	knob	2	PAN	1	signal	value	1	0.000000	2	23	0
+peaks	MIXER	1	button	3	MASTER	1	signal	selection	4		0	45	0
+peaks	MIXER	1	knob	3	CUTOFF	1	signal	value	2	1.000000	3	44	0
+peaks	MIXER	1	button	4		0	signal	empty	8		0	0	0
+peaks	MIXER	1	knob	4	DRIVE	1	signal	value	3	0.000000	4	34	0
+peaks	MIXER	1	button	5	PAT NEXT	1	signal	exit	5		0	73	0
+peaks	MIXER	1	knob	5	DELAY SEND	1	signal	value	4	0.400000	5	70	0
+peaks	MIXER	1	button	6	CLEAR PK	1	signal	execute	1		0	55	0
+peaks	MIXER	1	knob	6	CRUSH	1	signal	value	5	0.000000	6	38	0
+peaks	MIXER	1	button	7	UNDO	1	signal	execute	6		0	49	0
+peaks	MIXER	1	knob	7	LFO DEPTH	1	signal	value	6	0.000000	7	62	0
+peaks	MIXER	1	button	8	REDO	1	signal	execute	7		0	48	0
+peaks	MIXER	1	knob	8	LFO HZ	1	signal	value	7	1.000000	8	40	0
+master	MIXER	0	button	1	SIGNAL	1	signal	selection	2		0	42	0
+master	MIXER	0	knob	1	LEVEL	1	signal	value	0	0.600000	1	36	0
+master	MIXER	0	button	2	PEAKS	1	signal	selection	3		0	37	0
+master	MIXER	0	knob	2	PAN	1	signal	value	1	0.000000	2	23	0
+master	MIXER	0	button	3	MASTER	1	signal	selection	4		0	45	0
+master	MIXER	0	knob	3	CUTOFF	1	signal	value	2	1.000000	3	44	0
+master	MIXER	0	button	4		0	signal	empty	8		0	0	0
+master	MIXER	0	knob	4	DRIVE	1	signal	value	3	0.000000	4	34	0
+master	MIXER	0	button	5	LAST CLIP	0	signal	execute	0		0	58	0
+master	MIXER	0	knob	5	DELAY SEND	1	signal	value	4	0.400000	5	70	0
+master	MIXER	0	button	6	CLEAR PK	1	signal	execute	1		0	55	0
+master	MIXER	0	knob	6	CRUSH	1	signal	value	5	0.000000	6	38	0
+master	MIXER	0	button	7	PAT NEXT	1	signal	exit	5		0	73	0
+master	MIXER	0	knob	7	LFO DEPTH	1	signal	value	6	0.000000	7	62	0
+master	MIXER	0	button	8	REDO	1	signal	execute	7		0	48	0
+master	MIXER	0	knob	8	LFO HZ	1	signal	value	7	1.000000	8	40	0
+master	MIXER	1	button	1	SIGNAL	1	signal	selection	2		0	42	0
+master	MIXER	1	knob	1	LEVEL	1	signal	value	0	0.600000	1	36	0
+master	MIXER	1	button	2	PEAKS	1	signal	selection	3		0	37	0
+master	MIXER	1	knob	2	PAN	1	signal	value	1	0.000000	2	23	0
+master	MIXER	1	button	3	MASTER	1	signal	selection	4		0	45	0
+master	MIXER	1	knob	3	CUTOFF	1	signal	value	2	1.000000	3	44	0
+master	MIXER	1	button	4		0	signal	empty	8		0	0	0
+master	MIXER	1	knob	4	DRIVE	1	signal	value	3	0.000000	4	34	0
+master	MIXER	1	button	5	PAT NEXT	1	signal	exit	5		0	73	0
+master	MIXER	1	knob	5	DELAY SEND	1	signal	value	4	0.400000	5	70	0
+master	MIXER	1	button	6	CLEAR PK	1	signal	execute	1		0	55	0
+master	MIXER	1	knob	6	CRUSH	1	signal	value	5	0.000000	6	38	0
+master	MIXER	1	button	7	UNDO	1	signal	execute	6		0	49	0
+master	MIXER	1	knob	7	LFO DEPTH	1	signal	value	6	0.000000	7	62	0
+master	MIXER	1	button	8	REDO	1	signal	execute	7		0	48	0
+master	MIXER	1	knob	8	LFO HZ	1	signal	value	7	1.000000	8	40	0
 fx	FX	0	button	1	SEND FX	1	signal	selection	0		0	48	0
 fx	FX	0	knob	1	DELAY MIX	1	signal	value	0	0.299997	64	60	0
 fx	FX	0	button	2	MASTER COMP	1	signal	selection	1		0	79	0
@@ -1918,7 +2014,7 @@ midi	MODULATION	1	knob	6	SCALE ROOT	1	sound	value	5	0.000000	0	70	0
 midi	MODULATION	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
 midi	MODULATION	1	knob	7	SCALE	1	sound	value	6	0.000000	0	37	0
 midi	MODULATION	1	button	8	REDO	0	sound	execute	7		0	48	0
-midi	MODULATION	1	knob	8	SONG POS	1	sound	value	7	11.000000	0	56	0
+midi	MODULATION	1	knob	8	SONG POS	1	sound	value	7	5.000000	0	56	0
 midi-input	MODULATION	0	button	1	ROUTES	1	sound	selection	0		0	45	0
 midi-input	MODULATION	0	knob	1	CHANNEL	1	sound	value	0	1.000000	0	53	0
 midi-input	MODULATION	0	button	2	AUTOMATION	1	sound	selection	1		0	72	0
@@ -1950,7 +2046,7 @@ midi-input	MODULATION	1	knob	6	SCALE ROOT	1	sound	value	5	0.000000	0	70	0
 midi-input	MODULATION	1	button	7	STORE POOL	1	sound	execute	6		0	87	0
 midi-input	MODULATION	1	knob	7	SCALE	1	sound	value	6	0.000000	0	37	0
 midi-input	MODULATION	1	button	8	REDO	0	sound	execute	7		0	48	0
-midi-input	MODULATION	1	knob	8	SONG POS	1	sound	value	7	12.000000	0	56	0
+midi-input	MODULATION	1	knob	8	SONG POS	1	sound	value	7	5.000000	0	56	0
 nrpn	MODULATION	0	button	1	ROUTES	1	sound	selection	0		0	45	0
 nrpn	MODULATION	0	knob	1	SLOT	1	sound	value	0	1.000000	0	29	0
 nrpn	MODULATION	0	button	2	AUTOMATION	1	sound	selection	1		0	72	0
@@ -2349,7 +2445,7 @@ recording	PERFORM	0	button	6	REC INPUT	1	performance	execute	5		0	60	0
 recording	PERFORM	0	knob	6		0	performance	value	5	0.000000	0	0	0
 recording	PERFORM	0	button	7	REC SOURCE	1	performance	execute	6		0	70	0
 recording	PERFORM	0	knob	7		0	performance	value	6	0.000000	0	0	0
-recording	PERFORM	0	button	8	RESAMPLE	1	performance	execute	7		0	60	0
+recording	PERFORM	0	button	8	RESAMPLE	0	performance	execute	7		0	60	0
 recording	PERFORM	0	knob	8		0	performance	value	7	0.000000	0	0	0
 recording	PERFORM	1	button	1	MONITOR	1	performance	selection	0		0	50	0
 recording	PERFORM	1	knob	1	RECORD BUS	1	performance	value	0	0.000000	0	71	0
@@ -2365,7 +2461,7 @@ recording	PERFORM	1	button	6	REC INPUT	1	performance	execute	5		0	60	0
 recording	PERFORM	1	knob	6		0	performance	value	5	0.000000	0	0	0
 recording	PERFORM	1	button	7	REC SOURCE	1	performance	execute	6		0	70	0
 recording	PERFORM	1	knob	7		0	performance	value	6	0.000000	0	0	0
-recording	PERFORM	1	button	8	RESAMPLE	1	performance	execute	7		0	60	0
+recording	PERFORM	1	button	8	RESAMPLE	0	performance	execute	7		0	60	0
 recording	PERFORM	1	knob	8		0	performance	value	7	0.000000	0	0	0
 fx-map	PERFORM	0	button	1	TRACK FX	1	performance	selection	0		0	55	0
 fx-map	PERFORM	0	knob	1		0	performance	value	0	0.600000	0	0	0
@@ -3625,7 +3721,7 @@ routing	ROUTING	0	button	4	REC MODE	1	signal	selection	4		0	57	0
 routing	ROUTING	0	knob	4	MONITOR	1	signal	value	3	0.000000	0	50	0
 routing	ROUTING	0	button	5	RECORDING	1	signal	exit	3		0	64	0
 routing	ROUTING	0	knob	5	TRACK BUS	1	signal	value	4	1.000000	0	63	0
-routing	ROUTING	0	button	6	OVERDUB IN	1	signal	execute	5		0	68	0
+routing	ROUTING	0	button	6	OVERDUB IN	0	signal	execute	5		0	68	0
 routing	ROUTING	0	knob	6	INPUT BUS	1	signal	value	5	2.000000	0	60	0
 routing	ROUTING	0	button	7	MIXER	1	signal	exit	1		0	35	0
 routing	ROUTING	0	knob	7		0	signal	value	6	0.000000	0	0	0
@@ -3641,7 +3737,7 @@ routing	ROUTING	1	button	4	1 BAR	1	signal	selection	5		0	33	0
 routing	ROUTING	1	knob	4	ASSIGN	1	signal	value	3	0.000000	0	41	0
 routing	ROUTING	1	button	5	RECORD	1	signal	execute	3		0	63	0
 routing	ROUTING	1	knob	5	TRACK BUS	1	signal	value	4	1.000000	0	63	0
-routing	ROUTING	1	button	6	RESAMPLE	1	signal	execute	4		0	60	0
+routing	ROUTING	1	button	6	RESAMPLE	0	signal	execute	4		0	60	0
 routing	ROUTING	1	knob	6	INPUT BUS	1	signal	value	5	2.000000	0	60	0
 routing	ROUTING	1	button	7	MIXER	1	signal	exit	1		0	35	0
 routing	ROUTING	1	knob	7		0	signal	value	6	0.000000	0	0	0
@@ -3936,7 +4032,7 @@ settings-display	SETTINGS	1	knob	7		0	settings	value	6	0.000000	0	0	0
 settings-display	SETTINGS	1	button	8		0	settings	empty	7		0	0	0
 settings-display	SETTINGS	1	knob	8		0	settings	value	7	0.000000	0	0	0
 settings-theme	SETTINGS	0	button	1	APPEARANCE	1	settings	selection	0		0	93	0
-settings-theme	SETTINGS	0	knob	1	THEME	1	settings	value	0	6.000000	0	38	0
+settings-theme	SETTINGS	0	knob	1	THEME	1	settings	value	0	0.000000	0	38	0
 settings-theme	SETTINGS	0	button	2	DISPLAY	1	settings	selection	1		0	66	0
 settings-theme	SETTINGS	0	knob	2		0	settings	value	1	0.000000	0	0	0
 settings-theme	SETTINGS	0	button	3	LIGHTS	1	settings	selection	2		0	59	0
@@ -3952,7 +4048,7 @@ settings-theme	SETTINGS	0	knob	7		0	settings	value	6	0.000000	0	0	0
 settings-theme	SETTINGS	0	button	8		0	settings	empty	7		0	0	0
 settings-theme	SETTINGS	0	knob	8		0	settings	value	7	0.000000	0	0	0
 settings-theme	SETTINGS	1	button	1	APPEARANCE	1	settings	selection	0		0	93	0
-settings-theme	SETTINGS	1	knob	1	THEME	1	settings	value	0	6.000000	0	38	0
+settings-theme	SETTINGS	1	knob	1	THEME	1	settings	value	0	0.000000	0	38	0
 settings-theme	SETTINGS	1	button	2	DISPLAY	1	settings	selection	1		0	66	0
 settings-theme	SETTINGS	1	knob	2		0	settings	value	1	0.000000	0	0	0
 settings-theme	SETTINGS	1	button	3	LIGHTS	1	settings	selection	2		0	59	0
@@ -4421,7 +4517,7 @@ scene-pending	SCENE	0	button	2	QUANTIZED	1	arrangement	selection	2		0	64	0
 scene-pending	SCENE	0	knob	2	CHAIN BARS	1	arrangement	value	1	1.000000	0	68	0
 scene-pending	SCENE	0	button	3	CLIP FOLLOW	1	arrangement	selection	4		0	93	0
 scene-pending	SCENE	0	knob	3	CHAIN ON	1	arrangement	value	2	0.000000	0	54	0
-scene-pending	SCENE	0	button	4		0	arrangement	empty	8		0	0	0
+scene-pending	SCENE	0	button	4	GLIDE OFF	1	arrangement	selection	6		0	58	0
 scene-pending	SCENE	0	knob	4	FOLLOW MODE	1	arrangement	value	3	0.000000	0	80	0
 scene-pending	SCENE	0	button	5	STORE SCENE	1	arrangement	execute	0		0	95	0
 scene-pending	SCENE	0	knob	5	FOLLOW %	1	arrangement	value	4	100.000000	0	60	0
@@ -4429,7 +4525,7 @@ scene-pending	SCENE	0	button	6	PERFORM	1	arrangement	exit	3		0	53	0
 scene-pending	SCENE	0	knob	6	STORE SLOT	1	arrangement	value	5	1.000000	0	69	0
 scene-pending	SCENE	0	button	7	PAT NEXT	1	arrangement	exit	5		0	73	0
 scene-pending	SCENE	0	knob	7	SCENE BARS	1	arrangement	value	6	0.000000	0	70	0
-scene-pending	SCENE	0	button	8		0	arrangement	empty	8		0	0	0
+scene-pending	SCENE	0	button	8	PEAKS	1	arrangement	exit	7		0	37	0
 scene-pending	SCENE	0	knob	8	SCENE %	1	arrangement	value	7	-1.000000	0	51	0
 scene-pending	SCENE	1	button	1	FOLLOW	1	arrangement	selection	1		0	64	0
 scene-pending	SCENE	1	knob	1	TEMPO	1	arrangement	value	0	120.000000	0	38	0
@@ -4437,16 +4533,48 @@ scene-pending	SCENE	1	button	2	QUANTIZED	1	arrangement	selection	2		0	64	0
 scene-pending	SCENE	1	knob	2	CHAIN BARS	1	arrangement	value	1	1.000000	0	68	0
 scene-pending	SCENE	1	button	3	CLIP FOLLOW	1	arrangement	selection	4		0	93	0
 scene-pending	SCENE	1	knob	3	CHAIN ON	1	arrangement	value	2	0.000000	0	54	0
-scene-pending	SCENE	1	button	4		0	arrangement	empty	8		0	0	0
+scene-pending	SCENE	1	button	4	GLIDE OFF	1	arrangement	selection	6		0	58	0
 scene-pending	SCENE	1	knob	4	FOLLOW MODE	1	arrangement	value	3	0.000000	0	80	0
 scene-pending	SCENE	1	button	5	DUP SCENE	1	arrangement	execute	0		0	81	0
 scene-pending	SCENE	1	knob	5	FOLLOW %	1	arrangement	value	4	100.000000	0	60	0
-scene-pending	SCENE	1	button	6	PERFORM	1	arrangement	exit	3		0	53	0
+scene-pending	SCENE	1	button	6	MORPH	1	arrangement	exit	3		0	39	0
 scene-pending	SCENE	1	knob	6	STORE SLOT	1	arrangement	value	5	1.000000	0	69	0
 scene-pending	SCENE	1	button	7	PAT NEXT	1	arrangement	exit	5		0	73	0
 scene-pending	SCENE	1	knob	7	WEIGHT	1	arrangement	value	6	1.000000	0	44	0
-scene-pending	SCENE	1	button	8		0	arrangement	empty	8		0	0	0
+scene-pending	SCENE	1	button	8	PEAKS	1	arrangement	exit	7		0	37	0
 scene-pending	SCENE	1	knob	8	CONDITION	1	arrangement	value	7	0.000000	0	62	0
+scene-morph	SCENE	0	button	1	SCENES	1	arrangement	selection	1		0	45	0
+scene-morph	SCENE	0	knob	1	SCENE	1	arrangement	value	0	1.000000	0	37	0
+scene-morph	SCENE	0	button	2	AUTO	1	arrangement	selection	2		0	30	0
+scene-morph	SCENE	0	knob	2	BARS	1	arrangement	value	1	2.000000	0	30	0
+scene-morph	SCENE	0	button	3	ALL	1	arrangement	selection	4		0	22	0
+scene-morph	SCENE	0	knob	3		0	arrangement	value	2	0.000000	0	0	0
+scene-morph	SCENE	0	button	4	NONE	1	arrangement	selection	6		0	31	0
+scene-morph	SCENE	0	knob	4		0	arrangement	value	3	0.000000	0	0	0
+scene-morph	SCENE	0	button	5	STORE	1	arrangement	execute	0		0	36	0
+scene-morph	SCENE	0	knob	5		0	arrangement	value	4	0.000000	0	0	0
+scene-morph	SCENE	0	button	6	RUN	1	arrangement	execute	3		0	24	0
+scene-morph	SCENE	0	knob	6		0	arrangement	value	5	0.000000	0	0	0
+scene-morph	SCENE	0	button	7	BYPASS	1	arrangement	execute	5		0	43	0
+scene-morph	SCENE	0	knob	7		0	arrangement	value	6	0.000000	0	0	0
+scene-morph	SCENE	0	button	8	PEAKS	1	arrangement	exit	7		0	37	0
+scene-morph	SCENE	0	knob	8		0	arrangement	value	7	0.000000	0	0	0
+scene-morph	SCENE	1	button	1	SCENES	1	arrangement	selection	1		0	45	0
+scene-morph	SCENE	1	knob	1	SCENE	1	arrangement	value	0	1.000000	0	37	0
+scene-morph	SCENE	1	button	2	AUTO	1	arrangement	selection	2		0	30	0
+scene-morph	SCENE	1	knob	2	BARS	1	arrangement	value	1	2.000000	0	30	0
+scene-morph	SCENE	1	button	3	ALL	1	arrangement	selection	4		0	22	0
+scene-morph	SCENE	1	knob	3		0	arrangement	value	2	0.000000	0	0	0
+scene-morph	SCENE	1	button	4	NONE	1	arrangement	selection	6		0	31	0
+scene-morph	SCENE	1	knob	4		0	arrangement	value	3	0.000000	0	0	0
+scene-morph	SCENE	1	button	5	CLEAR	1	arrangement	execute	0		0	37	0
+scene-morph	SCENE	1	knob	5		0	arrangement	value	4	0.000000	0	0	0
+scene-morph	SCENE	1	button	6	RUN	1	arrangement	execute	3		0	24	0
+scene-morph	SCENE	1	knob	6		0	arrangement	value	5	0.000000	0	0	0
+scene-morph	SCENE	1	button	7	BYPASS	1	arrangement	execute	5		0	43	0
+scene-morph	SCENE	1	knob	7		0	arrangement	value	6	0.000000	0	0	0
+scene-morph	SCENE	1	button	8	PEAKS	1	arrangement	exit	7		0	37	0
+scene-morph	SCENE	1	knob	8		0	arrangement	value	7	0.000000	0	0	0
 midi-import-confirm	FILES	0	button	1	CONFIRM	1	transient	execute	0		0	68	0
 midi-import-confirm	FILES	0	knob	1	SELECT	1	transient	value	0	1.000000	0	43	0
 midi-import-confirm	FILES	0	button	2	CANCEL	1	transient	execute	1		0	63	0
@@ -7551,8 +7679,168 @@ type-100	PAD	1	button	7	STORE POOL	1	instrument	execute	6		0	87	0
 type-100	PAD	1	knob	7		0	instrument	value	6	0.500000	0	0	0
 type-100	PAD	1	button	8	REDO	0	instrument	execute	7		0	48	0
 type-100	PAD	1	knob	8	LENGTH	1	instrument	value	7	16.000000	0	45	0
+input-step	STEP	0	button	1	1 - 16	1	writing	selection	0		0	34	0
+input-step	STEP	0	knob	1	TEMPO	1	writing	value	0	120.000000	0	38	0
+input-step	STEP	0	button	2	17 - 32	1	writing	selection	1		0	41	0
+input-step	STEP	0	knob	2	NOTE	1	writing	value	1	60.000000	0	30	0
+input-step	STEP	0	button	3	33 - 48	1	writing	selection	2		0	41	0
+input-step	STEP	0	knob	3	VELOCITY	1	writing	value	2	100.000000	0	55	0
+input-step	STEP	0	button	4	49 - 64	1	writing	selection	3		0	41	0
+input-step	STEP	0	knob	4	GATE	1	writing	value	3	96.000000	0	29	0
+input-step	STEP	0	button	5	PRESETS	1	writing	exit	4		0	51	0
+input-step	STEP	0	knob	5	CHANCE	1	writing	value	4	100.000000	0	46	0
+input-step	STEP	0	button	6	CHORD EDIT	1	writing	exit	5		0	67	0
+input-step	STEP	0	knob	6	RATCHET	1	writing	value	5	1.000000	0	51	0
+input-step	STEP	0	button	7	UNDO	0	writing	execute	6		0	49	0
+input-step	STEP	0	knob	7	MICRO	1	writing	value	6	0.000000	0	35	0
+input-step	STEP	0	button	8	REDO	0	writing	execute	7		0	48	0
+input-step	STEP	0	knob	8	LENGTH	1	writing	value	7	16.000000	0	45	0
+input-step	STEP	1	button	1	1 - 16	1	writing	selection	0		0	34	0
+input-step	STEP	1	knob	1	TEMPO	1	writing	value	0	120.000000	0	38	0
+input-step	STEP	1	button	2	CLICK: CUE	1	writing	selection	1		0	82	0
+input-step	STEP	1	knob	2	SOUND LOCK	1	writing	value	1	65535.000000	0	71	0
+input-step	STEP	1	button	3	COUNT: OFF	1	writing	selection	2		0	68	0
+input-step	STEP	1	knob	3	ACCENT	1	writing	value	2	0.000000	0	45	0
+input-step	STEP	1	button	4	16 STEP EDIT	1	writing	selection	3		0	76	0
+input-step	STEP	1	knob	4	SLIDE	1	writing	value	3	0.000000	0	33	0
+input-step	STEP	1	button	5	REC: GRID	1	writing	execute	4		0	57	0
+input-step	STEP	1	knob	5	CHANCE	1	writing	value	4	100.000000	0	46	0
+input-step	STEP	1	button	6	REC: OVERDUB	1	writing	execute	5		0	83	0
+input-step	STEP	1	knob	6	RATCHET	1	writing	value	5	1.000000	0	51	0
+input-step	STEP	1	button	7	COPY STEP	1	writing	execute	6		0	80	0
+input-step	STEP	1	knob	7	SWING %	1	writing	value	6	0.000000	0	51	0
+input-step	STEP	1	button	8	PASTE STEP	0	writing	execute	7		0	86	0
+input-step	STEP	1	knob	8	LENGTH	1	writing	value	7	16.000000	0	45	0
+step-chord-edit	KEYBOARD	0	button	1	SCALE -	1	instrument	selection	0		0	45	0
+step-chord-edit	KEYBOARD	0	knob	1	TEMPO	1	instrument	value	0	120.000000	0	38	0
+step-chord-edit	KEYBOARD	0	button	2	SCALE +	1	instrument	selection	1		0	47	0
+step-chord-edit	KEYBOARD	0	knob	2	ROOT	1	instrument	value	1	60.000000	0	30	0
+step-chord-edit	KEYBOARD	0	button	3	OCTAVE -	1	instrument	selection	2		0	52	0
+step-chord-edit	KEYBOARD	0	knob	3	SCALE	1	instrument	value	2	0.000000	0	37	0
+step-chord-edit	KEYBOARD	0	button	4	OCTAVE +	1	instrument	selection	3		0	54	0
+step-chord-edit	KEYBOARD	0	knob	4	OCTAVE	1	instrument	value	3	0.000000	0	44	0
+step-chord-edit	KEYBOARD	0	button	5	PRESETS	1	instrument	exit	4		0	51	0
+step-chord-edit	KEYBOARD	0	knob	5	STEP VEL	1	instrument	value	4	100.000000	0	54	0
+step-chord-edit	KEYBOARD	0	button	6	CHORD EDIT	1	instrument	exit	5		0	67	0
+step-chord-edit	KEYBOARD	0	knob	6	STEP GATE	1	instrument	value	5	96.000000	0	61	0
+step-chord-edit	KEYBOARD	0	button	7	UNDO	1	instrument	execute	6		0	49	0
+step-chord-edit	KEYBOARD	0	knob	7		0	instrument	value	6	6.000000	0	0	0
+step-chord-edit	KEYBOARD	0	button	8	REDO	0	instrument	execute	7		0	48	0
+step-chord-edit	KEYBOARD	0	knob	8		0	instrument	value	7	0.000000	0	0	0
+step-chord-edit	KEYBOARD	1	button	1	SCALE -	1	instrument	selection	0		0	45	0
+step-chord-edit	KEYBOARD	1	knob	1	TEMPO	1	instrument	value	0	120.000000	0	38	0
+step-chord-edit	KEYBOARD	1	button	2	SCALE +	1	instrument	selection	1		0	47	0
+step-chord-edit	KEYBOARD	1	knob	2	ROOT	1	instrument	value	1	60.000000	0	30	0
+step-chord-edit	KEYBOARD	1	button	3	OCTAVE -	1	instrument	selection	2		0	52	0
+step-chord-edit	KEYBOARD	1	knob	3	SCALE	1	instrument	value	2	0.000000	0	37	0
+step-chord-edit	KEYBOARD	1	button	4	OCTAVE +	1	instrument	selection	3		0	54	0
+step-chord-edit	KEYBOARD	1	knob	4	OCTAVE	1	instrument	value	3	0.000000	0	44	0
+step-chord-edit	KEYBOARD	1	button	5	PREV PRESET	1	instrument	execute	4		0	77	0
+step-chord-edit	KEYBOARD	1	knob	5	STEP VEL	1	instrument	value	4	100.000000	0	54	0
+step-chord-edit	KEYBOARD	1	button	6	NEXT PRESET	1	instrument	execute	5		0	77	0
+step-chord-edit	KEYBOARD	1	knob	6	STEP GATE	1	instrument	value	5	96.000000	0	61	0
+step-chord-edit	KEYBOARD	1	button	7	UNDO	1	instrument	execute	6		0	49	0
+step-chord-edit	KEYBOARD	1	knob	7		0	instrument	value	6	6.000000	0	0	0
+step-chord-edit	KEYBOARD	1	button	8	REDO	0	instrument	execute	7		0	48	0
+step-chord-edit	KEYBOARD	1	knob	8		0	instrument	value	7	0.000000	0	0	0
+input-keyboard	KEYBOARD	0	button	1	SCALE -	1	instrument	selection	0		0	45	0
+input-keyboard	KEYBOARD	0	knob	1	TEMPO	1	instrument	value	0	120.000000	0	38	0
+input-keyboard	KEYBOARD	0	button	2	SCALE +	1	instrument	selection	1		0	47	0
+input-keyboard	KEYBOARD	0	knob	2	ROOT	1	instrument	value	1	60.000000	0	30	0
+input-keyboard	KEYBOARD	0	button	3	OCTAVE -	1	instrument	selection	2		0	52	0
+input-keyboard	KEYBOARD	0	knob	3	SCALE	1	instrument	value	2	0.000000	0	37	0
+input-keyboard	KEYBOARD	0	button	4	OCTAVE +	1	instrument	selection	3		0	54	0
+input-keyboard	KEYBOARD	0	knob	4	OCTAVE	1	instrument	value	3	0.000000	0	44	0
+input-keyboard	KEYBOARD	0	button	5	PRESETS	1	instrument	exit	4		0	51	0
+input-keyboard	KEYBOARD	0	knob	5	VELOCITY	1	instrument	value	4	1.000000	0	55	0
+input-keyboard	KEYBOARD	0	button	6	CHORD EDIT	1	instrument	exit	5		0	67	0
+input-keyboard	KEYBOARD	0	knob	6		0	instrument	value	5	96.000000	0	0	0
+input-keyboard	KEYBOARD	0	button	7	UNDO	1	instrument	execute	6		0	49	0
+input-keyboard	KEYBOARD	0	knob	7		0	instrument	value	6	6.000000	0	0	0
+input-keyboard	KEYBOARD	0	button	8	REDO	0	instrument	execute	7		0	48	0
+input-keyboard	KEYBOARD	0	knob	8		0	instrument	value	7	0.000000	0	0	0
+input-keyboard	KEYBOARD	1	button	1	SCALE -	1	instrument	selection	0		0	45	0
+input-keyboard	KEYBOARD	1	knob	1	TEMPO	1	instrument	value	0	120.000000	0	38	0
+input-keyboard	KEYBOARD	1	button	2	SCALE +	1	instrument	selection	1		0	47	0
+input-keyboard	KEYBOARD	1	knob	2	ROOT	1	instrument	value	1	60.000000	0	30	0
+input-keyboard	KEYBOARD	1	button	3	OCTAVE -	1	instrument	selection	2		0	52	0
+input-keyboard	KEYBOARD	1	knob	3	SCALE	1	instrument	value	2	0.000000	0	37	0
+input-keyboard	KEYBOARD	1	button	4	OCTAVE +	1	instrument	selection	3		0	54	0
+input-keyboard	KEYBOARD	1	knob	4	OCTAVE	1	instrument	value	3	0.000000	0	44	0
+input-keyboard	KEYBOARD	1	button	5	PREV PRESET	1	instrument	execute	4		0	77	0
+input-keyboard	KEYBOARD	1	knob	5	STEP VEL	1	instrument	value	4	100.000000	0	54	0
+input-keyboard	KEYBOARD	1	button	6	NEXT PRESET	1	instrument	execute	5		0	77	0
+input-keyboard	KEYBOARD	1	knob	6	STEP GATE	1	instrument	value	5	96.000000	0	61	0
+input-keyboard	KEYBOARD	1	button	7	UNDO	1	instrument	execute	6		0	49	0
+input-keyboard	KEYBOARD	1	knob	7		0	instrument	value	6	6.000000	0	0	0
+input-keyboard	KEYBOARD	1	button	8	REDO	0	instrument	execute	7		0	48	0
+input-keyboard	KEYBOARD	1	knob	8		0	instrument	value	7	0.000000	0	0	0
+input-chords	CHORDS	0	button	1	SHAPE -	1	instrument	selection	0		0	46	0
+input-chords	CHORDS	0	knob	1	TEMPO	1	instrument	value	0	120.000000	0	38	0
+input-chords	CHORDS	0	button	2	SHAPE +	1	instrument	selection	1		0	47	0
+input-chords	CHORDS	0	knob	2	ROOT	1	instrument	value	1	60.000000	0	30	0
+input-chords	CHORDS	0	button	3	INVERT -	1	instrument	selection	2		0	50	0
+input-chords	CHORDS	0	knob	3	SCALE	1	instrument	value	2	0.000000	0	37	0
+input-chords	CHORDS	0	button	4	INVERT +	1	instrument	selection	3		0	52	0
+input-chords	CHORDS	0	knob	4	OCTAVE	1	instrument	value	3	0.000000	0	44	0
+input-chords	CHORDS	0	button	5	PRESETS	1	instrument	exit	4		0	51	0
+input-chords	CHORDS	0	knob	5	VELOCITY	1	instrument	value	4	1.000000	0	55	0
+input-chords	CHORDS	0	button	6	CHORD EDIT	1	instrument	exit	5		0	67	0
+input-chords	CHORDS	0	knob	6		0	instrument	value	5	96.000000	0	0	0
+input-chords	CHORDS	0	button	7	UNDO	1	instrument	execute	6		0	49	0
+input-chords	CHORDS	0	knob	7	SHAPE	1	instrument	value	6	6.000000	0	37	0
+input-chords	CHORDS	0	button	8	REDO	0	instrument	execute	7		0	48	0
+input-chords	CHORDS	0	knob	8	INVERSION	1	instrument	value	7	0.000000	0	61	0
+input-chords	CHORDS	1	button	1	SCALE -	1	instrument	selection	0		0	45	0
+input-chords	CHORDS	1	knob	1	TEMPO	1	instrument	value	0	120.000000	0	38	0
+input-chords	CHORDS	1	button	2	SCALE +	1	instrument	selection	1		0	47	0
+input-chords	CHORDS	1	knob	2	ROOT	1	instrument	value	1	60.000000	0	30	0
+input-chords	CHORDS	1	button	3	OCTAVE -	1	instrument	selection	2		0	52	0
+input-chords	CHORDS	1	knob	3	SCALE	1	instrument	value	2	0.000000	0	37	0
+input-chords	CHORDS	1	button	4	OCTAVE +	1	instrument	selection	3		0	54	0
+input-chords	CHORDS	1	knob	4	OCTAVE	1	instrument	value	3	0.000000	0	44	0
+input-chords	CHORDS	1	button	5	PREV PRESET	1	instrument	execute	4		0	77	0
+input-chords	CHORDS	1	knob	5	VELOCITY	1	instrument	value	4	1.000000	0	55	0
+input-chords	CHORDS	1	button	6	NEXT PRESET	1	instrument	execute	5		0	77	0
+input-chords	CHORDS	1	knob	6		0	instrument	value	5	96.000000	0	0	0
+input-chords	CHORDS	1	button	7	UNDO	1	instrument	execute	6		0	49	0
+input-chords	CHORDS	1	knob	7	SHAPE	1	instrument	value	6	6.000000	0	37	0
+input-chords	CHORDS	1	button	8	REDO	0	instrument	execute	7		0	48	0
+input-chords	CHORDS	1	knob	8	INVERSION	1	instrument	value	7	0.000000	0	61	0
+chords-held	CHORDS	0	button	1	SHAPE -	1	instrument	selection	0		0	46	0
+chords-held	CHORDS	0	knob	1	TEMPO	1	instrument	value	0	120.000000	0	38	0
+chords-held	CHORDS	0	button	2	SHAPE +	1	instrument	selection	1		0	47	0
+chords-held	CHORDS	0	knob	2	ROOT	1	instrument	value	1	60.000000	0	30	0
+chords-held	CHORDS	0	button	3	INVERT -	1	instrument	selection	2		0	50	0
+chords-held	CHORDS	0	knob	3	SCALE	1	instrument	value	2	0.000000	0	37	0
+chords-held	CHORDS	0	button	4	INVERT +	1	instrument	selection	3		0	52	0
+chords-held	CHORDS	0	knob	4	OCTAVE	1	instrument	value	3	0.000000	0	44	0
+chords-held	CHORDS	0	button	5	PRESETS	1	instrument	exit	4		0	51	0
+chords-held	CHORDS	0	knob	5	VELOCITY	1	instrument	value	4	1.000000	0	55	0
+chords-held	CHORDS	0	button	6	CHORD EDIT	1	instrument	exit	5		0	67	0
+chords-held	CHORDS	0	knob	6		0	instrument	value	5	96.000000	0	0	0
+chords-held	CHORDS	0	button	7	UNDO	1	instrument	execute	6		0	49	0
+chords-held	CHORDS	0	knob	7	SHAPE	1	instrument	value	6	6.000000	0	37	0
+chords-held	CHORDS	0	button	8	REDO	0	instrument	execute	7		0	48	0
+chords-held	CHORDS	0	knob	8	INVERSION	1	instrument	value	7	0.000000	0	61	0
+chords-held	CHORDS	1	button	1	SCALE -	1	instrument	selection	0		0	45	0
+chords-held	CHORDS	1	knob	1	TEMPO	1	instrument	value	0	120.000000	0	38	0
+chords-held	CHORDS	1	button	2	SCALE +	1	instrument	selection	1		0	47	0
+chords-held	CHORDS	1	knob	2	ROOT	1	instrument	value	1	60.000000	0	30	0
+chords-held	CHORDS	1	button	3	OCTAVE -	1	instrument	selection	2		0	52	0
+chords-held	CHORDS	1	knob	3	SCALE	1	instrument	value	2	0.000000	0	37	0
+chords-held	CHORDS	1	button	4	OCTAVE +	1	instrument	selection	3		0	54	0
+chords-held	CHORDS	1	knob	4	OCTAVE	1	instrument	value	3	0.000000	0	44	0
+chords-held	CHORDS	1	button	5	PREV PRESET	1	instrument	execute	4		0	77	0
+chords-held	CHORDS	1	knob	5	VELOCITY	1	instrument	value	4	1.000000	0	55	0
+chords-held	CHORDS	1	button	6	NEXT PRESET	1	instrument	execute	5		0	77	0
+chords-held	CHORDS	1	knob	6		0	instrument	value	5	96.000000	0	0	0
+chords-held	CHORDS	1	button	7	UNDO	1	instrument	execute	6		0	49	0
+chords-held	CHORDS	1	knob	7	SHAPE	1	instrument	value	6	6.000000	0	37	0
+chords-held	CHORDS	1	button	8	REDO	0	instrument	execute	7		0	48	0
+chords-held	CHORDS	1	knob	8	INVERSION	1	instrument	value	7	0.000000	0	61	0
 clip-block	CLIP	0	button	1	APPLY	1	transient	execute	0		0	55	0
-clip-block	CLIP	0	knob	1	FIRST TRACK	1	transient	value	0	6.000000	0	74	0
+clip-block	CLIP	0	knob	1	FIRST TRACK	1	transient	value	0	1.000000	0	74	0
 clip-block	CLIP	0	button	2	CANCEL	1	transient	execute	1		0	63	0
 clip-block	CLIP	0	knob	2	TRACKS	1	transient	value	1	3.000000	0	45	0
 clip-block	CLIP	0	button	3		0	transient	empty	2		0	0	0
@@ -7562,13 +7850,13 @@ clip-block	CLIP	0	knob	4	STEPS	1	transient	value	3	16.000000	0	36	0
 clip-block	CLIP	0	button	5		0	transient	empty	4		0	0	0
 clip-block	CLIP	0	knob	5	DEST PAT	1	transient	value	4	1.000000	0	54	0
 clip-block	CLIP	0	button	6		0	transient	empty	5		0	0	0
-clip-block	CLIP	0	knob	6	DEST TRACK	1	transient	value	5	6.000000	0	70	0
+clip-block	CLIP	0	knob	6	DEST TRACK	1	transient	value	5	1.000000	0	70	0
 clip-block	CLIP	0	button	7		0	transient	empty	6		0	0	0
 clip-block	CLIP	0	knob	7	DEST STEP	1	transient	value	6	1.000000	0	61	0
 clip-block	CLIP	0	button	8		0	transient	empty	7		0	0	0
 clip-block	CLIP	0	knob	8	ACTION	1	transient	value	7	0.000000	0	42	0
 clip-block	CLIP	1	button	1	APPLY	1	transient	execute	0		0	55	0
-clip-block	CLIP	1	knob	1	FIRST TRACK	1	transient	value	0	6.000000	0	74	0
+clip-block	CLIP	1	knob	1	FIRST TRACK	1	transient	value	0	1.000000	0	74	0
 clip-block	CLIP	1	button	2	CANCEL	1	transient	execute	1		0	63	0
 clip-block	CLIP	1	knob	2	TRACKS	1	transient	value	1	3.000000	0	45	0
 clip-block	CLIP	1	button	3		0	transient	empty	2		0	0	0
@@ -7578,7 +7866,7 @@ clip-block	CLIP	1	knob	4	STEPS	1	transient	value	3	16.000000	0	36	0
 clip-block	CLIP	1	button	5		0	transient	empty	4		0	0	0
 clip-block	CLIP	1	knob	5	DEST PAT	1	transient	value	4	1.000000	0	54	0
 clip-block	CLIP	1	button	6		0	transient	empty	5		0	0	0
-clip-block	CLIP	1	knob	6	DEST TRACK	1	transient	value	5	6.000000	0	70	0
+clip-block	CLIP	1	knob	6	DEST TRACK	1	transient	value	5	1.000000	0	70	0
 clip-block	CLIP	1	button	7		0	transient	empty	6		0	0	0
 clip-block	CLIP	1	knob	7	DEST STEP	1	transient	value	6	1.000000	0	61	0
 clip-block	CLIP	1	button	8		0	transient	empty	7		0	0	0
@@ -7588,13 +7876,13 @@ sampler-rec-source	SAMPLER	0	knob	1	PITCH	1	material	value	0	60.000000	0	34	0
 sampler-rec-source	SAMPLER	0	button	2	TRIM	1	material	selection	1		0	28	0
 sampler-rec-source	SAMPLER	0	knob	2	SLICE	1	material	value	1	1.000000	0	33	0
 sampler-rec-source	SAMPLER	0	button	3	SLICES	1	material	selection	2		0	40	0
-sampler-rec-source	SAMPLER	0	knob	3	SLICES	1	material	value	2	4.000000	0	40	0
+sampler-rec-source	SAMPLER	0	knob	3	SLICES	1	material	value	2	1.000000	0	40	0
 sampler-rec-source	SAMPLER	0	button	4	WAVE/ZONES	1	material	selection	3		0	74	0
 sampler-rec-source	SAMPLER	0	knob	4	LOOP	1	material	value	3	0.000000	0	30	0
 sampler-rec-source	SAMPLER	0	button	5	AUTO CHOP	1	material	execute	4		0	63	0
 sampler-rec-source	SAMPLER	0	knob	5	REVERSE	1	material	value	4	0.000000	0	51	0
 sampler-rec-source	SAMPLER	0	button	6	MAP PADS	1	material	execute	5		0	57	0
-sampler-rec-source	SAMPLER	0	knob	6	LEVEL	1	material	value	5	0.350000	1	36	0
+sampler-rec-source	SAMPLER	0	knob	6	LEVEL	1	material	value	5	0.800000	1	36	0
 sampler-rec-source	SAMPLER	0	button	7	FILES	1	material	exit	6		0	50	0
 sampler-rec-source	SAMPLER	0	knob	7	FILTER	1	material	value	6	1.000000	3	39	0
 sampler-rec-source	SAMPLER	0	button	8	LOOP TAKE	1	material	execute	7		0	62	0
@@ -7604,13 +7892,13 @@ sampler-rec-source	SAMPLER	1	knob	1	PITCH	1	material	value	0	60.000000	0	34	0
 sampler-rec-source	SAMPLER	1	button	2	TRIM	1	material	selection	1		0	28	0
 sampler-rec-source	SAMPLER	1	knob	2	SLICE	1	material	value	1	1.000000	0	33	0
 sampler-rec-source	SAMPLER	1	button	3	SLICES	1	material	selection	2		0	40	0
-sampler-rec-source	SAMPLER	1	knob	3	SLICES	1	material	value	2	4.000000	0	40	0
+sampler-rec-source	SAMPLER	1	knob	3	SLICES	1	material	value	2	1.000000	0	40	0
 sampler-rec-source	SAMPLER	1	button	4	WAVE/ZONES	1	material	selection	3		0	74	0
 sampler-rec-source	SAMPLER	1	knob	4	LOOP	1	material	value	3	0.000000	0	30	0
 sampler-rec-source	SAMPLER	1	button	5	REC INPUT	1	material	execute	4		0	78	0
 sampler-rec-source	SAMPLER	1	knob	5	REVERSE	1	material	value	4	0.000000	0	51	0
 sampler-rec-source	SAMPLER	1	button	6	PREVIEW	1	material	execute	5		0	69	0
-sampler-rec-source	SAMPLER	1	knob	6	LEVEL	1	material	value	5	0.350000	1	36	0
+sampler-rec-source	SAMPLER	1	knob	6	LEVEL	1	material	value	5	0.800000	1	36	0
 sampler-rec-source	SAMPLER	1	button	7	REC SOURCE	1	material	execute	6		0	88	0
 sampler-rec-source	SAMPLER	1	knob	7	FILTER	1	material	value	6	1.000000	3	39	0
 sampler-rec-source	SAMPLER	1	button	8	CHOP STEPS	1	material	execute	7		0	70	0

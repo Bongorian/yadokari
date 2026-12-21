@@ -16,16 +16,18 @@ MASCHINE MK3を単体グルーヴボックスにする、Raspberry Pi 4／5用�
 
 - [1. 最初に知っておくこと](#1-最初に知っておくこと)
 - [2. パネルと画面の読み方](#2-パネルと画面の読み方)
+  - [Page Map](#page-map)
 - [3. まず1小節の曲を作る](#3-まず1小節の曲を作る)
 - [4. サンプルから作る／DRUM KITで作る](#4-サンプルから作るdrum-kitで作る)
 - [5. 音声を録る：4種類を使い分ける](#5-音声を録る4種類を使い分ける)
 - [6. ClipからScene、Sceneから1曲へ](#6-clipからscenesceneから1曲へ)
+  - [Scene Morph](#scene-morph)
 - [7. ミックス、Automation、演奏効果](#7-ミックスautomation演奏効果)
 - [8. 保存して再開する／PCへ持ち出す](#8-保存して再開するpcへ持ち出す)
 - [9. 外部MIDI機器と連携する](#9-外部midi機器と連携する)
 - [10. 実例：1曲を通して作る](#10-実例1曲を通して作る)
 - [音源の詳細](#音源の詳細)
-  - [追加音源 RESONATOR / TEXTURE](#追加音源-resonator-texture)
+  - [追加音源 RESONATOR / TEXTURE](#追加音源-resonator--texture)
   - [Plaitsの編集](#plaitsの編集)
   - [FM 6とDX7バンク](#fm-6とdx7バンク)
   - [SoundFontバンク](#soundfontバンク)
@@ -57,7 +59,8 @@ MASCHINE MK3を単体グルーヴボックスにする、Raspberry Pi 4／5用�
 - [ファイル・接続・起動](#ファイル接続起動)
   - [DATAとファイルの整理](#dataとファイルの整理)
   - [Ethernetでファイルを追加・持ち出す](#ethernetでファイルを追加持ち出す)
-  - [USB-C転送とデバイステーマ](#usb-c転送とデバイステーマ)
+  - [USB-C転送](#usb-c転送)
+  - [画面とパッドの色](#画面とパッドの色)
   - [起動時の表示と標準データ](#起動時の表示と標準データ)
 - [制限について](#制限について)
 
@@ -180,7 +183,7 @@ EMPTYの16トラックはすべて **EMPTY**（無音・音源未割当）。テ
 3. <strong>PLUG-IN</strong>の`GENERATOR`／`TONE`／`ENVELOPE`で音色調整。ACIDのCUTOFF、RESONANCEを少しずつ変えます。SHIFT+ノブは選択StepのLockになるので、全体の音色を変えるときはSHIFTを離します。
 4. <strong>E</strong>に和音向きの<strong>VA SAW</strong>等を用意し、<strong>CHORDS → Top1/2 SHAPE −/+ または K7 SHAPE</strong>などを選んでパッドを弾きます。KEYBOARDは単音の入力、CHORDSは和音入力です。
 
-**KEYBOARD／CHORDのroot／tonicは白、その他の音階パッドはトラック種別の固定色です。** テーマを変えてもLED色は変わらず、発音・録音・待機のイベント表示が優先します。
+**KEYBOARDとCHORDSでは、選択色のパッドがルート音です。** ほかの音階音はトラックの種類を示す色で点灯します。発音中は緑、録音中は赤、予約中はアンバーの表示が優先します。
 
 **KEYBOARD**の左Top1/2で21種のSCALEを巡回、Top3/4でOCTAVEを下げ／上げます。パッドは半音を吸着させる方式から、重複のない連続する16スケール音へ変更しました。上限を超えるパッドは空欄で発音しません。K2 ROOTは基準音とscaleのrootをまとめて変え、K3 SCALE、K4 OCTAVEでも調整できます。通常のK5 VELOCITYはTrackのベロシティ倍率です。Step和音編集中だけK5/6がSTEP VEL／STEP GATEになります。OCTAVEはTrackのROOTを変更せず、Songに保存されます。
 
@@ -202,7 +205,9 @@ ORIGINのMY VERSIONSはUser優先で、User版のない音色はFactoryを表示
 ![KEYBOARD](manual/keyboard.png)
 ![CHORDS](manual/chords.png)
 
-![STEP chord edit](manual/step-chord-edit.png)
+![和音を鳴らしているパッド](manual/chords-held.png)
+
+![ステップに和音を入力する](manual/step-chord-edit.png)
 
 ![User and Factory kits](manual/kits.png)
 
@@ -479,7 +484,7 @@ RECORDINGでFILEを押すと録音フォルダーが開きます。LOOPERとTIME
 
 下段はフェーダー後の信号が0 dBFSに達したTrack番号を新しい順に8件表示します。連続超過は1件として扱います。Top5 **LAST CLIP** で直近のTrackを選び、Top6 **CLEAR PK** で履歴と全Trackの最大値を消去します。メーターは約20 Hzで更新されます。Trackが過大でも、マスター出力がクリップするとは限りません。
 
-メーター本体はTrackの種別色、ピーク保持の短い横線はmotion色です。警告域はwarn、過大・クリップはdangerが優先します。MASTER／入力の本体は中立色。MONOTONEでは本体の種別色を灰へ投影します。
+メーター本体の色はトラックの種類を示します。ピーク保持は緑、警告域はアンバー、クリップは赤です。MONOではトラックの種類をグレーの濃淡で示します。MASTERと入力のメーターは共通色です。
 ![SEND FX](manual/fx.png)
 ![TRACK INSERTS](manual/inserts.png)
 
@@ -1049,7 +1054,7 @@ STEPを短く再押下すると16 STEP／64 STEP／TRACKERを循環し、約400m
 
 PLAY中にCLIPまたはSCENEでNEXT BAR起動を予約すると、予約先と枠の進行が小節位置に合わせて表示され、切り替わると予約表示は消えます。
 
-画面の一覧は[ページ×テーマ索引](manual/screens.html)にあります。
+画面の一覧は[画面ギャラリー](manual/screens.html)にあります。
 
 ### アイコンの読み方
 
@@ -1068,7 +1073,7 @@ Top1–8は絵＋文字を読み、操作は従来と同じです。ENGINE＝音
 | 5 | 時計＝外部Clock follower設定。同期精度を保証する表示ではない |
 | 6 | 縦Strip＋形＝PERFORM／PITCH／MOD／NOTES。現在の割当てを形でも区別 |
 
-右ヘッダー先頭とENGINE一覧の印は音源familyです。全9テーマで形と意味は同じで、色だけでは判断しません。
+右ヘッダー先頭とENGINE一覧の印は音源familyです。全5テーマで形と意味は同じで、色だけでは判断しません。
 
 ![TRACKER：K1とK6の同時touch](manual/tracker-multitouch-overlay.png)
 
@@ -1113,9 +1118,9 @@ FILESのK7はAUDITION LEVEL、K8はFAV FILTER。試聴の開始停止とFAVORITE
 
 ### 色・ピーク・サンプルの読み方
 
-PADの名前上にある固定色chipは音源種別です（SYNTH／SAMPLER／KIT／LAYER／AUDIO／MIDI／EMPTY）。パッドLED、ミキサーの帯、PADのchipは対象Trackの現在の種別色で統一します。SYNTH青／SAMPLER緑／KIT橙／LAYER紫／AUDIO水色（Looperを含む）／MIDI桃／EMPTY灰。同種別は同色で、番号・名前・選択の明るさで見分けます。MONOTONE 1の地色とchipは灰、録音・再生・警告の色は既存どおりです。STEP／KEYBOARD／KITでは編集中Trackの種別色を使います。PADのTrackマップは左下1、右上16。SELECT保持でTrackを選ぶSYNTH／FX／ROUTING／AUDIO／Modulation等では同じ4×4マップが一時表示され、離すと編集画面へ戻ります。Kit／Notes／Stepsの番号・演奏操作は変わりません。ミキサーやTrackerは読み順の一覧で、物理パッドの位置図ではありません。Keyboardは既存のスケール音配列のまま、ルート音を100%、他の構成音を55%、無効音を消灯します。StepChordで選んだ音も100%。LIGHTS右側の見本と左の16 Pad previewはwireの色相・明度段へ近似した色で表示します。
+PADのトラック名の上にある帯とMIXERのメーター本体は音源の種類を示します。左下がパッド1、右上が16です。トラック選択中のSELECTを離すと元の表示に戻ります。[トラックの色と配置](track-kind-colour.md)を参照してください。
 
-MIXERは動くバーに加え、到達した最上段を白い印で約1秒保持し、その後9dB/秒で下げます。右側の`Peak … dBFS`は同じ保持値です。PANは別の行、メーター上端の小さい目盛りは0dBFSです。
+MIXERは動くバーに加え、到達した最上段を緑の印で約1秒保持し、その後9dB/秒で下げます。右側の`Peak … dBFS`は同じ保持値です。PANは別の行、メーター上端の小さい目盛りは0dBFSです。
 
 SamplerのSYNTH GENERATOR右は、無音でも発音中でも保存した素材の波形です。範囲外は暗くし、`START`／`END`と現在位置を重ね、`SPEED`は数値で示します。SAMPLING → TRIMでK1 START／K2 ENDに触れると対応markerとラベルがaccentになります。同じ素材の再解析中も直前の波形を残します。別素材の初回解析中は前の素材を表示せず、ANALYZINGを表示します。TONE／TRIMの明示的なページ切替ではフィルタや包絡を表示します。
 
@@ -1144,11 +1149,11 @@ SLIDEは滑り込む先のstepへ付けます。同じACID BASS、POLY SAWまた
 
 ### 明るさ・パッド感度・設定保持
 
-![DISPLAY：ソフトウェア画素強度とpixel order。共有rendererのホスト画像。](manual/settings-display.png)
+![DISPLAY：ソフトウェア画素強度とpixel order。](manual/settings-display.png)
 
-![PAD：ベロシティカーブ。共有rendererのホスト画像。](manual/settings-pad.png)
+![PAD：ベロシティカーブ。](manual/settings-pad.png)
 
-![SYSTEM：DATA空き容量。値はホストfixture。](manual/settings-system.png)
+![SYSTEM：DATA空き容量。値は表示例。](manual/settings-system.png)
 
 1. SETTINGS → DISPLAYのSCREEN LEVELで画面の明るさを変更します。これは画素強度で、バックライト制御ではありません。設定は次回起動後も保持されます。
 2. LIGHTSのK1 LED LEVELをLow／Medium／Highに変更します。消灯は消灯のまま、待機中の点滅と演奏状態を区別できます。
@@ -1157,7 +1162,7 @@ SLIDEは滑り込む先のstepへ付けます。同じACID BASS、POLY SAWまた
 
 ### 入力ゲイン・チューナー
 
-![AUDIO：入力ゲイン・L/Rレベル・チューナー。無入力のホストfixture。](manual/settings-audio.png)
+![AUDIO：入力ゲイン・L/Rレベル・チューナー。入力のない状態。](manual/settings-audio.png)
 
 ![AUDIO：ノブ操作中も音名・入力レベルを表示。](manual/settings-audio-overlay.png)
 
@@ -1167,7 +1172,7 @@ SLIDEは滑り込む先のstepへ付けます。同じACID BASS、POLY SAWまた
 
 ### MIDI Local Control
 
-![MIDI：Local ControlとMultitimbralを同じ設定ページに集約。共有rendererのホスト画像。](manual/settings-midi.png)
+![MIDI：Local ControlとMultitimbralを同じ設定ページに集約。](manual/settings-midi.png)
 
 1. SETTINGS → MIDIのK1 LOCAL CONTROLをOff。本体Pad／Keyboard／ChordsはTrackのMIDI channelへ送信する。Kitの送信noteは36+pad（pad1=36）。
 2. OUT→INループやDAW echoがない状態では内部発音が止まり、外部受信とシーケンサーは鳴ります。OFF中でも外部から戻ったノートは発音します。
@@ -1204,17 +1209,32 @@ PiとPCをDHCPのある同じ有線ネットワークに接続します。**SETT
 
 COLLECTしたbundleはコンテナが`PROJECTS/project.mgxs`または`PRESETS/preset.mgxp`、素材が同じbundleの`ASSETS/SAMPLES`／`ASSETS/SOUNDFONTS`です。コンテナと必要素材を追加すると相対参照を維持できます。コンテナ単体を追加して素材が足りない場合、勝手に別の音で鳴らしません。同名の既存ファイルは置換されるため、別環境へ渡す場合も保存名を確認してください。
 
-その起動でEthernet／AP／STATIONを選んだ後に別方式へ変更する場合は再起動が必要です。APはopen networkで、ファイルAPIを画面のcodeで認証します。通常演奏中はAP／HTTPを起動しません。USB-Cでの転送は次の「USB-C転送とデバイステーマ」を参照してください。
+公式版では有線LANまたはUSB-Cを使ってください。[接続の制約](known-limitations.md#connectivity)も参照してください。
 
 COLLECTの素材コピーは短いindex／CRC名になります。長い名前のEXPORTフォルダは短縮＋識別hashになり、元の曲・音色・素材のファイル名は保持します。実際の出力先は完了表示で確認します。
 
-### USB-C転送とデバイステーマ
+### USB-C転送
 
 DATA直下に `REMOTE.ON` を置いて起動し、PCをPiのUSB-Cにつなぎます。リポジトリから `python3 tools/files/usb_files.py start` を実行し、同じツールの `status` で `usb_files=1` を確認します。続けて `--session list projects` で一覧、`--session put Song.mgxs` で送信、`--session get PROJECTS/Song.mgxs received.mgxs` で受信できます。最後に `stop` で終了します。USBでは本体画面の操作や接続コードの入力は不要です。画面を閉じる、USBを抜く、転送無通信が30秒続く場合も終了します。
 
 Ethernet経由のブラウザ転送に加え、開発ホストは[USBファイルCLI](reference/usb-files.md)からSong／素材を直接転送できます。PUTは良品だけ同名を置換し、開いている曲と宣言参照素材は保護します。録音／ファイル処理中はBUSY。USBセッションが閉じた後、FILE → PROJECTSで転送した.mgxsをOPENします。
 
-テーマはSETTINGS → DISPLAY → 4-DでTHEMEを選択 → K1。右LCDの3×3一覧に確定9名を表示します。CYBER 2が既定。選択は直ちに表示へ反映し、DEVICE.CFGへ保存され、曲のloadや保存では上書きしません。
+### 画面とパッドの色
+
+**SETTINGS → DISPLAY** で4-Dを回してTHEMEを選び、K1を回します。画面の下線、選択したパッド、鍵盤のルート音が同じ系統の色に変わります。設定は本体に保存され、曲を替えても維持されます。
+
+![5つのテーマと状態の色](manual/settings-theme.png)
+
+| 見たいもの | 表示の意味 |
+|---|---|
+| 操作対象 | OCEAN（青・標準）、IRIS（紫）、BLOOM（ピンク）、CITRON（黄緑）、MONO（白）から選ぶ |
+| 発音または再生 | 緑。STEPでは現在位置の上辺に表示 |
+| 起動予約または警告 | アンバー。予約中は点滅 |
+| 録音 | 赤。待機中は点滅、録音中は点灯 |
+
+**SETTINGS → LIGHTS** でLED LEVELを選び、K1で明るさを調整します。MOTIONがOFFのときは点滅しません。MONOでも録音や再生の色は残ります。[5テーマの見本とLED凡例](led-behavior.md)
+
+![パッドの状態と音源別の色](manual/settings-lights.png)
 
 ### 起動時の表示と標準データ
 

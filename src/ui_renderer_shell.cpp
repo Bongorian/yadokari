@@ -302,16 +302,35 @@ auto UiRenderer::settings(const Performance& perf) -> void{
   for(unsigned i=0;i<perf.settings_count();++i){unsigned id=perf.setting_control(i);value_row(0,24,(perf.settings_count()>3?102+int(i)*24:105+int(i)*27),430,perf.settings_count()>3?22:25,{perf.setting_name(i),perf.setting_text(i),perf.setting_row_normalized(i),ui::settings_value_shape(id),id==6?3u:0u,true,i==perf.settings_cursor()});}
   advice(perf.device_saved()?"TURN: SELECT ITEM / K1: VALUE":"DEVICE SETTINGS NOT YET SAVED");
   if(page==0){relief(1,14,79,448,107,theme.surface);label(1,24,85,ui::Theme::name(perf.visual_settings().theme),theme.text,Font::Heading,430);label(1,24,119,"Aa 0123456789",theme.text,Font::Number,420);uint32_t colors[]={theme.teal,theme.amber,theme.red,theme.blue,theme.text,theme.secondary};for(unsigned i=0;i<6;++i)rounded(1,24+int(i)*72,161,60,7,3,colors[i]);label(1,24,191,"Shared type, color and motion on every page",theme.secondary,Font::Small,430);}
-  else if(page==1 && perf.setting_control(perf.settings_cursor())==1){label(1,24,82,"THEME / DEVICE",theme.secondary,Font::Small,430);for(unsigned i=0;i<ui::Theme::kCount;++i){int x=24+int(i%3)*146,y=110+int(i/3)*31;bool selected=i==perf.visual_settings().theme;relief(1,x,y,138,27,selected?theme.raised:theme.surface);if(selected)selected_mark(1,x,y,138,27);centered_label(1,x,y,138,27,ui::Theme::name(i),selected?theme.accent:theme.secondary,Font::Body);}}
+  else if(page==1 && perf.setting_control(perf.settings_cursor())==1){
+   label(1,24,82,"THEME / K1",theme.text,Font::Small,176);
+   label(1,205,82,"SCREEN + PAD FOCUS",theme.secondary,Font::Small,244);
+   for(unsigned i=0;i<ui::Theme::kCount;++i){
+    const int x=22+int(i)*88;
+    const auto& swatch=ui::Theme::by_index(i);
+    const bool current=i==perf.visual_settings().theme;
+    fill(1,x,105,82,61,swatch.raised);
+    fill(1,x+8,112,66,14,swatch.accent);
+    centered_label(1,x,129,82,25,ui::Theme::name(i),swatch.text,Font::Small);
+    if(current)selected_mark(1,x,105,82,61);
+   }
+   const char* labels[]={"PLAY","WAIT","REC"};
+   const uint32_t colors[]={theme.motion,theme.warn,theme.danger};
+   for(unsigned i=0;i<3;++i){
+    const int x=26+int(i)*148;
+    fill(1,x,184,12,10,colors[i]);
+    label(1,x+20,181,labels[i],theme.text,Font::Small,108);
+   }
+  }
   else if(page==1){label(1,24,85,"Software screen level",theme.text,Font::Heading,430);uint32_t colors[]={0xffff0000,0xff00ff00,0xff0000ff};for(unsigned i=0;i<3;++i){rounded(1,24+int(i)*144,124,128,32,0,colors[i]);label(1,24+int(i)*144,164,i==0?"RED":i==1?"GREEN":"BLUE",theme.secondary,Font::Small,128);}label(1,24,191,"Pixel intensity / does not change LCD backlight",theme.secondary,Font::Small,430);}
 
   else if(page==2){
-   label(1,24,82,"PAD INTENT / WIRE PREVIEW",theme.text,Font::Small,430);
-   using S=ui::LedState;const S states[]={S::Muted,S::Assigned,S::Selected,S::Playing,S::Queued,S::Recording};const char* names[]={"DIM / 18%","NORMAL / 55%","FOCUS / 100%","MOTION / PLAY","WARN / WAIT","DANGER / REC"};
+   label(1,24,82,"PAD LED PREVIEW",theme.text,Font::Small,430);
+   using S=ui::LedState;const S states[]={S::Muted,S::Assigned,S::Selected,S::Playing,S::Queued,S::Recording};const char* names[]={"MUTED","ASSIGNED","SELECTED","PLAY","QUEUED","DANGER / REC"};
    for(unsigned i=0;i<6;++i){int x=24+int(i%3)*148,y=102+int(i/3)*18;fill(1,x,y,10,10,ui::PadPalette::rgb(states[i],theme,{perf.selected_engine_kind()},0,ui::Motion::Off));label(1,x+15,y,names[i],theme.secondary,Font::Small,130);}
-   label(1,24,140,"ENGINE KIND / FIXED COLORS",theme.secondary,Font::Small,430);
+   label(1,24,140,"TRACK TYPE",theme.secondary,Font::Small,430);
    for(unsigned i=0;i<7;++i)kind_chip(1,24+int(i%4)*110,158+int(i/4)*18,94,ui::EngineKind(i));
-   label(1,24,197,"Indexed wire profile / physical calibration pending",theme.secondary,Font::Small,430);
+   label(1,24,197,"LED LEVELS   LOW  /  MEDIUM  /  HIGH",theme.secondary,Font::Small,430);
    ui::LedFrame leds;perf.led_frame(leds);for(unsigned i=0;i<16;++i)fill(0,24+int(i)*26,170,20,6,leds.pad_rgb[mk3::pad_logical(i)]);
   }
 

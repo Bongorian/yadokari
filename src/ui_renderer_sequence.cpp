@@ -49,7 +49,7 @@ auto UiRenderer::scenes(const ProjectState& p,const Performance& perf) -> void{
     label(1,425,120,"%",theme.secondary,Font::Small,20);
    }
    fill(1,24,145,432,8,theme.raised);
-   if(active)fill(1,24,145,int(live.blend_amount*432),8,theme.teal);
+   if(active)fill(1,24,145,int(live.blend_amount*432),8,live.blend_running?theme.motion:theme.accent);
    label(1,24,163,"K1 SCENE   K2 BARS   STRIP POSITION",theme.text,Font::Small,430);
    label(1,24,184,"SHIFT + STORE CLEARS THE SNAPSHOT",theme.secondary,Font::Small,430);
    advice("STORE: BASE VALUES   RUN: TIMED MORPH");
@@ -61,9 +61,9 @@ auto UiRenderer::scenes(const ProjectState& p,const Performance& perf) -> void{
   for(unsigned i=0;i<16;++i){int x=10+int(i%4)*117,y=100+int(3-i/4)*26;bool active=matches && p.active_scene==i,queued=perf.pending_scene()==int(i),focus=selected==i;
    const uint16_t sounding=uint16_t(~p.scenes[i].mute_mask);
    relief(0,x,y,109,23,focus?theme.raised:theme.surface);if(focus)selected_mark(0,x,y,109,23);if(queued || (active && perf.playing()))fill(0,x+2,y,105,3,queued?theme.warn:theme.motion);if(queued)pending_sweep(0,x,y,109,23,perf.display_bar_phase(),theme.amber);
-   value(0,x+7,y+1,25,i+1,active?theme.teal:theme.text,Font::Body,0);
+   value(0,x+7,y+1,25,i+1,active && perf.playing()?theme.motion:theme.text,Font::Body,0);
    label(0,x+39,y+3,queued?"NEXT":active?(perf.playing()?"LIVE":"STOPPED"):focus?"SELECTED":"",queued?theme.amber:theme.secondary,Font::Small,63);
-   activity_strip(0,x+39,y+17,sounding,active?theme.teal:theme.secondary);}
+   activity_strip(0,x+39,y+17,sounding,active && perf.playing()?theme.motion:theme.secondary);}
   advice(perf.select_held()?"SELECT + PAD: STORE CURRENT":perf.scene_auto()?"AUTO MORPH ON   SHIFT + TOP 6: MORPH":"PAD: LAUNCH   SHIFT + TOP 6: MORPH");
   panel(1,10,79,460,128);label(1,24,85,"SCENE",theme.secondary,Font::Small,55);value(1,80,80,30,selected+1,theme.teal,Font::Body,0);label(1,129,85,(perf.pending_scene()>=0 && p.chain.enabled)?"FOLLOW UNTIL LAUNCH":"PATTERN FOR EACH TRACK",theme.secondary,Font::Small,220);label(1,350,85,perf.launch_quantized()?"NEXT BAR":"IMMEDIATE",theme.teal,Font::Small,105);
   label(1,24,103,"CELL: TRACK No. -> PATTERN No.   -- = TRACK OFF",theme.secondary,Font::Small,430);
@@ -86,7 +86,7 @@ auto UiRenderer::song(const ProjectState& p,const Performance& perf) -> void{
   bool captured=s.length && s.sections[cur].ticks;uint32_t total=0;for(unsigned i=0;i<count;++i)total+=duration(i);
   label(0,24,85,s.length?"SONG / SECTION TIMELINE":"SONG / EMPTY",theme.secondary,Font::Body,300);
   if(!s.length && count)badge(0,320,80,140,"CHAIN PREVIEW",theme.amber);
-  if(perf.playing() && perf.visual().song_active)label(0,382,85,"PLAY",theme.teal,Font::Body,70);
+  if(perf.playing() && perf.visual().song_active)label(0,382,85,"PLAY",theme.motion,Font::Body,70);
   unsigned first=cur/8*8,last=first+8<count?first+8:count;uint32_t shown=0;for(unsigned i=first;i<last;++i)shown+=duration(i);
   int x=16;for(unsigned i=first;i<last;++i){int w=32+int(float(448-32*(last-first))*float(duration(i))/float(shown?shown:1));bool sel=i==cur,playing=perf.visual().song_active && perf.visual().song_section==i;bool cap=s.length && s.sections[i].ticks;unsigned sc=s.length?s.sections[i].scene:(i<p.chain.length?p.chain.scenes[i]:0);relief(0,x,111,w-4,54,sel?theme.raised:theme.surface);if(playing)fill(0,x+2,111,w-8,3,theme.motion);if(sel)selected_mark(0,x,111,w-4,54);
    value(0,x+6,112,w-16,i+1,theme.secondary,Font::Small,0);
@@ -256,7 +256,7 @@ auto UiRenderer::performance_fx_page(const Performance& perf) -> void{
    const auto state=perf.pad_feedback(pad);
    const bool queued=state==ui::LedState::Queued;
    const bool active=state==ui::LedState::PerformanceActive || state==ui::LedState::Selected;
-   const uint32_t ink=queued?theme.warn:active?theme.accent:theme.secondary;
+   const uint32_t ink=queued?theme.warn:active?theme.motion:theme.secondary;
    relief(0,x,y,110,23,active || queued?theme.raised:theme.surface);
    if(queued || active)fill(0,x,y,queued?2:4,23,ink);
    value(0,x+3,y+3,17,pad+1,*name?ink:theme.dim,Font::Small,0);

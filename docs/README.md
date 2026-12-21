@@ -1,11 +1,20 @@
 # Documentation
 
-Start with the [README](../README.md) and the
-[user manual](user-manual.md) (also available in
-[Japanese](user-manual.ja.md)). The technical
-documents below are the minimal set that describes how YADOKARI
-works today; development history and test records are not kept
-in this repository.
+[First boot](device-start.md) · [User manual](user-manual.md) · [日本語マニュアル](user-manual.ja.md) · [Known limitations](known-limitations.md)
+
+## Screen guide
+
+| Goal | Control | Display |
+|---|---|---|
+| Find a page | Hold SHIFT + PAGE RIGHT, push 4-D | [Page Map](manual/page-map.png) |
+| Edit a chord | STEP → Top6 | [Chord editor](manual/step-chord-edit.png) |
+| Select a sound | BROWSER | [Presets](manual/presets.png) |
+| Arrange a song | ARRANGER | [Song sections](manual/song-sections.png) |
+| Blend saved sounds | SCENE → SHIFT + Top6 | [Scene Morph](manual/scene-morph.png) |
+| Check headroom | MIXER → Top2 or Top3 | [Peaks](manual/peaks.png) · [Master](manual/master.png) |
+| Match the displays and pads | SETTINGS → DISPLAY → THEME | [Colours](led-behavior.md) · [LED preview](manual/settings-lights.png) |
+
+For a searchable gallery, open [screens.html](manual/screens.html) in a browser from a local checkout. On GitHub, use the [image directory](manual/) or the links above. The images come from the same renderer as the device. The [panel guide](manual/panel.svg) shows the physical button positions.
 
 ## Using it
 
@@ -66,7 +75,7 @@ in this repository.
 ## Reference data
 
 - [Reference directory](reference/) — the canonical theme
-  definitions (themes9.json), the engine schema, and the USB
+  definitions (themes.json), the engine schema, and the USB
   file-transfer protocol.
 
 ## And finally

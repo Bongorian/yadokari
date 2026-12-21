@@ -47,7 +47,7 @@ archive. This historical provenance and GPL notice remain intact.
     payloads (unknown SND children / future SND revisions).
   - `future_factory_presets.h`: built-in presets are stamped with
     `builtin_factory_identity(0x100 + index)`.
-  - `ui/theme.h`, `ui/generated/themes9.inc`: kind-colour wave
+  - `ui/theme.h`, `ui/generated/themes.inc`: kind-colour wave
     (v526) theme data; not used by the codec paths packgen exercises.
   - Everything else in the closure — engine registry and state codec,
     layer codec, sample state, FX registry, parameters — is

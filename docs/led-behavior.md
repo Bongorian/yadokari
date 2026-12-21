@@ -1,7 +1,16 @@
 # LED Meanings and Lighting Rules
 
-The pads use the fixed wire tokens in [PadPalette](../src/ui/pad_feedback.h) as the canonical definition. They use a set of hues close to the [on-screen kind chips](../src/ui/engine_kind.h) and are not quantized from theme RGB. The LED meaning colors are invariant across all nine themes, including MONOTONE. Themes affect the LCD surfaces, text and chips; the touch strip keeps its existing context/theme-following behavior. The page target and state come from [Performance::pad_role / pad_feedback](../src/performance.h); intensity and timing are decided by PadPalette.
-![Current lighting legend (estimated colors of the fixed wire values)](images/ui-led-legend.svg)
+Choose **SETTINGS → DISPLAY → THEME** with 4-D, then turn K1. The selection underline, selected pads and keyboard roots share the theme accent. Choose by the contrast you want on stage. The event colours stay the same in every theme.
+
+| Theme | Selection | Pad index | Same PAD screen |
+|---|---|---:|---|
+| OCEAN (default) | Sky blue | 10 | [Preview](manual/pad.png) |
+| IRIS | Violet | 13 | [Preview](manual/theme-iris.png) |
+| BLOOM | Pink | 15 | [Preview](manual/theme-bloom.png) |
+| CITRON | Yellow-green | 6 | [Preview](manual/theme-citron.png) |
+| MONO | White | 17 | [Preview](manual/theme-mono.png) |
+
+![Display themes, track kinds and event colours](images/ui-led-legend.svg)
 
 ## Colors and intensity
 
@@ -9,15 +18,15 @@ The pads use the fixed wire tokens in [PadPalette](../src/ui/pad_feedback.h) as 
 |---|---|
 | Empty and unselected / invalid | Off (focus display if an empty edit target is selected) |
 | Normally available pad | The current kind color of the target track, or a neutral color, 55% |
-| Selected / being edited | focus = white (17), 100% |
+| Selected / being edited | Theme accent, high |
 | Mute (Global / Pattern / both) | The same kind color, 18%. Not replaced by off during Mute operations |
 | Playback position / accepted performance input / active FX | Green (7), 100% |
 | Start reservation / stop processing / warning | Amber (4). Reservations blink, stop processing is steady |
 | Record standby / recording | Red (1). Standby blinks, recording is steady |
 
-A pad's base color corresponds to its target, not its position. Track performance / selection / Mute / Solo / Song mask / Route use the target track; STEP / Kit / Slice / Keyboard / Chord / Clip / Scene use the track being edited; Files / Assets / Settings / Cells / Generate / Live FX use a neutral color. Normal and Mute use the same hue of the target kind; selection/editing is white. In KEYBOARD, scale notes are the kind color at brightness 2 and the root is white at brightness 3. In CHORD, the tonic is also white. Out-of-range or non-constituent notes are off. StepChord's selected notes are shown as white Editing, and events take priority while a note is sounding, recording, or a warning is active.
+A pad follows the track or object it controls. In STEP, KEYBOARD and CHORDS, that is the current track. In track selection it is the track at that pad position. Neutral controls use white.
 
-| Target | Fixed token | LCD chip (non-MONOTONE) |
+| Target | Fixed token | LCD chip (non-MONO) |
 |---|---|---|
 | Synth | 10 blue | #8ab4f8 |
 | Sampler | 7 green | #70d5aa |
@@ -26,12 +35,10 @@ A pad's base color corresponds to its target, not its position. Track performanc
 | Audio / Looper | 8 teal | #61cde6 |
 | MIDI | 15 pink | #ff94b8 |
 | Empty | 17 white, normally brightness 1 | #8a94a0 |
-| Neutral ready | 10 | — |
-| Root / tonic / selection | 17 white, brightness 3 | — |
+| Neutral ready | 17 white, medium | — |
+| Root / tonic / selection | Theme index, high | Accent |
 
-On the LCD, selection keeps a raised surface plus an accent underline, and playback keeps a motion top edge. The on-screen chips are projected to gray under MONOTONE, but the pads keep their fixed colors. Sampler and Audio form the closest pair.
-
-The real MK3's existing wire uses fixed indices and three brightness steps. Because [the transport quantization](../src/mk3_led_transport.h) approximates logical colors, 55% / 18% and the full 16 RGB values are not claimed to be reproduced exactly on the physical LEDs. Single-color buttons such as REC drive their native single-color lamps. The LED previews on the LIGHTS and pad screens display the final wire code, including device dimming, through the same decoder; they are not calibrated LED/LCD colors. The wire token and brightness/blinking for every kind and state are identical across all nine themes. A green Sampler base versus note-on, and an amber Kit base versus reservation, are distinguished by role, intensity and timing. Low/Medium follow the existing wire step limit, so the intensity distinctions are reduced.
+The [controller profile](../src/mk3_led_transport.h) supports three brightness steps. The percentages above describe the renderer preview. At reduced brightness, a ground that would be indistinguishable from selection or an event changes to a neutral hue. MONO uses blue for this fallback. The display keeps the original track chip and shows the final LED preview separately.
 
 ## Lighting timing and priority
 
@@ -96,10 +103,8 @@ The REC lighting for note recording means "recording is enabled"; it is not a me
 
 In SETTINGS → LIGHTS, LED LEVEL / STRIP PROFILE are chosen with the 4-D encoder and changed with K1. MOTION is K1 of APPEARANCE. An Uncalibrated strip turns the wire off; PaletteHypothesis / MonoHypothesis are explicit provisional profiles. The diagnostic LED TEST is an operation that directly checks wire color numbers, separately from the normal meaning colors.
 
-1. In DISPLAY → THEME, switch between CYBER 2 and MONOTONE 1, and check that the approximate base color of the pads changes while the engine chip color on PAD does not change. In LIGHTS, check the intensity differences between normal / selected / Mute.
-2. STEP → PLAY → STOP. The selection underline and the playback top edge coexist, and the playback position disappears at STOP. Touching / turning / stopping / releasing K1 opens the 46px in-cell display, the ARC returns accent → motion → accent, and it closes after about 1.2 s.
-3. Open a different song and check that the theme is retained, and that the same theme is active after a restart.
+![Theme selector](manual/settings-theme.png)
 
-Automated tests check the target, state, final wire preview, quantization, release, expiry and STOP; they are not a substitute for confirming the physical colors. The legend is generated with `make led-preview`.
+![LED levels and track types](manual/settings-lights.png)
 
-The legend image renders the actual transmitted values of `build/test-insights-rework <palette.json>` with `python3 tools/led-legend.py <palette.json>`. It is generated after confirming that the wire values agree across all nine themes; LCD colors are not to be called measured LED values.
+The LIGHTS preview shows the current track type and the colours for muted, assigned, selected, playing, queued and recording pads. [Known limitations](known-limitations.md) covers the physical colour approximation.

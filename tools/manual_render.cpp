@@ -56,6 +56,9 @@ int main(int argc,char** argv) {
   ui.set_shift(true);if(!ui.soft_key(3))return 1;shot("midi-import-confirm");return std::fclose(controls);
  }
  ui.select_track(0);ui.set_mode(UiMode::Pad);shot("pad");
+ ui.set_shift(true);ui.control(7,4);ui.set_shift(false);
+ if(!ui.encoder_push() || !ui.page_map() || !ui.encoder(int(UiMode::Scene)))return 1;
+ shot("page-map");ui.control(7,0);
  ui.select_track(3);ui.set_mode(UiMode::Step);ui.encoder(-int(ui.selected_step()));ui.set_shift(true);ui.knob(2,1000);ui.knob(3,1000);shot("step-attributes-shift");ui.set_shift(false);shot("step-attributes");ui.set_shift(true);ui.soft_key(3);shot("step-attributes-overview");ui.soft_key(3);ui.set_shift(false);shot("tracker-attributes");ui.set_shift(true);ui.knob(2,-1000);ui.knob(3,-1000);ui.soft_key(3);ui.set_shift(false);ui.select_track(0);
  ui.set_mode(UiMode::Step);shot("step");ui.set_shift(true);shot("step-shift");ui.set_shift(false);ui.set_shift(true);ui.soft_key(3);ui.soft_key(3);ui.set_shift(false);if(!ui.tracker_view())throw std::runtime_error("tracker fixture did not enter TRACKER");shot("tracker");ui.dispatch({ControllerInput::Type::KnobTouch,0,1});shot("tracker-overlay");ui.dispatch({ControllerInput::Type::KnobTouch,5,1});shot("tracker-multitouch-overlay");ui.dispatch({ControllerInput::Type::KnobTouch,5,0});ui.dispatch({ControllerInput::Type::KnobTouch,0,0});ui.control(4,0x08);ui_frames+=24000;ui.animate(ui_frames/48);shot("step-help");ui.control(4,0);
  ui.select_track(4);ui.set_mode(UiMode::Synth);shot("synth");ui.control(7,0x20);ui.control(7,0);shot("source");
@@ -73,7 +76,15 @@ int main(int argc,char** argv) {
  ui.set_mode(UiMode::Song);shot("song");{auto song=p->song;auto chain=p->chain;p->song=SongState{};p->chain.length=0;shot("song-empty");p->song=song;p->chain=chain;}{auto saved=p->song;if(!saved.length && ui.song_skeleton()){shot("song-skeleton");ui.undo();advance();}p->song=saved;}
  {auto original=p->song;auto& sg=p->song;sg.length=4;for(unsigned i=0;i<4;++i){sg.sections[i]=SongSection{};sg.sections[i].scene=uint8_t(i);sg.sections[i].bars=uint16_t(2*(i+1));}sg.enabled=true;sg.loop=true;shot("song-sections");
  sg.length=3;sg.sections[0]=SongSection{};sg.sections[0].ticks=7680;for(unsigned t=0;t<16;++t)sg.sections[0].patterns[t]=uint8_t(t%4);sg.sections[0].playing_mask=0xffff;sg.sections[0].mute_mask=uint16_t(1u<<3);sg.sections[1]=SongSection{};sg.sections[1].scene=2;sg.sections[1].bars=8;sg.sections[2]=SongSection{};sg.sections[2].scene=1;sg.sections[2].bars=4;shot("song-snapshot");p->song=original;}ui.soft_key(4);shot("song-take");ui.soft_key(5);advance();
- ui.set_mode(UiMode::Mixer);shot("mixer");ui.set_mode(UiMode::Effects);shot("fx");ui.soft_key(3);shot("inserts");
+ ui.set_mode(UiMode::Mixer);
+ // Show the signal path, peak holds and stereo balance during the same demo.
+ ui.play();advance(24000);shot("mixer");
+ if(!ui.soft_key(1) || !ui.mixer_peaks())return 1;
+ shot("peaks");
+ if(!ui.soft_key(2) || !ui.mixer_master())return 1;
+ shot("master");
+ ui.soft_key(0);ui.stop();advance();
+ ui.set_mode(UiMode::Effects);shot("fx");ui.soft_key(3);shot("inserts");
  for(unsigned type=0;type<20;++type){ui.set_parameter(94,float(type));ui.set_parameter(95,0.6f);ui.set_parameter(96,0.5f);char name[32];std::snprintf(name,sizeof name,"insert-%u",type);shot(name);}ui.soft_key(1);shot("compressor");
  ui.set_mode(UiMode::Modulation);ui.soft_key(1);shot("automation");ui.soft_key(2);shot("macro-map");ui.soft_key(3);shot("midi");ui.set_shift(true);shot("midi-input");ui.soft_key(3);ui.set_shift(false);shot("nrpn");
  ui.set_mode(UiMode::Perform);shot("perform");ui.soft_key(1);shot("macros");ui.soft_key(6);shot("live-fx");ui.soft_key(4);shot("live-fx-bank-2");ui.pad(mk3::pad_logical(2),0x10,3000);advance(4800);shot("live-fx-pitch");ui.pad(mk3::pad_logical(2),0x20,0);ui.soft_key(4);ui.soft_key(2);shot("gesture");ui.soft_key(3);shot("mutation");
@@ -119,6 +130,20 @@ int main(int argc,char** argv) {
  ui.set_mode(UiMode::Diagnostics);shot("diagnostics");
  ui.set_mode(UiMode::Clip);ui.play();advance();ui.launch_clip(ui.selected_track(),1,true);shot("clip-pending");ui.stop();advance();
  ui.set_mode(UiMode::Scene);ui.play();advance();ui.launch_scene(1,true);shot("scene-pending");ui.stop();advance();
+ ui.set_shift(true);ui.soft_key(5);ui.set_shift(false);
+ if(!ui.scene_panel() || !ui.soft_key(3))return 1;
+ for(unsigned track:{0u,1u,4u,5u}){
+  auto key=mk3::pad_logical(track);
+  if(!ui.pad(key,0x10,3000))return 1;
+  ui.pad(key,0x20,0);
+ }
+ if(!ui.soft_key(4) || !ui.soft_key(1) || !ui.knob(1,1000))return 1;
+ advance();
+ if(!ui.soft_key(5))return 1;
+ advance(48000u*120u*ui.scene_bars()/p->tempo);
+ if(!ui.visual().blend_running)return 1;
+ shot("scene-morph");
+ ui.soft_key(6);ui.soft_key(1);ui.soft_key(0);advance();
  ui.set_mode(UiMode::Browser);b.count=1;b.cursor=0;copy_text(b.entries[0].name,sizeof b.entries[0].name,"Phrase.MID");ui.set_shift(true);if(!ui.soft_key(3))return 1;shot("midi-import-confirm");ui.encoder_direction(0x20);ui.set_shift(false);
  b.count=0;ui.set_mode(UiMode::Sampler);bool queued=ui.request_file(FileAction::Capture);auto before=ui.pending_file_action();ui.set_mode(UiMode::Browser);auto after=ui.pending_file_action();
  // All engine/page controls, read from the same model as physical Top/knobs.
@@ -147,6 +172,20 @@ int main(int argc,char** argv) {
  FILE* report=std::fopen("build/manual-review-probes.txt","w");if(!report)return 1;
  std::fprintf(report,"Current code review probes; host only, no hardware or file writes\nBrowser overwrite: queued=%d before_capture=%d after_capture=%d\nSampler ZONES SHIFT+encoder: accepted=%d (Warp dispatch reachable)\n",queued,before==FileAction::Capture,after==FileAction::Capture,warp);
  ui.set_mode(UiMode::Pad);p->tempo=99;shot("type-099");p->tempo=100;shot("type-100");
+ // Capture the input examples independently of the earlier edit history.
+ make_empty_project(*p);p->tracks[0].instrument=Instrument::VirtualAnalog;
+ p->ui.chord_shape=6;
+ if(!e->stage_project(*p))return 1;
+ advance();ui.project_loaded();ui.select_track(0);
+ ui.set_mode(UiMode::Step);shot("input-step");
+ if(!ui.soft_key(5))return 1;
+ for(unsigned note:{0u,4u,7u}){auto key=mk3::pad_logical(note);if(!ui.pad(key,0x10,3200))return 1;ui.pad(key,0x20,0);}
+ shot("step-chord-edit");
+ if(!ui.soft_key(5) || ui.step_chord_editor())return 1;
+ ui.set_mode(UiMode::Keyboard);shot("input-keyboard");
+ ui.set_mode(UiMode::Chord);shot("input-chords");
+ if(ui.held_pad_mask() || !ui.pad(12,0x10,3500) || !(ui.held_pad_mask()&(1u<<12)))return 1;
+ advance(4800);shot("chords-held");ui.pad(12,0x20,0);
  // Catalogue uses exactly the shared icon primitive at native LCD resolution.
  if(themed){auto sheet=std::make_unique<SoftwareCanvas>();sheet->theme=ui::Theme::by_index(theme_index);for(unsigned side=0;side<2;++side)sheet->fill(side,0,0,480,272,sheet->theme.background);
   sheet->label(0,12,2,"ICON LANGUAGE / 14 PX",sheet->theme.secondary,ui::FontRole::Small);sheet->label(1,12,2,"ONE STROKE / THEME COLOR",sheet->theme.secondary,ui::FontRole::Small);
