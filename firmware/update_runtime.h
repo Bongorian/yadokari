@@ -1,8 +1,9 @@
 #pragma once
+#include <circle/logger.h>
 #include "../src/file_bulk.h"
 #include "storage_ui_wait.h"
 #include "../src/update/fat_storage.h"
-#include "wlan_preflight.h"
+
 #include "../src/update/receiver.h"
 #include "../src/update/input.h"
 #include "../src/update/serial_control.h"
@@ -32,11 +33,9 @@ class CUpdateReboot:public groove::update::Rebooter {
 public:bool supported()const override;bool restart(unsigned partition,bool trial)override;
 };
 class CUpdateListener;
-class CBcm4343Device;
-class CWPASupplicant;
+namespace groove { namespace wlan { class Cyw43455; }}
 class CUpdateRuntime {
- CWlanPreflight m_WlanPreflight;
- CBcm4343Device* m_FileWlan=nullptr;CWPASupplicant* m_FileWpa=nullptr;bool m_FileAP=false,m_FileWlanInitialized=false;
+ groove::wlan::Cyw43455* m_FileWlan=nullptr;
  CUpdateDisk m_Disk;CUpdateReboot m_Reboot;groove::update::FatStorage m_Storage;
  groove::update::Manager m_Manager;groove::update::Receiver m_Receiver;
  groove::update::PadLatch m_PadLatch;
@@ -58,9 +57,9 @@ public:
  explicit CUpdateRuntime(CInterruptSystem* interrupt);
  bool Initialize(bool recovery);
  bool AdoptBootGadget(CUSBCDCGadget* gadget){if(!gadget || m_Gadget)return false;m_Gadget=gadget;m_GadgetReady=true;return true;}
- CNetSubSystem* BeginFilesNetwork(const char* ssid,bool station=false,bool ethernet=false);
+ CNetSubSystem* BeginFilesNetwork(bool ethernet);
  bool EndFilesNetwork();
- bool FilesAccessPoint()const{return m_FileAP;}
+ bool StationActive()const;
  const char* NetworkStatus()const{return m_Status;}
  void Enter(uint16_t held_pads=0); // stop audio and save the project first
  void ReleasePads(){m_PadLatch.preset(0);m_ButtonLatch.reset();}

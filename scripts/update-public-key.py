@@ -47,7 +47,6 @@ if not 0 < version < 2**32:
     raise SystemExit('FIRMWARE_VERSION must be 1..4294967295')
 text = '#pragma once\nstatic const unsigned char UpdatePublicKey[32]={' + ','.join(str(b) for b in key) + '};\n'
 text += '#define GROOVE_FW_VERSION ' + str(version) + '\n'
-text += '#define GROOVE_UPDATE_WIFI_BUILD ' + ('1' if os.environ.get('ENABLE_UPDATE_WIFI', '1') == '1' else '0') + '\n'
 identity = b'GBX-FW-ID-v1\0\0\0\0' + version.to_bytes(4, 'little') + key
 # A suffix on the retained identity follows the actual binary, even if renamed.
 # The former Pi 4 DEV-ONLY hold was lifted by owner decision on 2026-11-25:

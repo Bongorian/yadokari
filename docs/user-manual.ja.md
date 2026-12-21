@@ -1201,7 +1201,7 @@ SLIDEは滑り込む先のstepへ付けます。同じACID BASS、POLY SAWまた
 
 PiとPCをDHCPのある同じ有線ネットワークに接続します。**SETTINGS → SYSTEM → Top5 FILE TRANSFER**を開き、既定のETHERNETを選んだまま**Top5 START**を押します。転送中は演奏が一時停止します。
 
-1. PCのブラウザで画面のADDRESSを開きます。WLANを有効にしたビルドではAPとSTATIONも選べます。
+1. PCのブラウザで画面のADDRESSを開きます。
 2. ブラウザの **Connection code** へ本体のcodeを入力し **Connect**。**Songs／Presets／Kits／Samples／SoundFonts／MIDI／Recordings** から棚を選びます。空き容量と一覧を確認します。
 3. **Add / replace files** またはdrag＆dropで追加します。保存先は内容から自動決定します。MGXの名前の拡張子が誤っていても内部種別で判定します。大きなSF2は進捗を表示し、**Cancel** で中止できます。最大1GiB、受付は`.mgxs/.mgxk/.mgxp/.wav/.mid/.syx/.sf2/.ipa`のみ。`.syx`はDX7の32音色バンクを32個のPresetファイルに展開し、poolへ自動登録しません。
 4. 一覧の **Download** で持ち出し、**Delete** → 確認で削除します。現在開いている曲と宣言済み素材は削除できません。同名アップロードは長さ・SHA256・内容種別の検証後に置換します。現在曲とその参照素材は上書きも拒否します。
@@ -1209,7 +1209,13 @@ PiとPCをDHCPのある同じ有線ネットワークに接続します。**SETT
 
 COLLECTしたbundleはコンテナが`PROJECTS/project.mgxs`または`PRESETS/preset.mgxp`、素材が同じbundleの`ASSETS/SAMPLES`／`ASSETS/SOUNDFONTS`です。コンテナと必要素材を追加すると相対参照を維持できます。コンテナ単体を追加して素材が足りない場合、勝手に別の音で鳴らしません。同名の既存ファイルは置換されるため、別環境へ渡す場合も保存名を確認してください。
 
-公式版では有線LANまたはUSB-Cを使ってください。[接続の制約](known-limitations.md#connectivity)も参照してください。
+**Pi 4BのWi-Fiを使う場合（ソースビルド）**　[無線用ファイルの利用条件](../THIRD_PARTY_NOTICES.md)を確認し、Pi 4B用のファイルを導入済みのLinux PCにDATAボリュームをマウントします。パス、SSID、国コードは実際の環境に合わせてください。
+
+```sh
+python3 tools/update/wifi.py /media/user/DATA --ssid 'Studio' --country JP
+```
+
+表示された入力欄にWPA2パスワードを入力します。SDカードを安全に取り出し、Piを起動してFILE TRANSFERで **Top2 STATION → Top5 START** を押します。同じ信頼できるLAN上のPCで画面のアドレスと接続コードを使います。**Top8 CLOSE** で無線を停止します。[接続の制約](known-limitations.md#connectivity)も確認してください。
 
 COLLECTの素材コピーは短いindex／CRC名になります。長い名前のEXPORTフォルダは短縮＋識別hashになり、元の曲・音色・素材のファイル名は保持します。実際の出力先は完了表示で確認します。
 

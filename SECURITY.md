@@ -21,8 +21,8 @@ seriously and credited in the fix notes when the reporter wishes.
   device before installation. The signing model uses a single
   baked-in key with no rotation; see the README's "Update signing"
   section for what that means for self-builders.
-- The Wi-Fi file transfer is currently **provisional and
-  unencrypted** — use it on networks you trust. It is listed in
-  [known limitations](docs/known-limitations.md), not hidden.
+- Use browser transfer only on a trusted LAN. The Wi-Fi link uses WPA2,
+  but **HTTP is plaintext**. Protect the DATA card and never share
+  `wpa_supplicant.conf`. See [connectivity](docs/known-limitations.md#connectivity).
 - The MASCHINE MK3 itself is never modified; YADOKARI runs
   entirely on the Raspberry Pi.

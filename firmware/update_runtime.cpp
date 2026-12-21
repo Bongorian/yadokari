@@ -17,9 +17,9 @@
 #include <circle/bcm2835.h>
 #include <circle/memio.h>
 #include <circle/util.h>
-#ifdef GROOVE_UPDATE_WIFI
-#include <wlan/bcm4343.h>
-#include <wlan/hostap/wpa_supplicant/wpasupplicant.h>
+#if RASPPI == 4 && !defined(GROOVE_RECOVERY)
+#define YADOKARI_STATION
+#include "cyw43455.h"
 #endif
 using namespace groove::update;
 unsigned GrooveFirmwareVersion(){return GROOVE_FW_VERSION;}
@@ -219,7 +219,7 @@ bool CUpdateRuntime::Remote(SerialCommand command){
  if(command==SerialCommand::Benchmark || command==SerialCommand::PlaitsStress || command==SerialCommand::PlaitsFast || command==SerialCommand::DrumDemo || command==SerialCommand::LoopTest || command==SerialCommand::SampleTest || command==SerialCommand::FxStress || command==SerialCommand::SaveTest || command==SerialCommand::KitSwap || command==SerialCommand::ChopTest || command==SerialCommand::KitRecordTest || command==SerialCommand::UiTest || command==SerialCommand::MidiTest || command==SerialCommand::NativeTest || command==SerialCommand::AudioTest || command==SerialCommand::InputTest || command==SerialCommand::PresetCheck || command==SerialCommand::Wave4Test || command==SerialCommand::FinalTest || command==SerialCommand::DspTest || command==SerialCommand::DspStress){if(!m_Remote || !m_Ready || !m_Identity || m_Active)return false;return m_BenchmarkRequests.request(command==SerialCommand::Benchmark?1:command==SerialCommand::PlaitsStress?2:command==SerialCommand::PlaitsFast?3:command==SerialCommand::DrumDemo?4:command==SerialCommand::LoopTest?5:command==SerialCommand::SampleTest?6:command==SerialCommand::FxStress?7:command==SerialCommand::SaveTest?8:command==SerialCommand::KitSwap?9:command==SerialCommand::ChopTest?10:command==SerialCommand::KitRecordTest?11:command==SerialCommand::UiTest?12:command==SerialCommand::MidiTest?13:command==SerialCommand::NativeTest?14:command==SerialCommand::AudioTest?15:command==SerialCommand::InputTest?16:command==SerialCommand::PresetCheck?17:command==SerialCommand::Wave4Test?18:command==SerialCommand::FinalTest?19:command==SerialCommand::DspTest?20:21);}
  if(!m_Remote || !m_Active || !m_Ready || !m_Identity)return false;
  m_Autoboot=false;
- if(command==SerialCommand::Ethernet || command==SerialCommand::Wifi){if(m_Channel!=Idle)return false;bool wifi=command==SerialCommand::Wifi;if(!wifi && m_Net && !m_NetworkWifi && m_ControlListener && !m_Listener)m_Listener=new CUpdateListener(m_Net);if(m_Listener){if(wifi && !m_NetworkWifi)m_WlanPreflight.Start();return m_NetworkWifi==wifi;}StartNetwork(wifi);return m_Listener!=nullptr && m_NetworkWifi==wifi;}
+ if(command==SerialCommand::Ethernet || command==SerialCommand::Wifi){if(m_Channel!=Idle)return false;bool wifi=command==SerialCommand::Wifi;if(!wifi && m_Net && !m_NetworkWifi && m_ControlListener && !m_Listener)m_Listener=new CUpdateListener(m_Net);if(m_Listener){return m_NetworkWifi==wifi;}StartNetwork(wifi);return m_Listener!=nullptr && m_NetworkWifi==wifi;}
  if(command==SerialCommand::Usb){if(m_Channel!=Idle)return false;return StartGadget();}
  if(m_Channel!=Idle || m_OfflineOpen)return false;
  if(command==SerialCommand::Trial)return m_Manager.trial();
@@ -250,23 +250,16 @@ void CUpdateRuntime::StartNetwork(bool wifi,bool diagnostics){
   }
   return;
  }
- #ifndef GROOVE_UPDATE_WIFI
- if(wifi){m_Status="WI-FI NOT INCLUDED IN THIS BUILD";return;}
-#else
- if(wifi){auto* wlan=new CBcm4343Device("DATA:/firmware/");if(!wlan->Initialize()){m_Status="WI-FI FIRMWARE / DRIVER FAILED";return;}}
-#endif
- m_Net=new CNetSubSystem(nullptr,nullptr,nullptr,nullptr,"groovebox-update",wifi?NetDeviceTypeWLAN:NetDeviceTypeEthernet);
+ if(wifi){m_Status="WI-FI FOR FILE TRANSFER ONLY";return;}
+ m_Net=new CNetSubSystem(nullptr,nullptr,nullptr,nullptr,"groovebox-update",NetDeviceTypeEthernet);
  if(!m_Net->Initialize(FALSE)){m_Status="NETWORK INITIALIZATION FAILED";return;}
- #ifdef GROOVE_UPDATE_WIFI
- if(wifi){auto* wpa=new CWPASupplicant("DATA:/wpa_supplicant.conf");if(!wpa->Initialize()){m_Status="WPA CONFIGURATION FAILED";return;}}
-#endif
  if(m_TrialFallback){new CTrialStatusListener(m_Net,this);m_Status="TRIAL FAILED / STATUS TCP 16701";}
  else{if(!diagnostics)m_Listener=new CUpdateListener(m_Net);m_ControlListener=new CUpdateListener(m_Net,16701);}
- m_NetworkWifi=wifi;if(!m_TrialFallback)m_Status=diagnostics?"WAITING FOR DHCP / DIAGNOSTICS TCP 16701":"WAITING FOR DHCP / TCP 16700";
+ m_NetworkWifi=false;if(!m_TrialFallback)m_Status=diagnostics?"WAITING FOR DHCP / DIAGNOSTICS TCP 16701":"WAITING FOR DHCP / TCP 16700";
 }
 // A single Circle network stack is selected on first use after boot. Normal
 // playback never starts it merely because the private REMOTE marker exists.
-CNetSubSystem* CUpdateRuntime::BeginFilesNetwork(const char* ssid,bool station,bool ethernet){
+CNetSubSystem* CUpdateRuntime::BeginFilesNetwork(bool ethernet){
  if(ethernet){
   if(m_Active || m_Manager.receiving()){m_Status="UPDATE BUSY";return nullptr;}
   if(m_Net && m_NetworkWifi){m_Status="RESTART TO SELECT ETHERNET";return nullptr;}
@@ -277,29 +270,38 @@ CNetSubSystem* CUpdateRuntime::BeginFilesNetwork(const char* ssid,bool station,b
   if(m_FileNetFailed)return nullptr;
   return m_Net;
  }
-#ifdef GROOVE_UPDATE_WIFI
+#ifdef YADOKARI_STATION
  if(m_Active || m_Manager.receiving()){m_Status="UPDATE BUSY";return nullptr;}
- if(m_Net){if(station==m_FileAP){m_Status="RESTART TO CHANGE WI-FI MODE";return nullptr;}if(!m_NetworkWifi || !m_FileWlan){m_Status="RESTART TO SELECT WI-FI";return nullptr;}if(m_FileAP){if(!m_FileWlan->CreateOpenNet(ssid,6,false)){m_Status="AP START FAILED";return nullptr;}}else if(!m_FileWpa){m_FileWpa=new CWPASupplicant("DATA:/wpa_supplicant.conf");if(!m_FileWpa->Initialize()){m_Status="WI-FI CONFIGURATION FAILED";return nullptr;}}return m_Net;}
- if(m_FileWlan){m_Status="RESTART AFTER WI-FI ERROR";return nullptr;}
- m_FileWlan=new CBcm4343Device("DATA:/firmware/");if(!m_FileWlan->Initialize()){m_Status="WI-FI DRIVER FAILED";return nullptr;}m_FileWlanInitialized=true;
- m_FileAP=!station && m_FileWlan->CreateOpenNet(ssid,6,false);
- if(!m_FileAP){FILINFO cfg;if(f_stat("DATA:/wpa_supplicant.conf",&cfg)!=FR_OK){m_Status="AP FAILED / WI-FI CONFIG MISSING";return nullptr;}}
- static const u8 ip[]={192,168,76,1},mask[]={255,255,255,0};
- m_Net=new CNetSubSystem(m_FileAP?ip:nullptr,m_FileAP?mask:nullptr,nullptr,nullptr,"groovebox",NetDeviceTypeWLAN);
- if(!m_Net->Initialize(FALSE)){m_Status="WI-FI NETWORK FAILED";return nullptr;}
- if(!m_FileAP){m_FileWpa=new CWPASupplicant("DATA:/wpa_supplicant.conf");if(!m_FileWpa->Initialize()){m_Status="WI-FI CONFIGURATION FAILED";return nullptr;}}
- m_NetworkWifi=true;return m_Net;
+ if(m_Net || m_FileWlan){m_Status="RESTART FOR WI-FI";return nullptr;}
+ m_FileWlan=new groove::wlan::Cyw43455;
+ if(!m_FileWlan){m_Status="WI-FI ALLOCATION FAILED";return nullptr;}
+ if(const char* error=m_FileWlan->start()){
+  m_Status=error;
+  if(m_FileWlan->stop()){delete m_FileWlan;m_FileWlan=nullptr;}
+  return nullptr;
+ }
+ m_NetworkWifi=true;
+ m_Net=new CNetSubSystem(nullptr,nullptr,nullptr,nullptr,"groovebox",NetDeviceTypeWLAN);
+ if(!m_Net->Initialize(FALSE)){
+  m_Status="WI-FI NETWORK FAILED";m_FileWlan->stop();return nullptr;
+ }
+ return m_Net;
 #else
- (void)ssid;(void)station;m_Status="WI-FI NOT INCLUDED";return nullptr;
+ m_Status="WI-FI UNAVAILABLE";return nullptr;
+#endif
+}
+bool CUpdateRuntime::StationActive()const{
+#ifdef YADOKARI_STATION
+ return m_FileWlan && m_FileWlan->active();
+#else
+ return false;
 #endif
 }
 bool CUpdateRuntime::EndFilesNetwork(){
- bool ok=true;
-#ifdef GROOVE_UPDATE_WIFI
- if(m_FileWpa){delete m_FileWpa;m_FileWpa=nullptr;}
- if(m_FileWlanInitialized)ok=m_FileAP?m_FileWlan->DestroyOpenNet():m_FileWlan->Control("down");
+#ifdef YADOKARI_STATION
+ if(m_FileWlan)return m_FileWlan->stop();
 #endif
- CLogger::Get()->Write("files",ok?LogNotice:LogWarning,"Wi-Fi transfer radio stopped %u",unsigned(ok));return ok;
+ return true;
 }
 CSocket* CUpdateRuntime::TakeControl(){return m_ControlListener?m_ControlListener->Take():nullptr;}
 void CUpdateRuntime::CloseControl(){if(m_ControlClient){delete m_ControlClient;m_ControlClient=nullptr;}m_NetControl={};m_NetReplyUsed=m_NetReplySent=0;}
@@ -343,7 +345,7 @@ void CUpdateRuntime::PollTrialFallback(){
  }
 }
 void CUpdateRuntime::Process(){
- m_WlanPreflight.Poll();
+
  if(!m_Active)return;
  unsigned now=CTimer::GetClockTicks();
  if((m_Channel==Serial||m_Channel==TCP)&&now-m_LastActivity>30000000){Disconnect();m_Status="RECEIVE TIMEOUT / RETRY PACKAGE";return;}

@@ -62,7 +62,6 @@ fi
 printf '%s' 'FACTORY/DEMOS/Startup.mgxs' > "$destination/GROOVE/CURRENT.TXT"
 cp "$root/docs/device-start.md" "$destination/START-HERE.md"
 cp "$root/docs/firmware-updates.md" "$destination/FIRMWARE-UPDATES.md"
-if [ "${ENABLE_UPDATE_WIFI:-0}" = 1 ]; then python3 "$root/tools/update/wifi.py" "$destination"; fi
 # Observed on the connected bcdDevice 1.46 unit and the host audio driver.
 # The firmware still validates the actual descriptors before using this pair.
 # Set MK3_FEEDBACK_PROFILE=none to produce a configuration without a pair.

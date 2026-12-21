@@ -109,7 +109,7 @@ The two displays below are shown together at their native 960 × 272 resolution.
 
 **💾 Content & files**
 - Songs `.mgxs` · kits `.mgxk` · presets `.mgxp` — one content model, stable GUIDs, factory library curated as data
-- File door over Ethernet or USB for songs, presets, kits, WAV, SF2, MIDI and DX7 banks (Wi-Fi is disabled in release builds — see [known limitations](docs/known-limitations.md))
+- File door over Ethernet or USB for songs, presets, kits, WAV, SF2, MIDI and DX7 banks with [experimental Pi 4B Wi-Fi station support](docs/known-limitations.md#connectivity) in source builds
 - Standard MIDI file import/export; multitimbral external MIDI (Ch 1–16 → Track 1–16)
 
 ## 🔌 The dream build: a Pi inside the MK3

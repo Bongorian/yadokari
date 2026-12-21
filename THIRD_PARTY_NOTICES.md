@@ -14,6 +14,21 @@ components. Full license texts live with each component under
   `scripts/patch-circle-*.py`. Circle is the foundation the whole
   firmware stands on — and the reason this work is GPL-3.0.
 
+  The platform patch retains the upstream authors and commit IDs for
+  Circle #782, #789, #791 and #792.
+
+- **Pi 4B station mode** uses original host code in
+  `firmware/pi4_sdio.h`, `firmware/cyw43455.h` and `src/wlan_wire.h`.
+  Neither the Circle WLAN addon nor hostap is built or linked.
+  Radio firmware, calibration data and regulatory tables are separate
+  local inputs. They are not bundled with YADOKARI. Check the terms of
+  your installed files, including the [Cypress terms in Raspberry Pi's
+  firmware package](https://github.com/RPi-Distro/firmware-nonfree/blob/c9d3ae6584ab79d19a4f94ccf701e888f9f87a53/debian/copyright#L1959).
+  The local helper reads `brcmfmac43455-sdio.bin`, `brcmfmac43455-sdio.clm_blob`
+  and `brcmfmac43455-sdio.raspberrypi,4-model-b.txt` from
+  `/lib/firmware/brcm` or `--firmware-dir`. It also accepts .zst files
+  with the zstd command installed. Never distribute a provisioned card.
+
 - **encdr** — RufusIbiza — GPL-3.0
   https://github.com/RufusIbiza/Encdr
   Open research into the MASCHINE MK3's USB protocol. Not vendored:

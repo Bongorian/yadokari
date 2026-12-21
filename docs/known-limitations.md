@@ -20,14 +20,17 @@ controller and display can differ in hue and apparent brightness.
 
 ## Connectivity
 
-- **Wi-Fi is disabled in the release build.** The WLAN support
-  available to this firmware includes Plan 9-derived code
-  licensed under the GPL v2 only, and its combination with this
-  GPL v3 firmware has not been cleared, so the official image is
-  built with WLAN support off (`ENABLE_UPDATE_WIFI=0`). File
-  transfer works over Ethernet and USB. In builds that enable
-  Wi-Fi, its access point is open and its file transfer is
-  plaintext HTTP — use it only on networks you trust.
+- **Experimental Wi-Fi is for Pi 4 Model B file transfer only.**
+  The native CYW43455 station driver needs separately provisioned board
+  files, WPA2 Personal (AES), firmware supplicant support and DHCP.
+  Physical association and throughput are unverified. Other boards,
+  including Pi 5, use Ethernet or USB. There is no open access point.
+  Firmware updates and recovery do not use this driver. A successful
+  station start reserves the network stack until reboot. Closing the
+  session powers off the radio. Restart before the next network session.
+  HTTP is plaintext even when the wireless link uses WPA2. Use a trusted
+  LAN. The derived key on the DATA volume grants network access. FAT
+  cannot enforce Unix permission bits. Keep the card and backups private.
 
 - **Network MIDI is Ethernet-only, without SysEx.** RTP-MIDI
   takes up to four hosts at once and ignores SysEx in both
@@ -35,9 +38,8 @@ controller and display can differ in hue and apparent brightness.
   next audio block after their due time (clock and transport act
   on their exact sample). Output follows the MK3 MIDI OUT queue,
   so it pauses while that output waits to retry. Once NETWORK MIDI
-  has started Ethernet it stays up until restart; in builds that
-  enable Wi-Fi, Wi-Fi file transfer then needs a restart with the
-  setting off. The session name
+  has started Ethernet it stays up until restart.
+  To use STATION, turn NETWORK MIDI off and restart. The session name
   is always `YADOKARI`; with two units on one network, add each by
   IP. Notes from a host that never answers YADOKARI's clock probe
   (CK) are released only when its session times out after 60
@@ -175,5 +177,3 @@ controller and display can differ in hue and apparent brightness.
 - **A 16 GB Pi 5 currently gets no CPU-heap arena** (the
   Circle memory map covers at most 8 GiB of DRAM); it runs
   with the pre-arena memory layout.
-- **Wi-Fi is disabled on Pi 5 builds too**, for the same
-  licensing reason as on Pi 4 (see Connectivity).

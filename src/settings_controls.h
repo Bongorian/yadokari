@@ -1,8 +1,8 @@
 #pragma once
 #include "ui/control_descriptor.h"
 namespace groove {
-enum class SettingsAction:uint8_t {None,Page,More,ConfirmUpdate,CancelUpdate,Routing,Midi,Diagnostics,Update,Transfer,CloseTransfer,TransferAP,TransferStation,StartTransfer,BrowseTransfer};
-constexpr ui::TopWork top_work(SettingsAction a){switch(a){case SettingsAction::None:return ui::TopWork::Empty;case SettingsAction::Page:case SettingsAction::More:case SettingsAction::TransferAP:case SettingsAction::TransferStation:return ui::TopWork::Selection;case SettingsAction::Routing:case SettingsAction::Midi:case SettingsAction::Diagnostics:case SettingsAction::CloseTransfer:case SettingsAction::BrowseTransfer:return ui::TopWork::Exit;default:return ui::TopWork::Execute;}}
+enum class SettingsAction:uint8_t {None,Page,More,ConfirmUpdate,CancelUpdate,Routing,Midi,Diagnostics,Update,Transfer,CloseTransfer,TransferEthernet,TransferStation,StartTransfer,BrowseTransfer};
+constexpr ui::TopWork top_work(SettingsAction a){switch(a){case SettingsAction::None:return ui::TopWork::Empty;case SettingsAction::Page:case SettingsAction::More:case SettingsAction::TransferEthernet:case SettingsAction::TransferStation:return ui::TopWork::Selection;case SettingsAction::Routing:case SettingsAction::Midi:case SettingsAction::Diagnostics:case SettingsAction::CloseTransfer:case SettingsAction::BrowseTransfer:return ui::TopWork::Exit;default:return ui::TopWork::Execute;}}
 constexpr uint8_t icon_for(SettingsAction action){switch(action){case SettingsAction::ConfirmUpdate:return ui::icons::Confirm;case SettingsAction::CancelUpdate:return ui::icons::Cancel;default:return ui::icons::None;}}
 
 using SettingsControl=ui::ControlDescriptor<SettingsAction>;

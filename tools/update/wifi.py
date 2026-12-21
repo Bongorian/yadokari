@@ -1,21 +1,11 @@
 #!/usr/bin/env python3
-"""Prepare pinned Pi4 WLAN firmware and a private WPA-PSK configuration."""
+"""Prepare a private Pi 4B DATA volume from locally installed radio files."""
 import argparse
 import getpass
 import hashlib
-import json
 import os
 from pathlib import Path
-import urllib.request
-
-REVISION = 'c9d3ae6584ab79d19a4f94ccf701e888f9f87a53'
-BASE = f'https://raw.githubusercontent.com/RPi-Distro/firmware-nonfree/{REVISION}/debian/'
-FILES = {
-    'brcmfmac43455-sdio.bin': 'config/brcm80211/cypress/cyfmac43455-sdio-minimal.bin',
-    'brcmfmac43455-sdio.txt': 'config/brcm80211/brcm/brcmfmac43455-sdio.txt',
-    'brcmfmac43455-sdio.clm_blob': 'config/brcm80211/cypress/cyfmac43455-sdio.clm_blob',
-    'COPYRIGHT.txt': 'copyright',
-}
+import subprocess
 
 
 def configuration(ssid, password, country):
@@ -29,33 +19,60 @@ def configuration(ssid, password, country):
     return f'country={country}\nupdate_config=0\nnetwork={{\n ssid={encoded.hex()}\n psk={psk}\n key_mgmt=WPA-PSK\n}}\n'
 
 
+def local_files(directory):
+    prefix = 'brcmfmac43455-sdio'
+    for suffix, source, maximum in (
+        ('bin', 'bin', 2 * 1024 * 1024),
+        ('txt', 'raspberrypi,4-model-b.txt', 8184),
+        ('clm_blob', 'clm_blob', 256 * 1024),
+    ):
+        path = directory / f'{prefix}.{source}'
+        if path.is_file():
+            data = path.read_bytes()
+        else:
+            compressed = Path(str(path) + '.zst')
+            if not compressed.is_file():
+                raise FileNotFoundError(f'Missing {path} or {compressed}')
+            data = subprocess.check_output(['zstd', '-dc', '--', str(compressed.resolve())])
+        if not 0 < len(data) <= maximum:
+            raise ValueError(f'Invalid size for {path}')
+        yield f'{prefix}.{suffix}', data
+
+
+def prepare(destination, directory, config):
+    firmware = destination / 'FIRMWARE'
+    if not destination.is_dir() or firmware.is_symlink():
+        raise ValueError('Use a mounted private DATA volume')
+    files = [(firmware / name, data) for name, data in local_files(directory)]
+    files.append((destination / 'wpa_supplicant.conf', config.encode('ascii')))
+    firmware.mkdir(exist_ok=True)
+    created = []
+    try:
+        for path, data in files:
+            fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            created.append(path)
+            with os.fdopen(fd, 'wb') as output:
+                output.write(data)
+                output.flush()
+                os.fsync(output.fileno())
+    except BaseException:
+        for path in reversed(created):
+            path.unlink(missing_ok=True)
+        raise
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('destination', type=Path, help='e.g. build/sdcard')
-    parser.add_argument('--ssid')
-    parser.add_argument('--country')
+    parser.add_argument('destination', type=Path, help='private mounted DATA volume')
+    parser.add_argument('--firmware-dir', type=Path, default=Path('/lib/firmware/brcm'))
+    parser.add_argument('--ssid', required=True)
+    parser.add_argument('--country', required=True)
     parser.add_argument('--password-file', type=Path)
     args = parser.parse_args()
-    if bool(args.ssid) != bool(args.country) or (args.password_file and not args.ssid):
-        parser.error('SSID and country must be supplied together')
-    firmware = args.destination / 'FIRMWARE'
-    firmware.mkdir(parents=True, exist_ok=True)
-    hashes = {}
-    for name, source in FILES.items():
-        data = urllib.request.urlopen(BASE + source, timeout=30).read()
-        if not data:
-            raise ValueError('Empty firmware download')
-        (firmware / name).write_bytes(data)
-        hashes[name] = hashlib.sha256(data).hexdigest()
-    (firmware / 'PROVENANCE.json').write_text(json.dumps({'revision': REVISION, 'sha256': hashes}, indent=2) + '\n')
-    if args.ssid:
-        password = args.password_file.read_text().rstrip('\r\n') if args.password_file else getpass.getpass('Wi-Fi passphrase: ')
-        config = configuration(args.ssid, password, args.country)
-        path = args.destination / 'wpa_supplicant.conf'
-        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-        with os.fdopen(fd, 'w') as output:
-            output.write(config)
-    print('Pi4 firmware prepared; credentials, when supplied, are stored only in wpa_supplicant.conf')
+    password = (args.password_file.read_text().rstrip('\r\n') if args.password_file
+                else getpass.getpass('WPA2 passphrase: '))
+    prepare(args.destination, args.firmware_dir, configuration(args.ssid, password, args.country))
+    print('Private Pi 4B station prepared. Keep the DATA volume and its PSK private.')
 
 
 if __name__ == '__main__':

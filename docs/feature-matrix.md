@@ -139,8 +139,7 @@ What the instrument does, area by area. File formats are specified in
 - Projects: SAVE AS and current-song SAVE, FILES OPEN, name/type case
   handling, per-song COLLECT that gathers referenced materials, and
   boot-song memory.
-- File transfer: Ethernet, or Wi-Fi in AP or STATION mode (selected
-  explicitly; Wi-Fi is disabled in release builds),
+- File transfer: Ethernet or [Pi 4B Wi-Fi STATION](known-limitations.md#connectivity),
   with shelves, capacity display, add/download/delete, code
   authentication, length / SHA-256 / type verification, reference
   protection, and timeout/interruption cleanup; plus the wired

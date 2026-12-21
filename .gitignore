@@ -45,3 +45,7 @@ firmware/.circle-profile-stamp
 
 # Compiler-measured firmware stack reports; selected evidence is archived in docs.
 /firmware/*.su
+
+# Private station data and separately provisioned radio files
+wpa_supplicant.conf
+brcmfmac43455-sdio.*

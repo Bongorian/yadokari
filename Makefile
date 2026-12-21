@@ -2262,3 +2262,14 @@ build/test-strip-parameters: tests/strip_parameters_test.cpp $(DEMO_HEADERS) $(U
 test-run-strip-parameters: build/test-strip-parameters
 	UBSAN_OPTIONS=halt_on_error=1 ./build/test-strip-parameters
 test-all: test-run-strip-parameters
+
+.PHONY: test-run-wlan
+test-run-wlan:
+	mkdir -p build
+	$(CXX) -std=c++17 -Isrc -Wall -Wextra -Werror -fsanitize=address,undefined tests/wlan_wire_test.cpp -o build/test-wlan
+	UBSAN_OPTIONS=halt_on_error=1 ./build/test-wlan
+	sed '/^#include/d; /^#pragma/d' firmware/cyw43455.h > build/station_body.h
+	$(CXX) -std=c++17 -Isrc -Ibuild -Wall -Wextra -Werror -fsanitize=address,undefined tests/wlan_device_test.cpp -o build/test-wlan-device
+	UBSAN_OPTIONS=halt_on_error=1 ./build/test-wlan-device
+	python3 tests/wlan_provision_test.py
+test-all: test-run-wlan

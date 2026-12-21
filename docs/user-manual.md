@@ -1196,7 +1196,7 @@ Long engine names and sample names scroll sideways within their frame. They hold
 
 Connect the Pi and the computer to the same Ethernet network with DHCP. Open **SETTINGS → SYSTEM → Top5 FILE TRANSFER**, leave ETHERNET selected and press **Top5 START**. Performance pauses during the session.
 
-1. Open the displayed ADDRESS in the computer's browser. Optional WLAN builds also offer AP and STATION.
+1. Open the displayed ADDRESS in the computer's browser.
 2. Enter the body's code into the browser's **Connection code** and **Connect**. Choose a shelf from **Songs / Presets / Kits / Samples / SoundFonts / MIDI / Recordings**. Check the free space and the list.
 3. Add files with **Add / replace files** or by drag & drop. The save destination is decided automatically from the content. Even if an MGX name's extension is wrong, it is judged by the internal kind. A large SF2 shows progress and can be cancelled with **Cancel**. Maximum 1 GiB; only `.mgxs/.mgxk/.mgxp/.wav/.mid/.syx/.sf2/.ipa` are accepted. A `.syx` expands a DX7 32-voice bank into 32 Preset files and does not register them into the pool automatically.
 4. Carry files out with **Download** in the list, and delete with **Delete** → confirmation. The currently open song and declared materials cannot be deleted. A same-name upload replaces the file only after verification of length, SHA256 and content kind. The current song and its referenced materials refuse overwriting too.
@@ -1204,7 +1204,13 @@ Connect the Pi and the computer to the same Ethernet network with DHCP. Open **S
 
 A COLLECTed bundle has its container at `PROJECTS/project.mgxs` or `PRESETS/preset.mgxp`, and its materials in the same bundle's `ASSETS/SAMPLES` / `ASSETS/SOUNDFONTS`. Adding the container and the needed materials keeps the relative references. If you add the container alone and materials are short, it does not sound with some other sound instead. Same-name existing files are replaced, so check the save name when handing a bundle to another environment too.
 
-Use Ethernet or USB-C with the official images. See [connectivity limits](known-limitations.md#connectivity).
+**Pi 4B Wi-Fi from a source build** — Prepare the mounted DATA volume on a Linux PC with the Pi 4B board files installed. Review the [radio file terms](../THIRD_PARTY_NOTICES.md) first. Replace the mount point, network and country with your own.
+
+```sh
+python3 tools/update/wifi.py /media/user/DATA --ssid 'Studio' --country JP
+```
+
+Enter the WPA2 password at the prompt. Eject the card, boot the Pi and choose **Top2 STATION → Top5 START** in FILE TRANSFER. Use the displayed address and code on the same trusted LAN. **Top8 CLOSE** turns off Wi-Fi. See [connectivity limits](known-limitations.md#connectivity).
 
 COLLECT's material copies get short index / CRC names. A long-named EXPORT folder becomes an abbreviation + an identifying hash, while the original song, sound and material file names are kept. Check the actual destination in the completion display.
 
