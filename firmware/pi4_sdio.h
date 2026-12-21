@@ -14,7 +14,7 @@ class Pi4Sdio {
  static constexpr uintptr_t base=ARM_IO_BASE+0x300000;
  CGPIOPin pins[6];
  uint32_t window=~0u;
- bool powered=false;
+ bool powered=false,pinsAssigned=false;
  static unsigned reg(unsigned r){return read32(base+r);}
  static void write(unsigned r,uint32_t v){write32(base+r,v);}
  static bool wait(unsigned r,unsigned mask,unsigned value,unsigned us=100000){
@@ -102,11 +102,11 @@ public:
   if(CMachineInfo::Get()->GetMachineModel()!=MachineModel4B || !power(false))return false;
   CTimer::SimpleusDelay(20000);
   for(unsigned i=0;i<6;i++){
-   pins[i].AssignPin(34+i);
+   if(!pinsAssigned)pins[i].AssignPin(34+i);
    pins[i].SetMode(GPIOModeAlternateFunction3);
    pins[i].SetPullMode(i?GPIOPullModeUp:GPIOPullModeOff);
   }
-  powered=true;
+  pinsAssigned=true;window=~0u;powered=true;
   if(!power(true))return false;
   CTimer::SimpleusDelay(150000);
   write(0x2c,1<<24);

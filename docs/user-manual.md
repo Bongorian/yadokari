@@ -1204,13 +1204,13 @@ Connect the Pi and the computer to the same Ethernet network with DHCP. Open **S
 
 A COLLECTed bundle has its container at `PROJECTS/project.mgxs` or `PRESETS/preset.mgxp`, and its materials in the same bundle's `ASSETS/SAMPLES` / `ASSETS/SOUNDFONTS`. Adding the container and the needed materials keeps the relative references. If you add the container alone and materials are short, it does not sound with some other sound instead. Same-name existing files are replaced, so check the save name when handing a bundle to another environment too.
 
-**Pi 4B Wi-Fi from a source build** — Prepare the mounted DATA volume on a Linux PC with the Pi 4B board files installed. Review the [radio file terms](../THIRD_PARTY_NOTICES.md) first. Replace the mount point, network and country with your own.
+**Pi 4B Wi-Fi** — Prepare the mounted DATA volume on a Linux PC with the Pi 4B board files installed. Review the [radio file terms](../THIRD_PARTY_NOTICES.md) first. Replace the mount point, network and country with your own.
 
 ```sh
 python3 tools/update/wifi.py /media/user/DATA --ssid 'Studio' --country JP
 ```
 
-Enter the WPA2 password at the prompt. Eject the card, boot the Pi and choose **Top2 STATION → Top5 START** in FILE TRANSFER. Use the displayed address and code on the same trusted LAN. **Top8 CLOSE** turns off Wi-Fi. See [connectivity limits](known-limitations.md#connectivity).
+Enter the WPA2 password at the prompt. Eject the card, boot the Pi and choose **Top2 STATION → Top5 START** in FILE TRANSFER. Use the displayed address and code on the same trusted LAN. If the connection drops, leave the screen open. STATION retries twice with a two-second then four-second delay. Once READY appears, use the displayed address and resend any interrupted file. **Top8 CLOSE** turns off Wi-Fi. To start a new session on the same LAN, open STATION again and use the new code. See [connectivity limits](known-limitations.md#connectivity).
 
 COLLECT's material copies get short index / CRC names. A long-named EXPORT folder becomes an abbreviation + an identifying hash, while the original song, sound and material file names are kept. Check the actual destination in the completion display.
 

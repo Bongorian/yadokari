@@ -25,9 +25,11 @@ controller and display can differ in hue and apparent brightness.
   files, WPA2 Personal (AES), firmware supplicant support and DHCP.
   Sustained transfer rates vary with the network. Other boards,
   including Pi 5, use Ethernet or USB. There is no open access point.
-  Firmware updates and recovery do not use this driver. A successful
-  station start reserves the network stack until reboot. Closing the
-  session powers off the radio. Restart before the next network session.
+  Firmware updates and recovery do not use this driver. Switching
+  between Ethernet and Wi-Fi requires a reboot. Closing STATION powers
+  off the radio. You can reopen it on the same LAN without rebooting.
+  An interrupted upload must be sent again. The transfer window stays
+  at ten minutes, including time spent reconnecting.
   HTTP is plaintext even when the wireless link uses WPA2. Use a trusted
   LAN. The derived key on the DATA volume grants network access. FAT
   cannot enforce Unix permission bits. Keep the card and backups private.

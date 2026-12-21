@@ -278,14 +278,18 @@ CNetSubSystem* CUpdateRuntime::BeginFilesNetwork(bool ethernet){
  if(m_Active || m_Manager.receiving()){m_Status="UPDATE BUSY";return nullptr;}
  if(ethernet)return EnsureEthernet("yadokari")?m_Net:nullptr;
 #ifdef YADOKARI_STATION
- if(m_Net || m_FileWlan){m_Status="RESTART FOR WI-FI";return nullptr;}
- m_FileWlan=new groove::wlan::Cyw43455;
+ if(m_NetworkFailed){m_Status="RESTART AFTER NETWORK ERROR";return nullptr;}
+ if(m_Net && !m_NetworkWifi){m_Status="RESTART FOR WI-FI";return nullptr;}
+ if(!m_FileWlan)m_FileWlan=new groove::wlan::Cyw43455;
  if(!m_FileWlan){m_Status="WI-FI ALLOCATION FAILED";return nullptr;}
  if(const char* error=m_FileWlan->start()){
   m_Status=error;
-  if(m_FileWlan->stop()){delete m_FileWlan;m_FileWlan=nullptr;}
+  m_FileWlan->stop();
   return nullptr;
  }
+ // Circle keeps the registered device, DHCP client and network task for
+ // the life of the kernel. Reuse them on the same LAN after radio restart.
+ if(m_Net)return m_Net;
  m_NetworkWifi=true;
  m_Net=new CNetSubSystem(nullptr,nullptr,nullptr,nullptr,"yadokari",NetDeviceTypeWLAN);
  if(!m_Net || !m_Net->Initialize(FALSE)){

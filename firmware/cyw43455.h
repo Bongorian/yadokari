@@ -195,6 +195,9 @@ class Cyw43455 final:public CNetDevice {
   uint8_t events[16]{};
   events[16/8]|=1; // link
   events[46/8]|=1<<6; // firmware supplicant
+  // Receive individual SDPCM frames. Aggregated transfers can exceed the
+  // bounded function-2 FIFO buffer during sustained TCP uploads.
+  if(!option("bus:txglom",0))return false;
   if(!variable("event_msgs",events,sizeof events) || !option("roam_off",1) ||
      !number(2,0) || !option("allmulti",1) || !number(86,0) || !number(20,1) || !number(22,0) ||
      !number(134,4) || !number(165,128) || !option("sup_wpa",1))return false;
@@ -225,13 +228,21 @@ class Cyw43455 final:public CNetDevice {
   const uint8_t* p=rx+start;
   if(p[12]!=0x88 || p[13]!=0x6c || p[19]!=0 || p[20]!=0x10 || p[21]!=0x18)return;
   auto be=[](const uint8_t* a){return (unsigned(a[0])<<24)|(a[1]<<16)|(a[2]<<8)|a[3];};
-  if(be(p+28)==46)online=be(p+32)==6;
+  if(be(p+28)==46){
+   if(online && be(p+32)!=6){stop();return;}
+   online=be(p+32)==6;
+  }
   if(online && be(p+28)==16 && !(p[27]&1))stop();
  }
 public:
  const char* start(){
   if(running)return nullptr;
-  if(registered)return "RESTART FOR WI-FI";
+  // The Circle device and multicast memberships survive a power cycle.
+  // SDPCM credits, backplane discovery and pending FIFO state do not.
+  if(!bus.stop())return "WI-FI POWER OFF FAILED";
+  arm=wrapper=radio=sd=ram=0;
+  sequence=0;limit=1;serial=0;online=drain=false;
+  nextPoll=deadline=0;
   Station cfg;
   BoardFile file;
   if(!file.open("DATA:/wpa_supplicant.conf",512) || !file.read(scratch,file.size) || !cfg.parse(scratch,file.size)){
@@ -249,9 +260,9 @@ public:
   if(!bus.start() || !discover() || !load() || !join(cfg)){
    stop();return stage;
   }
-  registered=running=true;
+  running=true;
   deadline=CTimer::GetClockTicks64()+20000000;
-  AddNetDevice();
+  if(!registered){AddNetDevice();registered=true;}
   return nullptr;
  }
  bool stop(){
@@ -286,7 +297,7 @@ public:
   int result=receive(f);
   if(result<0){stop();return FALSE;}
   if(!result){nextPoll=now+1000;return FALSE;}
-  if(f.channel==1)pollEvent(f);
+  if(f.channel==1){pollEvent(f);return FALSE;}
   unsigned start=f.ethernet(rx,FRAME_BUFFER_SIZE-1);
   if(!online || !start)return FALSE;
   if(!accepts(rx+start))return FALSE;

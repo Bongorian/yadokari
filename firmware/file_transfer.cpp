@@ -9,6 +9,7 @@
 #include "../src/file_web_assets.h"
 #include "../src/file_bulk.h"
 #include "../src/transfer_lifetime.h"
+#include "../src/station_recovery.h"
 #include <circle/net/netbuffer.h>
 #include <circle/net/transportlayer.h>
 #include <circle/net/mdnspublisher.h>
@@ -59,6 +60,41 @@ struct CFileTransfer::Impl {
   else {if(output_at==response_bytes){Disconnect(false);return;}n=Send(response_body+output_at,response_bytes-output_at);if(n>0)output_at+=unsigned(n);}
   if(n<0){Disconnect(true);return;}if(n>0)http_deadline.progress(CTimer::GetClockTicks64());
  }
+ StationRecovery recovery;
+ void StopHttp(){
+  Disconnect(true);
+  if(listener>=0 && transport && transport->GetOwnPort(listener)==80)transport->Disconnect(listener);
+  listener=-1;
+  if(published){mdns->UnpublishService("YADOKARI files");published=false;}
+  mdns_attempts=0;mdns_due=0;
+  view.address[0]=view.discovery[0]=0;
+  view.length=view.received=0;
+ }
+ bool StationReady(u64 now){
+  using Action=StationRecovery::Action;
+  switch(recovery.poll(now,updater.StationActive(),net->IsRunning())){
+   case Action::Ready:return true;
+   case Action::Waiting:return false;
+   case Action::Disconnect:
+    StopHttp();
+    if(!updater.EndFilesNetwork()){view.failed=true;copy_text(view.status,sizeof view.status,"WI-FI POWER OFF FAILED");}
+    else copy_text(view.status,sizeof view.status,"WI-FI LOST / RETRYING");
+    return false;
+   case Action::Retry:
+    if(!updater.BeginFilesNetwork(false)){
+     view.failed=true;copy_text(view.status,sizeof view.status,updater.NetworkStatus());
+    }else{
+     recovery.started(CTimer::GetClockTicks64());
+     copy_text(view.status,sizeof view.status,"RECONNECTING WI-FI");
+    }
+    return false;
+   case Action::Failed:
+    StopHttp();updater.EndFilesNetwork();view.failed=true;
+    copy_text(view.status,sizeof view.status,"CHECK WI-FI / CLOSE AND RETRY");
+    return false;
+  }
+  return false;
+ }
  void Publish(){u64 now=CTimer::GetClockTicks64();if(published || mdns_attempts>=5 || now<mdns_due || !net->IsRunning())return;mdns_due=now+1000000;++mdns_attempts;if(!mdns)mdns=new CmDNSPublisher(net);published=mdns->PublishService("YADOKARI files","_http._tcp",80);CLogger::Get()->Write("files",LogNotice,"mDNS publish %u attempt %u",unsigned(published),mdns_attempts);if(published){CString host=CmDNSDaemon::Get()->GetHostname();host.Append(".local");copy_text(view.discovery,sizeof view.discovery,host);}else if(mdns_attempts==5)copy_text(view.discovery,sizeof view.discovery,"mDNS unavailable / use address");}
 };
 CFileTransfer::CFileTransfer(CProjectStorage& fs,const ProjectState& project,Performance& ui,CUpdateRuntime& updater):impl_(new Impl(fs,project,ui,updater)){}
@@ -76,20 +112,21 @@ bool CFileTransfer::Open(bool busy,bool usb){auto& x=*impl_;if(x.view.active || 
  copy_text(x.view.ssid,sizeof x.view.ssid,"ETHERNET / DHCP");x.ui.transfer_view(x.view);return true;
 }
 
-void CFileTransfer::Close(){auto& x=*impl_;if(!x.view.active)return;bool browse=x.ui.take_transfer_browse();x.ui.take_transfer_start();char directory[192];copy_text(directory,sizeof directory,x.files.destination()[0]?x.files.destination():"PROJECTS/");parent_path(directory);x.Disconnect(true);if(x.listener>=0 && x.transport && x.transport->GetOwnPort(x.listener)==80)x.transport->Disconnect(x.listener);x.listener=-1;if(x.published){x.mdns->UnpublishService("YADOKARI files");x.published=false;}delete x.web;x.web=nullptr;x.usb.disconnected();x.files.close();bool radio_ok=!x.view.started || x.view.usb || x.view.wired || x.updater.EndFilesNetwork();x.net=nullptr;x.transport=nullptr;x.lifetime.close();x.view={};x.ui.transfer_view(x.view);if(browse){copy_text(x.ui.browser().directory,sizeof x.ui.browser().directory,directory);x.ui.browser().cursor=0;x.ui.set_mode(UiMode::Browser);x.ui.request_file(FileAction::Refresh);}if(!radio_ok)x.ui.notify(UiNotice::Failed);CLogger::Get()->Write("files",LogNotice,"HTTP transfer mode stopped");x.ui.mark_dirty();}
+void CFileTransfer::Close(){auto& x=*impl_;if(!x.view.active)return;bool browse=x.ui.take_transfer_browse();x.ui.take_transfer_start();char directory[192];copy_text(directory,sizeof directory,x.files.destination()[0]?x.files.destination():"PROJECTS/");parent_path(directory);x.StopHttp();delete x.web;x.web=nullptr;x.usb.disconnected();x.files.close();bool radio_ok=!x.view.started || x.view.usb || x.view.wired || x.updater.EndFilesNetwork();x.net=nullptr;x.transport=nullptr;x.lifetime.close();x.view={};x.ui.transfer_view(x.view);if(browse){copy_text(x.ui.browser().directory,sizeof x.ui.browser().directory,directory);x.ui.browser().cursor=0;x.ui.set_mode(UiMode::Browser);x.ui.request_file(FileAction::Refresh);}if(!radio_ok)x.ui.notify(UiNotice::Failed);CLogger::Get()->Write("files",LogNotice,"HTTP transfer mode stopped");x.ui.mark_dirty();}
 void CFileTransfer::Poll(){auto& x=*impl_;if(!x.view.active)return;u64 now=CTimer::GetClockTicks64();if(x.want_close || (!x.view.usb && x.lifetime.expired(now)) || x.ui.take_transfer_close()){Close();return;}x.view.remaining=x.view.usb?30:x.lifetime.remaining(now);if(x.view.usb){x.view.received=x.files.received();x.view.length=x.files.length();x.ui.transfer_view(x.view);return;}
  if(x.ui.take_transfer_start() && !x.view.started && !x.view.failed){x.view.wired=x.ui.transfer_view().wired;x.view.started=true;copy_text(x.view.status,sizeof x.view.status,x.view.wired?"STARTING ETHERNET":"STARTING WI-FI");x.ui.transfer_view(x.view);x.net=x.updater.BeginFilesNetwork(x.view.wired);
   if(!x.net){x.view.failed=true;copy_text(x.view.status,sizeof x.view.status,x.updater.NetworkStatus());x.ui.transfer_view(x.view);return;}
+  if(x.view.station())x.recovery.start(CTimer::GetClockTicks64());
   copy_text(x.view.ssid,sizeof x.view.ssid,x.view.wired?"ETHERNET / DHCP":"EXISTING WI-FI");if(!x.files.open(x.ui.project_path())){x.view.failed=true;copy_text(x.view.status,sizeof x.view.status,"DATA RECOVERY REQUIRED");x.ui.transfer_view(x.view);return;}x.web=new FileWeb(x.files,x.view.code);x.transport=x.net->GetTransportLayer();
   copy_text(x.view.status,sizeof x.view.status,x.view.wired?"WAITING FOR ETHERNET / DHCP":"WAITING FOR WI-FI");
  }
  if(x.view.failed){if(x.view.station() && x.updater.StationActive())x.updater.EndFilesNetwork();x.ui.transfer_view(x.view);return;}
  if(!x.view.started && !x.view.failed){x.view.wired=x.ui.transfer_view().wired;copy_text(x.view.ssid,sizeof x.view.ssid,x.view.wired?"ETHERNET / DHCP":"EXISTING WI-FI");}
- if(!x.net || !x.web){x.ui.transfer_view(x.view);return;}if(x.view.station() && !x.updater.StationActive()){
-  x.view.failed=true;copy_text(x.view.status,sizeof x.view.status,"WI-FI LOST / CHECK WPA2 AND RESTART");
+ if(!x.net || !x.web){x.ui.transfer_view(x.view);return;}
+ if(x.view.station()?!x.StationReady(now):!x.net->IsRunning()){
   x.ui.transfer_view(x.view);return;
  }
- if(!x.net->IsRunning()){x.ui.transfer_view(x.view);return;}if(x.listener<0){x.listener=x.transport->Listen(80,IPPROTO_TCP);if(x.listener<0){x.view.failed=true;copy_text(x.view.status,sizeof x.view.status,"HTTP START FAILED");x.ui.transfer_view(x.view);return;}CString ip;x.net->GetConfig()->GetIPAddress()->Format(&ip);CString address;address.Format("http://%s/",static_cast<const char*>(ip));copy_text(x.view.address,sizeof x.view.address,address);copy_text(x.view.status,sizeof x.view.status,"READY");CLogger::Get()->Write("files",LogNotice,"HTTP transfer mode started / station %u / port 80",unsigned(x.view.station()));}
+ if(x.listener<0){x.listener=x.transport->Listen(80,IPPROTO_TCP);if(x.listener<0){x.view.failed=true;copy_text(x.view.status,sizeof x.view.status,"HTTP START FAILED");x.ui.transfer_view(x.view);return;}CString ip;x.net->GetConfig()->GetIPAddress()->Format(&ip);CString address;address.Format("http://%s/",static_cast<const char*>(ip));copy_text(x.view.address,sizeof x.view.address,address);copy_text(x.view.status,sizeof x.view.status,"READY");CLogger::Get()->Write("files",LogNotice,"HTTP transfer mode started / station %u / port 80",unsigned(x.view.station()));}
  x.Publish();if(x.listener>=0 && x.transport->GetOwnPort(x.listener)!=80)x.listener=-1;if(x.files.uploading() && now-x.upload_activity>30000000){x.files.cancel();copy_text(x.view.status,sizeof x.view.status,"UPLOAD TIMED OUT");}
  if(x.client<0 && x.listener>=0 && x.transport->IsConnected(x.listener)){CIPAddress peer;u16 port;if(x.transport->Accept(&peer,&port,x.listener)>=0){x.client=x.listener;x.listener=x.transport->Listen(80,IPPROTO_TCP);x.http_deadline.receive(now);}else{x.transport->Disconnect(x.listener);x.listener=-1;}}
  if(x.client>=0){if(x.http_deadline.expired(now))x.Disconnect(true);else if(x.responding)x.Write();else {CNetBuffer* packet=nullptr;int n=x.transport->Receive(&packet,MSG_DONTWAIT,x.client);if(n<0)x.Disconnect(true);else if(n>0){x.http_deadline.progress(now);x.Feed(static_cast<const uint8_t*>(packet->GetPtr()),unsigned(n));}else if(x.transport->GetStatus(x.client).bRxReady && !x.transport->IsConnected(x.client))x.Disconnect(true);delete packet;}}

@@ -1,5 +1,6 @@
 // Host-side card, clock and SDIO peer for the production station state machine.
 #include "wlan_wire.h"
+#include "station_recovery.h"
 #include <cassert>
 #include <cstring>
 #include <cstdio>
@@ -52,8 +53,8 @@ struct Pi4Sdio {
  using Message=std::array<uint8_t,64>;
  static inline std::deque<Message> queue;
  static inline bool powered=false,failKey=false,joined=false;
- bool allmulti=false;
- bool start(){allmulti=false;powered=true;joined=false;queue.clear();return true;}
+ bool allmulti=false,single=false;
+ bool start(){single=allmulti=false;powered=true;joined=false;queue.clear();return true;}
  bool stop(){powered=false;return true;}
  bool readWord(unsigned addr,unsigned& x){
   const unsigned rom[]={0x83e01,0,0x18002005,0x181020c5,0x81201,0,0x181010c5,0x82901,0,0x18003005,15};
@@ -95,7 +96,8 @@ struct Pi4Sdio {
    if(failKey)reply[20]|=1;
   }
   if(le32(p+12)==263 && f.length==41 && !memcmp(p+28,"allmulti",9))allmulti=le32(p+37)==1;
-  if(le32(p+12)==26){assert(allmulti);joined=true;}
+  if(le32(p+12)==263 && f.length==43 && !memcmp(p+28,"bus:txglom",11))single=le32(p+39)==0;
+  if(le32(p+12)==26){assert(single && allmulti);joined=true;}
   queue.push_back(reply);return true;
  }
  static void event(unsigned type,unsigned status){
@@ -139,5 +141,30 @@ int main(){
  Pi4Sdio::event(16,0);
  assert(!device.ReceiveFrame(data,&size) && !device.active() && !Pi4Sdio::powered);
  assert(!device.SendFrame(data,42));
+ const unsigned registrations=registeredDevices;
+ for(unsigned i=0;i<8;i++){
+  assert(!device.start() && !device.IsLinkUp() && registeredDevices==registrations);
+  Pi4Sdio::event(46,6);assert(!device.ReceiveFrame(data,&size) && device.IsLinkUp());
+  assert(device.SendFrame(data,42));
+  if(i%2){Pi4Sdio::event(16,0);assert(!device.ReceiveFrame(data,&size));}
+  else assert(device.stop());
+  assert(!device.active() && !Pi4Sdio::powered);
+ }
+ groove::StationRecovery link;
+ using Action=groove::StationRecovery::Action;
+ link.start(100);
+ assert(link.poll(500,true,false)==Action::Waiting);
+ assert(link.poll(700,true,true)==Action::Ready);
+ assert(link.poll(800,false,false)==Action::Disconnect);
+ assert(link.poll(2000799,false,false)==Action::Waiting);
+ assert(link.poll(2000800,false,false)==Action::Retry);
+ link.started(2100000);
+ assert(link.poll(2200000,true,true)==Action::Ready);
+ assert(link.poll(2300000,false,false)==Action::Disconnect);
+ assert(link.poll(6300000,false,false)==Action::Retry);
+ link.started(6400000);
+ assert(link.poll(6500000,false,false)==Action::Failed);
+ link.start(6600000);
+ assert(link.poll(51600000,true,false)==Action::Disconnect);
  puts("Simulated SDIO peer: key rejection, timeout, authorization, multicast, frames and link loss passed");
 }

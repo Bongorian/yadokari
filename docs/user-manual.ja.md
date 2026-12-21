@@ -1209,13 +1209,13 @@ PiとPCをDHCPのある同じ有線ネットワークに接続します。**SETT
 
 COLLECTしたbundleはコンテナが`PROJECTS/project.mgxs`または`PRESETS/preset.mgxp`、素材が同じbundleの`ASSETS/SAMPLES`／`ASSETS/SOUNDFONTS`です。コンテナと必要素材を追加すると相対参照を維持できます。コンテナ単体を追加して素材が足りない場合、勝手に別の音で鳴らしません。同名の既存ファイルは置換されるため、別環境へ渡す場合も保存名を確認してください。
 
-**Pi 4BのWi-Fiを使う場合（ソースビルド）**　[無線用ファイルの利用条件](../THIRD_PARTY_NOTICES.md)を確認し、Pi 4B用のファイルを導入済みのLinux PCにDATAボリュームをマウントします。パス、SSID、国コードは実際の環境に合わせてください。
+**Pi 4BのWi-Fiを使う場合**　[無線用ファイルの利用条件](../THIRD_PARTY_NOTICES.md)を確認し、Pi 4B用のファイルを導入済みのLinux PCにDATAボリュームをマウントします。パス、SSID、国コードは実際の環境に合わせてください。
 
 ```sh
 python3 tools/update/wifi.py /media/user/DATA --ssid 'Studio' --country JP
 ```
 
-表示された入力欄にWPA2パスワードを入力します。SDカードを安全に取り出し、Piを起動してFILE TRANSFERで **Top2 STATION → Top5 START** を押します。同じ信頼できるLAN上のPCで画面のアドレスと接続コードを使います。**Top8 CLOSE** で無線を停止します。[接続の制約](known-limitations.md#connectivity)も確認してください。
+表示された入力欄にWPA2パスワードを入力します。SDカードを安全に取り出し、Piを起動してFILE TRANSFERで **Top2 STATION → Top5 START** を押します。同じ信頼できるLAN上のPCで画面のアドレスと接続コードを使います。通信が切れたら画面を開いたままお待ちください。2秒、次は4秒の間隔で最大2回再接続します。READY に戻ったら表示中のアドレスにアクセスし、中断したファイルを再送します。**Top8 CLOSE** で無線を停止します。同じLANで次の転送を始めるときは、STATIONを開き直して新しい接続コードを使います。[接続の制約](known-limitations.md#connectivity)も確認してください。
 
 COLLECTの素材コピーは短いindex／CRC名になります。長い名前のEXPORTフォルダは短縮＋識別hashになり、元の曲・音色・素材のファイル名は保持します。実際の出力先は完了表示で確認します。
 
