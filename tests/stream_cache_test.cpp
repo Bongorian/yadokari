@@ -5,13 +5,18 @@
 #include <cstdio>
 #include <cstdlib>
 #include <vector>
+#include <thread>
+#include <atomic>
 #include <unistd.h>
 using namespace groove;
 struct CountingFiles:DesktopFiles {
+ std::atomic<bool> paused{false},entered{false};
  unsigned reads=0,revisions=0,begins=0,ends=0,leased_reads=0;bool leased=false;
  bool begin_read_session(const char*)override{assert(!leased);leased=true;++begins;return true;}
  void end_read_session()override{assert(leased);leased=false;++ends;}
- bool read(const char* path,uint64_t at,void* dst,unsigned n,unsigned& got)override{++reads;leased_reads+=leased;return DesktopFiles::read(path,at,dst,n,got);}
+ bool read(const char* path,uint64_t at,void* dst,unsigned n,unsigned& got)override{
+  if(paused.load()){entered=true;while(paused.load())std::this_thread::yield();}
+  ++reads;leased_reads+=leased;return DesktopFiles::read(path,at,dst,n,got);}
  bool revision(const char* path,FileRevision& r)override{++revisions;return DesktopFiles::revision(path,r);}
 };
 int main(){
@@ -20,12 +25,12 @@ int main(){
  SampleStream stream(fs);WavView v;assert(stream.open(path,v));fs.reads=fs.revisions=0;
  // This queues the next three pages, which are already resident. Servicing
  // those requests must not hit the filesystem or delay other streams/UI.
- float l,r;assert(stream.read_stereo(2047,l,r));stream.service();assert(!fs.reads && !fs.revisions && !fs.begins && !fs.ends);
+ float l,r;assert(v.reader->read_stereo(2047,l,r));stream.service();assert(!fs.reads && !fs.revisions && !fs.begins && !fs.ends);
  // A 95ms owner stall must be covered by requests made at page entry,
  // rather than waiting until only 256 frames remain. Exercise every DSP API.
  wav.resize(44+30000*4);assert(wav_header(wav.data(),30000,48000));assert(fs.write(path,0,wav.data(),wav.size(),true));
  for(unsigned api=0;api<3;++api){SampleStream ahead(fs);WavView av;assert(ahead.open(path,av));
-  auto read=[&](unsigned frame){float a=0,b=0;if(api==0)return ahead.read_frame(frame,0,a);if(api==1)return ahead.read_stereo(frame,a,b);return ahead.read_block(frame,0,&a,1)==1;};
+  auto read=[&](unsigned frame){float a=0,b=0;if(api==0)return av.reader->read_frame(frame,0,a);if(api==1)return av.reader->read_stereo(frame,a,b);return av.reader->read_block(frame,0,&a,1)==1;};
   assert(read(6144));unsigned begins=fs.begins,ends=fs.ends,leased=fs.leased_reads;ahead.service();assert(fs.begins==begins+1 && fs.ends==ends+1 && fs.leased_reads>leased && !fs.leased);
   for(unsigned frame=6144;frame<6144+4560;++frame)assert(read(frame));
   assert(ahead.underruns()==0);
@@ -33,12 +38,44 @@ int main(){
  // A seek must outrank queued read-ahead, without touching storage in DSP.
  SampleStream seek(fs);WavView sv;assert(seek.open(path,sv));
  const auto before=fs.reads;
- assert(seek.read_stereo(6144,l,r));
- assert(!seek.read_stereo(20480,l,r) && fs.reads==before);
+ assert(sv.reader->read_stereo(6144,l,r));
+ assert(!sv.reader->read_stereo(20480,l,r) && fs.reads==before);
  assert(seek.service(0)==0 && fs.reads==before);
  assert(seek.service(1)==1 && fs.reads==before+1);
- assert(seek.read_stereo(20480,l,r) && fs.reads==before+1);
+ assert(sv.reader->read_stereo(20480,l,r) && fs.reads==before+1);
+ // A slow read must never remove the old PCM slot early. Fill the ring so
+ // the next replacement would evict page zero in the old implementation.
+ {
+  SampleStream full(fs);WavView view;assert(full.open(path,view));
+  assert(view.reader->read_frame(6144,0,l));
+  full.service();
+  assert(!view.reader->read_frame(20480,0,l));
+  fs.paused=true;
+  std::thread disk([&]{assert(full.service(1)==1);});
+  while(!fs.entered.load())std::this_thread::yield();
+  float window[32];
+  for(unsigned i=0;i<4096;++i)assert(view.reader->read_block(0,0,window,32)==32);
+  fs.paused=false;
+  disk.join();
+  assert(view.reader->read_frame(20480,0,l));
+  assert(full.underruns()==1);
+ }
+ // A demand on a later voice precedes speculative I/O from the first.
+ {
+  SampleStream a(fs),b(fs);WavView va,vb;
+  assert(a.open(path,va) && b.open(path,vb));
+  assert(va.reader->read_stereo(6144,l,r));
+  assert(!vb.reader->read_stereo(20480,l,r));
+  SampleStreamPump pump;
+  const auto count=fs.reads;
+  auto lookup=[&](unsigned i){return i?&b:&a;};
+  assert(pump.run(2,lookup,[&]{return fs.reads!=count;})==1);
+  assert(!a.counters().failures && vb.reader->read_stereo(20480,l,r));
+  assert(a.counters().reads==5);
+  assert(pump.run(2,lookup,[]{return false;})<=8);
+  assert(va.reader->read_stereo(8192,l,r));
+ }
  // The optimization must not disable revision invalidation for old voices.
- uint8_t changed=1;assert(fs.write(path,wav.size()-1,&changed,1,false));assert(!stream.current());assert(!stream.read_stereo(0,l,r));assert(stream.underruns()==1);
+ uint8_t changed=1;assert(fs.write(path,wav.size()-1,&changed,1,false));assert(!stream.current());assert(!v.reader->read_stereo(0,l,r));assert(stream.underruns()==1);
  assert(fs.remove(path));std::puts("stream cache: resident prefetch has no file I/O; modified source invalidates voice");
 }

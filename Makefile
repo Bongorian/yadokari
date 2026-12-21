@@ -1507,7 +1507,7 @@ test-run-native-window: build/test-native-window
 test-all: test-run-native-window
 
 build/test-stream-cache: tests/stream_cache_test.cpp $(DEMO_HEADERS) $(UI_BASE_ARCHIVE)
-	$(CXX) $(HOST_FLAGS) $(SAN) -O1 -Wall -Wextra -Werror $< -o $@ $(UI_BASE_ARCHIVE)
+	$(CXX) $(HOST_FLAGS) $(SAN) -pthread -O1 -Wall -Wextra -Werror $< -o $@ $(UI_BASE_ARCHIVE)
 test-run-stream-cache: build/test-stream-cache
 	UBSAN_OPTIONS=halt_on_error=1 ./build/test-stream-cache
 test-all: test-run-stream-cache

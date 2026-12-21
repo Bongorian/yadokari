@@ -298,12 +298,12 @@ void CProjectStorage::service(){
  ServiceSoundFont();
  if(m_RecordOpen && !m_RecordReserved && CTimer::GetClockTicks64()/1000-m_RecordWriteMs>1250)CloseRecordingWrite();
  StorageUiWait::Scope responsive;
- // Share a fixed disk budget across all voices. Resume after the last reader.
- unsigned budget=8;
- for(unsigned visited=0;visited<m_Count && budget;++visited){
-  if(m_StreamCursor>=m_Count)m_StreamCursor=0;
-  auto* stream=m_Cache[m_StreamCursor++].stream;
-  if(stream)budget-=stream->service(budget<3?budget:3);
+ // Bound each turn between synchronous card reads. A slow read can finish
+ // late, but no subsequent operation starts until the next service turn.
+ if(m_Streams){
+  const unsigned start=CTimer::GetClockTicks();
+  m_StreamPump.run(m_Count,[this](unsigned i){return m_Cache[i].stream;},
+    [start]{return unsigned(CTimer::GetClockTicks()-start)>=1500;});
  }
 }
 void CProjectStorage::TraceStreams(){for(unsigned i=0;i<m_Count;++i)if(m_Cache[i].stream)CLogger::Get()->Write("stream",LogNotice,"Stream path %s misses %u current %u",m_Cache[i].path,m_Cache[i].stream->underruns(),unsigned(m_Cache[i].stream->current()));}
