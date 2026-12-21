@@ -20,6 +20,7 @@ struct CNetDevice {
  virtual TNetDeviceType GetType()=0;
  virtual const CMACAddress* GetMACAddress()const=0;
  virtual boolean IsLinkUp()=0;
+ virtual boolean SetMulticastFilter(const uint8_t[][6])=0;
  virtual boolean IsSendFrameAdvisable()=0;
  virtual boolean SendFrame(const void*,unsigned)=0;
  virtual boolean ReceiveFrame(void*,unsigned*)=0;
@@ -51,7 +52,8 @@ struct Pi4Sdio {
  using Message=std::array<uint8_t,64>;
  static inline std::deque<Message> queue;
  static inline bool powered=false,failKey=false,joined=false;
- bool start(){powered=true;joined=false;queue.clear();return true;}
+ bool allmulti=false;
+ bool start(){allmulti=false;powered=true;joined=false;queue.clear();return true;}
  bool stop(){powered=false;return true;}
  bool readWord(unsigned addr,unsigned& x){
   const unsigned rom[]={0x83e01,0,0x18002005,0x181020c5,0x81201,0,0x181010c5,0x82901,0,0x18003005,15};
@@ -83,11 +85,17 @@ struct Pi4Sdio {
   assert(!f.channel && f.length>=28);
   Message reply{};header(reply.data(),28,0,0);reply[9]=p[4]+4;
   memcpy(reply.data()+12,p+12,16);
+  if(le32(p+12)==263 && f.length>=48 && !memcmp(p+28,"clmload",8)){
+   const unsigned flags=le16(p+36);
+   assert(flags==0x1002 || flags==0x1004);
+   assert(le16(p+38)==2 && le32(p+40)==f.length-48);
+  }
   if(le32(p+12)==268){
    assert(le16(p+28)==32 && p[32]==170);
    if(failKey)reply[20]|=1;
   }
-  if(le32(p+12)==26)joined=true;
+  if(le32(p+12)==263 && f.length==41 && !memcmp(p+28,"allmulti",9))allmulti=le32(p+37)==1;
+  if(le32(p+12)==26){assert(allmulti);joined=true;}
   queue.push_back(reply);return true;
  }
  static void event(unsigned type,unsigned status){
@@ -114,11 +122,22 @@ int main(){
  Pi4Sdio::event(46,4);assert(!device.ReceiveFrame(data,&size) && !device.IsLinkUp());
  Pi4Sdio::event(46,6);assert(!device.ReceiveFrame(data,&size) && device.IsLinkUp());
  assert(device.SendFrame(data,42));
- Pi4Sdio::Message packet{};header(packet.data(),58,0,2);packet[12]=32;packet[16]=93;
+ Pi4Sdio::Message packet{};header(packet.data(),58,0,2);packet[12]=32;packet[16]=92;
  Pi4Sdio::queue.push_back(packet);
- assert(device.ReceiveFrame(data,&size) && data[0]==93 && size==42);
+ assert(device.ReceiveFrame(data,&size) && data[0]==92 && size==42);
+ const uint8_t groups[][6]={{1,0,94,0,0,1},{1,0,94,0,0,251},{}};
+ assert(device.SetMulticastFilter(groups));
+ memcpy(packet.data()+16,groups[1],6);
+ Pi4Sdio::queue.push_back(packet);
+ assert(device.ReceiveFrame(data,&size) && data[5]==251);
+ assert(device.SetMulticastFilter(groups+2));
+ Pi4Sdio::queue.push_back(packet);
+ assert(!device.ReceiveFrame(data,&size));
+ memset(packet.data()+16,255,6);
+ Pi4Sdio::queue.push_back(packet);
+ assert(device.ReceiveFrame(data,&size) && data[5]==255);
  Pi4Sdio::event(16,0);
  assert(!device.ReceiveFrame(data,&size) && !device.active() && !Pi4Sdio::powered);
  assert(!device.SendFrame(data,42));
- puts("Simulated SDIO peer: key rejection, timeout, authorization, frames and link loss passed");
+ puts("Simulated SDIO peer: key rejection, timeout, authorization, multicast, frames and link loss passed");
 }

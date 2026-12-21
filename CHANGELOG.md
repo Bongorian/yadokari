@@ -10,7 +10,7 @@ Firmware version code **10400**.
 
 - Five display themes share focus and event colours with MK3 pads and A–H buttons. LED reports periodically refresh after a controller loses its display state.
 - Streaming prioritizes missing pages over read-ahead and bounds storage work across active voices.
-- The browser and discovery service use YADOKARI. Ethernet and USB file transfer remain available. See [connectivity](docs/known-limitations.md#connectivity) for Pi 4B station mode.
+- The browser and discovery service use YADOKARI. Ethernet and USB file transfer remain available. Experimental [Wi-Fi station mode](docs/known-limitations.md#connectivity) on Pi 4B supports WPA2 Personal and DHCP with separately provisioned radio files.
 - Circle fixes cover SD clock selection and timeouts, USB suspend, timer interrupts and allocation overflow. The project format remains MGXC13.
 
 ## 1.3.0

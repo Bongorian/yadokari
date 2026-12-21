@@ -140,7 +140,8 @@ public:
  bool memory(uint32_t address,uint8_t* data,unsigned n,bool tx){
   while(n){
    unsigned low=address&32767,chunk=32768-low;
-   if(chunk>512)chunk=512;
+   // Function 1 byte-mode transfers stay within its 64-byte block size.
+   if(chunk>64)chunk=64;
    if(chunk>n)chunk=n;
    if(!select(address) || !transfer(1,low|0x8000,data,chunk,tx))return false;
    data+=chunk;address+=chunk;n-=chunk;

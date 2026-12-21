@@ -172,7 +172,8 @@ class Cyw43455 final:public CNetDevice {
   for(unsigned pos=0;pos<clm.size;){
    unsigned n=clm.size-pos;
    if(n>1024)n=1024;
-   put16(scratch,0x100|(pos?0:2)|(pos+n==clm.size?4:0));
+   // CLM download header version 1 occupies bits 15..12.
+   put16(scratch,0x1000|(pos?0:2)|(pos+n==clm.size?4:0));
    put16(scratch+2,2);put32(scratch+4,n);put32(scratch+8,0);
    if(!clm.read(scratch+12,n) || !variable("clmload",scratch,n+12))return false;
    pos+=n;
@@ -195,7 +196,7 @@ class Cyw43455 final:public CNetDevice {
   events[16/8]|=1; // link
   events[46/8]|=1<<6; // firmware supplicant
   if(!variable("event_msgs",events,sizeof events) || !option("roam_off",1) ||
-     !number(2,0) || !number(86,0) || !number(20,1) || !number(22,0) ||
+     !number(2,0) || !option("allmulti",1) || !number(86,0) || !number(20,1) || !number(22,0) ||
      !number(134,4) || !number(165,128) || !option("sup_wpa",1))return false;
   memset(packet+28,0,68);put16(packet+28,32);memcpy(packet+32,cfg.key,32);
   bool keyed=control(268,68);
@@ -204,6 +205,16 @@ class Cyw43455 final:public CNetDevice {
   stage="WI-FI JOIN FAILED";
   put32(packet+28,cfg.size);memcpy(packet+32,cfg.ssid,sizeof cfg.ssid);
   return control(26,36);
+ }
+ // Filter locally so IGMP joins never consume data or link events while
+ // waiting for an SDIO control reply. Circle supplies eight group slots.
+ uint8_t groups[8][6]{};
+ unsigned groupCount=0;
+ bool accepts(const uint8_t* dest)const{
+  static constexpr uint8_t broadcast[6]={255,255,255,255,255,255};
+  if(!(dest[0]&1) || !memcmp(dest,broadcast,6))return true;
+  for(unsigned i=0;i<groupCount;++i)if(!memcmp(dest,groups[i],6))return true;
+  return false;
  }
  bool running=false,registered=false;
  uint64_t deadline=0;
@@ -251,6 +262,13 @@ public:
  bool active()const{return running;}
  TNetDeviceType GetType() override{return NetDeviceTypeWLAN;}
  const CMACAddress* GetMACAddress()const override{return &mac;}
+ boolean SetMulticastFilter(const uint8_t list[][6]) override{
+  unsigned count=0;
+  while(count<sizeof groups/sizeof groups[0] && (list[count][0]&1))++count;
+  memcpy(groups,list,count*6);
+  groupCount=count;
+  return TRUE;
+ }
  boolean IsLinkUp() override{return online;}
  boolean IsSendFrameAdvisable() override{return online && uint8_t(limit-sequence)-1u<127;}
  boolean SendFrame(const void* p,unsigned n) override{
@@ -271,6 +289,7 @@ public:
   if(f.channel==1)pollEvent(f);
   unsigned start=f.ethernet(rx,FRAME_BUFFER_SIZE-1);
   if(!online || !start)return FALSE;
+  if(!accepts(rx+start))return FALSE;
   *n=f.length-start;memcpy(p,rx+start,*n);
   return TRUE;
  }

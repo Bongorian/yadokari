@@ -23,7 +23,7 @@ controller and display can differ in hue and apparent brightness.
 - **Experimental Wi-Fi is for Pi 4 Model B file transfer only.**
   The native CYW43455 station driver needs separately provisioned board
   files, WPA2 Personal (AES), firmware supplicant support and DHCP.
-  Physical association and throughput are unverified. Other boards,
+  Sustained transfer rates vary with the network. Other boards,
   including Pi 5, use Ethernet or USB. There is no open access point.
   Firmware updates and recovery do not use this driver. A successful
   station start reserves the network stack until reboot. Closing the
