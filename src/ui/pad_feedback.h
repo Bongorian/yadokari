@@ -47,7 +47,7 @@ struct PadPalette {
   if(limit==1 && level==1 && pulse)return 0;
   if(level>=limit && level<3 && !pulse &&
      (hue==theme.focus_led || hue==active || hue==pending || hue==record))
-   hue=theme.focus_led==17?10:17;
+   hue=LedStateEngine::neutral_hue(theme);
   return mk3::indexed(hue,level<limit?level:limit);
  }
  static uint32_t rgb(LedState state,const Theme& theme,PadGround ground,uint64_t ms,Motion motion){return LedStateEngine::preview(encode(state,ms,motion,theme,ground),theme);}

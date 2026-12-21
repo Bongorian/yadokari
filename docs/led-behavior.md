@@ -80,7 +80,7 @@ Priority is: warning → recording → stop processing → record standby → st
 | Screen selection buttons | That screen is currently displayed. PAD MODE etc. also follow the main screen currently displayed |
 | Page arrows (independent left/right buttons) | Lit when back/forward history exists |
 | 4-D up/down/left/right | Lit in directions where the current screen/range has a destination. Not an increase/decrease indication for setting values |
-| A–H | Theme neutral color / selection accent / Mute low saturation / recording danger. Sticky lower layer: unselected 1, selected 2; upper layer: unselected 2, selected 3. Unselected Mute: lower layer off, upper layer dim. While recording: strong steady red; waiting to start: blinking only; stop processing: weak steady red. Medium is 1/2 per layer; Low: lower-layer unselected off, upper layer dim. In Group contexts, bus selection |
+| A–H | Selection uses the theme accent. Idle and muted buttons use white, or blue in MONO. Recording uses red. Sticky lower layer: unselected 1, selected 2; upper layer: unselected 2, selected 3. Unselected Mute: lower layer off, upper layer dim. While recording: strong steady red; waiting to start: blinking only; stop processing: weak steady red. Medium is 1/2 per layer; Low: lower-layer unselected off, upper layer dim. In Group contexts, bus selection |
 | PLAY | Playing. Blinks on the beat in Full only; steady in Reduced/Off |
 | STOP | Stopped. A warning display takes priority while a warning is active. STOP operation is never prohibited by the lighting state |
 | REC | Standby = slow blinking, recording = strong steady, stop processing = weak steady |

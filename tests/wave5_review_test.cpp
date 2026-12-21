@@ -58,5 +58,5 @@ int main(){
   assert(led(true,false,ui::LedState::Armed,0)!=led(true,false,ui::LedState::Armed,750));
  }
  for(unsigned mode=0;mode<=unsigned(UiMode::Library);++mode){ui.set_mode(UiMode(mode));for(unsigned i=0;i<8;++i)if(!ui.soft_enabled(i))assert(!ui.soft_key(i));}
- std::puts("Wave5 self-review: modal isolation, gestures, history, reset/snap, Top and six theme LEDs passed");
+ std::puts("Wave5 self-review: modal isolation, gestures, history, reset/snap, Top and theme LEDs passed");
 }

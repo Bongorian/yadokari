@@ -41,13 +41,16 @@ public:
    if(score<distance){distance=score;best=i;}
   }return best;
  }
+ // Reserve the focus hue even if the controller collapses every shade
+ // of grey to white. The same fallback is used for dimmed pads.
+ static unsigned neutral_hue(const Theme& theme){return theme.focus_led==17?10:17;}
  static uint8_t shortcut(const Theme& theme,bool upper,bool selected,bool muted,LedState recording,float beat,uint64_t ms,Motion motion,unsigned brightness=3){
-  uint32_t color=muted?theme.dim:selected?theme.accent:theme.secondary;
+  unsigned hue=selected && !muted?theme.focus_led:neutral_hue(theme);
   unsigned level=brightness==1?(selected || upper?1:0):brightness==2?(upper?2:1):selected?(upper?3:2):(upper?2:1);
   if(muted && !selected)level=upper?1:0;
-  if(recording==LedState::Recording || recording==LedState::Armed || recording==LedState::Finalizing){color=theme.danger;level=recording==LedState::Recording?3:recording==LedState::Finalizing?1:pulse_high(recording,beat,ms,motion)?3:1;}
+  if(recording==LedState::Recording || recording==LedState::Armed || recording==LedState::Finalizing){hue=token_hue(theme.danger,theme);level=recording==LedState::Recording?3:recording==LedState::Finalizing?1:pulse_high(recording,beat,ms,motion)?3:1;}
   if(level>brightness)level=brightness;
-  return level?mk3::indexed(token_hue(color,theme),level):0;
+  return level?mk3::indexed(hue,level):0;
  }
  static bool pulse_high(LedState state,float beat,uint64_t ms,Motion motion){
   if(motion==Motion::Off)return true;

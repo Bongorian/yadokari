@@ -155,8 +155,20 @@ int main() {
  perf.set_parameter(2,-.01f);perf.animate(perf.ui_time()+100);assert(perf.knob(1,1000));assert(perf.knob_value(1)==0);
  perf.set_parameter(2,-.01f);assert(perf.knob(1,2000));assert(perf.knob_value(1)>0);
  perf.set_mode(UiMode::Step);auto timed=track_at(project,project.active_pattern,perf.selected_track());timed.steps[perf.selected_step()].microtiming=-2;perf.animate(perf.ui_time()+100);assert(perf.knob(6,1000) && timed.steps[perf.selected_step()].microtiming==0);timed.steps[perf.selected_step()].microtiming=-2;assert(perf.knob(6,2000) && timed.steps[perf.selected_step()].microtiming>0);
- // W5 shortcut palette comes from theme tokens; bank survives SHIFT release.
- for(unsigned theme=0;theme<ui::Theme::kCount;++theme){const auto& colors=ui::Theme::by_index(theme);auto low=ui::LedStateEngine::shortcut(colors,false,false,false,ui::LedState::Off,0,0,ui::Motion::Off),high=ui::LedStateEngine::shortcut(colors,true,false,false,ui::LedState::Off,0,0,ui::Motion::Off);assert((low&3)==1 && (high&3)==2);assert((low>>2)==ui::LedStateEngine::token_hue(colors.secondary,colors));for(unsigned brightness=1;brightness<3;++brightness){auto dim=ui::LedStateEngine::shortcut(colors,true,false,false,ui::LedState::Off,0,0,ui::Motion::Off,brightness);assert((dim>>2)==(high>>2) && (dim&3)==brightness);}}
+ // Both banks reserve the focus hue, even at the lowest brightness.
+ for(unsigned i=0;i<ui::Theme::kCount;++i){
+  const auto& colors=ui::Theme::by_index(i);
+  for(unsigned level=1;level<=3;++level)for(bool upper:{false,true}){
+   auto shortcut=[&](bool selected,bool muted){
+    return ui::LedStateEngine::shortcut(colors,upper,selected,muted,ui::LedState::Off,0,0,ui::Motion::Off,level);
+   };
+   const auto idle=shortcut(false,false),focus=shortcut(true,false);
+   assert((idle&3)==(upper?(level==1?1:2):(level==1?0:1)));
+   if(idle)assert((idle>>2)==(colors.monochrome?10u:17u));
+   assert((focus>>2)==colors.focus_led && (focus&3)<=level);
+   assert(focus!=idle && focus!=shortcut(true,true));
+  }
+ }
  // W5 quantized restart is owned by the DSP clock, not UI frame time.
  {Engine clocked(48000);auto* score=new ProjectState();make_empty_project(*score);score->tempo=120;assert(clocked.stage_project(*score));float pcm[1024]{};
  auto render=[&](unsigned frames){while(frames){unsigned n=frames<512?frames:512;clocked.render(pcm,n);frames-=n;}};
