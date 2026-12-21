@@ -2,6 +2,7 @@ import importlib.util
 import os
 from pathlib import Path
 import pty
+import re
 import sys
 import threading
 import tty
@@ -54,10 +55,17 @@ print('UART host framing, log filtering and rejection passed')
 
 
 # The shared host whitelist and firmware declaration must stay in agreement.
-import re
-from pathlib import Path
-_declaration=(Path(__file__).resolve().parents[2]/'src/update/serial_control.h').read_text()
+_declaration=(root/'src/update/serial_control.h').read_text()
 _enum=re.search(r'enum class SerialCommand:uint8_t \{([^}]+)\}',_declaration).group(1)
-_values={name.strip():i for i,name in enumerate(_enum.split(','))}
+_values = {}
+_next = 0
+for entry in _enum.split(','):
+    name, assigned, number = entry.strip().partition('=')
+    if assigned:
+        _next = int(number, 0)
+    assert _next not in _values.values(), 'Duplicate serial command number'
+    _values[name.strip()] = _next
+    _next += 1
+assert 4 not in _values.values() and _values['Usb'] == 5, 'Retired UART slot must stay unused'
 _pairs=re.findall(r'\{"!GBX1 ([A-Z0-9]+)",SerialCommand::([A-Za-z0-9]+)\}',_declaration)
 assert tool.COMMANDS=={name:_values[value] for name,value in _pairs},'Host command whitelist differs from firmware'
