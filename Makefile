@@ -1364,15 +1364,15 @@ build/test-wavetable-alias: tests/wavetable_alias_test.cpp src/dsp_wavetable_fix
 	$(CXX) $(HOST_FLAGS) $(SAN) -fopenmp -O2 -Wall -Wextra -Werror $< $(filter %.o,$^) -o $@ $(UI_BASE_ARCHIVE)
 # Each bank already uses four OpenMP threads. Serialize them locally and
 # let CI distribute the same four prerequisites across separate runners.
-WAVETABLE_TABLE_TESTS := $(addprefix test-run-wavetable-table-,1 2 3)
-.PHONY: test-run-wavetable-alias test-run-wavetable-base $(WAVETABLE_TABLE_TESTS)
+WAVETABLE_TABLE_TESTS := $(addprefix ci-wavetable-table-,1 2 3)
+.PHONY: test-run-wavetable-alias ci-wavetable-base $(WAVETABLE_TABLE_TESTS)
 .PHONY: ci-wavetable-banks
-ci-wavetable-banks: test-run-wavetable-base $(WAVETABLE_TABLE_TESTS)
-test-run-wavetable-alias: test-run-wavetable-base
+ci-wavetable-banks: ci-wavetable-base $(WAVETABLE_TABLE_TESTS)
+test-run-wavetable-alias: ci-wavetable-base
 	UBSAN_OPTIONS=halt_on_error=1 ./build/test-wavetable-alias --tables
-test-run-wavetable-base: build/test-wavetable-alias
+ci-wavetable-base: build/test-wavetable-alias
 	UBSAN_OPTIONS=halt_on_error=1 ./build/test-wavetable-alias
-$(WAVETABLE_TABLE_TESTS): test-run-wavetable-table-%: build/test-wavetable-alias
+$(WAVETABLE_TABLE_TESTS): ci-wavetable-table-%: build/test-wavetable-alias
 	UBSAN_OPTIONS=halt_on_error=1 ./build/test-wavetable-alias --table $*
 .PHONY: wavetable-motion-gate
 wavetable-motion-gate: build/test-wavetable-alias
