@@ -301,7 +301,11 @@ Step SLIDE/ACCENT are saved into phrases as common 2-bit attributes, and STEP/TR
 
 ## Engine translation units and reservation boundaries
 
-The [common source inventory](../src/engine_sources.mk) is shared between the host and Circle. Engine generation/resources are in engine.cpp, parameter resolution in engine_parameters.cpp, sequencer timing in engine_sequence.cpp, voice allocation in engine_voice.cpp, recording/freeze in engine_recording.cpp, launch/song in engine_launch.cpp, commands in engine_command.cpp, engine DSP in engine_synth.cpp, and sample render/mix in engine_render.cpp. The translation-unit split does not change the sole DSP owner or the parameter resolution order.
+The renderer separates frame composition (`ui_renderer_shell.cpp`), page panels (`ui_renderer_panels.cpp`), performance and composition views (`ui_renderer_live.cpp`), and control labels and values (`ui_renderer_controls.cpp`).
+
+[SampleStream](../src/sample_stream.h) gives the audio owner two single-producer queues. A missing page takes priority over speculative read-ahead. Only the storage owner reads and decodes files. Each service pass rotates through the cache, allowing up to three page reads per stream and eight total. Cached pages consume no disk budget.
+
+The [common source inventory](../src/engine_sources.mk) is shared between the host and Circle. Engine generation/resources are in engine.cpp, parameter resolution in engine_parameters.cpp, sequencer timing in engine_sequence.cpp, voice admission and stealing in engine_voice_pool.cpp, triggering in engine_voice.cpp, note release and repeat in engine_note_release.cpp, recording/freeze in engine_recording.cpp, launch/song in engine_launch.cpp, commands in engine_command.cpp, engine DSP in engine_synth.cpp, and sample render/mix in engine_render.cpp. The translation-unit split does not change the sole DSP owner or the parameter resolution order.
 
 The 160 stereo pitch histories are reserved in bulk in an Engine-internal fallible Pool before audio starts and bound exclusively to each slot. The Pool is constructed before the slots and destroyed after them. No reservation happens on automation-driven FX selection, reset, or render. A pool failure connects to the existing stage_project refusal and does not report success with partial sounding. Initialization of a standalone slot fixture uses an independent fallible reservation. See [allocation policy](allocation-policy.md).
 

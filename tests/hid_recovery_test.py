@@ -6,7 +6,7 @@ with tempfile.TemporaryDirectory() as directory:
  base=Path(directory);archive=subprocess.Popen(['git','-C',str(circle),'archive','HEAD'],stdout=subprocess.PIPE)
  subprocess.run(['tar','-x','-C',str(base)],stdin=archive.stdout,check=True);archive.stdout.close();assert archive.wait()==0
  subprocess.run(['git','init','-q',str(base)],check=True);subprocess.run(['git','-C',str(base),'add','lib/usb/usbdevice.cpp'],check=True)
- for script in re.findall(r'python3 "\$root/(scripts/patch-circle[^" ]+\.py)"',(root/'scripts/build-firmware.sh').read_text()):
+ for script in re.findall(r'python3 "\$root/(scripts/patch-circle[^" ]+\.py)"',(root/'scripts/apply-circle-common.sh').read_text()):
   subprocess.run(['python3',str(root/script),str(base)],check=True,stdout=subprocess.DEVNULL)
   if script.endswith('hid-recovery.py'):break
  paths=['include/circle/usb/usbhiddevice.h','lib/usb/usbhiddevice.cpp','lib/usb/xhciendpoint.cpp'];first=[(base/p).read_bytes() for p in paths]

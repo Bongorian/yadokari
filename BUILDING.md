@@ -21,12 +21,12 @@ scripts/build-firmware.sh   # firmware: fetches Circle at a pinned
                             # commit and applies the patch series
 # Build board-specific BOOT/A/B/DATA images in a new directory.
 # Set UPDATE_PUBLIC_KEY to the trusted raw 32-byte public key.
-UPDATE_PUBLIC_KEY=/path/to/public.bin scripts/release-sd.sh build/release-10300 both
+UPDATE_PUBLIC_KEY=/path/to/public.bin scripts/release-sd.sh build/release-10400 both
 ```
 
 The host suite checks moving wavetable controls against both reference
 oscillators. Run `make wavetable-motion-gate` for that check alone. The
-release script defaults to firmware version code 10300. Set
+release script defaults to firmware version code 10400. Set
 `FIRMWARE_VERSION` to build a different signed-update version.
 
 The release builder verifies each factory asset against the locked SHA-256 in
@@ -36,6 +36,18 @@ SoundFont at `/usr/share/sounds/sf2/FluidR3_GM.sf2`, or set
 FFmpeg, and the `zip` utility. `DATA_MIB` controls the initial DATA capacity.
 `scripts/prepare-sd.sh` assembles the shared files and runs the full
 factory preset and kit mount gate in an empty `BOOT_OUTPUT_DIR`.
+
+## Shared platform patches and CI
+
+Both board builds apply the ordered [common Circle patches](scripts/apply-circle-common.sh). Board memory settings and Pi 5 controller changes remain in their board scripts. Circle cache keys include the common script and all patch inputs.
+
+CI partitions the prerequisites of `test-all` across four ARM64 runners. Each runner runs six make jobs inside the pinned container. Run a single partition locally with the same locked toolchain using
+
+```sh
+scripts/ci-test.sh CXX=g++-13 TEST_JOBS=6 "TEST_TARGETS=$(python3 scripts/ci-shard.py 0 4)"
+```
+
+Use indices 0 through 3 or run `make test` for the entire suite.
 
 ## Mac
 

@@ -57,8 +57,8 @@ struct Pi4Sdio {
   const unsigned rom[]={0x83e01,0,0x18002005,0x181020c5,0x81201,0,0x181010c5,0x82901,0,0x18003005,15};
   x=0;
   if(addr==0x18000000)x=0x4345;
-  if(addr==0x180000fc)x=0x18010000;
-  if(addr>=0x18010000 && addr<0x18010000+sizeof rom)x=rom[(addr-0x18010000)/4];
+  if(addr==0x180000fc)x=0x1810a000;
+  if(addr>=0x1810a000 && addr<0x1810a000+sizeof rom)x=rom[(addr-0x1810a000)/4];
   if(addr==0x18002004)x=1;
   if(addr==0x18002044)x=95;
   if(addr==0x18003020 && !queue.empty())x=64;

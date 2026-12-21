@@ -260,7 +260,7 @@ bool CUpdateRuntime::EnsureEthernet(const char* hostname){
 void CUpdateRuntime::StartEthernet(bool diagnostics){
  if((!m_Ready&&!m_TrialFallback)||m_Manager.receiving())return;
  bool existing=m_Net!=nullptr;
- if(!EnsureEthernet("groovebox-update"))return;
+ if(!EnsureEthernet("yadokari-update"))return;
  if(existing){
   if(!m_TrialFallback){
    if(!diagnostics && !m_Listener)m_Listener=new CUpdateListener(m_Net);
@@ -276,7 +276,7 @@ void CUpdateRuntime::StartEthernet(bool diagnostics){
 // playback never starts it merely because the private REMOTE marker exists.
 CNetSubSystem* CUpdateRuntime::BeginFilesNetwork(bool ethernet){
  if(m_Active || m_Manager.receiving()){m_Status="UPDATE BUSY";return nullptr;}
- if(ethernet)return EnsureEthernet("groovebox")?m_Net:nullptr;
+ if(ethernet)return EnsureEthernet("yadokari")?m_Net:nullptr;
 #ifdef YADOKARI_STATION
  if(m_Net || m_FileWlan){m_Status="RESTART FOR WI-FI";return nullptr;}
  m_FileWlan=new groove::wlan::Cyw43455;
@@ -287,7 +287,7 @@ CNetSubSystem* CUpdateRuntime::BeginFilesNetwork(bool ethernet){
   return nullptr;
  }
  m_NetworkWifi=true;
- m_Net=new CNetSubSystem(nullptr,nullptr,nullptr,nullptr,"groovebox",NetDeviceTypeWLAN);
+ m_Net=new CNetSubSystem(nullptr,nullptr,nullptr,nullptr,"yadokari",NetDeviceTypeWLAN);
  if(!m_Net || !m_Net->Initialize(FALSE)){
   m_NetworkFailed=true;m_Status="WI-FI NETWORK FAILED";m_FileWlan->stop();return nullptr;
  }

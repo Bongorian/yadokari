@@ -33,7 +33,7 @@ cat >> "$destination/config.txt" <<'CONFIG'
 enable_uart=1
 CONFIG
 mkdir -p "$destination/LICENSES"
-cp "$root/LICENSE" "$destination/LICENSES/Groovebox-GPL-3.txt"
+cp "$root/LICENSE" "$destination/LICENSES/YADOKARI-GPL-3.txt"
 cp "$circle/LICENSE" "$destination/LICENSES/Circle-GPL-3.txt"
 cp "$root/third_party/daisysp/LICENSE" "$destination/LICENSES/DaisySP-MIT.txt"
 cp "$root/third_party/chimera/LICENSE" "$destination/LICENSES/Chimera-MIT.txt"

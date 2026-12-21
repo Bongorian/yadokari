@@ -30,6 +30,14 @@ int main(){
   for(unsigned frame=6144;frame<6144+4560;++frame)assert(read(frame));
   assert(ahead.underruns()==0);
  }
+ // A seek must outrank queued read-ahead, without touching storage in DSP.
+ SampleStream seek(fs);WavView sv;assert(seek.open(path,sv));
+ const auto before=fs.reads;
+ assert(seek.read_stereo(6144,l,r));
+ assert(!seek.read_stereo(20480,l,r) && fs.reads==before);
+ assert(seek.service(0)==0 && fs.reads==before);
+ assert(seek.service(1)==1 && fs.reads==before+1);
+ assert(seek.read_stereo(20480,l,r) && fs.reads==before+1);
  // The optimization must not disable revision invalidation for old voices.
  uint8_t changed=1;assert(fs.write(path,wav.size()-1,&changed,1,false));assert(!stream.current());assert(!stream.read_stereo(0,l,r));assert(stream.underruns()==1);
  assert(fs.remove(path));std::puts("stream cache: resident prefetch has no file I/O; modified source invalidates voice");

@@ -19,7 +19,7 @@ else: sources={}
 for key,spec in SPECS.items():
  if key!='barlow-semi-condensed':continue
  if key not in sources:
-  request=urllib.request.Request(f"https://api.github.com/repos/{spec['repo']}/commits/{spec['branch']}",headers={'User-Agent':'groovebox-font-atlas'})
+  request=urllib.request.Request(f"https://api.github.com/repos/{spec['repo']}/commits/{spec['branch']}",headers={'User-Agent':'yadokari-font-atlas'})
   sources[key]={'repo':spec['repo'],'revision':json.load(urllib.request.urlopen(request))['sha'],'files':{}}
  sources[key].setdefault('files',{})
 for key,source in sources.items():

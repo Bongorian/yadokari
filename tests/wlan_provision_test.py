@@ -28,7 +28,7 @@ with tempfile.TemporaryDirectory() as temp:
     wifi.prepare(volume, src, config)
     assert private.read_text() == config and private.stat().st_mode & 0o077 == 0
     assert len(list((volume / 'FIRMWARE').iterdir())) == 3
-for script in ('scripts/build-firmware.sh', 'scripts/build-firmware-pi5.sh', 'firmware/update-libs.mk'):
+for script in ('scripts/build-firmware.sh', 'scripts/build-firmware-pi5.sh', 'firmware/update-libs.mk', 'scripts/apply-circle-common.sh'):
     assert 'addon/wlan' not in (root / script).read_text()
 assert 'wifi.py' not in (root / 'scripts/prepare-sd.sh').read_text()
 print('Local station provisioning, rollback and build separation passed')

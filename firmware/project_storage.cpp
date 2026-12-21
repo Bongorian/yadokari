@@ -294,7 +294,18 @@ bool CProjectStorage::ReadSoundFont(const char* name,uint64_t offset,void* data,
  return ok;
 }
 void CProjectStorage::ServiceSoundFont(){if(!m_SoundFontWorker)return;StorageUiWait::Scope responsive;SoundFontFiles input(*this);m_SoundFontWorker->service(input);if(m_PendingLoad.phase!=LoadPhase::SoundFont){groove::WavView discarded;bool ok=false;if(m_SoundFontWorker->collect(discarded,ok))CloseSoundFontRead();}}
-void CProjectStorage::service(){ServiceSoundFont();if(m_RecordOpen && !m_RecordReserved && CTimer::GetClockTicks64()/1000-m_RecordWriteMs>1250)CloseRecordingWrite();StorageUiWait::Scope responsive;for(unsigned i=0;i<m_Count;++i)if(m_Cache[i].stream)m_Cache[i].stream->service();}
+void CProjectStorage::service(){
+ ServiceSoundFont();
+ if(m_RecordOpen && !m_RecordReserved && CTimer::GetClockTicks64()/1000-m_RecordWriteMs>1250)CloseRecordingWrite();
+ StorageUiWait::Scope responsive;
+ // Share a fixed disk budget across all voices. Resume after the last reader.
+ unsigned budget=8;
+ for(unsigned visited=0;visited<m_Count && budget;++visited){
+  if(m_StreamCursor>=m_Count)m_StreamCursor=0;
+  auto* stream=m_Cache[m_StreamCursor++].stream;
+  if(stream)budget-=stream->service(budget<3?budget:3);
+ }
+}
 void CProjectStorage::TraceStreams(){for(unsigned i=0;i<m_Count;++i)if(m_Cache[i].stream)CLogger::Get()->Write("stream",LogNotice,"Stream path %s misses %u current %u",m_Cache[i].path,m_Cache[i].stream->underruns(),unsigned(m_Cache[i].stream->current()));}
 bool CProjectStorage::Load(groove::ProjectState& project,groove::RecoverySource* source){
  groove::read_project_location(*this,"GROOVE/CURRENT.TXT",m_CurrentProject,sizeof m_CurrentProject);

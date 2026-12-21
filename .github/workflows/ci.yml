@@ -99,10 +99,10 @@ jobs:
   host-tests:
     needs: preflight
     runs-on: ubuntu-24.04-arm
-    # Observed maximum 52 min at 1.1.0; the 1.2.0 suite exceeded
-    # 75 min on the CI runner with no failures (still progressing
-    # in the wavetable motion gate when the timeout cancelled it).
-    # ~1.5x headroom over that observation (D6).
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
@@ -161,7 +161,9 @@ jobs:
             -e FLAKE_LOG=/src/ci-flake-log.tsv \
             -e GITHUB_JOB -e GITHUB_RUN_ID \
             -v "$PWD":/src -w /src yadokari-dev \
-            bash -c "ulimit -s 262144 || true; scripts/ci-test.sh CXX=g++-13"
+            bash -ec 'ulimit -s 262144
+              targets=$(python3 scripts/ci-shard.py ${{ matrix.shard }} ${{ strategy.job-total }})
+              scripts/ci-test.sh CXX=g++-13 TEST_JOBS=6 "TEST_TARGETS=$targets"'
           status=$?
           if [ -f .ci-retry-summary.md ]; then
             cat .ci-retry-summary.md >> "$GITHUB_STEP_SUMMARY"
@@ -172,7 +174,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: flake-log-host-tests-${{ github.run_id }}-${{ github.run_attempt }}
+          name: flake-log-host-tests-${{ matrix.shard }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: ci-flake-log.tsv
           if-no-files-found: ignore
           retention-days: 90
@@ -211,7 +213,7 @@ jobs:
           # The key covers the patch scripts' contents: the restored
           # checkout carries their applied state, so a patch change
           # must never restore a tree patched by an older script.
-          key: circle-7a81e1b480fe7d19fc1fc695b89bff0a0848f44b-${{ hashFiles('scripts/patch-*.py', 'scripts/circle-pi5-cdc.patch', 'scripts/circle-pi4-8gb-cpu-heap.patch', 'scripts/circle-pi4-full-ram.patch', 'scripts/circle-pi4-thermal.patch', 'scripts/circle-platform.patch') }}
+          key: circle-7a81e1b480fe7d19fc1fc695b89bff0a0848f44b-${{ hashFiles('scripts/patch-*.py', 'scripts/circle-pi5-cdc.patch', 'scripts/circle-pi4-8gb-cpu-heap.patch', 'scripts/circle-pi4-full-ram.patch', 'scripts/circle-pi4-thermal.patch', 'scripts/circle-platform.patch', 'scripts/apply-circle-common.sh') }}
       - name: Throwaway CI update key (CI builds are never official)
         run: head -c 32 /dev/urandom > "$RUNNER_TEMP/ci-update-key.pub"
       - name: Build firmware (inside the pinned dev container)

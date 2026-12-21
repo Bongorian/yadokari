@@ -4,6 +4,15 @@ YADOKARI's public releases start here. Versions use the packed
 semver numbering described in the release notes
 (0.9.0 → 900, 1.0.0 → 10000, monotonic).
 
+## 1.4.0
+
+Firmware version code **10400**.
+
+- Five display themes share focus and event colours with MK3 pads and A–H buttons. LED reports periodically refresh after a controller loses its display state.
+- Streaming prioritizes missing pages over read-ahead and bounds storage work across active voices.
+- The browser and discovery service use YADOKARI. Ethernet and USB file transfer remain available. See [connectivity](docs/known-limitations.md#connectivity) for Pi 4B station mode.
+- Circle fixes cover SD clock selection and timeouts, USB suspend, timer interrupts and allocation overflow. The project format remains MGXC13.
+
 ## 1.3.0
 
 Firmware version code **10300**.

@@ -37,7 +37,7 @@ class Cyw43455 final:public CNetDevice {
  bool discover(){
   uint32_t id,rom;
   if(!bus.readWord(0x18000000,id) || (id&65535)!=0x4345 ||
-     !bus.readWord(0x180000fc,rom) || (rom&0xfff00fff)!=0x18000000)return false;
+     !bus.readWord(0x180000fc,rom) || (rom&0xffe00fff)!=0x18000000)return false;
   unsigned part=0;
   for(unsigned i=0;i<512;i++){
    uint32_t v;
