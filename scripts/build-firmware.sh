@@ -20,6 +20,10 @@ expected=7a81e1b480fe7d19fc1fc695b89bff0a0848f44b
 if [ "$(git -C "$circle" rev-parse HEAD)" != "$expected" ]; then
  echo "Circle revision differs from tested $expected: $circle" >&2; exit 1
 fi
+platform_patch="$root/scripts/circle-platform.patch"
+if ! git -C "$circle" apply --reverse --check "$platform_patch" 2>/dev/null; then
+ git -C "$circle" apply "$platform_patch"
+fi
 python3 "$root/scripts/patch-circle-fallible-heap.py" "$circle"
 python3 "$root/scripts/patch-circle-cpu-heap.py" "$circle"
 arena_patch="$root/scripts/circle-pi4-8gb-cpu-heap.patch"

@@ -1,0 +1,2 @@
+# Unified diffs prefix unchanged tab-indented lines with a context space.
+scripts/circle-platform.patch whitespace=-space-before-tab

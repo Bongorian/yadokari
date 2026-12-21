@@ -1,0 +1,191 @@
+From f79c06da897129861de0d4f2d1692ca349c46439
+Author: Jamie Honnaker
+Subject: alloc: Detect overflow of nBlocks * nSize in calloc() (#792)
+
+
+diff --git a/lib/alloc.cpp b/lib/alloc.cpp
+index 96882bcf..27b2bb19 100644
+--- a/lib/alloc.cpp
++++ b/lib/alloc.cpp
+@@ -41,12 +41,17 @@ void free (void *pBlock)
+
+ void *calloc (size_t nBlocks, size_t nSize)
+ {
++	if (   nBlocks != 0
++	    && nSize > (size_t) -1 / nBlocks)
++	{
++		return 0;		// nBlocks * nSize does not fit into size_t
++	}
++
+ 	nSize *= nBlocks;
+ 	if (nSize == 0)
+ 	{
+ 		nSize = 1;
+ 	}
+-	assert (nSize >= nBlocks);
+
+ 	void *pNewBlock = CMemorySystem::HeapAllocate (nSize, HEAP_DEFAULT_MALLOC);
+ 	if (pNewBlock != 0)
+From ebf45af105efb76e4dc995c444d79f94ae406075
+Author: harmonicholas
+Subject: timer: Clear ARM_SYSTIMER_CS before reprogramming ARM_SYSTIMER_C3 (#791)
+
+
+diff --git a/lib/timer.cpp b/lib/timer.cpp
+index b6783393..93e66a54 100644
+--- a/lib/timer.cpp
++++ b/lib/timer.cpp
+@@ -554,14 +554,14 @@ void CTimer::InterruptHandler (void)
+ 	u32 nCompare = read32 (ARM_SYSTIMER_C3);
+ 	do
+ 	{
++		write32 (ARM_SYSTIMER_CS, 1 << 3);
++
+ 		nCompare += CLOCKHZ / HZ;
+
+ 		write32 (ARM_SYSTIMER_C3, nCompare);
+ 	}
+ 	while ((int) (nCompare - read32 (ARM_SYSTIMER_CLO)) < 2);	// time may drift
+
+-	write32 (ARM_SYSTIMER_CS, 1 << 3);
+-
+ 	PeripheralExit ();
+ #else
+ #if AARCH == 32
+From c769cbaf6834f91883844cd14585cf34f39a1d3b
+Author: harmonicholas
+Subject: SDCard/emmc: Fix GetClockDivider() rounding and bound SwitchClockRate() wait (#789)
+
+
+diff --git a/addon/SDCard/emmc.cpp b/addon/SDCard/emmc.cpp
+index af6f2641..a9e7a0d5 100644
+--- a/addon/SDCard/emmc.cpp
++++ b/addon/SDCard/emmc.cpp
+@@ -864,7 +864,7 @@ u32 CEMMCDevice::GetClockDivider (u32 base_clock, u32 target_rate)
+ 		targetted_divisor = base_clock / target_rate;
+ 		if (base_clock % target_rate)
+ 		{
+-			targetted_divisor--;
++			targetted_divisor++;
+ 		}
+ 	}
+
+@@ -882,7 +882,7 @@ u32 CEMMCDevice::GetClockDivider (u32 base_clock, u32 target_rate)
+ 		int divisor = -1;
+ 		for (int first_bit = 31; first_bit >= 0; first_bit--)
+ 		{
+-			u32 bit_test = (1 << first_bit);
++			u32 bit_test = (1U << first_bit);
+ 			if (targetted_divisor & bit_test)
+ 			{
+ 				divisor = first_bit;
+@@ -955,9 +955,11 @@ int CEMMCDevice::SwitchClockRate (u32 base_clock, u32 target_rate)
+ 	}
+
+ 	// Wait for the command inhibit (CMD and DAT) bits to clear
+-	while (read32 (EMMC_STATUS) & 3)
++	if (TimeoutWait (EMMC_STATUS, 3, 0, 1000000) < 0)
+ 	{
+-		usDelay (1000);
++		LogWrite (LogError, "Timeout waiting for CMD/DAT inhibit to clear");
++
++		return -1;
+ 	}
+
+ 	// Set the SD clock off
+From 7747a0b3f92fafb3305beb82a5c3aaf64ee58aa5
+Author: harmonicholas
+Subject: usb/gadget: Fix suspend IRQ race and InitCoreDevice register bugs (#782)
+
+
+diff --git a/lib/usb/gadget/dwusbgadget.cpp b/lib/usb/gadget/dwusbgadget.cpp
+index fb75ab93..acce6b55 100644
+--- a/lib/usb/gadget/dwusbgadget.cpp
++++ b/lib/usb/gadget/dwusbgadget.cpp
+@@ -144,22 +144,33 @@ boolean CDWUSBGadget::UpdatePlugAndPlay (void)
+ 		m_bPnPEvent[PnPEventSuspend] = FALSE;
+ 		bResult = TRUE;
+
+-		// Remove EPs
+-		OnSuspend ();
++		// Disable all interrupts before removing endpoints so a pending USB IRQ
++		// cannot dereference deleted or null endpoint objects.
++		PeripheralEntry ();
+
+-		delete m_pEP[0];
+-
+-		// Disable all interrupts
+ 		CDWHCIRegister AHBConfig (DWHCI_CORE_AHB_CFG);
+ 		AHBConfig.Read ();
+ 		AHBConfig.And (~DWHCI_CORE_AHB_CFG_GLOBALINT_MASK);
+ 		AHBConfig.Write ();
+
++		PeripheralExit ();
++
++		// Remove EPs
++		OnSuspend ();
++
++		delete m_pEP[0];
++
++		PeripheralEntry ();
++
+ 		if (!InitCore ())
+ 		{
++			PeripheralExit ();
++
+ 			LOGPANIC ("Cannot initialize core");
+ 		}
+
++		PeripheralExit ();
++
+ 		// Re-create EPs
+ 		size_t nDescLength;
+ 		const TUSBDeviceDescriptor *pDeviceDesc =
+@@ -173,9 +184,13 @@ boolean CDWUSBGadget::UpdatePlugAndPlay (void)
+ 		m_State = StateSuspended;
+
+ 		// Enable all interrupts
++		PeripheralEntry ();
++
+ 		AHBConfig.Read ();
+ 		AHBConfig.Or (DWHCI_CORE_AHB_CFG_GLOBALINT_MASK);
+ 		AHBConfig.Write ();
++
++		PeripheralExit ();
+ 	}
+ 	else if (m_bPnPEvent[PnPEventConfigured])
+ 	{
+@@ -325,7 +340,7 @@ void CDWUSBGadget::InitCoreDevice (void)
+
+ 	CDWHCIRegister EachEPInterrupt (DWHCI_DEV_EACH_EP_INT, ~0U);
+ 	EachEPInterrupt.Write ();
+-	CDWHCIRegister EachEPInterruptMask (DWHCI_DEV_EACH_EP_INT, 0);
++	CDWHCIRegister EachEPInterruptMask (DWHCI_DEV_EACH_EP_INT_MASK, 0);
+ 	EachEPInterruptMask.Write ();
+
+ 	// Initialize all IN EP registers
+@@ -357,7 +372,7 @@ void CDWUSBGadget::InitCoreDevice (void)
+ 		{
+ 			CDWHCIRegister DeviceCtrl (DWHCI_DEV_CTRL);
+ 			DeviceCtrl.Read ();
+-			DeviceCtrl.Set (DWHCI_DEV_CTRL_SET_GLOBAL_OUT_NAK);
++			DeviceCtrl.Or (DWHCI_DEV_CTRL_SET_GLOBAL_OUT_NAK);
+ 			DeviceCtrl.Write ();
+
+ 			CDWHCIRegister IntStatus (DWHCI_CORE_INT_STAT);
+@@ -376,10 +391,13 @@ void CDWUSBGadget::InitCoreDevice (void)
+ 			OutEPInterrupt.Write ();
+
+ 			DeviceCtrl.Read ();
+-			DeviceCtrl.Set (DWHCI_DEV_CTRL_CLEAR_GLOBAL_OUT_NAK);
++			DeviceCtrl.Or (DWHCI_DEV_CTRL_CLEAR_GLOBAL_OUT_NAK);
+ 			DeviceCtrl.Write ();
+ 		}
+-		OutEPCtrl.Write ();
++		else
++		{
++			OutEPCtrl.Write ();
++		}
+
+ 		CDWHCIRegister OutEPXferSize (DWHCI_DEV_OUT_EP_XFER_SIZ (i), 0);
+ 		OutEPXferSize.Write ();

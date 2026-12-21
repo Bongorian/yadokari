@@ -120,6 +120,7 @@ void CMk3Hid::ServiceOutput(){
   if(done==1)m_LedRetry.reset();else{m_LedRetry.failed(ms);CLogger::Get()->Write("mk3",LogWarning,"LED write failed; latest state retained");}
  }
  if(!m_OutputGuard.ready() || !m_LedRetry.ready(ms))return;
+ m_Latest.refresh(ms);
  unsigned kind=0,size=0;if(!m_Latest.prepare(o->packet,kind,size))return;
  o->expected=size;__atomic_store_n(&o->completed,0u,__ATOMIC_RELAXED);o->active=true;m_LedStarted=now;
  o->request->Reuse(o->packet,size);o->request->SetCompletionRoutine(LedCompleted,o,nullptr);

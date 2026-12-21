@@ -64,6 +64,10 @@ int main(){
  groove::LatestLedState latest;u8 a[2]={1,2},b[2]={3,4},packet[81]{};unsigned kind=0,length=0;
  assert(latest.update(0,a,2) && latest.prepare(packet,kind,length));latest.complete(true);
  assert(latest.update(0,b,2) && latest.prepare(packet,kind,length));assert(latest.update(0,a,2));latest.complete(false);assert(latest.prepare(packet,kind,length) && packet[0]==1);latest.complete(true);assert(!latest.pending());
+ latest.refresh(4999);assert(!latest.pending());
+ latest.refresh(5000);assert(latest.prepare(packet,kind,length) && kind==0 && packet[0]==1);
+ latest.refresh(10000);latest.complete(true);assert(!latest.pending());
+ latest.refresh(10001);assert(latest.pending());
  struct Item {unsigned value=0;};groove::UsbRequestPool<Item,8> pool;Item* items[8];for(auto& p:items){p=pool.acquire();assert(p);}assert(!pool.acquire());assert(pool.release(items[3]));assert(!pool.release(items[3]));assert(pool.acquire()==items[3]);for(auto* p:items)assert(pool.release(p));assert(!pool.busy());
 }
 '''
