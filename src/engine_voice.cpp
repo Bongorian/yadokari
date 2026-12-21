@@ -371,7 +371,49 @@ void Engine::trigger_step_chord(unsigned t,unsigned velocity,int note,const Step
  }
  if(!trigger(t,velocity,note,&step,nullptr,accumulator,degrees))return;
  if(!live_poly_capable(actual) && actual!=Instrument::ExternalMidi)return;
- const auto& state=track(t);auto effective=[&](int input){int value=(step.chromatic?bounded(input+state.transpose,0,127):transform_note(input,state));return degrees?scale_move(value,accumulator,state):bounded(value+accumulator,0,127);};int heard[kStepNotes]={effective(note)};unsigned count=1;for(uint8_t chord_note:step.chord)if(chord_note<128 && count<chord_voice_limit(actual,step.sound<kPresetSlots?project_->sounds[step.sound].model:state.plaits_model)){int next=bounded(int(state.root_note)+int(chord_note)-60,0,127),pitch=effective(next);bool duplicate=false;for(unsigned i=0;i<count;++i)duplicate|=heard[i]==pitch;if(!duplicate){heard[count++]=pitch;trigger(t,velocity,next,&step,nullptr,accumulator,degrees,true);}}}
+ const auto& state=track(t);
+ auto effective=[&](int input){
+  int value=step.chromatic?bounded(input+state.transpose,0,127):transform_note(input,state);
+  return degrees?scale_move(value,accumulator,state):bounded(value+accumulator,0,127);
+ };
+ int heard[kStepNotes]={effective(note)};
+ unsigned count=1;
+ const auto limit=chord_voice_limit(actual,step.sound<kPresetSlots?project_->sounds[step.sound].model:state.plaits_model);
+ // Rings plays a chord through one Part. The first trigger has already
+ // resolved and reserved the static patch. Queue subsequent strums on that
+ // same Part, retaining the seed, gate, capture and UI event of each note.
+ const bool strums=actual==Instrument::Resonator && step.sound>=kPresetSlots &&
+     !twin_isolated_ && !audition_triggering_ && unmodulated_track(t);
+ for(uint8_t chord_note:step.chord){
+  if(chord_note>=128 || count>=limit)continue;
+  int next=bounded(int(state.root_note)+int(chord_note)-60,0,127),pitch=effective(next);
+  bool duplicate=false;
+  for(unsigned i=0;i<count;++i)duplicate|=heard[i]==pitch;
+  if(duplicate)continue;
+  heard[count++]=pitch;
+  if(!strums){
+   trigger(t,velocity,next,&step,nullptr,accumulator,degrees,true);
+   continue;
+  }
+  auto& v=voices_[t];
+  const auto gate=v.off_at;
+  note_off_main(t);
+  ++v.voice_epoch;
+  ++v.voice_instance;
+  v.input_note=uint8_t(next);
+  v.note=uint8_t(pitch);
+  const float tuning=project_->tuning[pitch%12]/100;
+  v.frequency=440.0f*powf(2.0f,(float(pitch)+tuning+v.pitch_bend-69.0f)/12.0f);
+  auto& part=resonators_[t];
+  part.reseed(next_event_seed(t,unsigned(pitch)));
+  if(!part.trigger(float(pitch)+tuning))continue;
+  v.released=false;
+  v.off_at=gate;
+  const unsigned scaled=unsigned(float(velocity>127?127:velocity)*state.velocity_scale);
+  capture_voice_on(v,t,scaled>127?127:scaled);
+  event(EngineEventType::Note,uint8_t(t),v.note);
+ }
+}
 // Transform and deduplicate before ordering, so scale quantization cannot generate duplicate pitches.
 void Engine::trigger_step_arp(unsigned t,unsigned velocity,int note,const StepState& step,int accumulator,bool degrees,unsigned index){
  const auto& state=track(t);struct Choice{uint8_t input,pitch;};Choice choices[kStepNotes*4];unsigned count=0;

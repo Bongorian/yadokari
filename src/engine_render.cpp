@@ -151,8 +151,25 @@ void Engine::render_ports(float* output,float* cue,const float* input,size_t fra
      l*=gain;rr*=gain;
     }
    }else if(!empty || dsp_profile_.clock()){
-    const bool held=v.instrument==unsigned(Instrument::PolySaw) || v.instrument==unsigned(Instrument::FM);
-    render_voice(v,l,rr,held,t);
+    // Native blocks have a much shorter per-frame path than a synth
+    // dispatch. Keep transitions, profiling and stale bundle retirement
+    // on the full path, and always feed the current bus into TEXTURE.
+    bool cached=false;
+    if((v.instrument==unsigned(Instrument::Resonator) || v.instrument==unsigned(Instrument::Texture)) &&
+       !dsp_profile_.clock() && native_budget_.held(t) &&
+       (!bundle_helper_ || !bundle_tracking_ready_ || bundle_job_[t]<0)){
+     if(v.instrument==unsigned(Instrument::Resonator)){
+      cached=resonators_ && resonators_[t].take_cached(l,rr);
+     }else if(textures_ && !(suspended_textures_&(1u<<t)) && (state.instrument==Instrument::Texture || v.sound_locked)){
+      const unsigned source=unsigned(v.texture_values[12]);
+      const auto& bus=texture_buses_[texture_read_bank_][source<=60?source:0];
+      cached=textures_[t].exchange_cached({bus.l,bus.r},l,rr);
+     }
+    }
+    if(!cached){
+     const bool held=v.instrument==unsigned(Instrument::PolySaw) || v.instrument==unsigned(Instrument::FM);
+     render_voice(v,l,rr,held,t);
+    }
    }
    for(uint32_t mask=poly_mask;mask;mask&=mask-1){
     const unsigned index=unsigned(__builtin_ctz(mask));

@@ -311,7 +311,14 @@ bool Engine::refresh_parameters_step(unsigned t, const StepState* step) {
   // Kit hits resolve their own pad locks at trigger time. With no
   // cell-dependent modulation, a new grid position alone does not change
   // the strip or the targets of every sustained pad in the kit.
-  bool cell_dependent = state.instrument != Instrument::DrumKit || state.mod_routes.count;
+  // Physical voices resolve their patch at each DSP boundary. The strip
+  // is independent of grid position while its sources are static.
+  const auto& voice = voices_[t];
+  const bool native = (state.instrument == Instrument::Resonator || state.instrument == Instrument::Texture) &&
+                      !poly_track_mask_[t] && !voice.sound_locked &&
+                      voice.instrument == unsigned(state.instrument) && !project_->morph_enabled &&
+                      !control_all_ && t != live_record_restart_track_;
+  bool cell_dependent = (!native && state.instrument != Instrument::DrumKit) || state.mod_routes.count;
   if (!cell_dependent && r.automation_live) {
     for (const auto& lane : state.automation) {
       cell_dependent |= lane.enabled;
@@ -352,7 +359,17 @@ bool Engine::refresh_parameters_step(unsigned t, const StepState* step) {
   mixf(project_->morph_position);
   mix(state.pitch_bend);
   mix(state.pressure);
-  if (step) {
+  mix(native);
+  if (native && !cell_dependent) {
+    // Empty cells and notes with no locks have identical strip controls.
+    for (unsigned i = 0; step && i < kLocks; ++i) {
+      const auto& lock = step->locks[i];
+      if (!lock.enabled) continue;
+      mix(i);
+      mix(lock.id);
+      mixf(lock.value);
+    }
+  } else if (step) {
     for (unsigned i = 0; i < kLocks; ++i) {
       const auto& l = step->locks[i];
       mix(l.id);

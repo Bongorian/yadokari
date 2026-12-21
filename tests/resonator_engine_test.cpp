@@ -72,7 +72,63 @@ static void silent_external_input(){
  }
 }
 
+// An enabled macro with no routes forces the general strum path but leaves
+// the sound unchanged. Compare scheduled notes and samples across a chord,
+// a repeated pitch, a lock, empty cells and a return to the original patch.
+static void compare_chord_paths(){
+ auto project=std::make_unique<ProjectState>();
+ make_empty_project(*project);
+ project->tempo=300;
+ project->tuning[4]=13;
+ auto track=track_at(*project,0,0);
+ track.instrument=Instrument::Resonator;
+ track.length=4;
+ track.resonator.values[0]=2;
+ track.resonator.values[1]=2;
+ for(unsigned i:{0u,2u}){
+  auto& step=track.steps[i];
+  step.enabled=true;
+  step.note=60;
+  step.chord[0]=64;
+  step.chord[1]=i?64:67;
+  step.chord[2]=71;
+  step.velocity=92;
+  step.gate=48;
+  step.probability=100;
+ }
+ auto& lock=track.steps[2].locks[0];
+ lock.id=1;
+ lock.value=.12f;
+ lock.enabled=true;
+ auto render=[&](bool general){
+  project->macros[0].active=general;
+  auto engine=std::make_unique<Engine>(48000);
+  assert(engine->stage_project(*project));
+  float pcm[2]{};
+  engine->render(pcm,0);
+  assert(engine->submit({CommandType::Start,0,0,0}));
+  std::vector<float> samples(2*14400);
+  std::vector<uint64_t> notes;
+  for(unsigned i=0;i<14400;i+=24){
+   engine->render(samples.data()+2*i,24);
+   EngineEvent ev;
+   while(engine->pop_event(ev))
+    if(ev.type==EngineEventType::Note)notes.push_back((ev.sample<<8)|ev.value);
+  }
+  assert(notes.size()==11);
+  assert(engine->native_active_mask()==1 && !engine->native_refused_mask());
+  bool audible=false;
+  for(float x:samples)audible|=std::fabs(x)>.00001f;
+  assert(audible);
+  return std::make_pair(samples,notes);
+ };
+ auto fast=render(false);
+ auto general=render(true);
+ assert(fast==general);
+}
+
 int main(){
+ compare_chord_paths();
  silent_external_input();
  independent_resonators();
  auto project=std::make_unique<ProjectState>();auto engine=std::make_unique<Engine>(48000);

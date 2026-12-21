@@ -46,7 +46,38 @@ static void check_internal_bus_frames(){
   bus->finish_live_record();dry->finish_live_record();
  }
 }
+// Exercise every scheduling offset with a non-silent input. In particular,
+// sample 24 publishes the first downsampling window even without a helper.
+static void check_cached_frames(){
+ auto reference=std::make_unique<TextureVoice>();
+ auto cached=std::make_unique<TextureVoice>();
+ TextureState patch;
+ patch.values[6]=0;
+ for(unsigned track=0;track<16;++track){
+  for(auto* v:{reference.get(),cached.get()}){
+   v->assign_track(track);
+   assert(v->stage_layout(0,0));
+   v->accept_layout(777,track);
+  }
+  unsigned copies=0;
+  float peak=0;
+  for(unsigned frame=0;frame<1024;++frame){
+   TextureStereo input{float(int(frame%61)-30)*.02f,float(int(frame%73)-36)*.01f};
+   if(frame==97 || frame==432){reference->trigger();cached->trigger();}
+   float al,ar,bl,br;
+   reference->next(patch.values,input.l,input.r,al,ar);
+   if(cached->exchange_cached(input,bl,br))++copies;
+   else cached->next(patch.values,input.l,input.r,bl,br);
+   assert(al==bl && ar==br);
+   assert(reference->boundary()==cached->boundary());
+   peak=fmaxf(peak,fabsf(al));
+  }
+  assert(copies>800 && peak>.01f);
+ }
+}
+
 int main(int argc,char** argv){
+ check_cached_frames();
  bool state_only=argc==2 && !std::strcmp(argv[1],"--state-only");assert(argc==1 || state_only);
  auto project=std::make_unique<ProjectState>();auto engine=std::make_unique<Engine>(48000);
  auto reference=std::make_unique<TextureVoice>();float main[96]{},input[96]{};double maximum=0;float peak=0;

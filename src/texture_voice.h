@@ -121,6 +121,18 @@ public:
  void reseed(uint32_t seed){if(pending_)seed_=seed;else dsp_.reseed(seed);}
  void trigger(){prepare();strum_=true;}
  bool boundary()const{return position_==0;}
+ // Only copy audio between the half-block, FIR and processor boundaries.
+ // All other samples must pass through next(), including initial offsets.
+ bool exchange_cached(const TextureStereo& input,float& left,float& right){
+  const unsigned pos=position_;
+  if(pos==0 || pos==23 || pos==24 || pos>=46 || pos+1==finish_at_)return false;
+  const unsigned index=pos<24?pos:pos-24;
+  left=output_[index].l;
+  right=output_[index].r;
+  input_[index]=input;
+  position_=pos+1;
+  return true;
+ }
  bool frozen()const{return !pending_ && dsp_.frozen();}
  void next(const float* parameters,float in_l,float in_r,float& l,float& r,
            RenderBundleSlot* helper=nullptr,uint64_t sample_clock=0,TextureInputs* inputs=nullptr,unsigned source=0){

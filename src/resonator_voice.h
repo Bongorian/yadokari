@@ -12,6 +12,12 @@ public:
  void reseed(uint32_t seed){if(pending_)seed_=seed;else dsp_.reseed(seed);}
  bool can_trigger()const{return pending_ || count_<16;}
  bool trigger(float note){if(pending_)init(seed_);if(count_==16){++dropped_;return false;}notes_[(head_+count_)&15]=note;++count_;active_=true;return true;}
+ // A note queued during playback cannot alter the already rendered block.
+ bool take_cached(float& left,float& right){
+  if(position_>=24)return false;
+  left=left_[position_];right=right_[position_++];
+  return true;
+ }
  bool boundary()const{return position_==24;}
  unsigned dropped()const{return dropped_;}
  void next(const float* p,float bend,float& left,float& right){
