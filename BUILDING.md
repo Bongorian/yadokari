@@ -41,7 +41,7 @@ factory preset and kit mount gate in an empty `BOOT_OUTPUT_DIR`.
 
 Both board builds apply the ordered [common Circle patches](scripts/apply-circle-common.sh). Board memory settings and Pi 5 controller changes remain in their board scripts. Circle cache keys include the common script and all patch inputs.
 
-CI partitions the prerequisites of `test-all` across four ARM64 runners. Each runner runs six make jobs inside the pinned container. Run a single partition locally with the same locked toolchain using
+CI partitions the prerequisites of `test-all` across four ARM64 runners. Each runner checks one wavetable bank and runs up to six make jobs inside the pinned container. A local `make test` runs the four banks in sequence because each bank already uses four OpenMP threads. Run a single partition locally with the same locked toolchain using
 
 ```sh
 scripts/ci-test.sh CXX=g++-13 TEST_JOBS=6 "TEST_TARGETS=$(python3 scripts/ci-shard.py 0 4)"

@@ -240,11 +240,16 @@ static void extended_sweep(){
 
 int main(int argc,char** argv){
  assert(prepare_wavetable_bank());
- if(argc==2 && std::strcmp(argv[1],"--tables")==0){
+ const bool all_tables=argc==2 && std::strcmp(argv[1],"--tables")==0;
+ if(all_tables || (argc==3 && std::strcmp(argv[1],"--table")==0)){
+  if(!all_tables && (std::strlen(argv[2])!=1 || argv[2][0]<'1' || argv[2][0]>'3'))return 2;
   auto imported=read_wavetable_asset(dsp_wavetable_fixture());assert(imported.frames==2);
   unsigned failures=0;
-  for(auto table:{factory_wavetable(1),factory_wavetable(2),static_cast<const WavetableBankView*>(&imported)}){
-   bank=table;
+  const WavetableBankView* tables[]={factory_wavetable(1),factory_wavetable(2),&imported};
+  for(unsigned i=0;i<3;++i){
+   if(!all_tables && i!=unsigned(argv[2][0]-'1'))continue;
+   bank=tables[i];
+   assert(bank);
    failures+=moving_matrix();
    extended_sweep();
   }

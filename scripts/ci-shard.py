@@ -14,8 +14,21 @@ if not 0 <= args.index < args.count:
 graph = subprocess.run(['make', '-qp', 'test-all'], text=True, stdout=subprocess.PIPE)
 if graph.returncode not in (0, 1):
     raise SystemExit(graph.returncode)
-line, = [line for line in graph.stdout.splitlines() if line.startswith('test-all:')]
-targets = list(dict.fromkeys(line.split()[1:]))
-if len(targets) < args.count or not all(re.fullmatch(r'[a-zA-Z0-9_-]+', t) for t in targets):
-    raise SystemExit('Unexpected make test-all prerequisites')
-print(*targets[args.index::args.count])
+
+def prerequisites(target):
+    line, = [line for line in graph.stdout.splitlines() if line.startswith(target + ':')]
+    names = list(dict.fromkeys(line.split()[1:]))
+    if not names or not all(re.fullmatch(r'[a-zA-Z0-9_-]+', t) for t in names):
+        raise SystemExit(f'Unexpected make {target} prerequisites')
+    return names
+
+
+targets = prerequisites('test-all')
+# Every wavetable bank runs a full spectral sweep. Balance these separately
+# so a change to the rest of the test list cannot put them on one runner.
+wave = 'test-run-wavetable-alias'
+banks = prerequisites('ci-wavetable-banks')
+if wave not in targets or len(targets) < args.count or set(targets).intersection(banks):
+    raise SystemExit('Invalid test partition')
+assigned = [name for name in targets[args.index::args.count] if name != wave]
+print(*banks[args.index::args.count], *assigned)
