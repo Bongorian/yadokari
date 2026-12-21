@@ -259,6 +259,9 @@ void Engine::refresh_kit_targets(unsigned t,Voice& v,const ConstTrackView& sourc
  resolve_kit_targets(*project_,source,t,v.kit_pad,controls,v.kit_hit_locks,v.kit_insert_target,v.kit_mix_target);
 }
 void Engine::refresh_parameters(unsigned t,const StepState* step) {
+ // Any direct edit invalidates the last grid resolution. Only a completed
+ // refresh_parameters_step may mark the cached targets valid again.
+ runtime_[t].step_fp_valid=false;
  const ConstTrackView state=track(t);auto& r=runtime_[t];ModRuntime mod=mod_runtime(t);if(step)for(unsigned i=0;i<kLocks;++i)r.active_locks[i]=step->locks[i];
  // A bounded dry overdub assumes an unchanged, full-length source at unity
  // pitch/speed. Check resolved layers on the audio owner, so a change that

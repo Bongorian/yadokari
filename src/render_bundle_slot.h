@@ -54,7 +54,7 @@ struct RenderBundleJob {
 struct BundleCounts {
  uint64_t fir_adopted=0,fir_late=0,up_adopted=0,up_late=0,second_down_adopted=0,second_down_late=0,submitted=0,adopted_subblocks=0,adopted_samples=0,late=0,invalidated=0,replayed_samples=0,checked=0,mismatch=0;
 };
-// Worker entry point (engine_synth.cpp): renders one sub-block of the job
+// Worker entry point (engine_bundles.cpp): renders one sub-block of the job
 // into out/env, checkpoints the private state, publishes progress.
 // Returns false when the job has no sub-blocks left.
 bool render_bundle_job(RenderBundleJob& job);

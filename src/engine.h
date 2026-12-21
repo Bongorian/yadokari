@@ -389,6 +389,30 @@ private:
  };
  TrackView& track(unsigned t) { return track_views_.at(runtime_[t].pattern,t); }
  TrackView& edit_track(const CommandState& c) { return track_views_.at(c.pattern<kPatterns?c.pattern:runtime_[c.track].pattern,c.track); }
+ void prepare_render_control(size_t frames,unsigned& attacks,bool& snapshot_applied);
+ void publish_visual_sample(uint64_t clock_period);
+ void command_local_pad(const CommandState& c,TrackView& state);
+ void command_trigger(const CommandState& c,TrackView& state);
+ void command_note_off(const CommandState& c,TrackView& state);
+ void command_midi_input(const CommandState& c,TrackView& state);
+ void command_apply_snapshot();
+ void command_apply_pattern(const CommandState& c);
+ void command_set_audio_lane(const CommandState& c);
+ void command_apply_block_edit(const CommandState& c);
+ void command_start(const CommandState& c);
+ void command_stop(const CommandState& c);
+ void command_panic();
+ void command_continue(const CommandState& c);
+ void command_reset_live();
+ void command_set_instrument(const CommandState& c,TrackView& state);
+ void command_set_sample(const CommandState& c,TrackView& state);
+ void command_set_kit_pad(const CommandState& c,TrackView& state);
+ void command_set_parameter(const CommandState& c,TrackView& state);
+ void command_apply_sound(const CommandState& c,TrackView& state,const SoundState& command_sound);
+ void command_set_sound(const CommandState& c,const SoundState& command_sound);
+ void command_register_preset(const CommandState& c,TrackView& state,const SoundState& command_sound);
+ void command_toggle_twin(const CommandState& c);
+ void command_install_twin();
  void command(const CommandState& c,const SoundState* sound=nullptr);
  void prepare_poly_plaits(unsigned slot);
  AudioRenderSlot* audio_render_slot_=nullptr;

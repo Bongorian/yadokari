@@ -102,25 +102,6 @@ void Engine::record_note(unsigned t,unsigned note,unsigned velocity,unsigned cha
 void Engine::finish_recorded_note(unsigned t,unsigned note,unsigned channel){finish_retro(t,note,channel);for(auto& held:recorded_held_)if(held.id && held.track==t && held.note==note && held.channel==channel){const auto gate=gate_units(sample_count_-held.start,held.period);event(EngineEventType::RecordedGate,held.track,held.step,held.pattern,uint16_t(gate),0,0,held.id,held.pattern_revision,recording_take_);held.id=0;}}
 void Engine::finish_recorded_channel(unsigned t,unsigned channel){finish_retro(t,128,channel);for(auto& held:recorded_held_)if(held.id && held.track==t && held.channel==channel)finish_recorded_note(t,held.note,channel);}
 void Engine::finish_recorded_all(bool emit){for(auto& held:recorded_held_)if(held.id){if(emit)finish_recorded_note(held.track,held.note,held.channel);else held.id=0;}}
-bool Engine::refresh_parameters_step(unsigned t,const StepState* step) {
- auto& r=runtime_[t];const auto& state=track(t);
- bool gesture_live=gesture_overlay_.count || gesture_overlay_.morph_active;for(bool b:gesture_overlay_.macro_active)gesture_live=gesture_live||b;
- auto apply=[&](){
-  if(!step)for(auto& lock:r.active_locks)lock.enabled=false;
-  refresh_parameters(t,step);
- };
- if(gesture_live || control_refresh_mask_){
-  // A live edit replaces active_locks even when we skip the fingerprint.
-  r.step_fp_valid=false;
-  apply();return true;
- }
- uint64_t h=1469598103934665603ULL;auto mix=[&](uint64_t v){h^=v;h*=1099511628211ULL;};auto mixf=[&](float f){uint32_t u;__builtin_memcpy(&u,&f,4);mix(u);};
- mix(cc_generation_);mix(r.pattern);mix(r.automation_cell);mix(r.automation_live?1:0);mix(control_all_?1:0);mix(control_all_id_);mixf(control_all_delta_);mix(project_->morph_enabled?1:0);mixf(project_->morph_position);mix(state.pitch_bend);mix(state.pressure);
- if(step)for(unsigned i=0;i<kLocks;++i){const auto& l=step->locks[i];mix(l.id);mix(l.enabled?1:0);mixf(l.value);}else mix(0x9e3779b97f4a7c15ULL);
- if(r.step_fp_valid && h==r.step_fp)return false;
- apply();
- r.step_fp=h;r.step_fp_valid=true;return true;
-}
 bool Engine::freeze_capture_begin(unsigned t,uint32_t maximum){return capture_buffer_begin(t,maximum,false);}
 bool Engine::twin_capture_begin(unsigned t,unsigned note,unsigned velocity,unsigned hold,unsigned maximum,bool prepare,bool first){
  if(t>=kTracks || note>127 || !velocity || velocity>127 || hold<10 || hold>4000 || maximum<hold || maximum>10000 || live_record_state())return false;

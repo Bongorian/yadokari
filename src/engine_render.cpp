@@ -6,83 +6,14 @@
 #include "instrument_math.h"
 #include <math.h>
 namespace groove {
-// A captured ring starts at the same cursor as the live buffer. Copy the
-// two contiguous spans instead of wrapping each sample separately.
-template<unsigned N>
-static void copy_visual_ring(float (&out)[N],const float (&ring)[N],unsigned cursor){
- const unsigned start=cursor%N;
- __builtin_memcpy(out,ring+start,(N-start)*sizeof(float));
- if(start)__builtin_memcpy(out+N-start,ring,start*sizeof(float));
-}
-
 void Engine::render_ports(float* output,float* cue,const float* input,size_t frames) {
  if(!output) return;
  if(talk_guard_active_ && !chimera_capacity(0))chimera_load_dirty_=true;
  dsp_profile_.block_begin();render_audit_.generation(generation_);if(render_audit_.clock())event_work_={};
  auto profile_clock=stage_profile_.sample();uint32_t profile_mark=profile_clock?profile_clock():0,profile_control=0,profile_events=0,profile_tracks=0,profile_output=0;
- // Retire queued note-offs before accepting new notes on the same channel.
- for(auto& pad:local_midi_)for(auto& n:pad)if(n.held && n.releasing && midi(uint8_t(0x80|n.channel),n.note,0))n.held=false;
- for(unsigned t=0;t<16;++t)if(pending_midi_off_&(1u<<t))note_off_main(t);
- for(uint32_t mask=poly_active_;mask;mask&=mask-1){
-  auto& p=poly_voices_[__builtin_ctz(mask)];
-  if(p.pending)release_poly(p);
- }
- bool score_changed=chimera_speech_.consume();
- bool launched=false;
  unsigned attacks=0;
- bool timing_changed=score_changed,snapshot_applied=false; for(unsigned n=0;n<255;++n){const CommandState* front=commands_->peek_front();if(!front)break;
-  // A browser audition has no musical timestamp. Give a same-block scene
-  // launch the worker quantum, provided no other queued control would wait.
-  // This defers the lone preview by at most one millisecond.
-  if(launched && frames && frames<=rate_/1000 && front->type==CommandType::PreviewPreset && commands_->front_is_last())break;
-  if(front->type==CommandType::Trigger || front->type==CommandType::LocalPad ||
-     (front->type==CommandType::MidiInput && (front->value&0xf0)==0x90 && front->scalar>0))++attacks;
-  launched|=front->type==CommandType::LaunchScene && !front->step;
-  const SoundState* payload=nullptr;if(carries_sound(front->type)){if(!sound_commands_->pop(*sound_command_consumer_)){__atomic_store_n(&project_event_loss_,1,__ATOMIC_RELEASE);commands_->pop_advance();continue;}payload=sound_command_consumer_;}if(front->restore_morph && !morph_commands_->pop(*morph_command_consumer_)){__atomic_store_n(&project_event_loss_,1,__ATOMIC_RELEASE);commands_->pop_advance();continue;}snapshot_applied|=front->type==CommandType::ApplySnapshot;auto audit_at=render_audit_.command_begin();command(*front,payload);render_audit_.command_end(audit_at,unsigned(front->type),front->track);commands_->pop_advance();timing_changed=true;}
- if(__atomic_exchange_n(&stop_requested_,0,__ATOMIC_ACQUIRE)){command({CommandType::Stop,0,0,0});timing_changed=true;}
- if(__atomic_exchange_n(&panic_requested_,0,__ATOMIC_ACQUIRE)){auto audit_at=render_audit_.command_begin();command({CommandType::Panic,0,0,0});render_audit_.command_end(audit_at,unsigned(CommandType::Panic),0);timing_changed=true;}
- if(stem_start_pending_ || stems_.running())stems_.check_cancel();
- consume_freeze_capture();
- // A reconnect snapshot must not echo a slave clock. In master mode reserve
- // the complete SPP/Continue pair before sending either part.
- if(transport_resend_){if(external_clock_)transport_resend_=false;else if(midi_events_.free_space()>=(playing_?2u:1u)){if(playing_){midi(0xf2,uint8_t(song_position_&127),uint8_t(song_position_>>7));midi(0xfb,0,0,1);}else midi(0xfc,0,0,1);transport_resend_=false;}}
- // Cache rational periods and deadlines at the control boundary rather than
- // performing sixteen 64-bit divisions at every audio sample.
- // A strip sweep can queue many positions before one audio callback. Apply
- // only the latest position and spread target recomputation across callbacks.
- // WT reads its scoped matrix at each 32-sample voice boundary. Scheduling
- // track mixer, MIDI and insert refreshes for the same routes duplicates work.
- for(const auto& macro:project_->macros)if(macro.active)for(const auto& route:macro.routes){
-  if(!route.enabled || route.source==ModSource::Macro)continue;
-  if(engine_target(route.parameter) && target_engine(route.parameter)==Instrument::Wavetable)continue;
-  control_refresh_mask_|=route.tracks;
- }
- for(unsigned t=0;t<kTracks;++t){
-  const auto& state=track(t);const auto& voice=voices_[t];
-  if((state.mod_routes.count && state.instrument!=Instrument::Wavetable) ||
-     (voice.sound_locked && voice.locked_routes.count && voice.instrument!=unsigned(Instrument::Wavetable)))
-   control_refresh_mask_|=uint16_t(1u<<t);
- }
- for(uint32_t mask=poly_active_;mask;mask&=mask-1){
-  const auto& slot=poly_voices_[__builtin_ctz(mask)];
-  if(slot.voice.sound_locked && slot.voice.locked_routes.count && slot.voice.instrument!=unsigned(Instrument::Wavetable))
-   control_refresh_mask_|=uint16_t(1u<<slot.owner);
- }
- if(scene_blend_.duration)update_scene_blend();
- for(unsigned budget=0;budget<2 && control_refresh_mask_;++budget){
-  unsigned t=control_refresh_cursor_;
-  while(!(control_refresh_mask_&(1u<<t)))t=(t+1)&15;
-  control_refresh_cursor_=uint8_t((t+1)&15);
-  control_refresh_mask_&=uint16_t(~(1u<<t));refresh_parameters(t);
- }
- for(unsigned t=0;t<16;++t){if(timing_changed)update_timing(t);refresh_cc(t);if((expression_resend_mask_&(1u<<t)) && refresh_expression(t))expression_resend_mask_&=uint16_t(~(1u<<t));}
- // Step and explicit parameter changes already refresh effects at their
- // boundary. A 200 Hz pass is sufficient for continuous morph targets.
- if(sample_count_>=effects_refresh_due_){refresh_effects();effects_refresh_due_=sample_count_+rate_/200;}
- for(unsigned ch=0;ch<16;++ch)if(panic_channels_&(1u<<ch)){if(!midi(uint8_t(0xb0|ch),120,0))break;panic_channels_&=uint16_t(~(1u<<ch));}
- if(__atomic_load_n(&capture_state_,__ATOMIC_ACQUIRE)==1) {
-  capture_frozen_=capture_active_;capture_active_^=1;captures_[capture_active_].reset();__atomic_store_n(&capture_state_,2,__ATOMIC_RELEASE);event(EngineEventType::CaptureReady,0,0);
- }
+ bool snapshot_applied=false;
+ prepare_render_control(frames,attacks,snapshot_applied);
  const uint8_t* group_for=group_routing_cache_.resolve(project_->routing.groups);
  refresh_group_work_mask();
  const unsigned capture_track_index=capture_track(project_->routing.capture_bus),capture_tap=capture_track_tap(project_->routing.capture_bus),record_track_index=capture_track(live_record_source_),record_tap=capture_track_tap(live_record_source_);
@@ -454,59 +385,7 @@ void Engine::render_ports(float* output,float* cue,const float* input,size_t fra
   if(stems_.running())stems_.frame(group_l,group_r,group_gain_,stem_direct_l,stem_direct_r,
       returns_l-stem_dry_l,returns_r-stem_dry_r,left,right);
   ++sample_count_;}
-  // Spread visual preparation across samples so a 125 us USB audio callback
-  // never has to build all 16 tracks in one burst. A project replacement
-  // invalidates any in-progress snapshot before it can reach the UI.
-  if(visual_build_ && visual_build_->generation!=generation_)visual_build_=nullptr;
-  // Build directly in the unpublished producer slot. Cancelling a
-  // partial frame leaves the write cursor untouched for the next build.
-  if(!visual_build_ && sample_count_>=visual_next_){
-   visual_build_=visual_frames_.push_begin();
-   if(!visual_build_)visual_next_=sample_count_+rate_/1000;
-   else{
-   visual_next_=sample_count_+rate_/20;
-   auto& frame=*visual_build_;
-   // Pin each target to one row even if the UI changes focus mid-build.
-   for(unsigned n=0;n<8;++n)
-    frame.controls_target[n]=__atomic_load_n(&visual_control_request_[n],__ATOMIC_RELAXED);
-   frame.blend_scene=uint8_t(scene_blend_.slot);frame.blend_amount=scene_blend_.position;frame.blend_running=scene_blend_.duration!=0;
-   frame.stereo=stereo_energy_;stereo_energy_={};
-   frame.chimera={};
-   frame.preview_ticket=preview_ticket_;frame.preview_position=preview_.normalized_position();frame.preview_active=preview_.active();frame.delay_input=visual_delay_input_;visual_delay_input_=0;frame.sample=sample_count_;frame.taps.sample=sample_count_;frame.taps.generation=generation_;frame.taps.track=visual_tap_track_;frame.taps.source=visual_tap_source_;frame.taps.rate=rate_;frame.limiter_main=visual_limit_main_;frame.limiter_cue=visual_limit_cue_;frame.invalid_audio=visual_invalid_audio_;frame.generation=generation_;frame.rate=rate_;for(unsigned e=0;e<13;++e){frame.effects[e]=effects_current_[e];frame.effects_origin[e]=effects_origin_[e];}frame.compressor_reduction=compressor_.reduction();frame.compressor_input=compressor_.detector();frame.performance_fx_phase=performance_fx_.visual_phase();frame.performance_fx_actual_mode=uint8_t(performance_fx_.visual_mode());for(unsigned t=0;t<16;++t){for(unsigned i=0;i<7;++i)frame.track_compressor[t][i]=runtime_[t].compressor_current[i];frame.track_compressor_reduction[t]=track_compressors_[t].reduction();frame.track_compressor_input[t]=track_compressors_[t].detector();}frame.gesture_phase=float(gesture_phase_)/(uint64_t(rate_)*60*project_->gesture.ticks);frame.gesture_morph=gesture_overlay_.morph_active;frame.morph_position=gesture_overlay_.morph_active?gesture_overlay_.morph:project_->morph_position;for(unsigned m=0;m<8;++m){frame.macro_active[m]=gesture_overlay_.macro_active[m];frame.macro_value[m]=gesture_overlay_.macro_active[m]?gesture_overlay_.macros[m]:project_->macros[m].value;}frame.playing=playing_;frame.performance_fx_pending=performance_fx_quantize_pending_!=0;frame.performance_fx_mode=uint8_t(performance_fx_applied_);frame.performance_fx_amount=performance_fx_manual_mode_==PerformanceFx::Off?performance_fx_auto_amount_:performance_fx_manual_amount_;frame.song_position=song_position_;frame.input_peak=visual_input_peak_;for(unsigned n=0;n<2;++n){frame.input_lr[n]=input_peaks_[n];input_peaks_[n]=0;}copy_visual_ring(frame.tuner_samples,tuner_ring_,tuner_write_);frame.cue_peak=visual_cue_peak_;visual_input_peak_=visual_cue_peak_=0;frame.master_peak=visual_master_peak_;visual_master_peak_=0;copy_visual_ring(frame.master_wave,visual_master_wave_,unsigned(sample_count_));copy_visual_ring(frame.record_wave,record_wave_,record_write_);frame.record_write=record_write_;frame.record_columns=record_columns_total_;{unsigned rs=__atomic_load_n(&live_record_state_,__ATOMIC_RELAXED);frame.record_active=rs==2 || rs==5;frame.song_section=song_section_;frame.song_bar=song_bars_;frame.song_bars=song_section_bars_;frame.song_tick=song_elapsed_ticks_;frame.song_ticks=song_duration_ticks_;frame.song_snapshot=song_snapshot_;frame.song_muted=song_mute_mask_;frame.song_solo=snapshot_solo_;frame.song_active=playing_ && !scene_take_.active() && project_->song.enabled && project_->song.length && !song_finished_;}frame.beat=float(bar_phase_%(clock_period*4))/float(clock_period*4);frame.bar_phase=float(bar_phase_%(clock_period*16))/float(clock_period*16);
-   visual_build_track_=0;
-   present_chimera(frame);
-   }
-  }
-  // A Pi 4 USB worker renders 24 frames at a time. Space track rows so
-  // that one block cannot inherit the entire 20 Hz display update. The
-  // 32-sample tap chunks advance faster than the live ring writer.
-  if(visual_build_ && (hardware::active_profile.board!=hardware::Board::Pi4B ||
-      sample_count_-visual_build_->sample>=visual_build_track_*16u)){
-   auto audit_visual_clock=render_audit_.clock();unsigned audit_visual_at=audit_visual_clock?audit_visual_clock():0;
-   auto visual_clock=dsp_profile_.control_clock();unsigned visual_started=visual_clock?visual_clock():0;
-   auto& frame=*visual_build_;
-   unsigned t=visual_build_track_++;for(unsigned tap=0;tap<3;++tap)for(unsigned n=0;n<32;++n)frame.taps.pcm[tap][t*32+n]=visual_taps_[tap][(frame.taps.sample+t*32+n)&511];frame.multitimbral=multitimbral_;frame.module_reason[t]=module_reason_[t];frame.module_slot[t]=module_slot_[t];frame.attached_instrument[t]=uint8_t(track(t).instrument);frame.layer_failure[t]=layer_failure_[t];{auto& r=runtime_[t];const bool plain=unmodulated_track(t);ModRuntime mod=plain?ModRuntime{}:mod_runtime(t);Voice* display_voice=&voices_[t];if(live_poly_capable(track(t).instrument)){uint64_t newest=0;bool found=false;for(unsigned mask=poly_track_mask_[t];mask;mask&=mask-1){auto& poly=poly_voices_[unsigned(__builtin_ctz(mask))];if(poly.owner==t && ((poly.voice.instrument==unsigned(Instrument::Sampler) && poly.voice.sampler.active()) || (poly.voice.instrument!=unsigned(Instrument::Sampler) && poly.voice.env>=0.00001f)) && (!found || poly.age>=newest)){display_voice=&poly.voice;newest=poly.age;found=true;}}}auto& v=*display_voice;for(unsigned i=0;i<7;++i){const auto target=engine_target(Instrument::Sampler,i);const float base=v.sound_locked?v.locked_sample_parameters[i]:track(t).sample_edit.*sample_parameter_member(i);frame.sample_values[t][i]=plain?clamp_target(target,base):resolve_target_value(*project_,track(t),t,target,base,r.active_locks,unsigned(r.automation_cell),control_all_,control_all_id_,control_all_delta_,r.automation_live,&gesture_overlay_,r.pattern,nullptr,&mod).value;}for(unsigned i=0;i<8;++i)frame.track_insert[t][i]=r.insert[i/4].idle()?r.insert_target[i]:r.insert_current[i];frame.reverb_send[t]=r.current[kReverbSmoother];for(unsigned n=0;n<6;++n){frame.node_activity[t][n]=t==visual_tap_track_?visual_nodes_[n]:0;if(t==visual_tap_track_)visual_nodes_[n]=0;}frame.peak[t]=visual_peak_[t];visual_peak_[t]=0;frame.envelope[t]=v.env;publish_voice_visual(frame,t,v);v.wavetable.visual_controls(frame.wavetable_controls[t]);v.additive.spectrum(frame.harmonics[t]);frame.wavetable_position[t]=v.wavetable.position();frame.wavetable_phase[t]=v.wavetable.scan_phase();for(unsigned slot=0;slot<2;++slot){r.insert[slot].vocoder_levels(frame.vocoder_bands[t][slot]);frame.insert_activity[t][slot]=r.insert[slot].activity();if(t<8){group_inserts_[t][slot].vocoder_levels(frame.group_vocoder_bands[t][slot]);frame.group_insert_activity[t][slot]=group_inserts_[t][slot].activity();}}frame.pitch_bend[t]=r.expression_bend;frame.expression_pressure[t]=uint8_t(r.pressure_target*127+0.5f);frame.expression_pattern[t]=r.pattern;frame.pressure_depth[t]=r.pressure_depth;frame.lfo_phase[t]=r.lfo_phase;frame.lfo_synced[t]=r.tempo_lfo.active;frame.lfo_division[t]=r.tempo_lfo.division;frame.sample_position[t]=v.sample_origin+v.sampler.normalized_position()*v.sample_extent;frame.sample_slot[t]=v.sample_slot;frame.sample_active[t]=v.sampler.active();for(unsigned lane=0;lane<6;++lane)frame.lanes[t][lane]=creative_[t].lanes[lane];frame.creative_position[t]=creative_[t].position;frame.creative_second[t]=creative_[t].second_position;frame.gene_size[t]=creative_[t].grain;for(unsigned b=0;b<16;++b)frame.spectrum[t][b]=creative_[t].spectrum[b];frame.texture_frozen[t]=textures_ && textures_[t].frozen();frame.note[t]=v.note;frame.instrument[t]=v.instrument;frame.pattern[t]=v.source_pattern;frame.model[t]=v.model;for(unsigned p=0;p<5;++p)frame.parameters[t][p]=v.parameters[p];for(unsigned p=0;p<8;++p){frame.track_parameters[t][p]=r.current[p];frame.sources[t][p]=plain?0:uint8_t(resolve_parameter(*project_,track(t),t,uint16_t(p+1),r.active_locks,unsigned(r.automation_cell),control_all_,control_all_id_,control_all_delta_,nullptr,r.automation_live,&gesture_overlay_,r.pattern,nullptr,nullptr,&mod).sources);}for(unsigned i=0;i<8;++i){const uint32_t key=frame.controls_target[i];if((key>>16)==t){uint16_t target=uint16_t(key);if(target>=384 && target<472){
-     unsigned g=target<448?group_fx_group(target):target<464?(target-448)/2:target-464;
-     unsigned field=target<448?group_fx_field(target):target<464?8+(target-448)%2:10;
-     frame.controls_value[i]=group_fx_target_[g][field];frame.controls_origin[i]=group_origin_[target-384];
-    }else if(target==472 || target==473){
-     const bool manual=performance_fx_manual_mode_!=PerformanceFx::Off;
-     frame.controls_origin[i]=playing_ && !manual?performance_fx_origin_[target-472]:ControlOrigin{};
-     frame.controls_value[i]=target==472?float(performance_fx_applied_):
-         manual?performance_fx_manual_amount_:playing_?performance_fx_auto_amount_:parameter_base(*project_,track(t),target);
-    }else{
-     auto resolved=target?resolve_parameter(*project_,track(t),t,target,r.active_locks,unsigned(r.automation_cell),control_all_,control_all_id_,control_all_delta_,nullptr,r.automation_live,&gesture_overlay_,r.pattern,nullptr,nullptr,&mod):ParameterValue{};
-     frame.controls_value[i]=resolved.value;frame.controls_origin[i]={uint8_t(resolved.sources),r.last_step,uint8_t(t)};
-    }}}
-   copy_visual_ring(frame.waveform[t],visual_wave_[t],unsigned(sample_count_));}
-   if(visual_build_track_==16){
-   visual_frames_.push_commit();
-    visual_limit_main_=visual_limit_cue_=0;visual_invalid_audio_=false;
-    visual_build_=nullptr;
-   }
-   if(visual_clock){dsp_profile_.visual_work(visual_clock()-visual_started);}
-   if(audit_visual_clock){render_audit_.visual(audit_visual_clock()-audit_visual_at);}
-  }
+  publish_visual_sample(clock_period);
   if(profile_clock){uint32_t now=profile_clock();profile_output+=now-profile_mark;profile_mark=now;}
 #if GROOVE_DETAILED_RENDER_ATTRIBUTION
   render_audit_.cut(2);
@@ -534,42 +413,5 @@ void Engine::render_ports(float* output,float* cue,const float* input,size_t fra
  render_audit_.finish(generation_);
 }
 
-// Prepare only immutable notification values. The track mount and every audible
-// action remain at the original sample; one unpublished 16KiB span is the limit.
-void Engine::prepare_sound_payloads(){
- if(!attached_payload_)return;
- if(sound_payload_plan_dirty_){
-  uint16_t wanted[48];unsigned count=0;const auto& song=project_->song;
-  unsigned next=0;if(playing_ && !song_armed_){next=song_section_+1;if(next>=song.length)next=song.loop?0:song_section_;}
-  for(unsigned t=0;t<16;++t){const auto& twin=project_->twins[t];if((twin_pending_&(1u<<t)) && twin.prepared())wanted[count++]=twin.active?twin.source:twin.sampled;unsigned slot=track_views_.at(runtime_[t].pattern,t).sound_override;if(slot<kPresetSlots)wanted[count++]=uint16_t(slot);
-   unsigned pattern=runtime_[t].pattern;
-   if(pending_pattern_[t]>=0)pattern=unsigned(pending_pattern_[t]);
-   else if(pending_scene_>=0)pattern=project_->scenes[unsigned(pending_scene_)].pattern_for_track[t];
-   else if(song.enabled && song.length && next<song.length){const auto& section=song.sections[next];pattern=section.ticks?section.patterns[t]:project_->scenes[section.scene].pattern_for_track[t];}
-   slot=track_views_.at(pattern,t).sound_override;if(slot<kPresetSlots)wanted[count++]=uint16_t(slot);
-  }
-  attached_payload_->request_prepare(wanted,count,sound_payload_epoch_);sound_payload_plan_dirty_=false;
- }
- attached_payload_->prepare_one(project_->sounds,sound_payload_epoch_);
-}
 
-// Canonical voice addresses remain stable; only typed private VA state is copied.
-// Cache an empty VA order until ownership/trigger/command changes. Populated
-// orders still rebuild every quantum, including naturally finished envelopes.
-void Engine::prepare_va_candidates(){
- if(!va_candidates_dirty_ && !va_candidate_count_)return;
- va_candidates_dirty_=false;va_candidate_count_=0;if(!va_helper_)return;
- for(unsigned t=0;t<16;++t){auto& v=voices_[t];if(!(audio_lane_mask_&(1u<<t)) && v.instrument==unsigned(Instrument::VirtualAnalog) && v.env>0)va_candidates_[va_candidate_count_++]={&v,t};
-  for(uint32_t mask=poly_track_mask_[t];mask;mask&=mask-1){auto& p=poly_voices_[unsigned(__builtin_ctz(mask))];if(!p.pending && p.owner<16 && p.voice.instrument==unsigned(Instrument::VirtualAnalog) && p.voice.env>0)va_candidates_[va_candidate_count_++]={&p.voice,16+unsigned(__builtin_ctz(mask))};}}
-}
-void Engine::dispatch_va_samples(){
- if(!va_helper_->begin(sample_count_,generation_))return;
- VaCandidate chosen[VaSampleSlot::capacity+3];unsigned count=0;
- for(unsigned n=va_candidate_count_;n && count<VaSampleSlot::capacity+3;){auto candidate=va_candidates_[--n];auto* v=candidate.voice;if(v->instrument==unsigned(Instrument::VirtualAnalog) && v->env>0 && !(bundle_tracking_ready_ && bundle_job_[candidate.key]>=0) && (!v->off_at || sample_count_<v->off_at) && VaSampleSlot::eligible(v->oscillator.dual))chosen[count++]=candidate;}
- count=VaSampleSlot::selected_count(count);
- // Give the helper the earliest of the selected late voices first. Mixing and
- // all FX stay in the canonical order, including Layer gains / pan and Kit FX.
- while(count){const auto c=chosen[--count];auto* v=c.voice;uint64_t age=c.key<16?0:poly_voices_[c.key-16].age;unsigned job=va_helper_->add(v,v->oscillator.dual,v->frequency,!v->released,age,c.key);if(job<VaSampleSlot::capacity){va_job_[c.key]=uint8_t(job);va_job_sample_[c.key]=sample_count_;}}
- va_helper_->publish();
-}
 }
