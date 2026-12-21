@@ -72,13 +72,62 @@ with tempfile.TemporaryDirectory() as directory:
 
 # Actual normal-mode Ethernet branch, with a diagnostics-only network stand-in.
 remote=(root/'firmware/update_runtime.cpp').read_text();begin=remote.index(' if(m_DiagnosticBusy)return false;',remote.index('bool CUpdateRuntime::Remote('));end=remote.index(' if((command==SerialCommand::Efficiency',begin)
+network=remote[remote.index('bool CUpdateRuntime::EnsureEthernet'):remote.index('// A single Circle network stack')]
 code=r'''
 #include <cassert>
 enum class SerialCommand {Ethernet,Other};
-struct CUpdateRuntime {bool m_DiagnosticBusy=false,m_Remote=true,m_Ready=true,m_Identity=true,m_Active=false,m_NetworkWifi=false;void* m_ControlListener=nullptr;bool upload=false;unsigned starts=0;void StartNetwork(bool wifi,bool diagnostics){assert(!wifi && diagnostics);++starts;m_ControlListener=this;}bool Remote(SerialCommand command){
+constexpr bool FALSE=false;
+constexpr unsigned NetDeviceTypeEthernet=0;
+struct CNetSubSystem {
+ static inline bool succeed=true;
+ static inline unsigned starts=0;
+ CNetSubSystem(void*,void*,void*,void*,const char*,unsigned){}
+ bool Initialize(bool){++starts;return succeed;}
+};
+struct CUpdateListener {
+ explicit CUpdateListener(CNetSubSystem*,unsigned=16700){}
+};
+struct CUpdateRuntime {
+ bool m_DiagnosticBusy=false,m_Remote=true,m_Ready=true,m_Identity=true,m_Active=false;
+ bool m_NetworkWifi=false,m_NetworkFailed=false,m_TrialFallback=false;
+ const char* m_Status=nullptr;
+ CNetSubSystem* m_Net=nullptr;
+ CUpdateListener *m_ControlListener=nullptr,*m_Listener=nullptr;
+ struct {bool receiving()const{return false;}} m_Manager;
+ ~CUpdateRuntime(){delete m_ControlListener;delete m_Listener;delete m_Net;}
+ bool EnsureEthernet(const char*);
+ void StartEthernet(bool diagnostics=false);
+ bool Remote(SerialCommand command){
 '''+remote[begin:end]+r'''
-return false;}};
-int main(){CUpdateRuntime r;assert(r.Remote(SerialCommand::Ethernet) && r.starts==1 && !r.upload);assert(r.Remote(SerialCommand::Ethernet) && !r.upload);for(unsigned reason=0;reason<6;++reason){CUpdateRuntime q;if(reason==0)q.m_DiagnosticBusy=true;if(reason==1)q.m_Remote=false;if(reason==2)q.m_Ready=false;if(reason==3)q.m_Identity=false;if(reason==4)q.m_Active=true;if(reason==5)q.m_NetworkWifi=true;assert(!q.Remote(SerialCommand::Ethernet) && !q.starts && !q.upload);}}
+ return false;
+ }
+};
+struct CTrialStatusListener { CTrialStatusListener(CNetSubSystem*,CUpdateRuntime*){} };
+'''+network+r'''
+int main(){
+ for(unsigned reason=0;reason<6;++reason){
+  CUpdateRuntime q;
+  if(reason==0)q.m_DiagnosticBusy=true;
+  if(reason==1)q.m_Remote=false;
+  if(reason==2)q.m_Ready=false;
+  if(reason==3)q.m_Identity=false;
+  if(reason==4)q.m_Active=true;
+  if(reason==5)q.m_NetworkWifi=true;
+  assert(!q.Remote(SerialCommand::Ethernet) && !q.m_Net && !q.m_Listener);
+ }
+ CUpdateRuntime failed;
+ CNetSubSystem::succeed=false;
+ assert(!failed.Remote(SerialCommand::Ethernet) && failed.m_NetworkFailed);
+ CNetSubSystem::succeed=true;
+ failed.StartEthernet();
+ assert(!failed.EnsureEthernet("files") && !failed.m_Listener && !failed.m_ControlListener);
+ assert(CNetSubSystem::starts==1);
+ CUpdateRuntime r;
+ assert(r.Remote(SerialCommand::Ethernet) && !r.m_Listener);
+ assert(r.Remote(SerialCommand::Ethernet) && !r.m_Listener);
+ r.StartEthernet();
+ assert(r.m_Listener && r.m_ControlListener && CNetSubSystem::starts==2);
+}
 '''
 with tempfile.TemporaryDirectory() as directory:
  p=pathlib.Path(directory)/'network.cpp';p.write_text(code);exe=p.with_suffix('');subprocess.run(['c++','-std=c++17','-O1','-fsanitize=address,undefined','-Wall','-Wextra','-Werror',str(p),'-o',str(exe)],check=True);subprocess.run([str(exe)],check=True)

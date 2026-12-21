@@ -11,7 +11,7 @@ with tempfile.TemporaryDirectory() as temp:
     script=p/'scripts'/'update-public-key.py';shutil.copyfile(root/'scripts'/'update-public-key.py',script)
     header=p/'firmware'/'update_key.h';key=p/'public';key.write_bytes(bytes(range(1,33)))
     env=os.environ.copy()
-    for name in ('UPDATE_PUBLIC_KEY','FIRMWARE_VERSION','ENABLE_UPDATE_WIFI'):env.pop(name,None)
+    for name in ('UPDATE_PUBLIC_KEY','FIRMWARE_VERSION'):env.pop(name,None)
     subprocess.run([sys.executable,str(script)],env=env,check=True,capture_output=True)
     assert '#define GROOVE_FW_VERSION 1' in header.read_text()
     env.update(UPDATE_PUBLIC_KEY=str(key),FIRMWARE_VERSION='125')

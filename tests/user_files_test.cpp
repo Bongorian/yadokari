@@ -1,7 +1,6 @@
 #include "user_files.h"
 #include "file_web.h"
 #include "file_http_header.h"
-#include "file_dhcp.h"
 #include "data_directories.h"
 #include "transfer_lifetime.h"
 #include "file_transfer_fixtures.h"
@@ -76,7 +75,7 @@ static bool replacement_recovery(){
  }
  return true;
 }
-static bool dhcp_and_directories(){uint8_t input[300]{},out[320]{};input[0]=input[1]=1;input[2]=6;input[4]=42;input[28]=0xaa;std::memcpy(input+236,"\x63\x82\x53\x63",4);input[240]=53;input[241]=1;input[242]=1;input[243]=255;FileDhcp dhcp;CHECK(dhcp.reply(input,sizeof input,out,sizeof out,0)==300 && out[0]==2 && out[4]==42 && out[16]==192 && out[19]==2 && out[242]==2);input[242]=3;CHECK(dhcp.reply(input,sizeof input,out,sizeof out,0)==300 && out[242]==5);input[239]=0;CHECK(!dhcp.reply(input,sizeof input,out,sizeof out,0));
+static bool directories(){
  Fixture f;CHECK(f.fs.directory("projects") && f.fs.directory("projects/mixed") && f.fs.write("projects/mixed/KeepName.wav",0,"abc",3,true));DataDirectoryReport report;CHECK(normalize_data_directories(f.fs,report) && report.complete && report.renamed==2 && f.fs.exists("PROJECTS/MIXED/KeepName.wav"));return true;
 }
-int main(){struct Test{const char* name;bool(*run)();};const Test tests[]={{"MGXC TYPE routing and byte-identical round trips",containers},{"WAV MIDI large SF2 and DX7 split",media},{"invalid input and good-file preservation",reject_and_keep},{"current references and path confinement",protection},{"busy disconnect storage corruption and expiry",cleanup},{"HTTP authentication cookies streaming headers and close",protocol},{"reserved SYX receive crash recovery",syx_receive_recovery},{"durable replacement crash and I/O boundary recovery",replacement_recovery},{"AP DHCP and directory-only normalization",dhcp_and_directories}};unsigned failed=0;for(const auto& test:tests){std::printf("START %s\n",test.name);std::fflush(stdout);bool ok=test.run();std::printf("%s %s\n",ok?"PASS":"FAIL",test.name);failed+=!ok;}return failed?1:0;}
+int main(){struct Test{const char* name;bool(*run)();};const Test tests[]={{"MGXC TYPE routing and byte-identical round trips",containers},{"WAV MIDI large SF2 and DX7 split",media},{"invalid input and good-file preservation",reject_and_keep},{"current references and path confinement",protection},{"busy disconnect storage corruption and expiry",cleanup},{"HTTP authentication cookies streaming headers and close",protocol},{"reserved SYX receive crash recovery",syx_receive_recovery},{"durable replacement crash and I/O boundary recovery",replacement_recovery},{"directory-only normalization",directories}};unsigned failed=0;for(const auto& test:tests){std::printf("START %s\n",test.name);std::fflush(stdout);bool ok=test.run();std::printf("%s %s\n",ok?"PASS":"FAIL",test.name);failed+=!ok;}return failed?1:0;}

@@ -2067,7 +2067,7 @@ test-run-py-catalog-environment:
 # Full-sweep immediate fixes: opaque container scopes and boundary invariants.
 build/test-review-wave2-codec: tests/review_wave2_codec_test.cpp tests/review_wave2_writer_fixtures.h $(DEMO_HEADERS) $(UI_BASE_ARCHIVE)
 	$(CXX) $(HOST_FLAGS) $(SAN) -O1 -Wall -Wextra -Werror -Wno-unused-parameter -Wno-unused-variable -Wno-unused-local-typedefs $< -o $@ $(UI_BASE_ARCHIVE)
-build/test-review-wave2-edges: tests/review_wave2_edges_test.cpp src/file_dhcp.h platform/desktop/file_access.h $(DEMO_HEADERS) $(UI_BASE_ARCHIVE)
+build/test-review-wave2-edges: tests/review_wave2_edges_test.cpp platform/desktop/file_access.h $(DEMO_HEADERS) $(UI_BASE_ARCHIVE)
 	$(CXX) $(HOST_FLAGS) $(SAN) -O1 -Wall -Wextra -Werror -Wno-unused-parameter -Wno-unused-variable -Wno-unused-local-typedefs $< -o $@ $(UI_BASE_ARCHIVE)
 build/test-review-wave2-workflow: tests/review_wave2_workflow_test.cpp build/test-core-engine.o $(DEMO_HEADERS) $(HOST_SUPPORT_OBJECTS) $(PL_OBJECTS) $(UI_BASE_ARCHIVE)
 	$(CXX) $(HOST_FLAGS) $(SAN) -O1 -Wall -Wextra -Werror -Wno-unused-parameter -Wno-unused-variable -Wno-unused-local-typedefs $< build/test-core-engine.o $(HOST_SUPPORT_OBJECTS) $(PL_OBJECTS) -o $@ $(UI_BASE_ARCHIVE)

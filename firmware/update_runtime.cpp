@@ -171,7 +171,7 @@ bool CUpdateRuntime::Initialize(bool recovery){
  const bool cdc_channel=cdc_marker||cdc_default_on;
  m_Remote=remote_diagnostics_enabled(storage_ready,cdc_marker);
  if(cdc_channel && !StartGadget())m_Status="USB-C GADGET INITIALIZATION FAILED";
- if(m_Remote && m_TrialFallback){Enter();StartNetwork(false);}
+ if(m_Remote && m_TrialFallback){Enter();StartEthernet();}
  if(!m_Ready)m_Status="INVALID UPDATE SD LAYOUT / JOURNAL";
  if(!m_Identity)m_Status="BOOT IDENTITY UNKNOWN / NO AUTO BOOT";
  CLogger::Get()->Write("update",LogNotice,"Compiled version %u; partition %u trial %u; layout/journal %u",unsigned(GROOVE_FW_VERSION),m_Partition,unsigned(m_Tryboot),unsigned(m_Ready));
@@ -180,7 +180,7 @@ bool CUpdateRuntime::Initialize(bool recovery){
 void CUpdateRuntime::Enter(uint16_t held_pads){m_PadLatch.preset(held_pads);m_Active=true;m_Manager.arm(m_Ready&&m_Identity);m_Start=CTimer::GetClockTicks();
 }
 void CUpdateRuntime::RemoteStatus(CString& out,const groove::bulk::Service* files)const{
- CString ip;if(m_Net&&m_Net->IsRunning())m_Net->GetConfig()->GetIPAddress()->Format(&ip);else ip.Format("none");
+ CString ip;if(!m_NetworkFailed && m_Net && m_Net->IsRunning())m_Net->GetConfig()->GetIPAddress()->Format(&ip);else ip.Format("none");
  const auto& state=m_Manager.state();out.Format("GBX1 STATUS remote=%u active=%u ready=%u armed=%u phase=%u version=%u highest=%u partition=%u trial=%u journal_trial=%u error=%u ip=%s diagnostic_busy=%u%s\n",unsigned(m_Remote),unsigned(m_Active),unsigned(m_Ready),unsigned(m_Manager.armed()),unsigned(state.phase),unsigned(GROOVE_FW_VERSION),unsigned(state.highest),m_Partition,unsigned(m_Tryboot),unsigned(m_JournalTrial),unsigned(m_Manager.error()),static_cast<const char*>(ip),unsigned(m_DiagnosticBusy),files?(files->active()?" usb_files=1":" usb_files=0"):"");
 }
 void CUpdateRuntime::TrialDiagnostics(CString& out)const{
@@ -209,8 +209,8 @@ bool CUpdateRuntime::Remote(SerialCommand command){
  // Only the USB dispatcher owns the local file service.
  if(command==SerialCommand::FilesStart || command==SerialCommand::FilesStop)return false;
  if(m_DiagnosticBusy)return false;
- if(command==SerialCommand::Ethernet && m_Remote && m_Ready && m_Identity && !m_Active){if(m_NetworkWifi)return false;StartNetwork(false,true);return m_ControlListener!=nullptr;}
- if((command==SerialCommand::Efficiency || command==SerialCommand::EfficiencyTail || command==SerialCommand::EfficiencySampler)){if(!m_Remote || !m_Ready || !m_Identity || m_Active || m_NetworkWifi)return false;StartNetwork(false,true);return m_ControlListener && m_BenchmarkRequests.request(command==SerialCommand::Efficiency?22:command==SerialCommand::EfficiencyTail?23:24);}
+ if(command==SerialCommand::Ethernet && m_Remote && m_Ready && m_Identity && !m_Active){if(m_NetworkWifi)return false;StartEthernet(true);return m_ControlListener!=nullptr;}
+ if((command==SerialCommand::Efficiency || command==SerialCommand::EfficiencyTail || command==SerialCommand::EfficiencySampler)){if(!m_Remote || !m_Ready || !m_Identity || m_Active || m_NetworkWifi)return false;StartEthernet(true);return m_ControlListener && m_BenchmarkRequests.request(command==SerialCommand::Efficiency?22:command==SerialCommand::EfficiencyTail?23:24);}
  if(command==SerialCommand::DspPeak){return m_Remote && m_Ready && m_Identity && !m_Active && m_BenchmarkRequests.request(31);}
  if(command==SerialCommand::DspThermal){return m_Remote && m_Ready && m_Identity && !m_Active && m_BenchmarkRequests.request(30);}
  if(command==SerialCommand::DspWavetable){return m_Remote && m_Ready && m_Identity && !m_Active && m_BenchmarkRequests.request(29);}
@@ -219,7 +219,11 @@ bool CUpdateRuntime::Remote(SerialCommand command){
  if(command==SerialCommand::Benchmark || command==SerialCommand::PlaitsStress || command==SerialCommand::PlaitsFast || command==SerialCommand::DrumDemo || command==SerialCommand::LoopTest || command==SerialCommand::SampleTest || command==SerialCommand::FxStress || command==SerialCommand::SaveTest || command==SerialCommand::KitSwap || command==SerialCommand::ChopTest || command==SerialCommand::KitRecordTest || command==SerialCommand::UiTest || command==SerialCommand::MidiTest || command==SerialCommand::NativeTest || command==SerialCommand::AudioTest || command==SerialCommand::InputTest || command==SerialCommand::PresetCheck || command==SerialCommand::Wave4Test || command==SerialCommand::FinalTest || command==SerialCommand::DspTest || command==SerialCommand::DspStress){if(!m_Remote || !m_Ready || !m_Identity || m_Active)return false;return m_BenchmarkRequests.request(command==SerialCommand::Benchmark?1:command==SerialCommand::PlaitsStress?2:command==SerialCommand::PlaitsFast?3:command==SerialCommand::DrumDemo?4:command==SerialCommand::LoopTest?5:command==SerialCommand::SampleTest?6:command==SerialCommand::FxStress?7:command==SerialCommand::SaveTest?8:command==SerialCommand::KitSwap?9:command==SerialCommand::ChopTest?10:command==SerialCommand::KitRecordTest?11:command==SerialCommand::UiTest?12:command==SerialCommand::MidiTest?13:command==SerialCommand::NativeTest?14:command==SerialCommand::AudioTest?15:command==SerialCommand::InputTest?16:command==SerialCommand::PresetCheck?17:command==SerialCommand::Wave4Test?18:command==SerialCommand::FinalTest?19:command==SerialCommand::DspTest?20:21);}
  if(!m_Remote || !m_Active || !m_Ready || !m_Identity)return false;
  m_Autoboot=false;
- if(command==SerialCommand::Ethernet || command==SerialCommand::Wifi){if(m_Channel!=Idle)return false;bool wifi=command==SerialCommand::Wifi;if(!wifi && m_Net && !m_NetworkWifi && m_ControlListener && !m_Listener)m_Listener=new CUpdateListener(m_Net);if(m_Listener){return m_NetworkWifi==wifi;}StartNetwork(wifi);return m_Listener!=nullptr && m_NetworkWifi==wifi;}
+ if(command==SerialCommand::Ethernet){
+  if(m_Channel!=Idle || m_NetworkWifi)return false;
+  StartEthernet();
+  return m_Listener!=nullptr;
+ }
  if(command==SerialCommand::Usb){if(m_Channel!=Idle)return false;return StartGadget();}
  if(m_Channel!=Idle || m_OfflineOpen)return false;
  if(command==SerialCommand::Trial)return m_Manager.trial();
@@ -241,37 +245,39 @@ bool CUpdateRuntime::StartGadget(){
  if(!m_Gadget){m_Gadget=new CUSBCDCGadget(m_Interrupt,0x1209,0x0001);m_GadgetReady=m_Gadget->Initialize();if(!m_GadgetReady)m_Status="USB-C GADGET INITIALIZATION FAILED";}return m_GadgetReady;
 #endif
 }
-void CUpdateRuntime::StartNetwork(bool wifi,bool diagnostics){
+// Circle registers a single network stack. A failed initialization cannot
+// safely be retried or reused by a different service before reboot.
+bool CUpdateRuntime::EnsureEthernet(const char* hostname){
+ if(m_NetworkFailed){m_Status="RESTART AFTER NETWORK ERROR";return false;}
+ if(m_NetworkWifi){m_Status="RESTART TO SELECT ETHERNET";return false;}
+ if(m_Net)return true;
+ m_Net=new CNetSubSystem(nullptr,nullptr,nullptr,nullptr,hostname,NetDeviceTypeEthernet);
+ if(m_Net && m_Net->Initialize(FALSE))return true;
+ m_NetworkFailed=true;
+ m_Status="ETHERNET INITIALIZATION FAILED";
+ return false;
+}
+void CUpdateRuntime::StartEthernet(bool diagnostics){
  if((!m_Ready&&!m_TrialFallback)||m_Manager.receiving())return;
- if(m_Net){
-  if(!wifi && !m_NetworkWifi && !m_FileNetFailed && !m_TrialFallback){
+ bool existing=m_Net!=nullptr;
+ if(!EnsureEthernet("groovebox-update"))return;
+ if(existing){
+  if(!m_TrialFallback){
    if(!diagnostics && !m_Listener)m_Listener=new CUpdateListener(m_Net);
    if(!m_ControlListener)m_ControlListener=new CUpdateListener(m_Net,16701);
   }
   return;
  }
- if(wifi){m_Status="WI-FI FOR FILE TRANSFER ONLY";return;}
- m_Net=new CNetSubSystem(nullptr,nullptr,nullptr,nullptr,"groovebox-update",NetDeviceTypeEthernet);
- if(!m_Net->Initialize(FALSE)){m_Status="NETWORK INITIALIZATION FAILED";return;}
  if(m_TrialFallback){new CTrialStatusListener(m_Net,this);m_Status="TRIAL FAILED / STATUS TCP 16701";}
  else{if(!diagnostics)m_Listener=new CUpdateListener(m_Net);m_ControlListener=new CUpdateListener(m_Net,16701);}
- m_NetworkWifi=false;if(!m_TrialFallback)m_Status=diagnostics?"WAITING FOR DHCP / DIAGNOSTICS TCP 16701":"WAITING FOR DHCP / TCP 16700";
+ if(!m_TrialFallback)m_Status=diagnostics?"WAITING FOR DHCP / DIAGNOSTICS TCP 16701":"WAITING FOR DHCP / TCP 16700";
 }
 // A single Circle network stack is selected on first use after boot. Normal
 // playback never starts it merely because the private REMOTE marker exists.
 CNetSubSystem* CUpdateRuntime::BeginFilesNetwork(bool ethernet){
- if(ethernet){
-  if(m_Active || m_Manager.receiving()){m_Status="UPDATE BUSY";return nullptr;}
-  if(m_Net && m_NetworkWifi){m_Status="RESTART TO SELECT ETHERNET";return nullptr;}
-  if(!m_Net){
-   m_Net=new CNetSubSystem(nullptr,nullptr,nullptr,nullptr,"groovebox",NetDeviceTypeEthernet);
-   if(!m_Net->Initialize(FALSE)){m_Status="ETHERNET INITIALIZATION FAILED";m_FileNetFailed=true;}
-  }
-  if(m_FileNetFailed)return nullptr;
-  return m_Net;
- }
-#ifdef YADOKARI_STATION
  if(m_Active || m_Manager.receiving()){m_Status="UPDATE BUSY";return nullptr;}
+ if(ethernet)return EnsureEthernet("groovebox")?m_Net:nullptr;
+#ifdef YADOKARI_STATION
  if(m_Net || m_FileWlan){m_Status="RESTART FOR WI-FI";return nullptr;}
  m_FileWlan=new groove::wlan::Cyw43455;
  if(!m_FileWlan){m_Status="WI-FI ALLOCATION FAILED";return nullptr;}
@@ -282,8 +288,8 @@ CNetSubSystem* CUpdateRuntime::BeginFilesNetwork(bool ethernet){
  }
  m_NetworkWifi=true;
  m_Net=new CNetSubSystem(nullptr,nullptr,nullptr,nullptr,"groovebox",NetDeviceTypeWLAN);
- if(!m_Net->Initialize(FALSE)){
-  m_Status="WI-FI NETWORK FAILED";m_FileWlan->stop();return nullptr;
+ if(!m_Net || !m_Net->Initialize(FALSE)){
+  m_NetworkFailed=true;m_Status="WI-FI NETWORK FAILED";m_FileWlan->stop();return nullptr;
  }
  return m_Net;
 #else
@@ -324,7 +330,7 @@ void CUpdateRuntime::Pad(unsigned hardware,uint8_t tag){
 }
 void CUpdateRuntime::Action(unsigned pad){
  m_Autoboot=false;
- if(pad==0)StartNetwork(false);else if(pad==1)StartNetwork(true);else if(pad==2)Offline();
+ if(pad==0)StartEthernet();else if(pad==2)Offline();
  else if(pad==3&&!m_Gadget){m_Status=StartGadget()?"USB-C CDC / ttyACM ON HOST":"USB-C GADGET INITIALIZATION FAILED";}
  else if(pad==5&&m_Channel==Idle)m_Manager.trial();
  else if(pad==6&&m_Channel==Idle){bool healthy=m_Ready&&m_Identity&&m_JournalTrial&&GROOVE_FW_VERSION==m_Manager.state().slots[m_Manager.state().pending].version;if(m_Manager.confirm(m_Partition,m_JournalTrial,healthy))m_JournalTrial=false;}
@@ -352,7 +358,7 @@ void CUpdateRuntime::Process(){
  if(m_Autoboot&&now-m_Start>=5000000){m_Autoboot=false;m_Manager.boot_active();}
  // The address is shown once a listener exists: Ethernet may already run for
  // network MIDI or a wired file transfer before pad 1 opens port 16700.
- if(m_Net&&m_Net->IsRunning()&&(m_TrialFallback||m_Listener||m_ControlListener)){CString ip;m_Net->GetConfig()->GetIPAddress()->Format(&ip);m_Status.Format(m_TrialFallback?"TRIAL STATUS TCP %s:16701":"TCP %s:16700 / SIGNED PACKAGE ONLY",static_cast<const char*>(ip));}
+ if(!m_NetworkFailed && m_Net && m_Net->IsRunning()&&(m_TrialFallback||m_Listener||m_ControlListener)){CString ip;m_Net->GetConfig()->GetIPAddress()->Format(&ip);m_Status.Format(m_TrialFallback?"TRIAL STATUS TCP %s:16701":"TCP %s:16700 / SIGNED PACKAGE ONLY",static_cast<const char*>(ip));}
  if(m_Channel==OfflineChannel){uint8_t buffer[4096];UINT n=0;unsigned wanted=m_Receiver.wanted();int result=-1;if(f_read(&m_Offline,buffer,wanted,&n)==FR_OK&&n==wanted)result=m_Receiver.feed(buffer,n);if(result<0||result==3){f_close(&m_Offline);m_OfflineOpen=false;m_Channel=Idle;if(result<0)m_Receiver.reset();m_Status=result==3?"VERIFIED / PAD 6 TO TRYBOOT":"OFFLINE UPDATE FAILED";}return;}
  auto* serial=m_Gadget?m_Gadget->GetSerialDevice():nullptr;
  if(m_Channel==Serial&&serial!=m_LastSerial){Disconnect();m_Status="USB-C DISCONNECTED / RETRY PACKAGE";return;}

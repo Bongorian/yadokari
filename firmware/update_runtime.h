@@ -41,7 +41,7 @@ class CUpdateRuntime {
  groove::update::PadLatch m_PadLatch;
  groove::update::ButtonLatch m_ButtonLatch;groove::update::BenchmarkRequests m_BenchmarkRequests;
  CInterruptSystem* m_Interrupt;CUSBCDCGadget* m_Gadget=nullptr;CNetSubSystem* m_Net=nullptr;CUpdateListener* m_Listener=nullptr;CUpdateListener* m_ControlListener=nullptr;CSocket* m_Client=nullptr;CSocket* m_ControlClient=nullptr;
- CUSBSerialDevice* m_LastSerial=nullptr;CString m_Status;FATFS m_DataFs{};FIL m_Offline{};bool m_OfflineOpen=false,m_GadgetReady=false,m_NetworkWifi=false,m_FileNetFailed=false;
+ CUSBSerialDevice* m_LastSerial=nullptr;CString m_Status;FATFS m_DataFs{};FIL m_Offline{};bool m_OfflineOpen=false,m_GadgetReady=false,m_NetworkWifi=false,m_NetworkFailed=false;
  unsigned m_Partition=0,m_LastActivity=0;bool m_Tryboot=false,m_Identity=false,m_Ready=false,m_Active=false,m_Autoboot=false,m_Remote=false,m_TrialFallback=false,m_JournalTrial=false;unsigned m_Start=0,m_FallbackStart=0;
  char m_Reply[64]{};unsigned m_ReplyUsed=0,m_ReplySent=0;enum Channel { Idle,Serial,TCP,OfflineChannel } m_Channel=Idle;
  static constexpr unsigned kLogChunkBytes=240;
@@ -49,7 +49,8 @@ class CUpdateRuntime {
  groove::update::SerialControl m_NetControl;char m_NetReply[512]{};unsigned m_NetReplyUsed=0,m_NetReplySent=0,m_NetControlActivity=0;
  static_assert(kLogChunkBytes*2+11<=sizeof m_UsbReply && kLogChunkBytes*2+11<=sizeof m_NetReply,"LOG framing must include newline and terminator");
  bool m_DiagnosticBusy=false;
- void StartNetwork(bool wifi,bool diagnostics=false);void Reply(int result);void Disconnect();void Offline();
+ bool EnsureEthernet(const char* hostname);
+ void StartEthernet(bool diagnostics=false);void Reply(int result);void Disconnect();void Offline();
  CSocket* TakeControl();void CloseControl();
  bool StartGadget();
  void Action(unsigned pad);
