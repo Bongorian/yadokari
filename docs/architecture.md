@@ -103,6 +103,35 @@ Pads are encoded with the state colors and time rules of `ui/pad_feedback.h`, bu
 
 The canonical sources for update raw-write boundaries, keys, and trials are [updates](firmware-updates.md) and [the threat model](update-threat-model.md).
 
+### Audio deadlines and visual snapshots
+
+On Pi 4, a new 20 Hz visual snapshot can coincide with a sequencer step
+on every beat. The render owner defers starting a snapshot if a step ran in
+the last 24 frames of this block or the next step falls within the 16-row
+build and a one-block margin. The maximum deferral is 288 samples (6 ms at
+48 kHz). A snapshot already in progress continues to collect its rows.
+Transport, synthesis, the 24-frame render quantum and audio lookahead are
+independent of this scheduling decision.
+
+Timing revision 4 of `NATIVETEST` and `AUDIOTEST` measures all 24-frame
+blocks in each ten-second window. [AudioDeadlineTrace](../src/audio_deadline_trace.h)
+stores an event for each worker duration strictly above 500 µs. The control
+task reserves 19 × 20,480 records before the workload and publishes completed
+windows over the diagnostic LOG channel. The worker never formats text,
+allocates memory or waits for a reader. A window includes the last render
+admitted before close. The case summary reports saved and lost counts.
+
+Run `python3 tools/update/native_benchmark.py --serial DEVICE --output result.json`
+on an idle confirmed application, adding `--mixed-audio` for streaming and
+recording. The network transport accepts `--network HOST` instead. Use one
+log reader. The [decoder](../tools/update/deadline_trace.py) checks case totals,
+block order, peaks and loss against the independent worker counters. Event
+fields include the zero-based case and block, wrapping 32-bit start time,
+elapsed and four stage times in microseconds, queued frames at entry, visual
+work within the output stage and late TEXTURE FIR jobs. Do not add visual
+time twice. Worker timing includes instrumentation and work outside the
+stage cuts. Missing output frames are counted separately.
+
 ### Native resonator adapter
 
 `ResonatorDsp` isolates original resource macros and owns a control-time allocated Part and 32,768-word reverb memory per track. Rendering and reset allocate nothing. The single DSP owner restores per-instance upstream RNG state; this is not a multicore safety guarantee. A native 24-frame quantum runs at 48 kHz. MIDI strums serialize simultaneous notes (four-note chord spread at most 1.5 ms); analog onset detection/debounce is outside this MIDI boundary. Original internal 1/2/4 voice allocation and tails remain. Frequency-knob transpose (0–60 semitones) and FM apply to the original tonic/note fields; the bonus-only chord control is not exposed.

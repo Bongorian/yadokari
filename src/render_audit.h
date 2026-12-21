@@ -21,7 +21,10 @@ public:
  Clock clock()const{return clock_;}
  void visual(unsigned elapsed){sample_.visual+=elapsed;}
  void reset(unsigned kind,unsigned elapsed){if(kind<ResetCount)sample_.reset[kind]+=elapsed;}
- void stages(unsigned events,unsigned tracks,unsigned output){if(clock_){sample_.events=events;sample_.tracks=tracks;sample_.output=output;}}
+ void stages(unsigned control,unsigned events,unsigned tracks,unsigned output){
+  if(!clock_)sample_.control=control;
+  sample_.events=events;sample_.tracks=tracks;sample_.output=output;
+ }
  void finish(unsigned generation){if(clock_)sample_.total=clock_()-sample_.begin;sample_.generation_after=generation;clock_=armed_=nullptr;}
  const Sample& sample()const{return sample_;}
 private:Clock armed_=nullptr,clock_=nullptr;Sample sample_{};unsigned mark_=0;

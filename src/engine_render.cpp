@@ -1,4 +1,5 @@
 #include "drum_gm.h"
+#include "audio_render_slot.h"
 #include "engine.h"
 #include "alloc_policy.h"
 #include "pcm_output.h"
@@ -32,6 +33,7 @@ void Engine::render_ports(float* output,float* cue,const float* input,size_t fra
  render_audit_.control_end();dsp_profile_.control_end(generation_,snapshot_applied);dsp_profile_.cut(DspProfile::Control,unsigned(frames));
  if(!twin_capture_request_ && !playing_ && (freeze_state_==1 || freeze_state_==2))freeze_state_=4;
  uint64_t next_step_scan=0;
+ size_t visual_resume=0;
  for(size_t i=0;i<frames;++i) {
   // Bresenham-dither the fractional tempo into this sample's integer
   // increment: every transport accumulator below consumes tempo_eff_, so
@@ -88,7 +90,10 @@ void Engine::render_ports(float* output,float* cue,const float* input,size_t fra
      }
     }
    }
-   freeze_write_=freeze_state_==2;if(parameter_boundary)refresh_effects();
+   freeze_write_=freeze_state_==2;if(parameter_boundary){
+    refresh_effects();
+    visual_resume=i+AudioRenderSlot::block;
+   }
    if(arrangement_clock && (scene_take_.state()==SceneTake::Recording || scene_take_.state()==SceneTake::Finishing)){uint64_t tick=arrangement_tick_+(arrangement_tick_phase_>=clock_period/2);if(arrangement_dirty_)scene_take_.observe(tick,project_->active_scene,project_->clips,captured_mute_mask(),arrangement_restarts_,song_transpose_);else if(musical_tick)scene_take_.advance(arrangement_tick_);}
    arrangement_dirty_=false;arrangement_restarts_=0;
    }
@@ -402,7 +407,21 @@ void Engine::render_ports(float* output,float* cue,const float* input,size_t fra
   if(stems_.running())stems_.frame(group_l,group_r,group_gain_,stem_direct_l,stem_direct_r,
       returns_l-stem_dry_l,returns_r-stem_dry_r,left,right);
   ++sample_count_;}
-  publish_visual_sample(clock_period);
+  // A 20 Hz snapshot can phase-lock to a sequencer step for the entire
+  // performance. Keep its header and 16 staggered rows clear of the next
+  // step on Pi 4. Never interrupt a partial frame or starve a dense grid.
+  if(visual_build_ || sample_count_>=visual_next_){
+   constexpr unsigned quantum=AudioRenderSlot::block;
+   constexpr unsigned span=15*16+quantum;
+   const bool busy=playing_ && hardware::active_profile.board==hardware::Board::Pi4B &&
+                   (i<visual_resume || next_step_scan<=sample_count_+span);
+   if(visual_build_ || !busy || sample_count_-visual_next_>=span+quantum){
+    const bool measure=profile_clock && !render_audit_.clock();
+    const uint32_t start=measure?profile_clock():0;
+    publish_visual_sample(clock_period);
+    if(measure)render_audit_.visual(profile_clock()-start);
+   }
+  }
   if(profile_clock){uint32_t now=profile_clock();profile_output+=now-profile_mark;profile_mark=now;}
 #if GROOVE_DETAILED_RENDER_ATTRIBUTION
   render_audit_.cut(2);
@@ -425,7 +444,7 @@ void Engine::render_ports(float* output,float* cue,const float* input,size_t fra
  }
  if(dsp_profile_.control_clock() && bundle_helper_){auto counts=bundle_helper_->counts();dsp_profile_.fir_counts(counts.fir_adopted,counts.fir_late,counts.up_adopted,counts.up_late,counts.second_down_adopted,counts.second_down_late);}
  dsp_profile_.block_end(unsigned(frames));
- if(profile_clock){stage_profile_.record(profile_control,profile_events,profile_tracks,profile_output);render_audit_.stages(profile_events,profile_tracks,profile_output);}
+ if(profile_clock){stage_profile_.record(profile_control,profile_events,profile_tracks,profile_output);render_audit_.stages(profile_control,profile_events,profile_tracks,profile_output);}
  prepare_sound_payloads();
  render_audit_.finish(generation_);
 }

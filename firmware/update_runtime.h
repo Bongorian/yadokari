@@ -1,6 +1,7 @@
 #pragma once
 #include <circle/logger.h>
 #include "../src/file_bulk.h"
+#include "../src/audio_deadline_trace.h"
 #include "storage_ui_wait.h"
 #include "../src/update/fat_storage.h"
 
@@ -44,6 +45,8 @@ class CUpdateRuntime {
  CUSBSerialDevice* m_LastSerial=nullptr;CString m_Status;FATFS m_DataFs{};FIL m_Offline{};bool m_OfflineOpen=false,m_GadgetReady=false,m_NetworkWifi=false,m_NetworkFailed=false;
  unsigned m_Partition=0,m_LastActivity=0;bool m_Tryboot=false,m_Identity=false,m_Ready=false,m_Active=false,m_Autoboot=false,m_Remote=false,m_TrialFallback=false,m_JournalTrial=false;unsigned m_Start=0,m_FallbackStart=0;
  char m_Reply[64]{};unsigned m_ReplyUsed=0,m_ReplySent=0;enum Channel { Idle,Serial,TCP,OfflineChannel } m_Channel=Idle;
+ groove::AudioDeadlineTrace m_Deadlines;
+ bool m_LogPartial=false;
  static constexpr unsigned kLogChunkBytes=240;
  groove::update::UsbControlMux m_UsbControl;CUSBSerialDevice* m_UsbPeer=nullptr;char m_UsbReply[512]{};unsigned m_UsbReplyUsed=0,m_UsbReplySent=0;
  groove::update::SerialControl m_NetControl;char m_NetReply[512]{};unsigned m_NetReplyUsed=0,m_NetReplySent=0,m_NetControlActivity=0;
@@ -96,7 +99,8 @@ public:
  bool Remote(groove::update::SerialCommand command);
  void RemoteStatus(CString& out,const groove::bulk::Service* files=nullptr)const;
  void TrialDiagnostics(CString& out)const;
- void RemoteLog(CString& out)const;
+ groove::AudioDeadlineTrace& Deadlines(){return m_Deadlines;}
+ void RemoteLog(CString& out);
  void RemoteHardware(CString& out)const;
  // Both normal application and recovery call this from their main task.
  // Serial transfers exclusively own the CDC byte stream until completion.

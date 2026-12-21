@@ -200,8 +200,26 @@ void CUpdateRuntime::RemoteHardware(CString& out)const{
  auto* memory=CMemorySystem::Get();
  out.Format("GBX1 HARDWARE arm_valid=%u arm_hz=%u temp_valid=%u temp_mc=%u throttle_valid=%u throttle=%u mapped_ram_mb=%u heap_low_headroom_mb=%u heap_high_headroom_mb=%u cpu_ram_mb=%u heap_cpu_headroom_mb=%u uptime_s=%u\n",unsigned(clock_ok),clock_ok?clock.nRate:0,unsigned(temp_ok),temp_ok?temp.nValue:0,unsigned(throttle_ok),throttle_ok?throttle.nValue:0,unsigned(memory->GetMemSize()/(1024*1024)),unsigned(memory->GetHeapFreeSpace(HEAP_LOW)/(1024*1024)),unsigned(memory->GetHeapFreeSpace(HEAP_HIGH)/(1024*1024)),unsigned(memory->GetCpuMemSize()/(1024*1024)),unsigned(memory->GetHeapFreeSpace(HEAP_CPU)/(1024*1024)),unsigned(CTimer::GetClockTicks64()/1000000));
 }
-void CUpdateRuntime::RemoteLog(CString& out)const{
- unsigned char bytes[kLogChunkBytes];int n=CLogger::Get()->Read(bytes,sizeof bytes,TRUE);if(n<0)n=0;
+void CUpdateRuntime::RemoteLog(CString& out){
+ unsigned char bytes[kLogChunkBytes];
+ int n=0;
+ // Keep late blocks out of Circle's short text ring. Never splice an
+ // event into the middle of an ordinary log line split across requests.
+ if(!m_LogPartial){
+  if(const auto* e=m_Deadlines.next()){
+   CString line;
+   line.Format("Deadline v1 %u %u %u %u %u %u %u %u %u %u %u\n",e->scenario,e->block,
+               e->start_us,e->elapsed_us,e->control,e->events,e->tracks,e->output,e->lead_frames,
+               e->visual_us,e->fir_late);
+   n=int(line.GetLength());
+   memcpy(bytes,(const char*)line,n);
+  }
+ }
+ if(!n){
+  n=CLogger::Get()->Read(bytes,sizeof bytes,TRUE);
+  if(n<0)n=0;
+  m_LogPartial=n && bytes[n-1]!='\n';
+ }
  static const char hex[]="0123456789abcdef";char encoded[sizeof bytes*2+1];for(int i=0;i<n;++i){encoded[i*2]=hex[bytes[i]>>4];encoded[i*2+1]=hex[bytes[i]&15];}encoded[n*2]=0;
  out.Format("GBX1 LOG %s\n",n?encoded:"-");
 }

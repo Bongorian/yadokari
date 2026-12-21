@@ -1,4 +1,5 @@
 #include "engine.h"
+#include "native_stress_project.h"
 #include "groove.h"
 #include <cassert>
 #include <memory>
@@ -75,4 +76,16 @@ int main() {
  assert(frame->peak[0]==0 && frame->master_peak==0);
  for(float value:frame->master_wave)assert(value==0);
  for(float value:frame->waveform[0])assert(value==0);
+ // At 300 BPM a sixteenth is exactly one snapshot period. Keep
+ // the frame cadence while avoiding the block that launches the chord.
+ auto stress=std::make_unique<groove::Engine>(48000);
+ groove::make_native_stress_project(*project,2);
+ assert(stress->stage_project(*project));
+ assert(stress->submit({groove::CommandType::Start,0,0,0}));
+ for(unsigned n=0;n<6;++n){
+  for(unsigned block=0;block<100;++block)stress->render(audio.data(),24);
+  assert(stress->pop_visual(*frame));
+  assert(frame->sample>n*2400+24 && frame->sample<=n*2400+289);
+  assert(!stress->pop_visual(*frame));
+ }
 }

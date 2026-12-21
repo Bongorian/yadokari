@@ -260,6 +260,16 @@ __attribute__((noinline,optimize("Os"))) TShutdownMode CKernel::Run() {
  groove::DeploymentCheck deployment_check(*engine,*project,performance,files,m_Storage);
  groove::update::SerialControl serial_control;
  bool midi_resync_pending=false,midi_transport_resync_pending=false;const CMk3Hid* last_hid=nullptr;bool last_midi_connected=false; bool last_screen=false; bool midi_cables_seen[16]={};u32 input_resync=0;
+ using DeadlineTrace=groove::AudioDeadlineTrace;
+ DeadlineTrace::Storage* deadline_storage=nullptr;
+ auto& deadlines=updater->Deadlines();
+ auto reserve_deadlines=[&](){
+  if(deadline_storage)return false;
+  deadline_storage=groove::alloc_cpu_new<DeadlineTrace::Storage>();
+  if(!deadline_storage)return false;
+  deadlines.reset(deadline_storage->events,DeadlineTrace::capacity);
+  return true;
+ };
  groove::AudioStressAssets* audio_stress=nullptr;bool native_mixed=false,audio_stress_preparing=false;unsigned native_stream_misses=0;
  bool wave4=false,wave4_restore=false,wave4_save=false;groove::ProjectState* wave4_original=nullptr;groove::WavView wave4_bindings[64]{};uint32_t wave4_restored_generation=0;char native_record_paths[20][96]{};unsigned native_records=0;
  CDspProbe* dsp_probe=nullptr;bool optimization_dsp_pending=false,optimization_fluid_pending=false,optimization_suite=false;
@@ -513,8 +523,14 @@ __attribute__((noinline,optimize("Os"))) TShutdownMode CKernel::Run() {
    bool cleaned=!audio_stress || audio_stress->cleanup();for(unsigned i=0;i<native_records;++i)cleaned=m_Storage.remove(native_record_paths[i]) && cleaned;native_records=0;
    m_Logger.Write(FromKernel,LogNotice,"Workload draft restored stopped cleaned %u",unsigned(cleaned));wave4_restored_generation=0;
   }
+  if(deadline_storage && !native_running && !audio_stress_preparing && deadlines.drained()){
+   deadlines.reset(nullptr,0);
+   delete deadline_storage;
+   deadline_storage=nullptr;
+  }
   if(updater->TakeAudioTestRequest()){
    bool ok=audio && audio->operational() && !files.recording_busy() && !updater->active() && !file_transfer->active() && !fx_stress_running && !native_running && !(dsp_probe && dsp_probe->busy()) && !audio_stress_preparing && !wave4_original;
+   if(ok)ok=reserve_deadlines();
    if(ok){wave4_original=groove::alloc_cpu_new<groove::ProjectState>(*project);ok=wave4_original!=nullptr;if(ok)files.copy_bindings(wave4_bindings);}
    if(ok){wave4=false;performance.panic();if(!audio_stress)audio_stress=groove::alloc_new<groove::AudioStressAssets>(m_Storage);ok=audio_stress && audio_stress->start();audio_stress_preparing=ok;native_stop_requested=false;wave4_restore=!ok;native_records=0;}
    m_Logger.Write(FromKernel,ok?LogNotice:LogWarning,"Audio workload v1 requested ok %u; preparing four 48s streams",unsigned(ok));
@@ -522,6 +538,7 @@ __attribute__((noinline,optimize("Os"))) TShutdownMode CKernel::Run() {
   if(audio_stress_preparing){if(audio_stress->service(m_Storage)){audio_stress_preparing=false;native_running=true;native_mixed=!wave4;native_case=0;native_start=0;native_audio=audio;}else if(audio_stress->failed()){audio_stress_preparing=false;if(wave4_original)wave4_restore=true;m_Logger.Write(FromKernel,LogWarning,"Audio workload asset preparation failed");}}
   if(updater->TakeNativeTestRequest()){
    bool ok=audio && audio->operational() && !files.recording_busy() && !updater->active() && !file_transfer->active() && !fx_stress_running && !native_running && !wave4_original;
+   if(ok)ok=reserve_deadlines();
    if(ok){wave4_original=groove::alloc_cpu_new<groove::ProjectState>(*project);ok=wave4_original!=nullptr;if(ok)files.copy_bindings(wave4_bindings);}
    if(ok){wave4=false;native_records=0;native_stop_requested=false;native_mixed=false;native_running=true;native_case=0;native_start=0;native_audio=audio;}
    m_Logger.Write(FromKernel,ok?LogNotice:LogWarning,"Native workload v1 requested ok %u; DATA unchanged",unsigned(ok));
@@ -529,6 +546,11 @@ __attribute__((noinline,optimize("Os"))) TShutdownMode CKernel::Run() {
   if(native_running){
    uint64_t ms=CTimer::GetClockTicks64()/1000;
    if(audio!=native_audio || !audio || !audio->operational() || updater->active() || native_stop_requested){
+    if(native_profile){
+     if(audio && audio==native_audio){audio->EndWorkerWindow();audio->EndTimingWindow();}
+     if(!wave4)deadlines.seal();
+     native_profile=false;
+    }
     engine->end_stage_profile();engine->submit({groove::CommandType::Panic,0,0,0});native_running=false;if(wave4_original){performance.stop();wave4_restore=true;}m_Logger.Write(FromKernel,LogWarning,"Native test aborted: STOP or audio/update changed");
    }else if(!native_start && !files.recording_busy()){
     if(native_case==(wave4?8u:19u)){native_running=false;wave4_restore=wave4_original!=nullptr;performance.stop();if(wave4){wave4_restore=true;m_Logger.Write(FromKernel,LogNotice,"Wave4 draft completed scenarios; restoring");}else m_Logger.Write(FromKernel,LogNotice,native_mixed?"Audio workload v1 completed 19 cases":"Native workload v1 completed 19 cases");}else{
@@ -543,14 +565,28 @@ __attribute__((noinline,optimize("Os"))) TShutdownMode CKernel::Run() {
     }
    }else if(native_start){
     if(ms-native_tone>=500){if(!wave4 && native_case>=3)engine->submit({groove::CommandType::DiagnosticTone,0,0,2});native_tone=ms;}
-    if(!native_profile && ms-native_start>=2000){audio->BeginTimingWindow();audio->BeginWorkerWindow();native_stream_misses=(native_mixed || wave4)?audio_stress->misses():0;native_missing=audio->worker_missing();engine->begin_stage_profile(AudioProfileClock,63);native_profile=true;native_profile_start=ms;frame_window=CTimer::GetClockTicks64();display.ResetFrameStats(frame_window);ui_service_last=frame_window;ui_service_gap=ui_service_over_frame=0;native_underrun=GrooveXHCIIsoEvents(0,2);native_overrun=GrooveXHCIIsoEvents(1,3);}
+    if(!native_profile && ms-native_start>=2000){
+     if(!wave4)deadlines.begin(native_case);
+     audio->BeginTimingWindow();
+     native_stream_misses=(native_mixed || wave4)?audio_stress->misses():0;
+     native_missing=audio->worker_missing();
+     if(wave4)engine->begin_stage_profile(AudioProfileClock,63);
+     audio->BeginWorkerWindow(wave4?nullptr:&deadlines);
+     native_profile=true;native_profile_start=ms;frame_window=CTimer::GetClockTicks64();display.ResetFrameStats(frame_window);ui_service_last=frame_window;ui_service_gap=ui_service_over_frame=0;native_underrun=GrooveXHCIIsoEvents(0,2);native_overrun=GrooveXHCIIsoEvents(1,3);}
     if(wave4 && native_case==6 && ms-native_start>=7000 && performance.knob_touched(0)){performance.dispatch({groove::ControllerInput::Type::KnobTouch,0,0});m_Logger.Write(FromKernel,LogNotice,"Wave4 tracker overlay released; expiry follows monotonic clock");}
     if(wave4 && native_case==4 && native_profile && !wave4_save && ms-native_start>=3500){wave4_save=true;unsigned started=CTimer::GetClockTicks();bool ok=FreshProbeSong(m_Storage,save_probe_path) && files.start_project_save(save_probe_path,true);save_snapshot_us=uint32_t(CTimer::GetClockTicks()-started);save_service_max_us=0;save_probe_started_ms=ms;m_Logger.Write(FromKernel,LogNotice,"Wave4 concurrent save requested %u snapshot-us %u",unsigned(ok),save_snapshot_us);}
     if(native_profile && ms-native_profile_start>=10000){
      {auto f=display.FrameStats();m_Logger.Write(FromKernel,LogNotice,"Native case %u UI window-us %u frames %u/%u gap-us %u/%u over100ms %u/%u discarded %u/%u input-service-gap-us %u over-frame %u",native_case,unsigned(CTimer::GetClockTicks64()-frame_window),f.complete[0],f.complete[1],f.max_gap_us[0],f.max_gap_us[1],f.over100ms[0],f.over100ms[1],f.discarded[0],f.discarded[1],ui_service_gap,ui_service_over_frame);}
      m_Logger.Write(FromKernel,LogNotice,"Native admission active-mask %u refused-mask %u average-budget-us %u burst-budget-us %u",engine->native_active_mask(),engine->native_refused_mask(),groove::NativeBudget::average_limit,groove::NativeBudget::burst_limit);
-     m_Logger.Write(FromKernel,LogNotice,"Native case %u measured-ms %u timing-revision 3",native_case,unsigned(ms-native_profile_start));
-     auto stage=engine->end_stage_profile();auto timing=audio->EndTimingWindow();auto worker=audio->EndWorkerWindow();
+     m_Logger.Write(FromKernel,LogNotice,"Native case %u measured-ms %u timing-revision %u",native_case,unsigned(ms-native_profile_start),wave4?3u:4u);
+     auto worker=audio->EndWorkerWindow();
+     auto stage=engine->end_stage_profile();
+     auto timing=audio->EndTimingWindow();
+     native_profile=false;
+     if(!wave4){
+      unsigned saved=deadlines.seal();
+      m_Logger.Write(FromKernel,LogNotice,"Deadline case %u saved %u lost %u",native_case,saved,deadlines.lost());
+     }
      m_Logger.Write(FromKernel,LogNotice,"Native case %u worker blocks %u avg-us %u max-us %u over500 %u missing-frames %u",native_case,worker.blocks,worker.blocks?unsigned(worker.total_us/worker.blocks):0,worker.max_us,worker.over500,audio->worker_missing()-native_missing);
      m_Logger.Write(FromKernel,LogNotice,"Native case %u callbacks %u avg-us %u max-us %u over125 %u over250 %u bad %u underrun %u overrun %u",native_case,timing.callbacks,timing.callbacks?unsigned(timing.total_us/timing.callbacks):0,timing.max_us,timing.over_125us,timing.over_250us,timing.bad_chunks,GrooveXHCIIsoEvents(0,2)-native_underrun,GrooveXHCIIsoEvents(1,3)-native_overrun);
      m_Logger.Write(FromKernel,LogNotice,"Native case %u stages calls %u avg-tracks %u peak-total %u control %u events %u tracks %u output %u",native_case,stage.calls,stage.calls?unsigned(stage.tracks/stage.calls):0,stage.max_total,stage.peak_control,stage.peak_events,stage.peak_tracks,stage.peak_output);
