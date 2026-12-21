@@ -75,6 +75,40 @@ int main(){
   assert(pump.run(2,lookup,[]{return false;})<=8);
   assert(va.reader->read_stereo(8192,l,r));
  }
+ // Cover a recording write stall and a full transport restart, including
+ // the interval before the profiling window begins on hardware.
+ {
+  constexpr unsigned frames=2048*160;
+  wav.resize(44+frames*4);assert(wav_header(wav.data(),frames,48000));
+  for(unsigned i=0;i<frames;++i)wav[44+i*4+1]=uint8_t((i/2048)%100);
+  assert(fs.write(path,0,wav.data(),wav.size(),true));
+  SampleStream large(fs);WavView view;assert(large.open(path,view));
+  auto play=[&](unsigned start,unsigned count){
+   auto reads=fs.reads;
+   for(unsigned frame=start;frame<start+count;++frame){
+    assert(view.reader->read_stereo(frame,l,r));
+    assert(l==float((frame/2048)%100)/128 && r==0);
+   }
+   assert(fs.reads==reads);
+  };
+  for(unsigned pass=0;pass<2;++pass){
+   play(0,48000);
+   for(unsigned page=23;page<100;++page){
+    play(page*2048,2048);
+    for(unsigned turn=0;turn<12;++turn)assert(large.service(3)<=3);
+   }
+   play(100*2048,48000);
+  }
+  assert(!large.underruns());
+  allocation_admission_hook=[](size_t,unsigned,size_t){return false;};
+  SampleStream small(fs);assert(small.open(path,view));
+  allocation_admission_hook=nullptr;
+  assert(small.counters().reads==5);
+  play(0,8192);
+  assert(!view.reader->read_stereo(8192,l,r));
+  assert(small.service(1)==1);
+  play(8192,1);
+ }
  // The optimization must not disable revision invalidation for old voices.
  uint8_t changed=1;assert(fs.write(path,wav.size()-1,&changed,1,false));assert(!stream.current());assert(!v.reader->read_stereo(0,l,r));assert(stream.underruns()==1);
  assert(fs.remove(path));std::puts("stream cache: resident prefetch has no file I/O; modified source invalidates voice");

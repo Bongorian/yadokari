@@ -16,6 +16,22 @@ class SampleStream {
   SamplePageCache cache_;
   uint8_t bytes_[Frames * 8]{};
   unsigned service_checks_ = 0;
+  unsigned window_ = ~0u, ahead_ = 0;
+  bool lookahead(unsigned& number) {
+    const auto page = __atomic_load_n(&cache_.position_, __ATOMIC_ACQUIRE);
+    if (page == ~0u) {
+      return false;
+    }
+    if (page != window_) {
+      window_ = page;
+      ahead_ = 1;
+    }
+    if (ahead_ > SamplePageCache::Ahead) {
+      return false;
+    }
+    number = page + ahead_++;
+    return true;
+  }
   uint64_t page_reads_ = 0, page_bytes_ = 0, page_failures_ = 0;
   bool fetch(uint32_t number, FileReadSession* session = nullptr) {
     uint64_t first = uint64_t(number) * Frames;
@@ -40,7 +56,7 @@ class SampleStream {
       v.data = bytes_;
       v.frames = count;
       v.reader = nullptr;
-      auto* output = cache_.pcm_[cache_.spare_];
+      auto* output = cache_.spare_;
       for (unsigned i = 0; i < count; ++i) {
         output[2 * i] = wav_sample(v, i, 0);
         output[2 * i + 1] = v.channels == 2 ? wav_sample(v, i, 1) : output[2 * i];
@@ -68,9 +84,16 @@ public:
     if (!sample_file_header(files_, path, format_, offset_) || !current()) {
       return false;
     }
-    for (unsigned i = 0; i < 4 && i * Frames < format_.frames; ++i) {
-      if (!fetch(i)) {
-        return false;
+    if (format_.frames >= SamplePageCache::Pages * Frames) {
+      cache_.extend();
+    }
+    {
+      FileReadSession session(files_);
+      const unsigned count = cache_.prefix() ? cache_.prefix() : 4;
+      for (unsigned i = 0; i < count && i * Frames < format_.frames; ++i) {
+        if (!fetch(i, cache_.prefix() ? &session : nullptr)) {
+          return false;
+        }
       }
     }
     if (!fetch((format_.frames - 1) / Frames) || !current()) {
@@ -110,7 +133,8 @@ public:
         break;
       }
       uint32_t n;
-      if (!cache_.demand_.pop(n) && (work == Work::Demand || !cache_.requests_.pop(n))) {
+      if (!cache_.demand_.pop(n) &&
+          (work == Work::Demand || (!cache_.requests_.pop(n) && !lookahead(n)))) {
         break;
       }
       fetch(n, &session);

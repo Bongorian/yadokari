@@ -1,4 +1,5 @@
 #pragma once
+#include "alloc_policy.h"
 #include "spsc_queue.h"
 #include "wav_sampler.h"
 
@@ -7,7 +8,9 @@ namespace groove {
 // allocation or decoding on the reader side. A WavView exposes only this object.
 class SamplePageCache final : public ISampleReader {
   friend class SampleStream;
-  static constexpr unsigned Frames = 2048, Pages = 8;
+  static constexpr unsigned Frames = 2048, Small = 8, Pages = 64;
+  static constexpr unsigned Prefix = 32, Ahead = 24;
+  static_assert(Prefix + Ahead + 3 < Pages, "leave space for reverse playback");
   // A frame index is 32 bits. Its page number fits in 21 bits, so we
   // can atomically check identity and ownership with a single compare.
   enum : unsigned { Empty = 0, Writing = 1, Ready = 2, Reading = 3 };
@@ -15,14 +18,42 @@ class SamplePageCache final : public ISampleReader {
   struct Page {
     unsigned state = Empty;
     unsigned frames = 0;
-    unsigned slot = 0;
+    float* pcm = nullptr;
     uint8_t prefetch = 0;
   };
   Page pages_[Pages]{};
   // Storage always decodes into the extra slot. No published page is
   // withdrawn while the SD card is busy, even on a short or failed read.
-  float pcm_[Pages + 1][Frames * 2]{};
-  unsigned spare_ = Pages, next_ = 0;
+  struct StereoPage { float pcm[Frames * 2]; };
+  StereoPage local_[Small + 1]{};
+  StereoPage* extra_ = nullptr;
+  float* spare_ = local_[Small].pcm;
+  unsigned capacity_ = Small, next_ = 0;
+  // Only the storage owner changes capacity, before publishing the WavView.
+  // The prefix survives the rotating window, including transport restarts.
+  void extend() {
+    constexpr unsigned count = Pages - Small;
+    if (!allocation_admitted(sizeof(StereoPage) * count)) {
+      return;
+    }
+    extra_ = alloc_array<StereoPage>(count);
+    if (extra_) {
+      for (unsigned i = Small; i < Pages; ++i) {
+        pages_[i].pcm = extra_[i - Small].pcm;
+      }
+      capacity_ = Pages;
+    }
+  }
+  unsigned prefix() const { return extra_ ? Prefix : 0; }
+  // A single latest position cancels obsolete long read-ahead after a seek.
+  // The audio owner never enqueues a full window of speculative requests.
+  unsigned position_ = ~0u, last_ = ~0u;
+  void position(unsigned number) {
+    if (extra_ && last_ != number) {
+      last_ = number;
+      __atomic_store_n(&position_, number, __ATOMIC_RELEASE);
+    }
+  }
   SpscQueue<uint32_t, 65> requests_;
   SpscQueue<uint32_t, 17> demand_;
   unsigned stale_ = 0, misses_ = 0;
@@ -31,7 +62,8 @@ class SamplePageCache final : public ISampleReader {
 
   bool stale() const { return __atomic_load_n(&stale_, __ATOMIC_ACQUIRE); }
   bool resident(unsigned number) const {
-    for (const auto& p : pages_) {
+    for (unsigned i = 0; i < capacity_; ++i) {
+      const auto& p = pages_[i];
       if ((__atomic_load_n(&p.state, __ATOMIC_ACQUIRE) & ~1u) == tag(number)) {
         return true;
       }
@@ -40,20 +72,22 @@ class SamplePageCache final : public ISampleReader {
   }
   // Storage only. The audio callback can pin at most one page at a time.
   bool publish(unsigned number, unsigned frames) {
-    for (unsigned n = 0; n < Pages; ++n) {
-      unsigned index = (next_ + n) % Pages;
+    for (unsigned n = 0; n < capacity_; ++n) {
+      unsigned index = next_++;
+      if (next_ == capacity_) {
+        next_ = prefix();
+      }
       Page& p = pages_[index];
       unsigned state = __atomic_load_n(&p.state, __ATOMIC_ACQUIRE);
       if ((state & 1) || !__atomic_compare_exchange_n(&p.state, &state, Writing, false, __ATOMIC_ACQ_REL,
                                                       __ATOMIC_RELAXED)) {
         continue;
       }
-      unsigned retired = p.slot;
-      p.slot = spare_;
+      float* retired = p.pcm;
+      p.pcm = spare_;
       spare_ = retired;
       p.frames = frames;
       p.prefetch = 0;
-      next_ = (index + 1) % Pages;
       __atomic_store_n(&p.state, tag(number), __ATOMIC_RELEASE);
       return true;
     }
@@ -91,8 +125,10 @@ class SamplePageCache final : public ISampleReader {
   template <class Copy> bool read(unsigned frame, Copy copy) {
     unsigned number = frame / Frames, offset = frame % Frames;
     if (!stale()) {
-      for (unsigned n = 0; n < Pages; ++n) {
-        unsigned index = (hint_ + n) % Pages;
+      position(number);
+      unsigned first = number < prefix() ? number : hint_;
+      for (unsigned n = 0; n < capacity_; ++n) {
+        unsigned index = (first + n) & (capacity_ - 1);
         auto& p = pages_[index];
         unsigned expected = tag(number);
         if (__atomic_load_n(&p.state, __ATOMIC_RELAXED) != expected) {
@@ -105,7 +141,7 @@ class SamplePageCache final : public ISampleReader {
         bool valid = offset < p.frames;
         if (valid) {
           hint_ = index;
-          copy(pcm_[p.slot] + 2 * offset, p.frames - offset);
+          copy(p.pcm + 2 * offset, p.frames - offset);
           prefetch(p, number, offset);
         }
         __atomic_store_n(&p.state, tag(number), __ATOMIC_RELEASE);
@@ -121,10 +157,13 @@ class SamplePageCache final : public ISampleReader {
 
 public:
   SamplePageCache() {
-    for (unsigned i = 0; i < Pages; ++i) {
-      pages_[i].slot = i;
+    for (unsigned i = 0; i < Small; ++i) {
+      pages_[i].pcm = local_[i].pcm;
     }
   }
+  ~SamplePageCache() override { delete[] extra_; }
+  SamplePageCache(const SamplePageCache&) = delete;
+  SamplePageCache& operator=(const SamplePageCache&) = delete;
   bool read_frame(uint32_t frame, unsigned ch, float& value) override {
     value = 0;
     return read(frame, [&](const float* p, unsigned) { value = p[ch ? 1 : 0]; });
