@@ -18,7 +18,7 @@ namespace groove {
 inline float modulation_decay(float x){if(x>1)return expf(-x);float x2=x*x,x3=x2*x;return (120-60*x+12*x2-x3)/(120+60*x+12*x2+x3);}
 // Finite inputs only: preserve signed zero and exact clamp values without
 // out-of-line libm calls in every pad/track/group sample.
-inline float finite_insert_clip(float value,float limit){return value>limit?limit:value< -limit?-limit:value;}
+inline float finite_insert_clip(float value,float limit){return __builtin_fmaxf(-limit,__builtin_fminf(limit,value));}
 // One audio-owned stereo slot. Type changes fade down before the processor
 // state is reset and fade back in; bypass is exactly dry when idle.
 class TrackInsertSlot {
@@ -38,7 +38,7 @@ public:
  __attribute__((always_inline)) inline void process(float& left,float& right,unsigned requested,float a,float b,float mix,float input_l=0,float input_r=0){
   // Exact dry bypass: no coefficient, fade, validation or DSP work.
   if(!requested && !mode_ && wet_==0)return;
-  if(!fx_descriptor(requested))requested=0;
+  if(mode_!=requested && !fx_descriptor(requested))requested=0;
   if(mode_!=requested){
    // The replacement's controls may have entirely different meanings.
    // Hold the old controls until its wet signal has faded to dry.
@@ -53,41 +53,194 @@ public:
    wet_+=((mode_?mix:0)-wet_)*0.01f;
   }
   if(!mode_ || wet_<0.00001f)return;
-  if(!counter_){if(mode_<=4){bool change_a=a!=cached_a_,change_b=b!=cached_b_,first=cached_a_<0;if(change_a || change_b || first){float hz=20+(float(rate_)*0.30f-20)*a*a;auto& f=filter_[0];if(change_a)f.SetFreq(hz);if(change_b)f.SetRes(b*0.85f);if(first)f.SetDrive(0);filter_[1].CopyCoefficientsFrom(f);cached_a_=a;cached_b_=b;}}else if(mode_==6 && a!=cached_a_){folder_.SetGain(1+8*a);folder_.SetOffset(0);cached_a_=a;}else if(mode_==10){hold_period_=1+unsigned(a*a*96);quant_=float(1u<<(1+unsigned((1-b)*14)));inverse_quant_=1/quant_;}else if(mode_==12 && b!=cached_b_){coefficient_=1-expf(-inverse_rate_/(0.01f+b*b));cached_b_=b;}else if(mode_==13 && b!=cached_b_){float hz=200+7800*b*b;coefficient_=1-expf(-6.2831853f*hz*inverse_rate_);cached_b_=b;}else if(mode_>=16 && mode_<=18){mod_increment_=(0.1f+5*a*a)*inverse_rate_;mod_depth_parameter_=b;if(mode_<=17){mod_base_=float(rate_)*(mode_==16?0.012f:0.002f);mod_depth_=float(rate_)*(mode_==16?0.007f:0.0015f)*b;mod_needs_clip_=mod_base_-mod_depth_<1 || mod_base_+mod_depth_>kModFrames-2;}else{float p=phase_+mod_increment_;if(p>=1)p-=1;float q=p+0.25f;if(q>=1)q-=1;float t[2]={1-4*__builtin_fabsf(p-0.5f),1-4*__builtin_fabsf(q-0.5f)};for(unsigned ch=0;ch<2;++ch)mod_target_[ch]=modulation_decay(6.2831853f*(300+(200+4500*b)*(0.5f+0.5f*t[ch]))*inverse_rate_);}}counter_=64;}--counter_;
+  // Keep the common stereo filter/drive path independent of the
+  // large modulation, pitch and vocoder stack frames. Coefficients
+  // retain their 64-sample cadence, even while fading between modes.
+  if(!counter_){
+   update_controls(a,b);
+   counter_=64;
+  }
+  --counter_;
   float in_l=left,in_r=right;float safe_l=isfinite(left)?finite_insert_clip(left,4):0,safe_r=isfinite(right)?finite_insert_clip(right,4):0;float out_l=safe_l,out_r=safe_r;
   if(mode_<=4){out_l=filter_[0].ProcessMode(safe_l,mode_);out_r=filter_[1].ProcessMode(safe_r,mode_);}
   else if(mode_==5)drive_.process_stereo(out_l,out_r,a);
-  else if(mode_==6){out_l=folder_.Process(safe_l);out_r=folder_.Process(safe_r);}
-  else if(mode_<=9){phase_+=(0.1f+a*(mode_==9?999.9f:19.9f))*inverse_rate_;if(phase_>=1)phase_-=1;
-#ifdef GROOVE_PLAITS
-   float wave=plaits::SineNoWrap(phase_);
-#else
-   float wave=sinf(phase_*6.2831853f);
-#endif
-   if(mode_==7){float gain=1-b*(0.5f+0.5f*wave);out_l*=gain;out_r*=gain;}else if(mode_==8){out_l*=1-b*(0.5f+0.5f*wave);out_r*=1-b*(0.5f-0.5f*wave);}else{out_l*=wave;out_r*=wave;}}
-  else if(mode_==10){if(!hold_count_){held_l_=safe_l;held_r_=safe_r;hold_count_=hold_period_;}--hold_count_;out_l=roundf(held_l_*quant_)*inverse_quant_;out_r=roundf(held_r_*quant_)*inverse_quant_;}
-  else if(mode_==11){float gain=1+7*a,trim=1-0.75f*b;float l=safe_l*gain,r=safe_r*gain;out_l=trim*l/(1+__builtin_fabsf(l));out_r=trim*r/(1+__builtin_fabsf(r));}
-  else if(mode_==12){float threshold=0.001f+0.4f*a*a,peak=__builtin_fmaxf(__builtin_fabsf(safe_l),__builtin_fabsf(safe_r));if(peak>=threshold)gate_open_=true;else if(peak<threshold*0.8f)gate_open_=false;float target=gate_open_?1.0f:0.0f;gate_+=(target-gate_)*(gate_open_?attack_:coefficient_);out_l*=gate_;out_r*=gate_;}
-  else if(mode_==13){low_l_+=(safe_l-low_l_)*coefficient_;low_r_+=(safe_r-low_r_)*coefficient_;float tilt=(a-0.5f)*1.5f;out_l=low_l_*(1-tilt)+(safe_l-low_l_)*(1+tilt);out_r=low_r_*(1-tilt)+(safe_r-low_r_)*(1+tilt);}
-  else if(mode_==14){float mid=(safe_l+safe_r)*0.5f,side=(safe_l-safe_r)*a;out_l=(mid+side)*(b<=0.5f?1:2*(1-b));out_r=(mid-side)*(b>=0.5f?1:2*b);}
-  else if(mode_==15){float limit=1-0.9f*b,gain=1+7*a;out_l=__builtin_fmaxf(-limit,__builtin_fminf(limit,safe_l*gain));out_r=__builtin_fmaxf(-limit,__builtin_fminf(limit,safe_r*gain));}
-  else if(mode_==kVocoderFx){input_l=isfinite(input_l)?finite_insert_clip(input_l,4):0;input_r=isfinite(input_r)?finite_insert_clip(input_r,4):0;unsigned mod=fx_choice_index(a,3),carrier=fx_choice_index(b,4);float input_mod=mod==0?input_l:mod==1?input_r:(input_l+input_r)*.5f;if(carrier){out_l=carrier==1?input_l:carrier==2?input_r:input_l;out_r=carrier==1?input_l:carrier==2?input_r:input_r;}vocoder_.process(out_l,out_r,input_mod);}
-  else if(mode_==kTalkFx){
-   const float excitation=(safe_l+safe_r)*(.5f+.35f*talk_pressure_);
-   out_l=out_r=talk_groups_?talk_groups_->collect(talk_index_,excitation,a,b):talk_.process(excitation,a,b);
-  }
-  else if(mode_==21)rotary_.process(mod_buffer_,out_l,out_r,fx_choice_index(a,3),b);
-  else if(mode_==20)pitch_.process(out_l,out_r,int(fx_choice_index(a,25))-12);
-  else process_modulation(safe_l,safe_r,out_l,out_r);
+  else if(mode_>=16 && mode_<=18)process_modulation(safe_l,safe_r,out_l,out_r);
+  else process_extended(out_l,out_r,a,b,input_l,input_r);
   if(!isfinite(out_l) || !isfinite(out_r)){for(auto& f:filter_)f.Init(float(rate_));counter_=0;cached_a_=cached_b_=-1;out_l=out_r=0;}
   out_l=finite_insert_clip(out_l,2);out_r=finite_insert_clip(out_r,2);
   left=in_l+(out_l-in_l)*wet_;right=in_r+(out_r-in_r)*wet_;if(!counter_)activity_=fmaxf(fabsf(left),fabsf(right));
  }
 private:
- float mod_read(unsigned channel,float distance)const{if(mod_needs_clip_){if(distance<1)distance=1;if(distance>kModFrames-2)distance=kModFrames-2;}unsigned n=unsigned(distance);float frac=distance-float(n);float a=mod_age_>=n?mod_buffer_[((mod_write_-n)&(kModFrames-1))*2+channel]:0;float b=mod_age_>n?mod_buffer_[((mod_write_-n-1)&(kModFrames-1))*2+channel]:0;return a+(b-a)*frac;}
+ __attribute__((noinline)) void update_controls(float a, float b) {
+  if (mode_ <= 4) {
+   bool change_a = a != cached_a_, change_b = b != cached_b_, first = cached_a_ < 0;
+   if (change_a || change_b || first) {
+    float hz = 20 + (float(rate_) * 0.30f - 20) * a * a;
+    auto& f = filter_[0];
+    if (change_a)
+     f.SetFreq(hz);
+    if (change_b)
+     f.SetRes(b * 0.85f);
+    if (first)
+     f.SetDrive(0);
+    filter_[1].CopyCoefficientsFrom(f);
+    cached_a_ = a;
+    cached_b_ = b;
+   }
+  } else if (mode_ == 6 && a != cached_a_) {
+   folder_.SetGain(1 + 8 * a);
+   folder_.SetOffset(0);
+   cached_a_ = a;
+  } else if (mode_ == 10) {
+   hold_period_ = 1 + unsigned(a * a * 96);
+   quant_ = float(1u << (1 + unsigned((1 - b) * 14)));
+   inverse_quant_ = 1 / quant_;
+  } else if (mode_ == 12 && b != cached_b_) {
+   coefficient_ = 1 - expf(-inverse_rate_ / (0.01f + b * b));
+   cached_b_ = b;
+  } else if (mode_ == 13 && b != cached_b_) {
+   float hz = 200 + 7800 * b * b;
+   coefficient_ = 1 - expf(-6.2831853f * hz * inverse_rate_);
+   cached_b_ = b;
+  } else if (mode_ >= 16 && mode_ <= 18) {
+   mod_increment_ = (0.1f + 5 * a * a) * inverse_rate_;
+   mod_depth_parameter_ = b;
+   if (mode_ <= 17) {
+    mod_base_ = float(rate_) * (mode_ == 16 ? 0.012f : 0.002f);
+    mod_depth_ = float(rate_) * (mode_ == 16 ? 0.007f : 0.0015f) * b;
+    mod_needs_clip_ = mod_base_ - mod_depth_ < 1 || mod_base_ + mod_depth_ > kModFrames - 2;
+   } else {
+    float p = phase_ + mod_increment_;
+    if (p >= 1)
+     p -= 1;
+    float q = p + 0.25f;
+    if (q >= 1)
+     q -= 1;
+    float t[2] = {1 - 4 * __builtin_fabsf(p - 0.5f), 1 - 4 * __builtin_fabsf(q - 0.5f)};
+    for (unsigned ch = 0; ch < 2; ++ch)
+     mod_target_[ch] =
+         modulation_decay(6.2831853f * (300 + (200 + 4500 * b) * (0.5f + 0.5f * t[ch])) * inverse_rate_);
+   }
+  }
+ }
+ __attribute__((noinline)) void process_extended(float& out_l, float& out_r, float a, float b, float input_l,
+                                                 float input_r) {
+  const float safe_l = out_l, safe_r = out_r;
+  if (mode_ == 6) {
+   out_l = folder_.Process(safe_l);
+   out_r = folder_.Process(safe_r);
+  } else if (mode_ <= 9) {
+   phase_ += (0.1f + a * (mode_ == 9 ? 999.9f : 19.9f)) * inverse_rate_;
+   if (phase_ >= 1)
+    phase_ -= 1;
+#ifdef GROOVE_PLAITS
+   float wave = plaits::SineNoWrap(phase_);
+#else
+   float wave = sinf(phase_ * 6.2831853f);
+#endif
+   if (mode_ == 7) {
+    float gain = 1 - b * (0.5f + 0.5f * wave);
+    out_l *= gain;
+    out_r *= gain;
+   } else if (mode_ == 8) {
+    out_l *= 1 - b * (0.5f + 0.5f * wave);
+    out_r *= 1 - b * (0.5f - 0.5f * wave);
+   } else {
+    out_l *= wave;
+    out_r *= wave;
+   }
+  } else if (mode_ == 10) {
+   if (!hold_count_) {
+    held_l_ = safe_l;
+    held_r_ = safe_r;
+    hold_count_ = hold_period_;
+   }
+   --hold_count_;
+   out_l = roundf(held_l_ * quant_) * inverse_quant_;
+   out_r = roundf(held_r_ * quant_) * inverse_quant_;
+  } else if (mode_ == 11) {
+   float gain = 1 + 7 * a, trim = 1 - 0.75f * b;
+   float l = safe_l * gain, r = safe_r * gain;
+   out_l = trim * l / (1 + __builtin_fabsf(l));
+   out_r = trim * r / (1 + __builtin_fabsf(r));
+  } else if (mode_ == 12) {
+   float threshold = 0.001f + 0.4f * a * a,
+         peak = __builtin_fmaxf(__builtin_fabsf(safe_l), __builtin_fabsf(safe_r));
+   if (peak >= threshold)
+    gate_open_ = true;
+   else if (peak < threshold * 0.8f)
+    gate_open_ = false;
+   float target = gate_open_ ? 1.0f : 0.0f;
+   gate_ += (target - gate_) * (gate_open_ ? attack_ : coefficient_);
+   out_l *= gate_;
+   out_r *= gate_;
+  } else if (mode_ == 13) {
+   low_l_ += (safe_l - low_l_) * coefficient_;
+   low_r_ += (safe_r - low_r_) * coefficient_;
+   float tilt = (a - 0.5f) * 1.5f;
+   out_l = low_l_ * (1 - tilt) + (safe_l - low_l_) * (1 + tilt);
+   out_r = low_r_ * (1 - tilt) + (safe_r - low_r_) * (1 + tilt);
+  } else if (mode_ == 14) {
+   float mid = (safe_l + safe_r) * 0.5f, side = (safe_l - safe_r) * a;
+   out_l = (mid + side) * (b <= 0.5f ? 1 : 2 * (1 - b));
+   out_r = (mid - side) * (b >= 0.5f ? 1 : 2 * b);
+  } else if (mode_ == 15) {
+   float limit = 1 - 0.9f * b, gain = 1 + 7 * a;
+   out_l = __builtin_fmaxf(-limit, __builtin_fminf(limit, safe_l * gain));
+   out_r = __builtin_fmaxf(-limit, __builtin_fminf(limit, safe_r * gain));
+  } else if (mode_ == kVocoderFx) {
+   input_l = isfinite(input_l) ? finite_insert_clip(input_l, 4) : 0;
+   input_r = isfinite(input_r) ? finite_insert_clip(input_r, 4) : 0;
+   unsigned mod = fx_choice_index(a, 3), carrier = fx_choice_index(b, 4);
+   float input_mod = mod == 0 ? input_l : mod == 1 ? input_r : (input_l + input_r) * .5f;
+   if (carrier) {
+    out_l = carrier == 1 ? input_l : carrier == 2 ? input_r : input_l;
+    out_r = carrier == 1 ? input_l : carrier == 2 ? input_r : input_r;
+   }
+   vocoder_.process(out_l, out_r, input_mod);
+  } else if (mode_ == kTalkFx) {
+   const float excitation = (safe_l + safe_r) * (.5f + .35f * talk_pressure_);
+   out_l = out_r =
+       talk_groups_ ? talk_groups_->collect(talk_index_, excitation, a, b) : talk_.process(excitation, a, b);
+  } else if (mode_ == 21)
+   rotary_.process(mod_buffer_, out_l, out_r, fx_choice_index(a, 3), b);
+  else if (mode_ == 20)
+   pitch_.process(out_l, out_r, int(fx_choice_index(a, 25)) - 12);
+ }
+ template<bool full>
+ float mod_read(unsigned channel,float distance)const{
+  if(mod_needs_clip_){
+   if(distance<1)distance=1;
+   if(distance>kModFrames-2)distance=kModFrames-2;
+  }
+  const unsigned n=unsigned(distance);
+  const float frac=distance-float(n);
+  const unsigned index=mod_write_-n;
+  const float a=(full || mod_age_>=n)?mod_buffer_[(index&(kModFrames-1))*2+channel]:0;
+  const float b=(full || mod_age_>n)?mod_buffer_[((index-1)&(kModFrames-1))*2+channel]:0;
+  return a+(b-a)*frac;
+ }
  __attribute__((noinline)) void process_modulation(float l,float r,float& out_l,float& out_r){
   phase_+=mod_increment_;if(phase_>=1)phase_-=1;
-  if(mode_<=17){if(!mod_buffer_)return;float q=phase_+0.25f;if(q>=1)q-=1;float tl=1-4*__builtin_fabsf(phase_-0.5f),tr=1-4*__builtin_fabsf(q-0.5f);float dl=mod_read(0,mod_base_+mod_depth_*tl),dr=mod_read(1,mod_base_+mod_depth_*tr);float feedback=mode_==16?0.12f:0.55f*mod_depth_parameter_;mod_buffer_[mod_write_*2]=l+dl*feedback;mod_buffer_[mod_write_*2+1]=r+dr*feedback;mod_write_=(mod_write_+1)&(kModFrames-1);if(mod_age_<kModFrames)++mod_age_;out_l=(l+dl)*0.5f;out_r=(r+dr)*0.5f;}
+  if(mode_<=17){
+   if(!mod_buffer_)return;
+   float q=phase_+0.25f;if(q>=1)q-=1;
+   const float tl=1-4*__builtin_fabsf(phase_-0.5f),tr=1-4*__builtin_fabsf(q-0.5f);
+   const float left=mod_base_+mod_depth_*tl,right=mod_base_+mod_depth_*tr;
+   // Once both interpolation taps are in this mode's own history,
+   // the stereo reads no longer need four independent age checks.
+   float dl,dr;
+   if(mod_age_==kModFrames){
+    dl=mod_read<true>(0,left);dr=mod_read<true>(1,right);
+   }else{
+    dl=mod_read<false>(0,left);dr=mod_read<false>(1,right);
+    ++mod_age_;
+   }
+   const float feedback=mode_==16?0.12f:0.55f*mod_depth_parameter_;
+   mod_buffer_[mod_write_*2]=l+dl*feedback;mod_buffer_[mod_write_*2+1]=r+dr*feedback;
+   mod_write_=(mod_write_+1)&(kModFrames-1);
+   out_l=(l+dl)*0.5f;out_r=(r+dr)*0.5f;
+  }
   else{float input[2]={l,r},out[2]{};for(unsigned ch=0;ch<2;++ch){mod_coefficient_[ch]+=(mod_target_[ch]-mod_coefficient_[ch])*0.02f;float x=input[ch]+mod_feedback_[ch]*0.35f*mod_depth_parameter_;for(unsigned stage=0;stage<4;++stage){float y=mod_state_[ch][stage]-mod_coefficient_[ch]*x;mod_state_[ch][stage]=x+mod_coefficient_[ch]*y;x=y;}mod_feedback_[ch]=x;out[ch]=(input[ch]+x)*0.5f;}out_l=out[0];out_r=out[1];}
  }
  // State is private to each algorithm. Clear it on entry, after the old

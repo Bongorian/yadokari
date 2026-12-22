@@ -7,8 +7,80 @@
 #include "note_transform.h"
 #include "voice_seed.h"
 #include "instrument_math.h"
+#include "kit_parameter_resolver.h"
 #include <math.h>
 namespace groove {
+static float plaits_target(const ProjectState& project,const ConstTrackView& state,unsigned t,
+                           const GestureOverlay& gesture,unsigned i,float base){
+ const auto id=engine_target(Instrument::PlaitsMacro,i);
+ ParameterValue result{base,0};
+ apply_target_morph(result,project,state,t,id,&gesture);
+ return clamp_target(id,result.value);
+}
+
+void Engine::prepare_attack(size_t frames){
+ // One track per quantum, starting one full sweep before the grid.
+ // A command can discard the whole sweep at constant cost. Missed work
+ // (including the first beat) always falls through to live resolution.
+ const unsigned t=attack_cursor_;
+ attack_cursor_=(t+1)%kTracks;
+ const unsigned bit=1u<<t;
+ const auto& r=runtime_[t];
+ if(!r.playing || r.follow_due || r.due<=sample_count_ ||
+    r.due-sample_count_<frames || r.due-sample_count_>frames*(kTracks+1) ||
+    (audio_lane_mask_&bit) || control_all_ || gesture_playing_ || gesture_overlay_.count ||
+    gesture_overlay_.morph_active || scene_blend_.includes(t))return;
+ prepared_attacks_&=~bit;
+ const auto& base=track(t);
+ const auto engine=base.instrument;
+ const bool kit=engine==Instrument::DrumKit;
+ const auto& step=base.steps[r.position];
+ if(!kit && engine!=Instrument::PlaitsMacro && engine!=Instrument::Texture &&
+    engine!=Instrument::Resonator)return;
+ if(base.mutation.amount || base.mod_routes.count || base.frozen_asset<kSampleAssets ||
+    (!kit && (!step.enabled || step.sound<kPresetSlots || step.slide())))return;
+ for(const auto& lock:step.locks)if(lock.enabled)return;
+ for(const auto& lane:base.automation)if(lane.enabled)return;
+ for(unsigned i=0;i<8;++i){
+  if(gesture_overlay_.macro_active[i])return;
+  if(!project_->macros[i].active)continue;
+  for(const auto& route:project_->macros[i].routes)
+   if(route.enabled && (route.tracks&bit) &&
+      (route.source!=ModSource::Macro || engine_target(route.parameter)))return;
+ }
+ auto& plan=attacks_[t];
+ plan.due=r.due;
+ plan.serial=r.step_serial+1;
+ plan.pattern=r.pattern;
+ plan.position=r.position;
+ plan.instrument=engine;
+ if(kit){
+  const auto& lanes=kit_plan_[t];
+  if(lanes.pattern!=r.pattern || lanes.position!=r.position || lanes.revision!=cc_generation_ ||
+     !lanes.enabled)return;
+  plan.pad=uint8_t(__builtin_ctz(lanes.enabled));
+  const auto& hit=base.kit.steps[plan.pad][r.position];
+  if(hit.microtiming)return;
+  uint8_t locks[9];
+  kit_hit_locks(&hit,locks);
+  const ModRuntime mod{};
+  const KitControlSources controls{step.locks,unsigned(r.automation_tick),true,gesture_overlay_,
+                                   r.pattern,false,0,0,mod};
+  resolve_kit_targets(*project_,base,t,plan.pad,controls,locks,plan.insert,plan.mix);
+ }else if(engine==Instrument::PlaitsMacro){
+  const ConstTrackView state(base);
+  for(unsigned i=0;i<6;++i)
+   plan.patch[i]=plaits_target(*project_,state,t,gesture_overlay_,i,
+                               i==5?float(base.plaits_model):base.engine_parameters[i]);
+ }else{
+  const float* values=engine==Instrument::Texture?base.texture.values:base.resonator.values;
+  plan.patch[12]=0; // Shared TEXTURE input is resolved at the DSP boundary.
+  if(!resolve_unlayered_engine(*project_,base,t,engine,step.locks,true,&gesture_overlay_,
+                              r.pattern,false,0,values,plan.patch))return;
+ }
+ prepared_attacks_|=bit;
+}
+
 Engine::Voice* Engine::trigger(unsigned t,unsigned velocity,int note,const StepState* step,const TrackView* source,int accumulator,bool degrees,bool live_poly,int slice_override,int kit_pad,const KitStepState* kit_step,int kit_layer,Voice* protected_voice,const LayerPart* layer_part,const float* layer_mix,bool chromatic,bool anticipatory) {
  va_candidates_dirty_=true;
  RenderEventScope audit(render_audit_,event_work_,RenderAudit::TriggerWork);
@@ -54,7 +126,20 @@ Engine::Voice* Engine::trigger(unsigned t,unsigned velocity,int note,const StepS
  if(actual==Instrument::Granular && (!granular_ || !samples_[state.sample_slot].frames)){layer_failure_[t]=uint8_t(LayerReason::Assets);return nullptr;}
  if(actual==Instrument::Texture && !textures_)return nullptr;
  if(actual==Instrument::Resonator && (!resonators_ || (audition_triggering_ && !resonators_[t].can_trigger())))return nullptr;
- if(actual==Instrument::Texture || actual==Instrument::Resonator){float values[15]{};resolve_voice_bank(t,actual,actual==Instrument::Texture?state.texture.values:state.resonator.values,values,routes);if(!admit_native(t,actual,values))return nullptr;}
+ const auto& rt=runtime_[t];
+ const auto& plan=attacks_[t];
+ const bool prepared=(prepared_attacks_&(1u<<t)) && plan.due==sample_count_ &&
+    plan.serial==rt.step_serial && plan.pattern==rt.pattern && plan.position==rt.last_step &&
+    !layer_part && !step_sound && !anticipatory && !scene_blend_.includes(t) &&
+    (kit ? plan.instrument==Instrument::DrumKit && kit_pad==plan.pad &&
+           kit_step==&state.kit.steps[plan.pad][plan.position] && source==&track(t)
+         : plan.instrument==actual && step==&rt.effective_step && !source);
+ if(actual==Instrument::Texture || actual==Instrument::Resonator){
+  float values[15]{};
+  if(!prepared)resolve_voice_bank(t,actual,actual==Instrument::Texture?state.texture.values:
+                                 state.resonator.values,values,routes);
+  if(!admit_native(t,actual,prepared?plan.patch:values))return nullptr;
+ }
  if(actual==Instrument::ExternalMidi){
   if(panic_channels_)return nullptr;
   if(audition_triggering_){
@@ -69,7 +154,6 @@ Engine::Voice* Engine::trigger(unsigned t,unsigned velocity,int note,const StepS
  // A strip macro (e.g. cutoff on all tracks) need not walk the whole
  // modulation matrix again for every engine-local field. Resolve the
  // six Plaits controls together when only the scene endpoints drive them.
- const auto& rt=runtime_[t];
  const auto simple_patch=[&](){
   if(actual!=Instrument::PlaitsMacro || layer_part || step_sound || state.mod_routes.count ||
      scene_blend_.includes(t) || gesture_overlay_.count || control_all_)return false;
@@ -82,12 +166,9 @@ Engine::Voice* Engine::trigger(unsigned t,unsigned velocity,int note,const StepS
   }
   return true;
  };
- const bool simple_plaits=simple_patch();
+ const bool simple_plaits=(prepared && actual==Instrument::PlaitsMacro) || simple_patch();
  auto patch_value=[&](unsigned i,float base_value){
-  const auto id=engine_target(Instrument::PlaitsMacro,i);
-  ParameterValue result{base_value,0};
-  apply_target_morph(result,*project_,state,t,id,&gesture_overlay_);
-  return clamp_target(id,result.value);
+  return prepared?plan.patch[i]:plaits_target(*project_,state,t,gesture_overlay_,i,base_value);
  };
  if(simple_plaits)resolved_model=unsigned(patch_value(5,float(resolved_model)));
  else if(!layer_part && actual==state.instrument){
@@ -203,13 +284,12 @@ Engine::Voice* Engine::trigger(unsigned t,unsigned velocity,int note,const StepS
  v.instrument=uint8_t(actual);v.kit_pad=kit?uint8_t(kit_pad):255;
  if(kit){
   v.kit_insert.reset();
-  for(unsigned i=0;i<4;++i)v.kit_hit_locks[i]=kit_step?kit_step->fx_lock[i]:255;
-  v.kit_hit_locks[4]=kit_step?kit_step->level_lock:255;
-  v.kit_hit_locks[5]=255; // Pan has no per-hit lock.
-  v.kit_hit_locks[6]=kit_step?kit_step->filter_lock:255;
-  v.kit_hit_locks[7]=kit_step?kit_step->delay_lock:255;
-  v.kit_hit_locks[8]=kit_step?kit_step->reverb_lock:255;
-  refresh_kit_targets(t,v,state,mod);
+  kit_hit_locks(kit_step,v.kit_hit_locks);
+  if(prepared){
+   __builtin_memcpy(v.kit_insert_target,plan.insert,sizeof plan.insert);
+   __builtin_memcpy(v.kit_mix_target,plan.mix,sizeof plan.mix);
+   v.kit_fx_smoothing.wake();
+  }else refresh_kit_targets(t,v,state,mod);
   for(unsigned i=0;i<3;++i)v.kit_insert_current[i]=v.kit_insert_target[i+1];
   v.kit_mix.reset(v.kit_mix_target[2],v.kit_mix_target[0],v.kit_mix_target[1],v.kit_mix_target[3],v.kit_mix_target[4]);
  }

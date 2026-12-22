@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 #include "texture_fir.h"
+#include "texture_dsp.h"
 #include "spectral_voices.h"
 #include "formant_voice.h"
 #include "wavetable_voice.h"
@@ -44,6 +45,7 @@ struct RenderBundleJob {
  float values[kMaxParams]{};
  // Written by the worker after publish (live state is its private copy).
  TextureFirWork fir{};
+ TextureFrame input_pcm[16];
  BundleVoiceState live{};
  BundleVoiceState checkpoint[kSubBlocks]{};
  float out[kFrames]{};float env[kFrames]{};
@@ -104,7 +106,14 @@ public:
   ++counts_.submitted;
   __atomic_store_n(&job.state,unsigned(Queued),__ATOMIC_RELEASE);
   const unsigned i=index(job);
-  __atomic_fetch_or(&lanes_[i % workers_].pending,uint64_t(1)<<i,__ATOMIC_RELEASE);
+  unsigned lane=i % workers_;
+  // Short FIR jobs often recycle the same few slots. Use the other
+  // lane if it is idle instead of queuing behind a long voice bundle.
+  // This is a hint only. Exactly one release publishes the pending bit.
+  if(workers_==2 && job.fir.direction!=TextureFirWork::Direction::None &&
+     __atomic_load_n(&lanes_[lane].pending,__ATOMIC_RELAXED) &&
+     !__atomic_load_n(&lanes_[lane^1].pending,__ATOMIC_RELAXED))lane^=1;
+  __atomic_fetch_or(&lanes_[lane].pending,uint64_t(1)<<i,__ATOMIC_RELEASE);
   wake();
  }
  // Retire a job the owner no longer tracks. Queued/running jobs go through
@@ -118,7 +127,8 @@ public:
    if(__atomic_compare_exchange_n(&job.state,&state,next,false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))return;
   }
  }
- // Each slot has one permanent consumer, including during retirement.
+ // Each publication has one consumer through retirement. Empty is
+ // released only after the old lane has cleared its pending bit.
  bool process_one(unsigned lane=0){
   if(!render_ || lane>=workers_)return false;
   auto& worker=lanes_[lane];

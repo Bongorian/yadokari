@@ -141,6 +141,7 @@ void Engine::play_step(unsigned t) {
  r.retrigger_note=int16_t(note); r.retriggers=uint8_t(r.retrigger_count-1); r.retrigger_velocity=step.velocity; r.retrigger_origin=int64_t(sample_count_);r.retrigger_fraction=0;r.retrigger_index=1;schedule_retrigger(t);
 }
 bool Engine::mount_override(unsigned t,unsigned slot,bool twin){
+ prepared_attacks_&=~(1u<<t);
  if(project_->twins[t].active && !twin)return false;
  {
  RenderEventScope audit(render_audit_,event_work_,RenderAudit::MountValidate);
@@ -206,6 +207,7 @@ void Engine::announce_scene(unsigned scene){
  }
 }
 void Engine::blend_scene(unsigned slot,uint16_t mask,unsigned bars,float position){
+ prepared_attacks_=0;
  auto& mix=scene_blend_;
  const uint16_t previous=mix.destination.mask;
  if(slot>=kScenes)mask=0;

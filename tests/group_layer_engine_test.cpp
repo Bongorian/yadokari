@@ -19,6 +19,12 @@ static void check_group_morph_replacement(){
   }
   assert(e->stage_project(*p));e->render(audio,64);
   for(unsigned i=0;i<8;++i)assert(e->group_effect_target(i,10)==(value+.5f)*.5f);
+  for(float position:{0.f,.75f,1.f,.5f}){
+   Command move{CommandType::SetMorph,0,0,0};move.scalar=position;
+   assert(e->submit(move));e->render(audio,64);e->render(audio,64);
+   for(unsigned i=0;i<8;++i)
+    assert(e->group_effect_target(i,10)==value+(.5f-value)*position);
+  }
  }
 }
 static void check_shared_sources(){

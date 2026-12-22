@@ -86,11 +86,13 @@ void Engine::refresh_group_effects(uint16_t (&master_tracks)[13]){
  // on that track may still affect an additive/multiplicative route, so
  // the winner goes through the full resolver with all its source flags.
  uint16_t candidates[90]{};
+ uint32_t touched[3]{};
  uint8_t ranks[90+13]{};
  auto mark=[&](ParameterTarget id,unsigned tracks,unsigned source){
   const bool master=id>=64 && id<=76;
   if(!master && (id<384 || id>=474))return;
   const unsigned index=master?90+id-64:id-384;
+  if(index<GroupMorphCache::count)touched[index/32]|=1u<<(index%32);
   auto& winner=master?master_tracks[id-64]:candidates[index];
   // Even a dormant group row supplies track zero's scene origin.
   if(!tracks || !source){
@@ -134,22 +136,21 @@ void Engine::refresh_group_effects(uint16_t (&master_tracks)[13]){
  auto& cache=group_morph_;
  const auto* a=project_->morph_a[0].values+first;
  const auto* b=project_->morph_b[0].values+first;
- const bool reuse=morph && cache.valid && !MixerSmoothing::changed(position,cache.position) &&
+ const bool reuse=morph && cache.valid &&
                   !__builtin_memcmp(a,cache.a,sizeof(cache.a)) && !__builtin_memcmp(b,cache.b,sizeof(cache.b));
  if(morph && !reuse){
   __builtin_memcpy(cache.a,a,sizeof(cache.a));
   __builtin_memcpy(cache.b,b,sizeof(cache.b));
-  cache.position=position;
+  for(auto& word:cache.moving)word=0;
+  for(unsigned i=0;i<GroupMorphCache::count;++i)
+   if(MixerSmoothing::changed(a[i],b[i]) || (a[i]==0 && __builtin_signbit(a[i])))cache.moving[i/32]|=1u<<(i%32);
  }
+ const bool moved=MixerSmoothing::changed(position,cache.position);
+ cache.position=position;
  cache.valid=morph;
- for(unsigned i=0;i<GroupMorphCache::count;++i){
-  auto& word=cache.dynamic[i/32];
-  const uint32_t bit=1u<<(i%32);
-  if(candidates[i])word|=bit;
-  else{
-   if(reuse && !(word&bit))continue;
-   word&=~bit;
-  }
+ // A strip sweep only changes rows with different endpoints. Include
+ // newly overridden rows and rows returning to their snapshot value.
+ auto update_row=[&](unsigned i){
   const uint16_t id=uint16_t(384+i);
   const unsigned group=i<64?group_fx_group(id):i<80?(i-64)/2:i-80;
   const unsigned field=i<64?group_fx_field(id):i<80?8+(i-64)%2:10;
@@ -168,6 +169,13 @@ void Engine::refresh_group_effects(uint16_t (&master_tracks)[13]){
   auto& target=group_fx_target_[group][field];
   if(field<8 && MixerSmoothing::changed(target,value))group_insert_smoothing_[group][field/4].wake();
   target=value;
+ };
+ for(unsigned word=0;word<3;++word){
+  unsigned pending=cache.dynamic[word]|touched[word];
+  if(moved)pending|=cache.moving[word];
+  if(!reuse)pending=word==2?0x00ffffffu:0xffffffffu;
+  cache.dynamic[word]=touched[word];
+  for(;pending;pending&=pending-1)update_row(word*32+unsigned(__builtin_ctz(pending)));
  }
  chimera_load_dirty_=true;
  refresh_group_work_mask();
@@ -214,7 +222,6 @@ void Engine::refresh_performance_fx(const uint16_t* candidates){
  if(performance_fx_manual_mode_==PerformanceFx::Off){performance_fx_applied_=performance_fx_auto_mode_;performance_fx_.set(performance_fx_auto_mode_,performance_fx_auto_amount_);}
 }
 void Engine::refresh_effects(){
- master_smoothing_.wake();
  // Master morph snapshots are project-owned. Evaluate that common base
  // once, then visit only tracks with an additional source for this ID.
  uint16_t candidates[13]{};
@@ -243,6 +250,7 @@ void Engine::refresh_effects(){
     best=v;origin={uint8_t(v.sources),r.last_step,uint8_t(t)};
    }
   }
+  if(i<12 && MixerSmoothing::changed(effects_target_[i],best.value))master_smoothing_.wake();
   effects_target_[i]=best.value;effects_origin_[i]=origin;
  }
 }

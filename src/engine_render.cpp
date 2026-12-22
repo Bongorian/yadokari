@@ -27,6 +27,7 @@ void Engine::render_ports(float* output,float* cue,const float* input,size_t fra
  // Leave spare-slot work for quieter blocks. Allocation always prepares
  // the requested slot synchronously, even during a long burst of notes.
  const bool dense_attack=attacks>=8;
+ if(playing_ && frames && !snapshot_applied && !dense_attack)prepare_attack(frames);
  if(frames && !snapshot_applied && !dense_attack && plaits_reset_pending_)
   prepare_poly_plaits(unsigned(__builtin_ctz(plaits_reset_pending_)));
  prepare_va_candidates();build_render_bundles(unsigned(frames));
@@ -279,27 +280,7 @@ void Engine::render_ports(float* output,float* cue,const float* input,size_t fra
    }
    else{for(unsigned p=0;p<7;++p)if(p==6)comp[p]=r.compressor_target[p];else comp[p]+=(r.compressor_target[p]-comp[p])*0.005f;unsigned key_track=unsigned(comp[6]+0.5f);if(key_track>16)key_track=16;float detector=key_track?follower_[key_track-1]:-1;{DspTimingScope timer(dsp_profile_,DspProfile::system_base+DspProfile::TrackCompressor);track_compressors_[t].process(l,rr,detector,comp[0],comp[1],comp[2],comp[3],comp[4],comp[5]);}r.compressor_active=true;}
    node(3);
-   if(!r.inserts_settled){
-    r.inserts_settled=true;
-    for(unsigned slot=0;slot<2;++slot){
-     const unsigned base=slot*4;
-     auto& effect=r.insert[slot];
-     auto* current=r.insert_current+base;
-     const auto* target=r.insert_target+base;
-     current[0]=target[0];
-     if(current[0]==0 && effect.idle()){
-      for(unsigned p=1;p<4;++p)current[p]=target[p];
-      continue;
-     }
-     r.inserts_settled=false;
-     r.insert_smoothing[slot].advance<3>(current+1,target+1,i==0);
-     const bool talk=unsigned(current[0])==kTalkFx;
-     if(talk)effect.talk_pressure(r.pressure);
-     const bool follow=talk && talk_pose_[t].until>sample_count_;
-     process_profiled_insert(effect,l,rr,(state.insert_disabled>>slot)&1?0:unsigned(current[0]),
-       follow?talk_pose_[t].xy[0]:current[1],follow?talk_pose_[t].xy[1]:current[2],current[3],fx_input.l,fx_input.r,slot);
-    }
-   }
+   if(!r.inserts_settled)process_track_inserts(t,l,rr,fx_input.l,fx_input.r,i==0);
    }
    if(frozen_chain){r.filter_l=l;r.filter_r=rr;for(unsigned slot=0;slot<2;++slot){unsigned base=slot*4;r.insert_current[base]=0;for(unsigned p=1;p<4;++p)r.insert_current[base+p]=r.insert_target[base+p];}}if(t!=speaker_track_){l*=speech_duck_;rr*=speech_duck_;}node(4);const float insert_l=l,insert_r=rr;if((!chain_live || frozen_chain) && r.compressor_active){track_compressors_[t].reset();r.compressor_active=false;}
    // Keep freeze and POST INSERT taps before the trim: a frozen track retains

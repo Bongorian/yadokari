@@ -35,6 +35,35 @@ static void downsample_last_input(){
   assert(!std::memcmp(early,late,sizeof late) && !std::memcmp(worker,late,sizeof late));
  }
 }
+static void short_input_prefers_idle_lane(){
+ using namespace groove;
+ auto slot=std::make_unique<RenderBundleSlot>(true);
+ slot->set_render(render_bundle_job);
+ slot->worker_ready(0);slot->worker_ready(1);
+ auto* occupied=slot->claim();
+ auto* reserved=slot->claim();
+ assert(occupied && reserved);
+ occupied->frames=0;
+ slot->publish(*occupied);
+ TextureStereo window[TextureFirWork::Down::kHistory+24]{};
+ auto* samples=window+TextureFirWork::Down::kHistory;
+ for(unsigned i=0;i<24;++i)samples[i]={float(i)/24.f,-float(i)/24.f};
+ TextureFirJob input;
+ assert(input.submit_input<23>(slot.get(),samples,0));
+ assert(slot->index(*input.job)==2);
+ // Slot 2 and slot 0 ordinarily share lane 0. Lane 1 can finish
+ // the conversion before retiring the first publication.
+ assert(slot->process_one(1));
+ assert(slot->progress(*input.job)==1 && !slot->progress(*occupied));
+ TextureStereo scratch[16]{};
+ TextureFrame expected[16],result[16];
+ TextureFirWork::Down::render(samples,24,scratch);
+ encode_texture_pcm(scratch,expected);
+ assert(input.take_input(scratch,result));
+ assert(!std::memcmp(result,expected,sizeof result));
+ slot->retire(*occupied);slot->retire(*reserved);
+ assert(!slot->process_one(0) && !slot->process_one(1));
+}
 static void spread_texture_deadlines(){
  using namespace groove;
  auto slot=std::make_unique<RenderBundleSlot>();
@@ -297,6 +326,7 @@ static void sampling_windows(){
  assert(!p->last_block().sampled);
 }
 int main(){
+ short_input_prefers_idle_lane();
  sampling_windows();
  staggered_texture();
  idle_strip_and_insert();

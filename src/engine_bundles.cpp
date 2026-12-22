@@ -105,6 +105,9 @@ static bool bundle_cross_check(Dsp& canonical, const Dsp& checkpoint, const Rend
 bool render_bundle_job(RenderBundleJob& job) {
   if (job.fir.direction != TextureFirWork::Direction::None) {
     job.fir.render_to(job.fir.output);
+    if (job.fir.direction != TextureFirWork::Direction::Upsample) {
+      encode_texture_pcm(job.fir.output, job.input_pcm);
+    }
     __atomic_store_n(&job.progress, 1u, __ATOMIC_RELEASE);
     return false;
   }

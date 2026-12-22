@@ -9,6 +9,7 @@
 #include <math.h>
 namespace groove {
 void Engine::command(const CommandState& incoming,const SoundState* payload) {
+ prepared_attacks_=0;
  va_candidates_dirty_=true;
  // Only the asynchronous bundle worker can hold an older checkpoint.
  if(bundle_helper_){

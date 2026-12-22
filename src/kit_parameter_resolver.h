@@ -2,6 +2,14 @@
 #include "parameter_resolver.h"
 
 namespace groove {
+inline void kit_hit_locks(const KitStepState* step,uint8_t (&locks)[9]){
+ for(unsigned i=0;i<4;++i)locks[i]=step?step->fx_lock[i]:255;
+ locks[4]=step?step->level_lock:255;
+ locks[5]=255; // Pan has no per-hit lock.
+ locks[6]=step?step->filter_lock:255;
+ locks[7]=step?step->delay_lock:255;
+ locks[8]=step?step->reverb_lock:255;
+}
 struct KitControlSources {
  const ParameterLock* track_locks;
  unsigned cell;

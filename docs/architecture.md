@@ -169,10 +169,24 @@ are applied when the step fires. A sequenced kit note has a one-step MIDI
 gate in whole samples. Manual hits wait for release. Only pads with timed
 gates participate in the Note Off scan. This is independent of sample tails.
 
+One track per render quantum can prepare an upcoming on-grid pad's mix
+and insert targets, a Plaits patch or a native admission bank. The audio
+owner checks the deadline, step serial, pattern, position and sound before
+using the result. Commands invalidate pending work. Live modulation, early
+hits, edits and unprepared steps use the ordinary resolver. Gate decisions,
+random draws, voice allocation and Note On stay at their musical deadlines.
+
 The Plaits trigger checks modulation sources once for the model and five
 patch controls. Sound locks, automation, engine routes and live controls
 use the full parameter resolver. Group FX retain unchanged morph rows across
 steps and re-evaluate both active overrides and rows whose overrides ended.
+When the morph position moves, a mask selects only rows with differing
+endpoints or active overrides. The insert mixer updates coefficients every
+64 active samples. Filters and drive share a short rendering path with the
+same wet ramp, clipping and mode transitions as the other insert effects.
+The track processes its two inserts together with one profiling decision.
+Chorus and flanger test the age of each interpolation tap until their
+delay buffer contains a full history since the last mode reset.
 
 Pad morphing resolves the FX selector and eight continuous controls together
 when no other layers apply. Per-hit locks still take precedence. Resident
@@ -203,6 +217,11 @@ The texture boundary FIR uses the original 193 coefficients and tap order,
 mirrored history and AArch64 NEON FMAs. The converter groups input history
 by phase so each coefficient feeds eight stereo outputs in the same tap order.
 A scalar loop handles the remainder of a partial tile. The fixed 48/32-frame interface and latency apply throughout.
+On a two-helper configuration a short FIR job can use the other helper
+when the preferred queue has work and the other is idle. One worker owns
+each publication until retirement. Downsampling publishes 16 encoded stereo
+PCM frames together. If the deadline arrives first, the audio owner repeats
+conversion from the immutable input window using its own scratch space.
 
 ### Scene Morph
 

@@ -64,6 +64,36 @@ void Engine::process_profiled_insert(TrackInsertSlot& effect,float& l,float& r,u
  if(dsp_profile_.timing_inserts())timed_insert(dsp_profile_,effect,l,r,type,a,b,wet,ext_l,ext_r,path);
  else render_insert(effect,l,r,type,a,b,wet,ext_l,ext_r);
 }
+// Dispatch the strip pair together. Neither processor changes the
+// profiler mode, so a single timing check covers both slots.
+void Engine::process_track_inserts(unsigned t,float& l,float& right,float ext_l,float ext_r,bool checkpoint){
+ auto& r=runtime_[t];
+ const unsigned disabled=track(t).insert_disabled;
+ const bool measure=dsp_profile_.timing_inserts();
+ bool settled=true;
+ for(unsigned slot=0;slot<2;++slot){
+  auto& effect=r.insert[slot];
+  auto* current=r.insert_current+slot*4;
+  const auto* target=r.insert_target+slot*4;
+  current[0]=target[0];
+  if(current[0]==0 && effect.idle()){
+   for(unsigned p=1;p<4;++p)current[p]=target[p];
+   continue;
+  }
+  settled=false;
+  r.insert_smoothing[slot].advance<3>(current+1,target+1,checkpoint);
+  unsigned type=unsigned(current[0]);
+  const float* controls=current+1;
+  if(type==kTalkFx){
+   effect.talk_pressure(r.pressure);
+   if(talk_pose_[t].until>sample_count_)controls=talk_pose_[t].xy;
+  }
+  if(disabled&(1u<<slot))type=0;
+  if(measure)timed_insert(dsp_profile_,effect,l,right,type,controls[0],controls[1],current[3],ext_l,ext_r,slot);
+  else render_insert(effect,l,right,type,controls[0],controls[1],current[3],ext_l,ext_r);
+ }
+ r.inserts_settled=settled;
+}
 // Keep the resident/paged Sampler path out of the 1120-byte general synth
 // frame. Both paths preserve the same control prelude and profiling boundary.
 inline __attribute__((always_inline)) void Engine::advance_legacy_voice(Voice& v){

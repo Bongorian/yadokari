@@ -20,11 +20,24 @@ struct TextureFirJob {
   publish(clock+(available==23?1:23));
   return true;
  }
- bool take(TextureStereo* output,unsigned frames){
+ bool take_output(TextureStereo (&output)[24]){
   if(!job)return false;
   const bool ready=owner->progress(*job)!=0;
-  if(ready)memcpy(output,job->fir.output,frames*sizeof(*output));
+  if(ready)memcpy(output,job->fir.output,sizeof output);
   else job->fir.render_to(output);
+  owner->note_fir(ready,job->fir.direction);
+  retire();
+  return true;
+ }
+ bool take_input(TextureStereo* scratch,TextureFrame* result){
+  if(!job)return false;
+  const bool ready=owner->progress(*job)!=0;
+  // Never touch a worker's output until the release publication.
+  if(ready)memcpy(result,job->input_pcm,sizeof job->input_pcm);
+  else{
+   job->fir.render_to(scratch);
+   encode_texture_pcm(scratch,result);
+  }
   owner->note_fir(ready,job->fir.direction);
   retire();
   return true;
@@ -83,8 +96,7 @@ class TextureInputs {
   }
   void release(){if(!--users)work.retire();}
   void take(TextureStereo* native,TextureFrame* result){
-   if(work.take(native,16)){
-    encode_texture_pcm(native,pcm);
+   if(work.take_input(native,pcm)){
     // No further readers can join this window after consumption begins.
     frames=0;
    }
@@ -143,7 +155,7 @@ public:
   if(!sample && output_window_){
    if(silent_frames_==kSilentWindow){
     for(auto& frame:output_)frame={};
-   }else if(!up_job_.take(output_,24))TextureFirWork::Up::render(output_window_,16,output_);
+   }else if(!up_job_.take_output(output_))TextureFirWork::Up::render(output_window_,16,output_);
    output_window_=nullptr;
   }
   l=output_[sample].l;
@@ -189,7 +201,7 @@ private:
  }
  void consume_input(TextureFrame* result){
   if(shared_){shared_->take(native_,result);shared_=nullptr;}
-  else if(down_job_.take(native_,16))encode_texture_pcm(native_,result);
+  else down_job_.take_input(native_,result);
  }
  // Count only completely zero PCM halves. The history is still appended
  // in real time, including during silence, so the next attack sees the

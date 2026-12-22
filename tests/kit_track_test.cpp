@@ -13,7 +13,37 @@ struct Buffer {
  bool read(uint8_t* p,size_t n){if(position+n>data.size())return false;for(size_t i=0;i<n;++i)p[i]=data[position+i];position+=n;return true;}
  bool at_end()const{return position==data.size();}
 };
+static void last_sample_kit_edit(){
+ auto project=std::make_unique<ProjectState>();make_empty_project(*project);
+ project->tempo=120;
+ auto tr=track_at(*project,0,0);tr.instrument=Instrument::DrumKit;
+ tr.kit.pads[0].sample[0]=0;
+ auto& hit=tr.kit.steps[0][1];hit.enabled=1;hit.level_lock=127;
+ std::vector<uint8_t> pcm(8000,32);
+ WavView samples[kSampleAssets]{};samples[0]={pcm.data(),4000,8000,1,16,1};
+ for(bool edit:{false,true}){
+  auto engine=std::make_unique<Engine>(8000);
+  assert(engine->stage_project(*project,samples));
+  float audio[256]{};
+  engine->render(audio,0);
+  assert(engine->submit({CommandType::Start,0,0,0}));
+  for(unsigned i=0;i<41;++i)engine->render(audio,24);
+  engine->render(audio,15);
+  assert(engine->samples_rendered()==999 && !engine->active_sample_voices());
+  if(edit){
+   Command change{CommandType::SetKitStep,0,1,0};
+   change.parameter=0;change.kit_step=hit;change.kit_step.level_lock=0;
+   assert(engine->submit(change));
+  }
+  engine->render(audio,128);
+  assert(engine->active_sample_voices()==1);
+  float peak=0;
+  for(float x:audio)peak=std::fmax(peak,std::fabs(x));
+  assert(edit?peak==0:peak>.001f);
+ }
+}
 int main(){
+ last_sample_kit_edit();
  {
   // A sequenced pad sends Note Off one step later, even without a sample
   // or a second hit on that pad. No Q32 ticks may leak into the wire clock.

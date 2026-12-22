@@ -7,6 +7,7 @@
 #include <math.h>
 namespace groove {
 void Engine::reset_track(unsigned t,bool reset_position,bool refresh_controls) {
+ prepared_attacks_&=~(1u<<t);
  clear_kit_early(t);
  cancel_step_anticipation(t);
  auto& r=runtime_[t]; const auto& state=track(t); r.retriggers=0;for(auto& repeat:kit_repeat_[t])repeat.remaining=0;kit_repeat_pads_[t]=0;kit_repeat_tracks_&=uint16_t(~(1u<<t)); for(auto& lock:r.active_locks)lock.enabled=false;

@@ -328,7 +328,7 @@ private:
   static constexpr unsigned count=88;
   float a[count]{},b[count]{},position=0;
   bool valid=false;
-  uint32_t dynamic[3]{};
+  uint32_t dynamic[3]{},moving[3]{};
  } group_morph_;
  MixerSmoothing group_insert_smoothing_[8][2];TrackInsertSlot group_inserts_[8][2];float group_fx_current_[8][11]{},group_fx_target_[8][11]{};
  struct LayerVoiceRuntime {CreativeVoice creative;TrackInsertSlot inserts[2];PresetFxSnapshot fx{};};
@@ -711,6 +711,17 @@ void resolve_voice_bank(unsigned track,Instrument engine,const float* bases,floa
  StepAnticipation step_anticipation_[kTracks]{};
  unsigned step_anticipation_mask_=0;
  StripMorphCache strip_morph_[kTracks];
+ // One immutable attack per track. No voice, random draw or audible
+ // state is advanced until the sequencer actually fires the note.
+ struct AttackPlan {
+  uint64_t due=0,serial=0;
+  uint8_t pattern=0,position=0,pad=255;
+  Instrument instrument=Instrument::Empty;
+  float patch[15]{},insert[4]{},mix[5]{};
+ } attacks_[kTracks]{};
+ unsigned attack_cursor_=0,prepared_attacks_=0;
+ void prepare_attack(size_t frames);
+ void process_track_inserts(unsigned t,float& l,float& r,float ext_l,float ext_r,bool checkpoint);
  void prepare_va_candidates();void dispatch_va_samples();
  void build_render_bundles(unsigned frames);bool bundle_take(unsigned track,Voice& voice,unsigned voice_key,float& l,float& r);void bundle_forget(unsigned voice_key);
 };
