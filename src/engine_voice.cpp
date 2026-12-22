@@ -54,13 +54,50 @@ void Engine::prepare_attack(size_t frames){
  plan.pattern=r.pattern;
  plan.position=r.position;
  plan.instrument=engine;
+ plan.chord.count=0;
+ if(!kit && !base.arp_mode && !base.lanes_enabled && live_poly_capable(engine)){
+  for(uint8_t n:step.chord)if(n<128){
+   const int root=bounded(int(base.root_note)+int(step.note)+int(song_transpose_)-60,0,127);
+   build_chord(plan.chord,t,root,step,accumulated_pitch(base.accumulator,r.cycle),
+               base.accumulator.scale_degrees,engine);
+   break;
+  }
+ }
  if(kit){
-  const auto& lanes=kit_plan_[t];
-  if(lanes.pattern!=r.pattern || lanes.position!=r.position || lanes.revision!=cc_generation_ ||
-     !lanes.enabled)return;
-  plan.pad=uint8_t(__builtin_ctz(lanes.enabled));
+  auto& lanes=kit_plan_[t];
+  if(lanes.pattern!=r.pattern || lanes.position!=r.position)return;
+  // Macro and morph edits invalidate the revision too. Refresh only the
+  // enabled mask here. Negative-offset notes may have already sounded.
+  if(lanes.revision!=cc_generation_){
+   uint16_t enabled=0;
+   for(unsigned pad=0;pad<16;++pad)
+    if(base.kit.steps[pad][r.position].enabled)enabled|=uint16_t(1u<<pad);
+   lanes.enabled=enabled;
+   lanes.revision=cc_generation_;
+  }
+  if(!lanes.enabled)return;
+  // Prepare relative ratchet spacing and the absolute first deadline.
+  // Selection, probability and negative offsets stay with the live grid.
+  plan.period=step_period(t)>>32;
+  if(!plan.period)plan.period=1;
+  plan.repeats=0;
+  for(unsigned mask=lanes.enabled;mask;mask&=mask-1){
+   const unsigned pad=unsigned(__builtin_ctz(mask));
+   const auto& hit=base.kit.steps[pad][r.position];
+   if(hit.microtiming<0 || !hit.ratchet)continue;
+   auto& next=plan.hits[pad];
+   next.step=uint8_t(r.position);
+   next.velocity=hit.velocity;
+   next.remaining=hit.ratchet;
+   next.period=plan.period/hit.ratchet;
+   if(!next.period)next.period=1;
+   next.due=plan.due+uint64_t(hit.microtiming)*plan.period/96;
+   plan.repeats|=uint16_t(1u<<pad);
+  }
+  if(!plan.repeats)return;
+  plan.pad=uint8_t(__builtin_ctz(plan.repeats));
   const auto& hit=base.kit.steps[plan.pad][r.position];
-  if(hit.microtiming)return;
+
   uint8_t locks[9];
   kit_hit_locks(&hit,locks);
   const ModRuntime mod{};
@@ -128,7 +165,8 @@ Engine::Voice* Engine::trigger(unsigned t,unsigned velocity,int note,const StepS
  if(actual==Instrument::Resonator && (!resonators_ || (audition_triggering_ && !resonators_[t].can_trigger())))return nullptr;
  const auto& rt=runtime_[t];
  const auto& plan=attacks_[t];
- const bool prepared=(prepared_attacks_&(1u<<t)) && plan.due==sample_count_ &&
+ const bool prepared=(prepared_attacks_&(1u<<t)) && (kit ? plan.due<=sample_count_ : plan.due==sample_count_) &&
+    !gesture_playing_ && !gesture_overlay_.count && !gesture_overlay_.morph_active &&
     plan.serial==rt.step_serial && plan.pattern==rt.pattern && plan.position==rt.last_step &&
     !layer_part && !step_sound && !anticipatory && !scene_blend_.includes(t) &&
     (kit ? plan.instrument==Instrument::DrumKit && kit_pad==plan.pad &&
@@ -465,6 +503,27 @@ bool Engine::hold_for_slide(unsigned t,Voice& v){
  if(int64_t(velocity)+int64_t(cycle)*a.velocity+groove_velocity(state.groove,r.position)*state.groove.amount/100<=0)return false;
  v.tie_pending=true;v.off_at=r.due+1;return true;
 }
+void Engine::build_chord(ChordPlan& plan,unsigned t,int note,const StepState& step,int accumulator,bool degrees,Instrument actual){
+ plan.note=note;plan.accumulator=accumulator;plan.degrees=degrees;plan.count=0;
+ const auto& state=track(t);
+ auto effective=[&](int input){
+  int value=step.chromatic?bounded(input+state.transpose,0,127):transform_note(input,state);
+  return degrees?scale_move(value,accumulator,state):bounded(value+accumulator,0,127);
+ };
+ int heard[kStepNotes]={effective(note)};
+ unsigned count=1;
+ const auto limit=chord_voice_limit(actual,step.sound<kPresetSlots?project_->sounds[step.sound].model:state.plaits_model);
+ for(uint8_t chord_note:step.chord){
+  if(chord_note>=128 || count>=limit)continue;
+  int next=bounded(int(state.root_note)+int(chord_note)-60,0,127),pitch=effective(next);
+  bool duplicate=false;
+  for(unsigned i=0;i<count;++i)duplicate|=heard[i]==pitch;
+  if(duplicate)continue;
+  heard[count++]=pitch;
+  plan.inputs[plan.count]=uint8_t(next);
+  plan.pitches[plan.count++]=uint8_t(pitch);
+ }
+}
 void Engine::trigger_step_chord(unsigned t,unsigned velocity,int note,const StepState& step,int accumulator,bool degrees){
  if(!release_sequence(t))return;
  Instrument actual=step.sound<kPresetSlots?project_->sounds[step.sound].instrument:track(t).instrument;
@@ -480,26 +539,24 @@ void Engine::trigger_step_chord(unsigned t,unsigned velocity,int note,const Step
  bool chord=false;
  for(uint8_t n:step.chord)chord|=n<128;
  if(!chord)return;
+ const auto& rt=runtime_[t];
+ const auto& attack=attacks_[t];
+ const auto& prepared=attack.chord;
+ const bool valid=(prepared_attacks_&(1u<<t)) && prepared.count &&
+    attack.serial==rt.step_serial && attack.pattern==rt.pattern && attack.position==rt.last_step &&
+    attack.instrument==actual && &step==&rt.effective_step && prepared.note==note &&
+    prepared.accumulator==accumulator && prepared.degrees==degrees;
+ ChordPlan live;
+ if(!valid)build_chord(live,t,note,step,accumulator,degrees,actual);
+ const auto& notes=valid?prepared:live;
  const auto& state=track(t);
- auto effective=[&](int input){
-  int value=step.chromatic?bounded(input+state.transpose,0,127):transform_note(input,state);
-  return degrees?scale_move(value,accumulator,state):bounded(value+accumulator,0,127);
- };
- int heard[kStepNotes]={effective(note)};
- unsigned count=1;
- const auto limit=chord_voice_limit(actual,step.sound<kPresetSlots?project_->sounds[step.sound].model:state.plaits_model);
  // Rings plays a chord through one Part. The first trigger has already
  // resolved and reserved the static patch. Queue subsequent strums on that
  // same Part, retaining the seed, gate, capture and UI event of each note.
  const bool strums=actual==Instrument::Resonator && step.sound>=kPresetSlots &&
      !twin_isolated_ && !audition_triggering_ && unmodulated_track(t);
- for(uint8_t chord_note:step.chord){
-  if(chord_note>=128 || count>=limit)continue;
-  int next=bounded(int(state.root_note)+int(chord_note)-60,0,127),pitch=effective(next);
-  bool duplicate=false;
-  for(unsigned i=0;i<count;++i)duplicate|=heard[i]==pitch;
-  if(duplicate)continue;
-  heard[count++]=pitch;
+ for(unsigned i=0;i<notes.count;++i){
+  const int next=notes.inputs[i],pitch=notes.pitches[i];
   if(!strums){
    trigger(t,velocity,next,&step,nullptr,accumulator,degrees,true);
    continue;

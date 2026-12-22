@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Request the firmware's fixed benchmark and wait for its completion log."""
 import argparse
+import json
 import time
+from pathlib import Path
+from deadline_trace import decode_fx
 from remote import NetworkLink, ReconnectingSerial, parse_status
 
 def main():
@@ -15,7 +18,10 @@ def main():
     parser.add_argument('--fx-stress', action='store_true', help='Run transient mixed pad, synth, insert and morph workload')
     parser.add_argument('--daisy-drums', action='store_true', help='Audition six DaisySP drum voices without saving a project')
     parser.add_argument('--tempo', type=int, choices=(120, 300), default=120, help='Tempo for the Plaits stress workload')
+    parser.add_argument('--trace', type=Path, help='Save validated FXSTRESS deadline records as JSON')
     args = parser.parse_args()
+    if args.trace and not args.fx_stress:
+        parser.error('--trace requires --fx-stress')
     if sum((args.plaits_stress, args.daisy_drums, args.fx_stress)) > 1: parser.error('Choose one transient workload')
     if args.tempo != 120 and not args.plaits_stress: parser.error('--tempo 300 requires --plaits-stress')
     if args.network:
@@ -37,7 +43,7 @@ def main():
     if not status['remote'] or not status['ready'] or status['active']:
         raise SystemExit('Benchmark requires the normal application and enabled remote control')
     # Discard old log entries so an earlier run cannot masquerade as success.
-    for _ in range(512):
+    for _ in range(65536):
         line = read_only('LOG')
         if line == 'GBX1 LOG -':
             break
@@ -63,7 +69,25 @@ def main():
             line = link.command('LOG', 5)
             hex_data = line.removeprefix('GBX1 LOG ')
             if hex_data != '-':
+                start = max(0, len(data) - 64)
                 data.extend(bytes.fromhex(hex_data))
+                if args.fx_stress:
+                    # A long run can have thousands of records. Search just
+                    # the new chunk with enough overlap for a split marker.
+                    tail = data[start:]
+                    if failure in tail or b'FX stress aborted' in tail:
+                        raise SystemExit('FXSTRESS failed or stopped early')
+                    if b'Workload draft restored stopped cleaned 0' in tail:
+                        raise SystemExit('FXSTRESS did not restore the project')
+                    if b'Workload draft restored stopped cleaned 1' not in tail:
+                        continue
+                    report = decode_fx(data.decode(errors='replace'))
+                    if not report['complete']:
+                        raise SystemExit('; '.join(report['errors']))
+                    if args.trace:
+                        args.trace.write_text(json.dumps(report, indent=2) + '\n')
+                    print(json.dumps(report['workers']))
+                    return
                 if len(data) > 65536:
                     del data[:-32768]
                 if success in data:
@@ -71,7 +95,7 @@ def main():
                         raise SystemExit('Daisy drum demo marker not observed')
                     if args.plaits_stress and args.tempo == 300 and b'Plaits stress tempo 300' not in data:
                         raise SystemExit('Stress tempo confirmation not observed')
-                    print('FX stress loaded; playback requested for 30 seconds.' if args.fx_stress else 'Daisy drum demo loaded; playback requested.' if args.daisy_drums else 'Plaits stress loaded; playback requested.' if args.plaits_stress else 'Benchmark file loaded; playback requested.', flush=True)
+                    print('Daisy drum demo loaded; playback requested.' if args.daisy_drums else 'Plaits stress loaded; playback requested.' if args.plaits_stress else 'Benchmark file loaded; playback requested.', flush=True)
                     return
                 if failure in data:
                     raise SystemExit('Firmware could not load benchmark; inspect project or sample asset')

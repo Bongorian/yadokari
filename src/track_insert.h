@@ -1,5 +1,8 @@
 #pragma once
 #include <math.h>
+#if defined(__aarch64__) && defined(__ARM_NEON)
+#include <arm_neon.h>
+#endif
 #include "Filters/svf.h"
 #include "Effects/wavefolder.h"
 #include "daisy_track_drive.h"
@@ -103,6 +106,9 @@ private:
    coefficient_ = 1 - expf(-6.2831853f * hz * inverse_rate_);
    cached_b_ = b;
   } else if (mode_ >= 16 && mode_ <= 18) {
+    if (mode_ != 18 && a == cached_a_ && b == cached_b_) return;
+    cached_a_ = a;
+    cached_b_ = b;
    mod_increment_ = (0.1f + 5 * a * a) * inverse_rate_;
    mod_depth_parameter_ = b;
    if (mode_ <= 17) {
@@ -241,7 +247,40 @@ private:
    mod_write_=(mod_write_+1)&(kModFrames-1);
    out_l=(l+dl)*0.5f;out_r=(r+dr)*0.5f;
   }
-  else{float input[2]={l,r},out[2]{};for(unsigned ch=0;ch<2;++ch){mod_coefficient_[ch]+=(mod_target_[ch]-mod_coefficient_[ch])*0.02f;float x=input[ch]+mod_feedback_[ch]*0.35f*mod_depth_parameter_;for(unsigned stage=0;stage<4;++stage){float y=mod_state_[ch][stage]-mod_coefficient_[ch]*x;mod_state_[ch][stage]=x+mod_coefficient_[ch]*y;x=y;}mod_feedback_[ch]=x;out[ch]=(input[ch]+x)*0.5f;}out_l=out[0];out_r=out[1];}
+  else{
+   // Store both channels of an all-pass stage together. Parallelize
+   // across channels only, preserving the four serial feedback stages.
+#if defined(__aarch64__) && defined(__ARM_NEON)
+   const float32x2_t input={l,r};
+   float32x2_t coeff=vld1_f32(mod_coefficient_);
+   // Use the same FP contraction policy as the scalar voice path.
+   coeff+=(vld1_f32(mod_target_)-coeff)*0.02f;
+   vst1_f32(mod_coefficient_,coeff);
+   auto x=input+vld1_f32(mod_feedback_)*0.35f*mod_depth_parameter_;
+   for(auto& stage:mod_state_){
+    const auto y=vld1_f32(stage)-coeff*x;
+    vst1_f32(stage,x+coeff*y);
+    x=y;
+   }
+   vst1_f32(mod_feedback_,x);
+   const auto out=vmul_n_f32(vadd_f32(input,x),0.5f);
+   out_l=vget_lane_f32(out,0);out_r=vget_lane_f32(out,1);
+#else
+   const float input[2]={l,r};
+   for(unsigned ch=0;ch<2;++ch){
+    auto& coeff=mod_coefficient_[ch];
+    coeff+=(mod_target_[ch]-coeff)*0.02f;
+    float x=input[ch]+mod_feedback_[ch]*0.35f*mod_depth_parameter_;
+    for(auto& stage:mod_state_){
+     const float y=stage[ch]-coeff*x;
+     stage[ch]=x+coeff*y;
+     x=y;
+    }
+    mod_feedback_[ch]=x;
+   }
+   out_l=(l+mod_feedback_[0])*0.5f;out_r=(r+mod_feedback_[1])*0.5f;
+#endif
+  }
  }
  // State is private to each algorithm. Clear it on entry, after the old
  // processor has faded out; never walk a dormant vocoder or talk tract.
@@ -257,7 +296,7 @@ private:
   case 18:
    for(unsigned ch=0;ch<2;++ch){
     mod_target_[ch]=mod_coefficient_[ch]=mod_feedback_[ch]=0;
-    for(float& stage:mod_state_[ch])stage=0;
+    for(auto& stage:mod_state_)stage[ch]=0;
    }
    break;
   case kVocoderFx:vocoder_.reset();break;
@@ -269,7 +308,7 @@ private:
  float activity_=0,last_a_=0,last_b_=0;
  unsigned rate_=48000,mode_=0,counter_=0,hold_count_=0,hold_period_=1;float inverse_rate_=1.0f/48000,wet_=0,phase_=0,cached_a_=-1,cached_b_=-1;
  float held_l_=0,held_r_=0,low_l_=0,low_r_=0,gate_=0,coefficient_=0,quant_=1,inverse_quant_=1,attack_=0;bool gate_open_=false;
- float* mod_buffer_=nullptr;unsigned mod_write_=0,mod_age_=0;bool mod_needs_clip_=false;float mod_increment_=0,mod_base_=0,mod_depth_=0,mod_depth_parameter_=0;float mod_target_[2]{},mod_coefficient_[2]{},mod_feedback_[2]{},mod_state_[2][4]{};
+ float* mod_buffer_=nullptr;unsigned mod_write_=0,mod_age_=0;bool mod_needs_clip_=false;float mod_increment_=0,mod_base_=0,mod_depth_=0,mod_depth_parameter_=0;float mod_target_[2]{},mod_coefficient_[2]{},mod_feedback_[2]{},mod_state_[4][2]{};
  TrackTalkGroups* talk_groups_=nullptr;unsigned talk_index_=0;
  float talk_pressure_=0;TalkTract talk_;Rotary rotary_;PitchShiftStereo pitch_;Vocoder vocoder_;daisysp::Svf filter_[2];daisysp::Wavefolder folder_;DaisyTrackDrive drive_;
 };

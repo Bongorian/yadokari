@@ -465,8 +465,17 @@ __attribute__((noinline,optimize("Os"))) TShutdownMode CKernel::Run() {
   }
   unsigned stress_mode=updater->TakePlaitsStressRequest();
   if(stress_mode){
+   bool fx_snapshot=false;
    bool ok=!files.recording_busy() && !updater->active() && !file_transfer->active() && !fx_stress_running && !native_running && (stress_mode!=7 || (audio && audio->operational()));
-   if(stress_mode==7){ok=ok && !wave4_original && !audio_stress_preparing;if(ok){wave4_original=groove::alloc_cpu_new<groove::ProjectState>(*project);ok=wave4_original!=nullptr;if(ok){files.copy_bindings(wave4_bindings);native_records=0;}}}
+   if(stress_mode==7){
+    ok=ok && !wave4_original && !wave4_restored_generation && !audio_stress_preparing &&
+       !(dsp_probe && dsp_probe->busy()) && reserve_deadlines();
+    if(ok){
+     wave4_original=groove::alloc_cpu_new<groove::ProjectState>(*project);
+     ok=fx_snapshot=wave4_original!=nullptr;
+     if(ok){files.copy_bindings(wave4_bindings);native_records=0;}
+    }
+   }
    auto* candidate=groove::alloc_cpu_new<groove::ProjectState>();groove::WavView prepared[groove::kSampleAssets]{};
    if(!candidate)ok=false;
    if(ok){if(stress_mode==4)groove::make_daisy_drum_demo_project(*candidate);else if(stress_mode==7)groove::make_fx_stress_project(*candidate);else groove::make_plaits_stress_project(*candidate,stress_mode==3?300:120);}
@@ -482,15 +491,106 @@ __attribute__((noinline,optimize("Os"))) TShutdownMode CKernel::Run() {
     if(!ok && stress_mode==7)m_Logger.Write(FromKernel,LogWarning,"FX stress transport rejected");
    }
    delete candidate;
-   if(stress_mode==7 && !ok && wave4_original)wave4_restore=true;
+   if(fx_snapshot && !ok)wave4_restore=true;
    m_Logger.Write(FromKernel,LogNotice,"Stress preserves DATA library");
-   if(stress_mode==7){if(ok){fx_stress_running=true;fx_stress_last_throw=255;fx_stress_start=fx_stress_next_morph=CTimer::GetClockTicks64()/1000;fx_stress_audio=audio;fx_start_underrun=GrooveXHCIIsoEvents(0,2);fx_start_overrun=GrooveXHCIIsoEvents(1,3);audio->BeginTimingWindow();engine->begin_stage_profile(nullptr);fx_profile_started=false;performance.set_mode(groove::UiMode::Effects);}m_Logger.Write(FromKernel,ok?LogNotice:LogWarning,ok?"FX stress loaded and playback requested":"FX stress failed; inspect state");continue;}
+   if(stress_mode==7){
+    if(ok){
+     fx_stress_running=true;
+     fx_stress_last_throw=255;
+     fx_stress_start=fx_stress_next_morph=CTimer::GetClockTicks64()/1000;
+     fx_stress_audio=audio;
+     fx_start_underrun=GrooveXHCIIsoEvents(0,2);
+     fx_start_overrun=GrooveXHCIIsoEvents(1,3);
+     fx_start_missing=audio->worker_missing();
+     audio->BeginTimingWindow();
+     deadlines.begin(0);
+     audio->BeginWorkerWindow(&deadlines);
+     fx_profile_started=false;
+     performance.set_mode(groove::UiMode::Effects);
+    }
+    m_Logger.Write(FromKernel,ok?LogNotice:LogWarning,ok?"FX stress loaded and playback requested":"FX stress failed; inspect state");
+    continue;
+   }
    if(ok){if(stress_mode==4)m_Logger.Write(FromKernel,LogNotice,"Daisy drum demo playing six published voices");else m_Logger.Write(FromKernel,LogNotice,"Plaits stress tempo %u",stress_mode==3?300u:120u);}
    m_Logger.Write(FromKernel,ok?LogNotice:LogWarning,stress_mode==4?(ok?"Daisy drum demo loaded and playback requested":"Daisy drum demo failed; inspect state"):(ok?"Plaits stress loaded and playback requested":"Plaits stress failed; inspect state"));
   }
-  if(fx_stress_running){uint64_t ms=CTimer::GetClockTicks64()/1000;bool stopped=!performance.playing(),complete=ms-fx_stress_start>=30000;
-   if(stopped || complete){auto stage=engine->end_stage_profile();if(complete && !stopped)performance.stop();fx_stress_running=false;if(wave4_original)wave4_restore=true;m_Logger.Write(FromKernel,LogNotice,"FX stages sampled %u avg-us control %u events %u tracks %u output %u",stage.calls,stage.calls?unsigned(stage.control/stage.calls):0,stage.calls?unsigned(stage.events/stage.calls):0,stage.calls?unsigned(stage.tracks/stage.calls):0,stage.calls?unsigned(stage.output/stage.calls):0);m_Logger.Write(FromKernel,LogNotice,"FX stage max-us control %u events %u tracks %u output %u",stage.max_control,stage.max_events,stage.max_tracks,stage.max_output);m_Logger.Write(FromKernel,LogNotice,"FX stage peak-us total %u control %u events %u tracks %u output %u",stage.max_total,stage.peak_control,stage.peak_events,stage.peak_tracks,stage.peak_output);if(audio && audio==fx_stress_audio){auto worker=audio->EndWorkerWindow();m_Logger.Write(FromKernel,LogNotice,"FX worker blocks %u avg-us %u max-us %u over500 %u missing-frames %u",worker.blocks,worker.blocks?unsigned(worker.total_us/worker.blocks):0,worker.max_us,worker.over500,audio->worker_missing()-fx_start_missing);m_Logger.Write(FromKernel,LogNotice,"FX worker cumulative-overrun-max-us %u",worker.debt_max_us);auto timing=audio->EndTimingWindow();m_Logger.Write(FromKernel,LogNotice,"FX stress timing callbacks %u avg-us %u max-us %u over125 %u over250 %u bad %u usb-underrun %u usb-overrun %u",timing.callbacks,timing.callbacks?unsigned(timing.total_us/timing.callbacks):0,timing.max_us,timing.over_125us,timing.over_250us,timing.bad_chunks,GrooveXHCIIsoEvents(0,2)-fx_start_underrun,GrooveXHCIIsoEvents(1,3)-fx_start_overrun);}else m_Logger.Write(FromKernel,LogWarning,"FX stress audio device changed; timing unavailable");m_Logger.Write(FromKernel,LogNotice,complete?"FX stress 30 seconds completed":"FX stress stopped by transport");}
-   else {unsigned segment=unsigned((ms-fx_stress_start)/5000);const unsigned modes[]={0,unsigned(groove::PerformanceFx::DelayThrow),unsigned(groove::PerformanceFx::PitchDive),unsigned(groove::PerformanceFx::ReverbThrow),unsigned(groove::PerformanceFx::PitchRise),unsigned(groove::PerformanceFx::ReverbFreeze)};unsigned desired=modes[segment<6?segment:5];if(desired!=fx_stress_last_throw){groove::Command effect{groove::CommandType::SetPerformanceFx,0,0,uint16_t(desired)};effect.scalar=0.7f;if(engine->submit(effect)){fx_stress_last_throw=desired;m_Logger.Write(FromKernel,LogNotice,"FX stress performance mode %u",desired);}}if(!fx_profile_started && ms-fx_stress_start>=2000){engine->begin_stage_profile(AudioProfileClock);audio->BeginWorkerWindow();fx_start_missing=audio->worker_missing();fx_profile_started=true;}if(ms>=fx_stress_next_morph){unsigned phase=unsigned(((ms-fx_stress_start)/250)%16);float position=float(phase<=8?phase:16-phase)/8.0f;groove::Command morph{groove::CommandType::SetMorph,0,0,0};morph.scalar=position;if(engine->submit(morph)){project->morph_position=position;performance.mark_dirty();}groove::Command macro{groove::CommandType::SetMacroValue,0,1,1};macro.scalar=position;if(engine->submit(macro))project->macros[1].value=position;fx_stress_next_morph=ms+250;}}}
+  if(fx_stress_running){
+   const uint64_t ms=CTimer::GetClockTicks64()/1000;
+   const bool device=audio && audio==fx_stress_audio && audio->operational();
+   const bool stopped=!performance.playing() || !device,complete=ms-fx_stress_start>=30000;
+   // Close the worker gate before reading the stage counters or sealing
+   // records. Keep the warmup independent from the 28 s comparison window.
+   auto close_fx_window=[&](bool start_measurement){
+    auto worker=audio->EndWorkerWindow();
+    auto stage=engine->end_stage_profile();
+    const unsigned saved=deadlines.seal(),lost=deadlines.lost();
+    const unsigned missing=audio->worker_missing()-fx_start_missing;
+    if(start_measurement){
+     deadlines.begin(1);
+     fx_start_missing=audio->worker_missing();
+     audio->BeginWorkerWindow(&deadlines);
+    }
+    m_Logger.Write(FromKernel,LogNotice,"Deadline case %u saved %u lost %u",unsigned(fx_profile_started),saved,lost);
+    m_Logger.Write(FromKernel,LogNotice,
+      fx_profile_started?"FX worker blocks %u avg-us %u max-us %u over500 %u missing-frames %u":
+                         "FX warmup blocks %u avg-us %u max-us %u over500 %u missing-frames %u",
+      worker.blocks,worker.blocks?unsigned(worker.total_us/worker.blocks):0,worker.max_us,worker.over500,missing);
+    if(!fx_profile_started)return;
+    m_Logger.Write(FromKernel,LogNotice,"FX worker cumulative-overrun-max-us %u",worker.debt_max_us);
+    m_Logger.Write(FromKernel,LogNotice,"FX stages sampled %u avg-us control %u events %u tracks %u output %u",
+      stage.calls,stage.calls?unsigned(stage.control/stage.calls):0,stage.calls?unsigned(stage.events/stage.calls):0,
+      stage.calls?unsigned(stage.tracks/stage.calls):0,stage.calls?unsigned(stage.output/stage.calls):0);
+    m_Logger.Write(FromKernel,LogNotice,"FX stage max-us control %u events %u tracks %u output %u",
+      stage.max_control,stage.max_events,stage.max_tracks,stage.max_output);
+    m_Logger.Write(FromKernel,LogNotice,"FX stage peak-us total %u control %u events %u tracks %u output %u",
+      stage.max_total,stage.peak_control,stage.peak_events,stage.peak_tracks,stage.peak_output);
+   };
+   if(stopped || complete){
+    if(audio && audio==fx_stress_audio){
+     close_fx_window(false);
+     auto timing=audio->EndTimingWindow();
+     m_Logger.Write(FromKernel,LogNotice,"FX stress timing callbacks %u avg-us %u max-us %u over125 %u over250 %u bad %u usb-underrun %u usb-overrun %u",
+       timing.callbacks,timing.callbacks?unsigned(timing.total_us/timing.callbacks):0,timing.max_us,
+       timing.over_125us,timing.over_250us,timing.bad_chunks,GrooveXHCIIsoEvents(0,2)-fx_start_underrun,GrooveXHCIIsoEvents(1,3)-fx_start_overrun);
+    }else{
+     engine->end_stage_profile();
+     m_Logger.Write(FromKernel,LogWarning,"FX stress audio device changed; timing unavailable");
+    }
+    if(performance.playing())performance.stop();
+    fx_stress_running=false;
+    if(wave4_original)wave4_restore=true;
+    m_Logger.Write(FromKernel,LogNotice,complete && !stopped?"FX stress 30 seconds completed":"FX stress aborted");
+   }
+   else{
+    const unsigned segment=unsigned((ms-fx_stress_start)/5000);
+    const unsigned modes[]={0,unsigned(groove::PerformanceFx::DelayThrow),unsigned(groove::PerformanceFx::PitchDive),
+        unsigned(groove::PerformanceFx::ReverbThrow),unsigned(groove::PerformanceFx::PitchRise),unsigned(groove::PerformanceFx::ReverbFreeze)};
+    const unsigned desired=modes[segment<6?segment:5];
+    if(desired!=fx_stress_last_throw){
+     groove::Command effect{groove::CommandType::SetPerformanceFx,0,0,uint16_t(desired)};
+     effect.scalar=0.7f;
+     if(engine->submit(effect)){
+      fx_stress_last_throw=desired;
+      m_Logger.Write(FromKernel,LogNotice,"FX stress performance mode %u",desired);
+     }
+    }
+    if(!fx_profile_started && ms-fx_stress_start>=2000){
+     close_fx_window(true);
+     fx_profile_started=true;
+    }
+    if(ms>=fx_stress_next_morph){
+     const unsigned phase=unsigned(((ms-fx_stress_start)/250)%16);
+     const float position=float(phase<=8?phase:16-phase)/8.0f;
+     groove::Command morph{groove::CommandType::SetMorph,0,0,0};
+     morph.scalar=position;
+     if(engine->submit(morph)){project->morph_position=position;performance.mark_dirty();}
+     groove::Command macro{groove::CommandType::SetMacroValue,0,1,1};
+     macro.scalar=position;
+     if(engine->submit(macro))project->macros[1].value=position;
+     fx_stress_next_morph=ms+250;
+    }
+   }
+  }
 
   if(unsigned request=updater->TakeDspRequest()){
    optimization_fluid_pending=false;
@@ -532,7 +632,7 @@ __attribute__((noinline,optimize("Os"))) TShutdownMode CKernel::Run() {
    bool cleaned=!audio_stress || audio_stress->cleanup();for(unsigned i=0;i<native_records;++i)cleaned=m_Storage.remove(native_record_paths[i]) && cleaned;native_records=0;
    m_Logger.Write(FromKernel,LogNotice,"Workload draft restored stopped cleaned %u",unsigned(cleaned));wave4_restored_generation=0;
   }
-  if(deadline_storage && !(dsp_probe && dsp_probe->busy()) && !native_running && !audio_stress_preparing && deadlines.drained()){
+  if(deadline_storage && !fx_stress_running && !(dsp_probe && dsp_probe->busy()) && !native_running && !audio_stress_preparing && deadlines.drained()){
    deadlines.reset(nullptr,0);
    delete deadline_storage;
    deadline_storage=nullptr;

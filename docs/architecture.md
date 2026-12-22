@@ -144,6 +144,14 @@ advance a single tract using four adjacent junctions per vector.
 The 30-second `FXSTRESS` diagnostic binds the embedded demo WAV after
 checking its length and CRC. It does not depend on the FACTORY directory
 or replace files on DATA. It restores the stopped project after playback.
+The worker captures every block over 500 µs, with separate counters for
+the two-second warmup (case 0) and the 28-second measurement (case 1).
+The audio thread records into reserved memory. USB reads sealed records
+through LOG. The control task releases the buffer after the last read.
+Run `python3 tools/update/benchmark.py --serial DEVICE --fx-stress --trace fx.json`
+to collect both windows. The host verifies record order, totals, peaks,
+stage coverage and project restoration. A saved decoded log can also be
+checked with `python3 tools/update/deadline_trace.py --fx-stress fx.log`.
 
 The USB diagnostic `DSPPEAK` compares VA with 0, 16 and 31 TALK inserts, the
 dense mono-granular TEXTURE setting, and the drum/FX chain. Its last condition
@@ -169,7 +177,13 @@ are applied when the step fires. A sequenced kit note has a one-step MIDI
 gate in whole samples. Manual hits wait for release. Only pads with timed
 gates participate in the Note Off scan. This is independent of sample tails.
 
-One track per render quantum can prepare an upcoming on-grid pad's mix
+The sequencer prepares ratchet deadlines and removes duplicate chord
+pitches after scale transformation. It checks the current step serial,
+pattern and timing before using a plan. The audio owner tracks the earliest
+pad repeat across tracks and recomputes it when firing a batch or starting
+a new grid. Early hits keep their own timing.
+
+One track per render quantum can prepare an upcoming pad's mix
 and insert targets, a Plaits patch or a native admission bank. The audio
 owner checks the deadline, step serial, pattern, position and sound before
 using the result. Commands invalidate pending work. Live modulation, early
@@ -185,6 +199,10 @@ endpoints or active overrides. The insert mixer updates coefficients every
 64 active samples. Filters and drive share a short rendering path with the
 same wet ramp, clipping and mode transitions as the other insert effects.
 The track processes its two inserts together with one profiling decision.
+On AArch64 the phaser runs its left and right channels together using NEON,
+with both delay states adjacent in memory at each of four all-pass stages.
+A control refresh of a static kit or Plaits strip retains the active locks
+in its cached parameter state for the next grid boundary.
 Chorus and flanger test the age of each interpolation tap until their
 delay buffer contains a full history since the last mode reset.
 
@@ -217,8 +235,9 @@ The texture boundary FIR uses the original 193 coefficients and tap order,
 mirrored history and AArch64 NEON FMAs. The converter groups input history
 by phase so each coefficient feeds eight stereo outputs in the same tap order.
 A scalar loop handles the remainder of a partial tile. The fixed 48/32-frame interface and latency apply throughout.
-On a two-helper configuration a short FIR job can use the other helper
-when the preferred queue has work and the other is idle. One worker owns
+On a two-helper configuration, voice and FIR jobs prefer the shorter
+pending queue. Ties use slot parity. Voice bundles can end on a complete
+24-frame checkpoint before a gate end, retrigger, grid or clip change. One worker owns
 each publication until retirement. Downsampling publishes 16 encoded stereo
 PCM frames together. If the deadline arrives first, the audio owner repeats
 conversion from the immutable input window using its own scratch space.

@@ -369,7 +369,27 @@ static void saturated_pool(){
  assert(slot->claim()==&slot->at(0));
 }
 
+static void uneven_queues(){
+ auto slot=std::make_unique<RenderBundleSlot>(true);
+ slot->worker_ready(0);slot->worker_ready(1);
+ slot->set_render([](RenderBundleJob&){return false;});
+ for(unsigned i=0;i<5;++i){
+  auto* job=slot->claim();assert(job==&slot->at(i));
+  job->start_sample=i;
+  if(i!=3)slot->publish(*job);
+ }
+ // 0 and 2 are on lane zero. Lane one receives 4 after 1, even
+ // though both lanes were busy when slot 4 was published.
+ assert(slot->process_one(1) && slot->process_one(1));
+ assert(!slot->process_one(1));
+ assert(slot->at(4).state==RenderBundleSlot::Complete);
+ assert(slot->at(2).state==RenderBundleSlot::Queued);
+ for(unsigned i=0;i<5;++i)slot->retire(slot->at(i));
+ assert(!slot->process_one(0));
+ for(unsigned i=0;i<5;++i)assert(slot->at(i).state==RenderBundleSlot::Empty);
+}
 int main(){
+ uneven_queues();
  saturated_pool();
  earliest_deadline();
  test_dense_bundle_starts(Instrument::VirtualAnalog);

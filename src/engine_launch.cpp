@@ -101,6 +101,10 @@ void Engine::play_step(unsigned t) {
   // A new grid starts with an empty mask, so leave inactive slots untouched.
   const auto& plan=kit_plan_[t];
   const bool planned=plan.pattern==r.pattern && plan.position==r.position && plan.revision==cc_generation_;
+  const auto& attack=attacks_[t];
+  const bool ready=planned && (prepared_attacks_&(1u<<t)) && attack.due==sample_count_ &&
+     attack.serial==r.step_serial && attack.pattern==r.pattern && attack.position==r.position &&
+     attack.instrument==Instrument::DrumKit && attack.period==period;
   unsigned pads=planned?plan.enabled:0xffffu;
   if(state.kit.solo_mask)pads&=state.kit.solo_mask;
   for(;audible && pads;pads&=pads-1){
@@ -111,10 +115,15 @@ void Engine::play_step(unsigned t) {
    if(kit_early_planned_[t]&(1u<<pad)){auto& early=kit_early_[t][pad];if((kit_early_pads_[t]&(1u<<pad)) && early.remaining && early.step==r.position){repeat=early;kit_repeat_pads_[t]|=uint16_t(1u<<pad);}continue;}
    if(!ks.velocity || !ks.probability)continue;
    if(ks.probability<100 && step_probability_draw(project_->random_seed,t*16+pad,r.pattern,r.automation_cell)>=ks.probability)continue;
+   if(ready && (attack.repeats&(1u<<pad))){
+    repeat=attack.hits[pad];
+    kit_repeat_pads_[t]|=uint16_t(1u<<pad);
+    continue;
+   }
    repeat.step=r.position;repeat.velocity=ks.velocity;repeat.remaining=ks.ratchet;repeat.period=period/ks.ratchet;if(!repeat.period)repeat.period=1;
    repeat.due=sample_count_+(ks.microtiming>0?uint64_t(ks.microtiming)*period/96:0);kit_repeat_pads_[t]|=uint16_t(1u<<pad);
   }
-  if(kit_repeat_pads_[t])kit_repeat_tracks_|=uint16_t(1u<<t);
+  if(kit_repeat_pads_[t]){kit_repeat_tracks_|=uint16_t(1u<<t);next_kit_repeat_=sample_count_;}
   clear_kit_early(t);
   // The kit's pad lanes have their own sample locks. Track and FX locks
   // remain on the shared step grid and apply even on a silent pad step.

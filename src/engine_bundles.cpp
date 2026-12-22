@@ -255,22 +255,27 @@ void Engine::build_render_bundles(unsigned frames) {
         span = distance * RenderBundleJob::kSubFrames;
       }
     }
-    const uint64_t window_end = sample_count_ + span;
-    // No control event for this voice may fall inside the window: a scheduled
-    // gate end, a due step (locks/automation/retune), a pending retrigger or
-    // a clip follow. Anything else is caught by the per-sample validation.
-    if (!v.released && v.off_at && v.off_at < window_end) {
+    // Keep complete checkpoints before the next discontinuity. Dropping
+    // a whole window here puts up to eight quanta per voice back on the
+    // audio core just before a synchronized attack.
+    auto stop_before = [&](uint64_t deadline) {
+      if (deadline <= sample_count_) {
+        span = 0;
+      } else if (deadline - sample_count_ < span) {
+        constexpr unsigned block = RenderBundleJob::kSubFrames;
+        span = unsigned(deadline - sample_count_) / block * block;
+      }
+    };
+    if (!v.released && v.off_at) stop_before(v.off_at);
+    if (r.playing && r.due) stop_before(r.due);
+    if (r.retriggers) stop_before(r.retrigger_at);
+    if (r.follow_due) stop_before(r.grid > 0 ? uint64_t(r.grid) : 0);
+    // The first sub-block usually races the helper. Avoid a one-block
+    // publication whose result cannot be reused in the next quantum.
+    if (span < 2 * RenderBundleJob::kSubFrames && instrument != unsigned(Instrument::Additive)) {
       return;
     }
-    if (r.playing && r.due && r.due < window_end) {
-      return;
-    }
-    if (r.retriggers && r.retrigger_at < window_end) {
-      return;
-    }
-    if (r.follow_due && r.grid < int64_t(window_end)) {
-      return;
-    }
+    if (!span) return;
     const float* bases = nullptr;
     switch (Instrument(instrument)) {
     case Instrument::Additive:

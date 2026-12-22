@@ -42,7 +42,28 @@ static void last_sample_kit_edit(){
   assert(edit?peak==0:peak>.001f);
  }
 }
+static void interleaved_ratchets(){
+ auto p=std::make_unique<ProjectState>();
+ make_empty_project(*p);p->tempo=120;
+ auto tr=track_at(*p,0,0);tr.instrument=Instrument::DrumKit;
+ auto& a=tr.kit.steps[0][1];a.enabled=1;a.ratchet=4;
+ auto& b=tr.kit.steps[15][1];b.enabled=1;b.ratchet=2;b.microtiming=12;
+ tr.kit.steps[0][2].enabled=1;
+ auto e=std::make_unique<Engine>(8000);assert(e->stage_project(*p));
+ float out[48]{};e->render(out,0);assert(e->submit({CommandType::Start,0,0,0}));
+ const unsigned expected[]={1000,1125,1250,1500,1625,1750,2000};
+ unsigned n=0;
+ for(unsigned block=0;block<85;++block){
+  e->render(out,24);
+  MidiEvent event{};
+  while(e->pop_midi(event))if((event.bytes[0]&0xf0)==0x90){
+   assert(n<7 && event.sample==expected[n]);++n;
+  }
+ }
+ assert(n==7);
+}
 int main(){
+ interleaved_ratchets();
  last_sample_kit_edit();
  {
   // A sequenced pad sends Note Off one step later, even without a sample

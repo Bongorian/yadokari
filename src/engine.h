@@ -369,7 +369,8 @@ private:
   OscillatorVoice oscillator;
   WavetableVoice wavetable;WavetableUnison wt_unison;
   WavView sample{}; WavVoice sampler;
-  uint8_t instrument=unsigned(Instrument::Empty),channel=0,note=60,source_pattern=0,model=0,sample_slot=0,sample_root=60,choke_group=0;float sample_origin=0,sample_extent=1; float locked_sample_parameters[7]={1,0,1,2,4,0,8};float sample_speed=1;uint32_t sampler_source_epoch=0;SampleMode sample_mode=SampleMode::OneShot;bool midi_note=false,capture_note=false,released=false,looping=false;uint8_t capture_channel=0,capture_pitch=60; uint8_t input_note=60,kit_pad=255,kit_watch_lane=255;float kit_mix_target[5]={0.8f,0,1,0,0};uint8_t kit_hit_locks[9]{};KitVoiceMix kit_mix{};MixerSmoothing kit_fx_smoothing;float kit_speed_bend=0,kit_speed_tuning=0,kit_speed_value=1;TrackInsertSlot kit_insert{};float kit_insert_target[4]={0,0.5f,0.25f,1},kit_insert_current[3]={0.5f,0.25f,1};uint16_t received_channel=65535; uint64_t off_at=0;
+  uint8_t instrument=unsigned(Instrument::Empty),channel=0,note=60,source_pattern=0,model=0,sample_slot=0,sample_root=60,choke_group=0;float sample_origin=0,sample_extent=1; float locked_sample_parameters[7]={1,0,1,2,4,0,8};float sample_speed=1;uint32_t sampler_source_epoch=0;SampleMode sample_mode=SampleMode::OneShot;bool midi_note=false,capture_note=false,released=false,looping=false;uint8_t capture_channel=0,capture_pitch=60; uint8_t input_note=60,kit_pad=255,kit_watch_lane=255;float kit_mix_target[5]={0.8f,0,1,0,0};uint8_t kit_hit_locks[9]{};KitVoiceMix kit_mix{};MixerSmoothing kit_fx_smoothing;float kit_speed_bend=0,kit_speed_tuning=0,kit_speed_value=1;float kit_insert_target[4]={0,0.5f,0.25f,1},kit_insert_current[3]={0.5f,0.25f,1};uint16_t received_channel=65535; uint64_t off_at=0;
+  TrackInsertSlot kit_insert{};
   uint32_t voice_epoch=0,voice_instance=0; // W2 bundle invalidation stamps (runtime only)
  };
  static constexpr unsigned kReverbSmoother=kTrackParameters;
@@ -533,7 +534,7 @@ void resolve_voice_bank(unsigned track,Instrument engine,const float* bases,floa
   if(sample.soundfont)__atomic_fetch_or(&soundfont_ready_mask_,bit,__ATOMIC_RELEASE);else __atomic_fetch_and(&soundfont_ready_mask_,~bit,__ATOMIC_RELEASE);if(sample.frames)__atomic_fetch_or(&sample_ready_mask_,bit,__ATOMIC_RELEASE);else __atomic_fetch_and(&sample_ready_mask_,~bit,__ATOMIC_RELEASE);}
 
  void refresh_kit_targets(unsigned track,Voice& voice,const ConstTrackView& source,const ModRuntime& mod);
- void refresh_parameters(unsigned t,const StepState* step=nullptr);bool refresh_parameters_step(unsigned t,const StepState* step);
+ void refresh_parameters(unsigned t,const StepState* step=nullptr);bool refresh_parameters_step(unsigned t,const StepState* step,bool control=false);
  void refresh_effects();
  void refresh_performance_fx(const uint16_t* candidates);
  void refresh_group_effects(uint16_t (&master_tracks)[13]);
@@ -713,14 +714,26 @@ void resolve_voice_bank(unsigned track,Instrument engine,const float* bases,floa
  StripMorphCache strip_morph_[kTracks];
  // One immutable attack per track. No voice, random draw or audible
  // state is advanced until the sequencer actually fires the note.
+ struct ChordPlan {
+  int note=0,accumulator=0;
+  bool degrees=false;
+  uint8_t count=0,inputs[kChordTones]{},pitches[kChordTones]{};
+ };
+ void build_chord(ChordPlan& plan,unsigned t,int note,const StepState& step,int accumulator,bool degrees,Instrument actual);
  struct AttackPlan {
   uint64_t due=0,serial=0;
   uint8_t pattern=0,position=0,pad=255;
   Instrument instrument=Instrument::Empty;
   float patch[15]{},insert[4]{},mix[5]{};
+  ChordPlan chord{};
+  uint64_t period=0;
+  uint16_t repeats=0;
+  KitRepeat hits[16]{};
  } attacks_[kTracks]{};
  unsigned attack_cursor_=0,prepared_attacks_=0;
  void prepare_attack(size_t frames);
+ uint64_t next_kit_repeat_=0;
+ void fire_kit_repeats();
  void process_track_inserts(unsigned t,float& l,float& r,float ext_l,float ext_r,bool checkpoint);
  void prepare_va_candidates();void dispatch_va_samples();
  void build_render_bundles(unsigned frames);bool bundle_take(unsigned track,Voice& voice,unsigned voice_key,float& l,float& r);void bundle_forget(unsigned voice_key);

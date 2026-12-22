@@ -126,6 +126,27 @@ void Engine::plan_kit_early_pad(unsigned t,unsigned pad){
   uint64_t period=step_period(t)>>32;if(!period)period=1;auto& early=kit_early_[t][pad];early.step=uint8_t(r.position);early.velocity=ks.velocity;early.remaining=ks.ratchet;early.period=period/ks.ratchet;if(!early.period)early.period=1;uint64_t lead=uint64_t(-int(ks.microtiming))*period/96;early.due=r.due>lead?r.due-lead:0;if(early.due<sample_count_)early.due=sample_count_;kit_early_pads_[t]|=bit;
  }}if(kit_early_pads_[t])kit_early_tracks_|=uint16_t(1u<<t);else kit_early_tracks_&=uint16_t(~(1u<<t));
 }
+// A new grid invalidates the cached minimum. Cancellation can only
+// postpone it, so an obsolete early wake is harmless.
+void Engine::fire_kit_repeats(){
+ next_kit_repeat_=UINT64_MAX;
+ for(unsigned tracks=kit_repeat_tracks_;tracks;tracks&=tracks-1){
+  const unsigned t=unsigned(__builtin_ctz(tracks));
+  const auto& state=track(t);
+  for(unsigned pads=kit_repeat_pads_[t];pads;pads&=pads-1){
+   const unsigned pad=unsigned(__builtin_ctz(pads));
+   auto& repeat=kit_repeat_[t][pad];
+   if(sample_count_>=repeat.due){
+    const auto& ks=state.kit.steps[pad][repeat.step];
+    trigger(t,repeat.velocity,-1,nullptr,&state,0,false,true,-1,int(pad),&ks);
+    if(!--repeat.remaining){kit_repeat_pads_[t]&=uint16_t(~(1u<<pad));continue;}
+    repeat.due+=repeat.period;
+   }
+   if(repeat.due<next_kit_repeat_)next_kit_repeat_=repeat.due;
+  }
+  if(!kit_repeat_pads_[t])kit_repeat_tracks_&=uint16_t(~(1u<<t));
+ }
+}
 void Engine::plan_kit_early(unsigned t){
  clear_kit_early(t);
  const auto& r=runtime_[t];

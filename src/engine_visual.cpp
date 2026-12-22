@@ -16,6 +16,26 @@ template <unsigned N> static void copy_visual_ring(float (&out)[N], const float 
   }
 }
 
+// A row displays the seven sampler values and the origins of strip
+// controls 1..8. Unrelated macro destinations (e.g. group effects) do
+// not require walking every resolver layer for each of these 15 fields.
+static bool visual_morph_only(const ProjectState& project,const ConstTrackView& state,
+                              unsigned t,const ParameterLock* locks,bool automation,
+                              const GestureOverlay& gesture,bool control_all){
+  if(control_all || gesture.count || (gesture.scene && gesture.scene->includes(t)) ||
+     state.mod_routes.count)return false;
+  auto displayed=[](ParameterTarget id){
+    return (id>=1 && id<=8) || (engine_target(id) && target_engine(id)==Instrument::Sampler);
+  };
+  for(unsigned i=0;i<kLocks;++i)if(locks[i].enabled && displayed(locks[i].id))return false;
+  if(automation)for(const auto& lane:state.automation)
+    if(lane.enabled && displayed(lane.parameter))return false;
+  for(unsigned m=0;m<8;++m)if(project.macros[m].active || gesture.macro_active[m])
+    for(const auto& route:project.macros[m].routes)
+      if(route.enabled && (route.tracks&(1u<<t)) && displayed(route.parameter))return false;
+  return true;
+}
+
 void Engine::publish_visual_sample(uint64_t clock_period) {
   // Spread visual preparation across samples so a 125 us USB audio callback
   // never has to build all 16 tracks in one burst. A project replacement
@@ -135,9 +155,11 @@ void Engine::publish_visual_sample(uint64_t clock_period) {
     auto& frame = *visual_build_;
     unsigned t = visual_build_track_++;
     for (unsigned tap = 0; tap < 3; ++tap) {
-      for (unsigned n = 0; n < 32; ++n) {
-        frame.taps.pcm[tap][t * 32 + n] = visual_taps_[tap][(frame.taps.sample + t * 32 + n) & 511];
-      }
+      const unsigned start = unsigned(frame.taps.sample + t * 32) & 511;
+      const unsigned first = start <= 480 ? 32 : 512 - start;
+      auto* dest = frame.taps.pcm[tap] + t * 32;
+      __builtin_memcpy(dest, visual_taps_[tap] + start, first * sizeof(float));
+      if (first < 32) __builtin_memcpy(dest + first, visual_taps_[tap], (32 - first) * sizeof(float));
     }
     frame.multitimbral = multitimbral_;
     frame.module_reason[t] = module_reason_[t];
@@ -148,6 +170,9 @@ void Engine::publish_visual_sample(uint64_t clock_period) {
       auto& r = runtime_[t];
       const bool plain = unmodulated_track(t);
       ModRuntime mod = plain ? ModRuntime{} : mod_runtime(t);
+      const bool simple = plain || visual_morph_only(*project_, track(t), t, r.active_locks,
+                                                     r.automation_live, gesture_overlay_, control_all_);
+      const bool morph = project_->morph_enabled || gesture_overlay_.morph_active;
       Voice* display_voice = &voices_[t];
       if (live_poly_capable(track(t).instrument)) {
         uint64_t newest = 0;
@@ -169,9 +194,13 @@ void Engine::publish_visual_sample(uint64_t clock_period) {
         const auto target = engine_target(Instrument::Sampler, i);
         const float base =
             v.sound_locked ? v.locked_sample_parameters[i] : track(t).sample_edit.*sample_parameter_member(i);
-        frame.sample_values[t][i] =
-            plain ? clamp_target(target, base)
-                  : resolve_target_value(*project_, track(t), t, target, base, r.active_locks,
+        if (simple) {
+          ParameterValue value{base, 0};
+          if (morph) apply_target_morph(value, *project_, track(t), t, target, &gesture_overlay_);
+          frame.sample_values[t][i] = clamp_target(target, value.value);
+          continue;
+        }
+        frame.sample_values[t][i] = resolve_target_value(*project_, track(t), t, target, base, r.active_locks,
                                          unsigned(r.automation_cell), control_all_, control_all_id_,
                                          control_all_delta_, r.automation_live, &gesture_overlay_, r.pattern,
                                          nullptr, &mod)
@@ -233,7 +262,7 @@ void Engine::publish_visual_sample(uint64_t clock_period) {
       for (unsigned p = 0; p < 8; ++p) {
         frame.track_parameters[t][p] = r.current[p];
         frame.sources[t][p] =
-            plain ? 0
+            simple ? uint8_t(morph && morph_index(uint16_t(p + 1)) < kCommonMorphParameters ? unsigned(FromMorph) : 0u)
                   : uint8_t(resolve_parameter(*project_, track(t), t, uint16_t(p + 1), r.active_locks,
                                               unsigned(r.automation_cell), control_all_, control_all_id_,
                                               control_all_delta_, nullptr, r.automation_live,

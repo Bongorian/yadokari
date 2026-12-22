@@ -169,8 +169,16 @@ public:
  void stop(){active_=false;}void release(){releasing_=true;}bool active()const{return active_;}
  void speed(float ratio){if(ratio>=0.015625f && ratio<=1024){if(ratio!=1)direct_pcm_=false;target_increment_=ratio;update_edge_lengths(ratio);}}
  float normalized_position()const{return view_.frames?float(position_/view_.frames):0;}
- __attribute__((always_inline)) inline void next(float& left,float& right){left=right=0;if(!active_)return;float gain=1;if(!loop_ && fade_){double distance=position_-first_,end=last_-1-position_;gain=float((distance<end?distance:end)/fade_);if(gain>1)gain=1;if(gain<0)gain=0;}// Resident mono one-shots at source rate need one load and no
-  // interpolation. Keep fade, envelope and end-of-voice timing exact.
+ __attribute__((always_inline)) inline void next(float& left,float& right){
+  left=right=0;
+  if(!active_)return;
+  float gain=1;
+  if(!loop_ && fade_){
+   const double start=position_-first_,end=last_-1-position_;
+   const double edge=start<end?start:end;
+   if(edge<fade_)gain=edge<0?0:float(edge/fade_);
+  }
+  // Resident mono one-shots avoid the resampler and stretch stack.
   if(direct_pcm_){
    const auto frame=uint32_t(position_);
    const float sample=float(int16_t(wav_u16(view_.data+size_t(frame)*2)))/32768;
@@ -180,6 +188,10 @@ public:
    if(position_>=last_)active_=false;
    return;
   }
+  next_resampled(left,right,gain);
+ }
+private:
+ __attribute__((noinline)) void next_resampled(float& left,float& right,float gain){
   float values[2]{};
   if(stretch_){while(s_write_<=uint64_t(s_read_)+(kGrainWindow-kGrainHop))stretch_grain();values[0]=stretch_at(s_read_,0);values[1]=view_.channels>=2?stretch_at(s_read_,1):values[0];uint64_t consumed=uint64_t(s_read_);s_read_+=double(view_.rate)/double(output_rate_);for(uint64_t i=consumed;i<uint64_t(s_read_);++i){unsigned slot=unsigned(i%kGrainRing);sbuf_[slot*2]=sbuf_[slot*2+1]=0;snorm_[slot]=0;}s_read_abs_++;advance_envelope();left=values[0]*envelope_;right=values[1]*envelope_;return;}
   if(view_.channels>=2){at2(position_,values[0],values[1]);if(loop_ && crossfade_){double distance=reverse_?position_-first_+1:last_-position_;if(distance<crossfade_){float blend=float(1-distance/crossfade_);double next=reverse_?last_-crossfade_+distance:first_+crossfade_-distance;float n0,n1;at2(next,n0,n1);values[0]=values[0]*(1-blend)+n0*blend;values[1]=values[1]*(1-blend)+n1*blend;}}}else if(view_.channels==1){values[0]=at(position_,0);if(loop_ && crossfade_){double distance=reverse_?position_-first_+1:last_-position_;if(distance<crossfade_){float blend=float(1-distance/crossfade_);double next=reverse_?last_-crossfade_+distance:first_+crossfade_-distance;values[0]=values[0]*(1-blend)+at(next,0)*blend;}}values[1]=values[0];}advance_envelope();left=values[0]*gain*envelope_;right=values[1]*gain*envelope_;increment_+=(target_increment_-increment_)*0.005;position_+=reverse_?-increment_:increment_;double length=last_-first_;if(pingpong_){double span=double(last_-first_-1);if(span<1){position_=first_;}else if(reverse_ && position_<first_){double phase=fmod(first_-position_,2*span);if(phase<=span){position_=first_+phase;reverse_=false;}else position_=first_+2*span-phase;}else if(!reverse_ && position_>last_-1){double phase=fmod(position_-(last_-1),2*span);if(phase<=span){position_=last_-1-phase;reverse_=true;}else position_=first_+phase-span;}}else if(position_<double(first_)-(reverse_?1.0:0.0)+1e-8 || (!reverse_ && position_>=double(last_)-1e-8)){if(loop_){double span=length-crossfade_;if(reverse_){double distance=first_-position_-1;double p=fmod(distance<0?0:distance,span);position_=last_-crossfade_-1-(p<0?p+span:p);}else{double distance=position_-last_;double p=fmod(distance<0?0:distance,span);position_=first_+crossfade_+(p<0?p+span:p);}}else active_=false;}}

@@ -107,12 +107,17 @@ public:
   __atomic_store_n(&job.state,unsigned(Queued),__ATOMIC_RELEASE);
   const unsigned i=index(job);
   unsigned lane=i % workers_;
-  // Short FIR jobs often recycle the same few slots. Use the other
-  // lane if it is idle instead of queuing behind a long voice bundle.
-  // This is a hint only. Exactly one release publishes the pending bit.
-  if(workers_==2 && job.fir.direction!=TextureFirWork::Direction::None &&
-     __atomic_load_n(&lanes_[lane].pending,__ATOMIC_RELAXED) &&
-     !__atomic_load_n(&lanes_[lane^1].pending,__ATOMIC_RELAXED))lane^=1;
+  // Compare the pending sets without reading any worker-owned job.
+  // When a burst ends unevenly, slot parity no longer reflects the
+  // queue lengths. Keep parity on ties and publish on exactly one lane.
+  if(workers_==2){
+   uint64_t home=__atomic_load_n(&lanes_[lane].pending,__ATOMIC_RELAXED);
+   if(home){
+    uint64_t other=__atomic_load_n(&lanes_[lane^1].pending,__ATOMIC_RELAXED);
+    while(home && other){home&=home-1;other&=other-1;}
+    if(home)lane^=1;
+   }
+  }
   __atomic_fetch_or(&lanes_[lane].pending,uint64_t(1)<<i,__ATOMIC_RELEASE);
   wake();
  }

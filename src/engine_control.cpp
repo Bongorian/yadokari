@@ -141,7 +141,14 @@ void Engine::prepare_render_control(size_t frames, unsigned& attacks, bool& snap
     }
     control_refresh_cursor_ = uint8_t((t + 1) & 15);
     control_refresh_mask_ &= uint16_t(~(1u << t));
-    refresh_parameters(t);
+    // Populate the same static strip fingerprint as a grid event. The
+    // control pass must still apply held locks and dynamic modulation.
+    if (runtime_[t].playing && (track(t).instrument == Instrument::DrumKit ||
+                                track(t).instrument == Instrument::PlaitsMacro)) {
+      refresh_parameters_step(t, nullptr, true);
+    } else {
+      refresh_parameters(t);
+    }
   }
   for (unsigned t = 0; t < 16; ++t) {
     if (timing_changed) {
@@ -277,7 +284,7 @@ void Engine::dispatch_va_samples() {
   va_helper_->publish();
 }
 
-bool Engine::refresh_parameters_step(unsigned t, const StepState* step) {
+bool Engine::refresh_parameters_step(unsigned t, const StepState* step, bool control) {
   auto& r = runtime_[t];
   const auto& state = track(t);
   bool gesture_live = gesture_overlay_.count || gesture_overlay_.morph_active;
@@ -285,14 +292,14 @@ bool Engine::refresh_parameters_step(unsigned t, const StepState* step) {
     gesture_live = gesture_live || b;
   }
   auto apply = [&]() {
-    if (!step) {
+    if (!control && !step) {
       for (auto& lock : r.active_locks) {
         lock.enabled = false;
       }
     }
     refresh_parameters(t, step);
   };
-  if (gesture_live || control_refresh_mask_ || scene_blend_.includes(t)) {
+  if (gesture_live || (control_refresh_mask_ & (1u << t)) || scene_blend_.includes(t)) {
     // A live edit replaces active_locks even when we skip the fingerprint.
     r.step_fp_valid = false;
     apply();
@@ -352,6 +359,10 @@ bool Engine::refresh_parameters_step(unsigned t, const StepState* step) {
       }
     }
   }
+  if (control && cell_dependent) {
+    apply();
+    return true;
+  }
   mix(cc_generation_);
   mix(r.pattern);
   mix(cell_dependent);
@@ -368,10 +379,12 @@ bool Engine::refresh_parameters_step(unsigned t, const StepState* step) {
   mix(state.pressure);
   mix(native);
   mix(plaits);
-  if ((native || plaits) && !cell_dependent) {
-    // Empty cells and notes with no locks have identical strip controls.
-    for (unsigned i = 0; step && i < kLocks; ++i) {
-      const auto& lock = step->locks[i];
+  if (!cell_dependent) {
+    // A control refresh retains the current locks. Silent cells clear
+    // them. Disabled values never contribute to the resulting targets.
+    const ParameterLock* locks = control ? r.active_locks : step ? step->locks : nullptr;
+    for (unsigned i = 0; locks && i < kLocks; ++i) {
+      const auto& lock = locks[i];
       if (!lock.enabled) continue;
       mix(i);
       mix(lock.id);
@@ -387,7 +400,7 @@ bool Engine::refresh_parameters_step(unsigned t, const StepState* step) {
   } else {
     mix(0x9e3779b97f4a7c15ULL);
   }
-  if (r.step_fp_valid && h == r.step_fp) {
+  if (!control && r.step_fp_valid && h == r.step_fp) {
     return false;
   }
   apply();

@@ -63,3 +63,49 @@ assert decode_peak(peak + finish)["complete"]
 assert not decode_peak(peak)["complete"]
 assert not decode_peak(peak.replace(one, "") + finish)["complete"]
 assert not decode_peak(peak.replace("blocks 21", "blocks 0") + finish)["complete"]
+
+from deadline_trace import decode_fx
+
+fx = ("FX warmup blocks 3 avg-us 300 max-us 430 over500 0 missing-frames 0\n"
+      "FX worker blocks 21 avg-us 400 max-us 650 over500 2 missing-frames 0\n"
+      "FX stages sampled 21 avg-us control 3 events 4 tracks 340 output 52\n"
+      "FX stress 30 seconds completed\nWorkload draft restored stopped cleaned 1\n")
+assert decode_fx(raw + fx)['complete']
+for broken in (raw.replace(one, ''), raw.replace('lost 0', 'lost 1'), raw + one):
+    assert not decode_fx(broken + fx)['complete']
+for broken in (fx.replace('21 avg-us control', '20 avg-us control'), fx.replace('650', '640'),
+               fx.replace('cleaned 1', 'cleaned 0'), fx.replace('warmup', 'worker'),
+               fx.replace('30 seconds completed', 'aborted')):
+    assert not decode_fx(raw + broken)['complete']
+
+# A split marker and a trace exceeding the generic benchmark log limit
+# must survive a full device round trip.
+import json
+import tempfile
+
+class FxLink(FakeLink):
+    def __init__(self):
+        super().__init__('host')
+        self.blocks = 2400
+        rows = ''.join(f'Deadline v1 1 {i} {500*i} 501 5 100 360 30 150 1 0\n'
+                       for i in range(self.blocks))
+        payload = (f'Deadline case 0 saved 0 lost 0\nDeadline case 1 saved {self.blocks} lost 0\n'
+                   + rows + fx.replace('21 avg-us', '2400 avg-us').replace('650 over500 2', '501 over500 2400'))
+        prefix = payload[:-2]
+        self.chunks = iter([prefix[i:i+128] for i in range(0, len(prefix), 128)] + [payload[-2:]])
+
+    def command(self,command,timeout):
+        if command == 'FXSTRESS':
+            self.requested = True
+            return 'GBX1 RESULT ok=1'
+        if command == 'LOG' and hasattr(self, 'requested'):
+            return 'GBX1 LOG ' + next(self.chunks).encode().hex()
+        return super().command(command,timeout)
+
+with tempfile.TemporaryDirectory() as folder:
+    trace_file = Path(folder) / 'fx.json'
+    with patch.object(benchmark,'NetworkLink',return_value=FxLink()), patch.object(benchmark.time,'sleep'), \
+         patch.object(sys,'argv',['benchmark.py','--network','10.42.0.46','--fx-stress','--trace',str(trace_file)]):
+        benchmark.main()
+    report = json.loads(trace_file.read_text())
+    assert report['complete'] and len(report['events']) == 2400
