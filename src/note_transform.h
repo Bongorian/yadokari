@@ -1,7 +1,7 @@
 #pragma once
 #include "project.h"
 namespace groove {
-inline uint8_t transform_note(int input,ConstTrackView state) {
+inline uint8_t transform_note(int input,const ConstTrackView& state) {
  int note=input+state.transpose;if(note<0)note=0;if(note>127)note=127;
  while(note>0 && !(state.scale_mask&(1u<<((note+12-state.scale_root)%12)))) --note;
  while(note<127 && !(state.scale_mask&(1u<<((note+12-state.scale_root)%12))))++note;

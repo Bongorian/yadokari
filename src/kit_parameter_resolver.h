@@ -34,6 +34,26 @@ inline void resolve_kit_targets(const ProjectState& project,const ConstTrackView
   for(const auto& route:project.macros[i].routes)if(route.enabled && (route.tracks&(1u<<t)))mark(route.parameter);
  for(unsigned i=0;i<kLocks;++i)if(controls.track_locks[i].enabled)mark(controls.track_locks[i].id);
 
+ // Pad FX and mix rows have one discrete selector and eight linear
+ // controls. Resolve a plain snapshot in one pass, preserving per-hit
+ // locks and the same clamping as the ordered resolver below.
+ if(!mask && !controls.control_all && (project.morph_enabled || gesture.morph_active) &&
+    !(gesture.scene && gesture.scene->includes(t))){
+  const float position=__builtin_fmaxf(0,__builtin_fminf(1,gesture.morph_active?gesture.morph:project.morph_position));
+  const auto* a=project.morph_a[t].values;
+  const auto* b=project.morph_b[t].values;
+  const unsigned type=morph_index(fx_id);
+  const float selector=hit[0]!=255?float(hit[0]):position<.5f?a[type]:b[type];
+  insert[0]=clamp_target(fx_id,selector);
+  for(unsigned i=1;i<9;++i){
+   const unsigned row=morph_index(i<4?fx_id+i:mix_id+i-4);
+   const float x=hit[i]!=255?float(hit[i])/127:a[row]+(b[row]-a[row])*position;
+   const float value=__builtin_fmaxf(i==5?-1.f:0.f,__builtin_fminf(1.f,x));
+   if(i<4)insert[i]=value;
+   else mix[i-4]=value;
+  }
+  return;
+ }
  const auto& pad=source.kit.pads[pad_index];
  const float bases[]={pad.insert_fx[0],pad.insert_fx[1],pad.insert_fx[2],pad.insert_fx[3],
                       pad.level,pad.pan,pad.filter,pad.delay_send,pad.reverb_send};

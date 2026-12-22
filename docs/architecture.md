@@ -174,6 +174,12 @@ patch controls. Sound locks, automation, engine routes and live controls
 use the full parameter resolver. Group FX retain unchanged morph rows across
 steps and re-evaluate both active overrides and rows whose overrides ended.
 
+Pad morphing resolves the FX selector and eight continuous controls together
+when no other layers apply. Per-hit locks still take precedence. Resident
+mono PCM16 samples playing forward once at source rate use a direct frame
+read with the same fades and envelope. A speed change switches the voice to
+the general resampler for the rest of the hit.
+
 ### Native texture adapter
 
 `TextureDsp` owns its processor and original 118,784 + 65,408 byte buffers through `alloc_new`, allocated once per track at Engine construction. Original 32-frame/32kHz processing, 4 modes, 4 quality combinations and μ-law low-fidelity storage remain. One `Prepare` call precedes each Process on the single owner; unlike the original asynchronous hardware foreground loop, this cadence is deterministic. Each processor owns its grain and spectral random stream. Each pending FFT frame reserves its draws before a note can reseed that stream. The input block closes on the same sample for all tracks. The processor finishes 16 native output frames at a time, so the diffusion, filters, reverb and wet/dry mix for the second half run in the following USB quantum. Granular mode schedules grains and reserves their random draws for the full native block, then renders their envelopes, overlaps and gain normalization in the two output ranges. On AArch64, mono 16-bit grains at unity pitch mix four consecutive frames at a time within each contiguous ring span. The scalar tail preserves the grain order across wraps. DSP state, freeze memory and tails are reset on project load and Panic and are not serialized.

@@ -9,14 +9,14 @@ struct Buffer {std::vector<uint8_t> data;size_t pos=0;bool write(const uint8_t* 
 // Compare all nine optimized pad outputs against independent scalar lookups.
 static void check_pad_projection(){
  auto project=std::make_unique<ProjectState>();make_empty_project(*project);
- constexpr unsigned t=3,pad=15,pattern=2;
+ constexpr unsigned t=3,pattern=2;
  auto source=track_at(*project,pattern,t);
  source.instrument=Instrument::DrumKit;
- for(unsigned i=0;i<9;++i){
+ for(unsigned pad=0;pad<16;++pad)for(unsigned i=0;i<9;++i){
   const auto id=uint16_t(i<4?320+4*pad+i:kit_mix_parameter_id(pad,i-4));
   const float base=i?.13f:2.f;
   assert(set_track_parameter(source,id,base));
-  project->morph_a[t].values[morph_index(id)]=i?.22f:1.f;
+  project->morph_a[t].values[morph_index(id)]=i==5?-.9f:i?.22f:1.f;
   project->morph_b[t].values[morph_index(id)]=i?.83f:4.f;
   auto& lane=source.automation[0];lane.enabled=true;lane.parameter=id;lane.length=2;lane.values[1]=.42f;
   ParameterLock track_locks[kLocks]{},scalar_hit[kLocks]{};

@@ -219,7 +219,9 @@ void Engine::refresh_effects(){
  // once, then visit only tracks with an additional source for this ID.
  uint16_t candidates[13]{};
  refresh_group_effects(candidates);
- const auto& first=track(0);
+ // Materialize the read-only view once for all master rows. Passing a
+ // mutable TrackView to each resolver would convert every field again.
+ const ConstTrackView first(track(0));
  for(unsigned i=0;i<13;++i){
   const ParameterTarget id=uint16_t(64+i);
   const float base=parameter_base(*project_,first,id);
