@@ -16,7 +16,7 @@ static void limiter_curve(){
  groove::StereoSafetyLimiter limiter;
  float l=2,r=0;
  float g=limiter.process(l,r,invalid);
- for(unsigned i=0;i<768;++i){
+ for(unsigned i=0;i<960;++i){
   l=.2f;r=-.2f;assert(limiter.process(l,r,invalid)==g);
  }
  for(unsigned i=0;i<96000;++i){
@@ -27,6 +27,17 @@ static void limiter_curve(){
   g=next;
  }
  assert(g==1 && !invalid);
+ // A low C does not have an integral number of samples per cycle.
+ // A peak landing just below the last sampled maximum must extend hold.
+ for(float hz:{27.5f,32.7032f,41.2034f,65.4064f}){
+  groove::StereoSafetyLimiter bass;
+  for(unsigned i=0;i<24000;++i){
+   l=1.6f*float(sin(6.283185307179586*hz*i/48000.0));r=-l*.5f;
+   g=bass.process(l,r,invalid);
+   if(i>=1920)assert(fabsf(g-.6125f)<.00001f);
+   assert(!invalid && fabsf(l)<=.980001f && r==-.5f*l);
+  }
+ }
  // A 50 Hz fundamental should not modulate the gain between half cycles.
  for(unsigned i=0;i<4800;++i){
   l=1.6f*sinf(float(i%960)*6.28318530718f/960.f);r=-l*.5f;

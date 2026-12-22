@@ -329,7 +329,7 @@ Live MAIN, CUE, preview and input monitor changes use independent 2 ms
 linear ramps. The monitor has a separate gain on each destination.
 Snapshot adoption initializes the routing gains immediately. Each output
 pair uses a stereo-linked sample-peak limiter. A quadratic knee from
-0.96 to 1.0 meets the 0.98 ceiling. Peak reduction holds for 16 ms before
+0.96 to 1.0 meets the 0.98 ceiling. Peak reduction holds for 20 ms before
 a 100 ms exponential release. The metronome uses the same bus gain and
 the capture tap retains the audible limiter gain without the click.
 

@@ -66,22 +66,25 @@ private:StereoDelay delay_;StereoReverb reverb_;unsigned freeze_prime_,freeze_fr
 class StereoSafetyLimiter {
 public:
  explicit StereoSafetyLimiter(unsigned rate=48000)
-  :release_(10.0f/float(rate?rate:48000)),hold_frames_((rate?rate:48000)*16/1000){}
+  :release_(10.0f/float(rate?rate:48000)),hold_frames_((rate?rate:48000)*20/1000){}
  float process(float& left,float& right,bool& invalid){
   if(!isfinite(left)){left=0;invalid=true;}
   if(!isfinite(right)){right=0;invalid=true;}
   const float peak=__builtin_fmaxf(__builtin_fabsf(left),__builtin_fabsf(right));
   if(peak<=.96f && gain_==1)return 1;
   // A tangent quadratic joins unity at .96 to the .98 ceiling at 1.
-  // Hold for 16 ms so the release does not track each
+  // Hold for 20 ms so the release does not track each
   // half cycle of a sustained note. Both channels always use one gain.
   float target=1;
   if(peak>.96f){
    const float d=peak-.96f;
    target=(peak>=1 ? .98f : peak-12.5f*d*d)/peak;
   }
-  if(target<=gain_ && target<1){
-   gain_=target;
+  // Adjacent peaks of a sustained tone fall between different sample
+  // pairs. Refresh on peaks within 0.01% (less than 0.001 dB) without
+  // ever raising the gain during the hold.
+  if(target<1 && target<=gain_*1.0001f){
+   gain_=__builtin_fminf(gain_,target);
    reduction_=1-gain_;
    hold_=hold_frames_;
   }else if(hold_)--hold_;
