@@ -133,6 +133,21 @@ int main(){
   pixels[0]=0xffffff;screen.NewFrame();assert(screen.present(0,pixels.data(),480,272));assert(device.host.queued.size()==2 && !std::memcmp(snapshot.data(),l->buffer,l->size));assert(!screen.FrameComplete());
   unsigned next=0;for(unsigned i=0;i<40 && !screen.FrameComplete();++i){drain(device,next);assert(screen.present(0,pixels.data(),480,272));assert(screen.present(1,pixels.data(),480,272));}assert(screen.FrameComplete());assert(screen.FrameStats().complete[0] && screen.FrameStats().complete[1]);drain(device,next);
  }
+ // The renderer owns both frames. Detach invalidates an in-flight scan
+ // but must not allow a redraw until the worker returns the borrowed view.
+ {CMk3Display device;groove::DisplayJobSlot worker;CircleDisplay screen(static_cast<u8*>(palloc()));
+  assert(screen.UseWorker(&worker) && screen.CanRedraw());
+  screen.Bind(&device);screen.NewFrame();
+  assert(screen.present(0,pixels.data(),480,272));
+  assert(!screen.CanRedraw());screen.Bind(nullptr);screen.Poll();
+  assert(!screen.CanRedraw());assert(worker.process_one());assert(!screen.CanRedraw());
+  screen.Poll();assert(screen.CanRedraw() && !worker.busy());
+  screen.Bind(&device);screen.NewFrame();
+  assert(screen.present(0,pixels.data(),480,272));assert(worker.process_one());
+  assert(screen.present(0,pixels.data(),480,272) && !screen.CanRedraw());
+  assert(device.host.queued.size()==1);device.host.queued[0]->finish();screen.Poll();
+  assert(!screen.CanRedraw());screen.Bind(nullptr);screen.Poll();assert(screen.CanRedraw());
+ }
  {CMk3Display device;groove::DisplayJobSlot worker;CircleDisplay screen(static_cast<u8*>(palloc()));assert(screen.UseWorker(&worker));screen.Bind(&device);screen.NewFrame();
   assert(screen.present(0,pixels.data(),480,272) && worker.process_one());assert(screen.present(0,pixels.data(),480,272));
   assert(screen.present(1,pixels.data(),480,272) && worker.process_one());assert(screen.present(1,pixels.data(),480,272));assert(device.host.queued.size()==2);

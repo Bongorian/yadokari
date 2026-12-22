@@ -354,7 +354,14 @@ The LCD maintains the existing frame clock/ACK shadow/SPSC and allows the full 2
 
 ## Diagnostic accounting for the same frame/block
 
-[DisplayAttribution](../src/display_attribution.h) ties frame/side/job/request together and records the times of draw/copy, the single encoder worker, the shared bulk FIFO, callback/reap/shadow completion, and cadence. Exclusive intervals are computed at analysis time from the same maximum frame; component maxima from other frames are not added. A coalesce candidate is re-encoded only when the union raw cap on 4-pixel boundaries fits within the packet capacity and the existing +2048-byte budget, and immutable pixel/shadow ownership is maintained until the existing ACK succeeds.
+The display worker borrows the renderer's two persistent 480 × 272 pixel
+buffers. The renderer can overwrite them only after the worker returns its
+job and both displays have finished scanning and acknowledging the frame.
+USB DMA reads separate packet pages. A disconnect invalidates the pending
+frame and the control task collects any stale worker job before drawing
+again. The copy timestamps in a display trace coincide at the handoff.
+
+[DisplayAttribution](../src/display_attribution.h) ties frame/side/job/request together and records the draw and pixel handoff times, the single encoder worker, the shared bulk FIFO, callback/reap/shadow completion, and cadence. Exclusive intervals are computed at analysis time from the same maximum frame; component maxima from other frames are not added. A coalesce candidate is re-encoded only when the union raw cap on 4-pixel boundaries fits within the packet capacity and the existing +2048-byte budget, and immutable pixel/shadow ownership is maintained until the existing ACK succeeds.
 
 [RenderAudit](../src/render_audit.h) and [AudioSlowTrace](../src/audio_slow_trace.h) hold the command/reset/control/total and phase boundaries of the single DSP owner, and after sealing the task logs them. Normal firmware uses GROOVE_DETAILED_RENDER_ATTRIBUTION=0 (no additional sample-loop clocks). The frequency of the existing DspProfile and the all-block clocks are maintained, and a VA16 excess saves the existing tick of the same block. Measured values of the detailed diagnostic build and the normal build are distinguished, and the attribution record is canonical.
 

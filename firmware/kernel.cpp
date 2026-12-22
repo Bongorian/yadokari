@@ -396,7 +396,7 @@ __attribute__((noinline,optimize("Os"))) TShutdownMode CKernel::Run() {
    unsigned now=m_Timer.GetTicks();
    display.Poll();
    if(dispatch){{unsigned begin=display.TaskBegin();performance.animate(CTimer::GetClockTicks64()/1000);performance.poll();display.TaskEnd(2,begin);}service_input();}
-  if(!display_calibration.busy() && frame_clock.due(CTimer::GetClockTicks64(),!screen || !draw_count || display.FrameComplete(),performance.navigation_key() | (performance.selected_track()<<24),8000)) {
+  if(!display_calibration.busy() && frame_clock.due(CTimer::GetClockTicks64(),!draw_count || display.CanRedraw(),performance.navigation_key() | (performance.selected_track()<<24),8000)) {
    u64 draw_audio_before=0,draw_audio_after=0;bool draw_audio_timed=audio && audio->TimingTotal(draw_audio_before);
    unsigned draw_started=CTimer::GetClockTicks();display.BeginDraw(draw_started,frame_clock.due_at());
    performance.animate(CTimer::GetClockTicks64()/1000);renderer->theme=groove::ui::Theme::by_index(performance.visual_settings().theme);

@@ -29,7 +29,7 @@ public:
  ~CircleDisplay(){
   if(m_Worker && m_Worker->busy()){groove::DisplayJob done;if(!m_Worker->collect(done))return;}
   Reap();
-  for(unsigned side=0;side<2;++side){auto& pending=m_Pending[side];if(pending.transfer && __atomic_load_n(&pending.transfer->state,__ATOMIC_ACQUIRE)){Mk3DisplayRelease(pending.transfer);pending={};}if(!pending.transfer && m_Packets[side])pfree(m_Packets[side]);if(m_NextPackets[side])pfree(m_NextPackets[side]);delete[] m_WorkPixels[side];delete[] m_Shadow[side];}
+  for(unsigned side=0;side<2;++side){auto& pending=m_Pending[side];if(pending.transfer && __atomic_load_n(&pending.transfer->state,__ATOMIC_ACQUIRE)){Mk3DisplayRelease(pending.transfer);pending={};}if(!pending.transfer && m_Packets[side])pfree(m_Packets[side]);if(m_NextPackets[side])pfree(m_NextPackets[side]);delete[] m_Shadow[side];}
   delete[] m_Trace;
   // Pending DMA pages and independent completion contexts outlive this object.
  }
@@ -90,13 +90,24 @@ public:
   char text[24];groove::boot_splash_version(version,text);CLogger::Get()->Write("lcd",LogNotice,"Boot splash version %s raw %u submitted",text,version);
   return true;
  }
- bool UseWorker(groove::DisplayJobSlot* worker){if(!worker || m_Worker)return false;for(auto& pixels:m_WorkPixels){pixels=new u32[480*272];if(!pixels)return false;}for(auto& page:m_NextPackets)page=(u8*)palloc();m_Worker=worker;return true;}
+ bool UseWorker(groove::DisplayJobSlot* worker){if(!worker || m_Worker)return false;for(auto& page:m_NextPackets)page=(u8*)palloc();m_Worker=worker;return true;}
  void NewFrame(uint64_t release_at=0){for(unsigned side=0;side<2;++side){const auto& p=m_Pending[side];if(m_FrameSerial && m_FrameGate.needs_scan(side) && !(m_WorkActive[side] && m_WorkFrame[side]==m_FrameSerial) && !(p.transfer && p.last && p.frame==m_FrameSerial))++m_FrameStats.discarded[side];}++m_FrameSerial;m_ReleaseAt=release_at;m_FrameGate.new_frame();if(m_TraceCapturing)m_Attribution.frame({m_FrameSerial,m_TraceStage,unsigned(m_TraceSteady),m_DrawDue,m_LastReady,m_DrawBegin,m_DrawEnd,{},{},{}});}
  const groove::DisplayFrameStats& FrameStats()const{return m_FrameStats;}
  void ResetFrameStats(uint64_t now){m_FrameStats.reset(now);m_Transport={};}
  bool FrameComplete()const{return !m_Pending[0].transfer && !m_Pending[1].transfer && (!m_Worker || !m_Worker->busy()) && m_FrameGate.complete();}
  // Reap ACKs before deciding whether the next absolute30Hz slot may draw.
- void Poll(){Reap();CollectCompletions();}
+ void Poll(){
+  Reap();CollectCompletions();
+  // On detach there will be no present() call to collect the stale
+  // worker job. Retire it before the renderer can reuse its pixels.
+  if(!m_Device && m_Worker && m_Worker->ready()){
+   groove::DisplayJob stale;
+   if(m_Worker->collect(stale))++m_WorkCompleted;
+  }
+ }
+ bool CanRedraw()const{
+  return m_Device?FrameComplete():!m_Worker || !m_Worker->busy();
+ }
  bool ReadyToPresent()const{return (m_Worker && m_Worker->ready()) || (CTimer::GetClockTicks64()>=m_ReleaseAt && ((m_Prepared[0].ready && !m_Pending[0].transfer) || (m_Prepared[1].ready && !m_Pending[1].transfer)));}
  void Invalidate(){m_FrameGate.invalidate();++m_Epoch;for(auto& prepared:m_Prepared)prepared={};for(auto& screen:m_Valid)for(auto& valid:screen)valid=false;}
  void SetPixelOrder(groove::ui::PixelOrder order){if(order!=m_Order){m_Order=order;Invalidate();}}
@@ -133,7 +144,16 @@ public:
    }
    if(!m_Packets[side]){m_Packets[side]=(u8*)palloc();}if(!m_Packets[side])return false;
    if(m_Worker){
-    if(!m_WorkActive[side] || m_WorkEpoch[side]!=m_Epoch){m_WorkActive[side]=true;if(m_TraceCapturing)m_CopyBegin[side]=CTimer::GetClockTicks();memcpy(m_WorkPixels[side],pixels,480*272*sizeof(u32));if(m_TraceCapturing)m_CopyEnd[side]=CTimer::GetClockTicks();m_WorkFrame[side]=m_FrameSerial;m_WorkEpoch[side]=m_Epoch;}
+    // Borrow the renderer's persistent frame until the last USB ACK.
+    // DMA still owns separate packet pages. Only the worker and the
+    // ACK-to-shadow path read these pixels, both behind CanRedraw().
+    if(!m_WorkActive[side] || m_WorkEpoch[side]!=m_Epoch){
+     m_WorkActive[side]=true;
+     m_WorkPixels[side]=pixels;
+     if(m_TraceCapturing)m_CopyBegin[side]=m_CopyEnd[side]=CTimer::GetClockTicks();
+     m_WorkFrame[side]=m_FrameSerial;
+     m_WorkEpoch[side]=m_Epoch;
+    }
     groove::DisplayJob job;job.clock=m_TraceCapturing?TraceClock:nullptr;job.pixels=m_WorkPixels[side];job.max_rows=272;job.compact=true;job.coalesce=true;job.shadow=m_Shadow[side];job.packet=next_packet?m_NextPackets[side]:m_Packets[side];job.side=side;job.cursor=next_packet?(pending.first+pending.rows/16)%17:m_Cursor[side];job.epoch=m_Epoch;job.frame=m_WorkFrame[side];job.order=m_Order;
     job.acknowledged=m_Acknowledged[side];job.ack_first=m_AckFirst[side];job.ack_rows=m_AckRows[side];
     // This predicts only the private scan plan. Real shadow/valid/cursor and
@@ -189,7 +209,7 @@ private:
  unsigned m_Acknowledged[2]{},m_AckFirst[2]{},m_AckRows[2]{};
  TransportStats m_Transport{};unsigned m_PendingBytes[2]{},m_WorkStarted=0;
  groove::DisplayFrameGate m_FrameGate;groove::DisplayJobSlot* m_Worker=nullptr;groove::DisplayFrameStats m_FrameStats;
- u32* m_WorkPixels[2]{};unsigned m_WorkFrame[2]{},m_WorkEpoch[2]{};bool m_WorkActive[2]{};unsigned m_FrameSerial=0,m_WorkSubmitted=0,m_WorkCompleted=0;
+ const u32* m_WorkPixels[2]{};unsigned m_WorkFrame[2]{},m_WorkEpoch[2]{};bool m_WorkActive[2]{};unsigned m_FrameSerial=0,m_WorkSubmitted=0,m_WorkCompleted=0;
  unsigned m_Submitted=0,m_Completed=0,m_Bytes=0,m_MaxWaitUs=0,m_MaxUsbUs=0,m_MaxReapUs=0;
  CMk3Display* m_Device=nullptr;u8* m_Packets[2]{},*m_NextPackets[2]{};Prepared m_Prepared[2]{};u16* m_Shadow[2]{};bool m_Valid[2][17]{},m_Failed[2]{};unsigned m_Cursor[2]{};groove::ui::PixelOrder m_Order=groove::ui::PixelOrder::RGB;
  Pending m_Pending[2]{};Orphan m_Orphans[8]{};unsigned m_Epoch=0;bool m_BootVersionSubmitted=false;
