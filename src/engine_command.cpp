@@ -237,7 +237,7 @@ void Engine::command(const CommandState& incoming,const SoundState* payload) {
   case CommandType::SetStepNote:if(c.value<128)state.steps[c.step].note=uint8_t(c.value);break;
   case CommandType::SetStepChord:if(c.parameter<kChordTones && (c.value<128 || c.value==255))state.steps[c.step].chord[c.parameter]=uint8_t(c.value);break;
   case CommandType::SetSampleEdit:if(valid_sample_edit(c.sample_edit) && (c.parameter!=1 || (c.value>=1 && c.value<=64 && c.step<c.value))){state.sample_edit=c.sample_edit;state.sample_loop=c.sample_edit.mode==SampleMode::Loop;if(c.parameter==1){state.sample_slice=c.step;state.sample_slices=uint8_t(c.value);}}break;
-  case CommandType::SetRouting:if(valid_routing(c.routing)){if(c.routing.capture_bus!=project_->routing.capture_bus)captures_[capture_active_].reset();project_->routing=c.routing;}break;
+  case CommandType::SetRouting:if(valid_routing(c.routing)){if(c.routing.capture_bus!=project_->routing.capture_bus)captures_[capture_active_].reset();project_->routing=c.routing;output_gains_.set(c.routing,rate_/500);}break;
   case CommandType::SetTrackBus:if(c.value<=3)state.output_bus=uint8_t(c.value);break;
   case CommandType::SetTrackSendMode:if(c.value<=3)state.send_prefader=uint8_t(c.value);break;
   case CommandType::PreviewPreset:start_preset_preview(c);break;

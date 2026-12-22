@@ -16,10 +16,11 @@ public:
  void EfficiencyMeter(groove::EfficiencyAudioMeter* meter){__atomic_store_n(&m_Efficiency,meter,__ATOMIC_RELEASE);}
  unsigned worker_available()const{return m_WorkerStarted?m_RenderSlot->available():0;}
  unsigned worker_missing()const{return m_WorkerStarted?m_RenderSlot->missing():0;}
- struct WorkerWindow {u64 total_us;u32 blocks,max_us,over500,debt_max_us,sampled,sampled_over500,other_over500,other_max_us;};
+ struct WorkerWindow {u64 total_us;u32 blocks,max_us,over500,debt_max_us,sampled,sampled_over500,other_over500,other_max_us;u64 lead_sum;u32 lead_min,lead_max;};
  void BeginWorkerWindow(groove::AudioDeadlineTrace* late=nullptr){
   m_WorkerGate.close();
   m_Late=late;
+  m_LeadSum=0;m_LeadMin=groove::AudioRenderSlot::capacity;m_LeadMax=0;
   __atomic_store_n(&m_WorkerWindowTotal,u64(0),__ATOMIC_RELAXED);__atomic_store_n(&m_WorkerWindowBlocks,0u,__ATOMIC_RELAXED);__atomic_store_n(&m_WorkerWindowMax,0u,__ATOMIC_RELAXED);__atomic_store_n(&m_WorkerWindowOver500,0u,__ATOMIC_RELAXED);
   __atomic_store_n(&m_WindowSampled,0u,__ATOMIC_RELAXED);
   __atomic_store_n(&m_SampledLate,0u,__ATOMIC_RELAXED);
@@ -31,7 +32,7 @@ public:
   m_Late=nullptr;
   return {__atomic_load_n(&m_WorkerWindowTotal,__ATOMIC_RELAXED),__atomic_load_n(&m_WorkerWindowBlocks,__ATOMIC_RELAXED),__atomic_load_n(&m_WorkerWindowMax,__ATOMIC_RELAXED),__atomic_load_n(&m_WorkerWindowOver500,__ATOMIC_RELAXED),__atomic_load_n(&m_WorkerDebtMax,__ATOMIC_RELAXED),
   __atomic_load_n(&m_WindowSampled,__ATOMIC_RELAXED),__atomic_load_n(&m_SampledLate,__ATOMIC_RELAXED),
-  __atomic_load_n(&m_OtherLate,__ATOMIC_RELAXED),__atomic_load_n(&m_OtherMax,__ATOMIC_RELAXED)};}
+  __atomic_load_n(&m_OtherLate,__ATOMIC_RELAXED),__atomic_load_n(&m_OtherMax,__ATOMIC_RELAXED),m_LeadSum,m_LeadMin,m_LeadMax};}
  void SetTimingPhase(unsigned p){m_PhaseTiming.phase(p);}
  void TracePhases()const;
  bool BeginAttribution(){m_AttributionReported=false;return m_SlowTrace.begin();}
@@ -61,6 +62,7 @@ protected:
  unsigned GetChunk(u32* buffer,unsigned words) override;
 private:
  void Record(unsigned start,unsigned frames,bool bad);
+ u64 m_LeadSum=0;u32 m_LeadMin=0,m_LeadMax=0;
  void RenderOnWorker(float* main,float* cue,unsigned n){
   const bool measured=m_WorkerGate.enter();
   if(measured && m_Late && !__atomic_load_n(&m_WorkerWindowBlocks,__ATOMIC_RELAXED)){
@@ -69,8 +71,13 @@ private:
    m_Engine.begin_stage_profile(frequency==54000000?Counter54MHz:AuditClock,1);
   }
   const auto fir_before=measured && m_Late?m_Engine.bundle_counts().fir_late:0;
-  const unsigned lead=measured && m_Late?worker_available():0;
-  auto* efficiency=__atomic_load_n(&m_Efficiency,__ATOMIC_ACQUIRE);unsigned efficiency_row=efficiency?efficiency->requested():groove::EfficiencyAudioMeter::off;bool efficiency_playing=m_Engine.diagnostic_playing();auto assist_before=efficiency_row<groove::EfficiencyAudioMeter::rows?m_Engine.va_helper_counts():groove::DspAssistCounts{};auto steals_before=efficiency_row<groove::EfficiencyAudioMeter::rows?m_Engine.poly_steal_counts():groove::PolyStealCounts{};unsigned t=CTimer::GetClockTicks(),phase=m_PhaseTiming.phase();bool trace=m_SlowTrace.worker_enter();m_Engine.render_audit().begin((trace || efficiency_row<groove::EfficiencyAudioMeter::rows)?AuditClock:nullptr,t,phase!=groove::AudioPhaseTiming::DspProbe);m_Engine.render_ports(main,cue,nullptr,n);unsigned elapsed=CTimer::GetClockTicks()-t,end_phase=m_PhaseTiming.phase();if(efficiency){auto pop=efficiency_row<groove::EfficiencyAudioMeter::rows?m_Engine.efficiency_population():groove::EfficiencyAudioMeter::Population{};if(efficiency_row<groove::EfficiencyAudioMeter::rows){pop.assist=m_Engine.va_helper_counts()-assist_before;pop.steals=m_Engine.poly_steal_counts()-steals_before;}efficiency->record(efficiency_row,elapsed,pop,m_Engine.native_active_mask(),m_Engine.native_refused_mask(),worker_missing(),(efficiency_row%8!=2 && efficiency_row%8!=6) || efficiency_playing || m_Engine.diagnostic_playing(),&m_Engine.render_audit().sample());}m_PhaseTiming.worker_in(end_phase,elapsed,t);if(trace){const auto& dsp=m_Engine.dsp_profile().last_block();m_SlowTrace.worker_exit(true,{t,elapsed,phase,end_phase,m_Engine.render_audit().sample(),dsp.poly_peak,dsp.ticks,dsp.visual,dsp.trigger,dsp.parameters});}else m_SlowTrace.acknowledge();if(measured){
+  const unsigned lead=measured?worker_available():0;
+  auto* efficiency=__atomic_load_n(&m_Efficiency,__ATOMIC_ACQUIRE);unsigned efficiency_row=efficiency?efficiency->requested():groove::EfficiencyAudioMeter::off;bool efficiency_playing=m_Engine.diagnostic_playing();auto assist_before=efficiency_row<groove::EfficiencyAudioMeter::rows?m_Engine.va_helper_counts():groove::DspAssistCounts{};auto steals_before=efficiency_row<groove::EfficiencyAudioMeter::rows?m_Engine.poly_steal_counts():groove::PolyStealCounts{};unsigned t=CTimer::GetClockTicks(),phase=m_PhaseTiming.phase();bool trace=m_SlowTrace.worker_enter();m_Engine.render_audit().begin((trace || efficiency_row<groove::EfficiencyAudioMeter::rows)?AuditClock:nullptr,t,phase!=groove::AudioPhaseTiming::DspProbe);m_Engine.render_ports(main,cue,nullptr,n);unsigned elapsed=CTimer::GetClockTicks()-t,end_phase=m_PhaseTiming.phase();if(efficiency){auto pop=efficiency_row<groove::EfficiencyAudioMeter::rows?m_Engine.efficiency_population():groove::EfficiencyAudioMeter::Population{};if(efficiency_row<groove::EfficiencyAudioMeter::rows){pop.assist=m_Engine.va_helper_counts()-assist_before;pop.steals=m_Engine.poly_steal_counts()-steals_before;}efficiency->record(efficiency_row,elapsed,pop,m_Engine.native_active_mask(),m_Engine.native_refused_mask(),worker_missing(),(efficiency_row%8!=2 && efficiency_row%8!=6) || efficiency_playing || m_Engine.diagnostic_playing(),&m_Engine.render_audit().sample());}m_PhaseTiming.worker_in(end_phase,elapsed,t);if(trace){const auto& dsp=m_Engine.dsp_profile().last_block();m_SlowTrace.worker_exit(true,{t,elapsed,phase,end_phase,m_Engine.render_audit().sample(),dsp.poly_peak,dsp.ticks,dsp.visual,dsp.trigger,dsp.parameters});}else m_SlowTrace.acknowledge();
+  m_RenderSlot->render_cost(elapsed);
+  if(measured){
+  m_LeadSum+=lead;
+  if(lead<m_LeadMin)m_LeadMin=lead;
+  if(lead>m_LeadMax)m_LeadMax=lead;
   if(m_Late && elapsed>groove::AudioDeadlineTrace::budget_us){
    const auto& s=m_Engine.render_audit().sample();
    m_Late->record(__atomic_load_n(&m_WorkerWindowBlocks,__ATOMIC_RELAXED),t,elapsed,

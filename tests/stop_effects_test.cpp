@@ -2,7 +2,41 @@
 #include <cassert>
 #include <cmath>
 #include <initializer_list>
+static void limiter_curve(){
+ bool invalid=false;
+ float previous=0;
+ for(unsigned n=0;n<=2000;++n){
+  groove::StereoSafetyLimiter limiter;
+  float in=n*.001f,l=in,r=-in*.5f;
+  limiter.process(l,r,invalid);
+  assert(l>=previous-.000001f && l<=.980001f && r==-.5f*l);
+  if(in<=.96f)assert(l==in);
+  previous=l;
+ }
+ groove::StereoSafetyLimiter limiter;
+ float l=2,r=0;
+ float g=limiter.process(l,r,invalid);
+ for(unsigned i=0;i<768;++i){
+  l=.2f;r=-.2f;assert(limiter.process(l,r,invalid)==g);
+ }
+ for(unsigned i=0;i<96000;++i){
+  l=.2f;r=-.2f;
+  float next=limiter.process(l,r,invalid);
+  if(i==0)assert(next>g);
+  assert(next>=g && next-g<.00012f);
+  g=next;
+ }
+ assert(g==1 && !invalid);
+ // A 50 Hz fundamental should not modulate the gain between half cycles.
+ for(unsigned i=0;i<4800;++i){
+  l=1.6f*sinf(float(i%960)*6.28318530718f/960.f);r=-l*.5f;
+  g=limiter.process(l,r,invalid);
+  if(i>=960)assert(fabsf(g-.6125f)<1e-6f);
+  assert(!invalid && fabsf(l)<=.980001f && r==-.5f*l);
+ }
+}
 int main(){
+ limiter_curve();
  groove::StereoDelay delay(8000);
  float l=0,r=0;
  delay.process(0.8f,-0.4f,0.7f,10,l,r);

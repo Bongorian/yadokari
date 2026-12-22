@@ -81,7 +81,7 @@ class CDisplayWorker:public CMultiCoreSupport {
    unsigned begin=batch?self.m_CopyBegin:CTimer::GetClockTicks();
    while(bytes){
     unsigned started=CTimer::GetClockTicks();if(uint32_t(started-begin)>=500000u)return false;
-    while(audio.active() && audio.available()<groove::AudioRenderSlot::target-groove::AudioRenderSlot::block){
+    while(audio.active() && audio.available()<audio.target_frames()-groove::AudioRenderSlot::block){
      if(uint32_t(CTimer::GetClockTicks()-started)>=20000u || uint32_t(CTimer::GetClockTicks()-begin)>=500000u){CLogger::Get()->Write("groove",LogWarning,"Snapshot copy refused remaining %u audio-frames %u elapsed-us %u",unsigned(bytes),audio.available(),uint32_t(CTimer::GetClockTicks()-begin));return false;}
      asm volatile("yield" ::: "memory");
     }

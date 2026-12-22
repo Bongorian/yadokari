@@ -152,6 +152,17 @@ void Engine::plan_kit_early(unsigned t){
  const auto& r=runtime_[t];
  const auto& state=track(t);
  if(!r.playing || state.instrument!=Instrument::DrumKit)return;
+ // The command path clears prepared_attacks_ on any edit. Use only
+ // masks for the column we actually reached. Timing, probability and
+ // negative offsets are evaluated against the new grid, as before.
+ const auto& plan=attacks_[t];
+ if((prepared_attacks_&(1u<<t)) && plan.instrument==Instrument::DrumKit &&
+    plan.serial==r.step_serial && plan.pattern==r.pattern && plan.next_position==r.position){
+  for(unsigned early=plan.next_early;early;early&=early-1)
+   plan_kit_early_pad(t,unsigned(__builtin_ctz(early)));
+  kit_plan_[t]={cc_generation_,plan.next_enabled,uint8_t(r.pattern),uint8_t(r.position)};
+  return;
+ }
  // This pass already visits all sixteen non-contiguous pad lanes.
  // Remember enabled lanes only. Probability, mute, solo and velocity
  // remain live decisions at the grid boundary.

@@ -15,8 +15,11 @@ class DaisyTrackDrive {
   void process_stereo(float& left, float& right, float amount) {
     if (amount <= 0.0f) return;
     prepare(amount);
+    // Centred mono voices feed both sides equally. Overdrive has no
+    // channel history, so one transfer evaluation is sufficient.
+    const bool mono = __builtin_memcmp(&left, &right, sizeof(float)) == 0;
     left = mix(left, amount);
-    right = mix(right, amount);
+    right = mono ? left : mix(right, amount);
   }
  private:
   void prepare(float amount) {

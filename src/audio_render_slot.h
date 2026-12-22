@@ -21,9 +21,11 @@ namespace groove {
 class AudioRenderSlot {
  public:
  using Render=void (*)(void*,float*,float*,unsigned);
- // 4 ms render-ahead absorbs the measured ~1.8 ms FX event burst plus
- // normal DSP/USB scheduling. Adds 2 ms versus the former 96-frame target.
+ // Start with 4 ms to fill the device before the first interrupt.
+ // The render owner can reduce the queue in two 1 ms steps.
  static constexpr unsigned capacity=512, target=192, block=24, snapshot_target=384;
+ static constexpr unsigned live_target=96, normal_target=144;
+ static_assert(live_target%block==0 && normal_target%block==0 && target%block==0,"whole quanta only");
  static_assert(snapshot_target+block<=capacity,"render-ahead must fit the fixed ring");
  // Producer requests a temporary lead while preparing a multi-TEXTURE bank.
  // The render core owns the tail counter. The USB reader always consumes the
@@ -31,9 +33,35 @@ class AudioRenderSlot {
  void snapshot_reserve(bool active){
   __atomic_store_n(&snapshot_,active,__ATOMIC_RELEASE);wake();
  }
+ // Only the producer calls this, once per completed quantum. A low
+ // watermark or severe spike restores headroom immediately. Shortening
+ // requires four quiet 32 ms windows, and never discards queued audio.
+ void render_cost(unsigned us){
+  if(us>=750 || (prefilled_ && start_lead_<block*2)){
+   set_target(target);
+   cost_=count_=quiet_=0;
+   return;
+  }
+  cost_+=us;
+  if(++count_<64)return;
+  const unsigned average=cost_/64;
+  cost_=count_=0;
+  unsigned next=lead_;
+  if(average>=360)next=target;
+  else if(average>=270 && lead_==live_target)next=normal_target;
+  if(next>lead_){quiet_=0;set_target(next);return;}
+  if(average<(lead_==target?325u:235u) && lead_!=live_target){
+   if(++quiet_==4){quiet_=0;set_target(lead_==target?normal_target:live_target);}
+  }else quiet_=0;
+ }
+ unsigned target_frames()const{
+  if(__atomic_load_n(&snapshot_,__ATOMIC_ACQUIRE))return target;
+  return __atomic_load_n(&published_target_,__ATOMIC_ACQUIRE);
+ }
  bool start(void* context,Render render){
   if(!context || !render || __atomic_load_n(&state_,__ATOMIC_ACQUIRE)!=0)return false;
   __atomic_store_n(&snapshot_,false,__ATOMIC_RELAXED);tail_=0;
+  cost_=count_=quiet_=start_lead_=0;prefilled_=false;set_target(target);
   context_=context;render_=render;__atomic_store_n(&read_,0u,__ATOMIC_RELAXED);__atomic_store_n(&write_,0u,__ATOMIC_RELAXED);__atomic_store_n(&missing_,0u,__ATOMIC_RELAXED);__atomic_store_n(&state_,1u,__ATOMIC_RELEASE);wake();return true;
  }
  void request_stop(){__atomic_store_n(&state_,2u,__ATOMIC_RELEASE);wake();}
@@ -49,9 +77,11 @@ class AudioRenderSlot {
   unsigned w=__atomic_load_n(&write_,__ATOMIC_RELAXED),r=__atomic_load_n(&read_,__ATOMIC_ACQUIRE);
   const bool reserve=__atomic_load_n(&snapshot_,__ATOMIC_ACQUIRE);
   if(reserve)tail_=64; // cover the producer's UI copy and the new graph's first 32 ms
-  const unsigned lead=tail_?snapshot_target:target;
+  const unsigned lead=tail_?snapshot_target:lead_;
   if(w-r>lead-block)return false;
   if(!reserve && tail_)--tail_;
+  start_lead_=w-r;
+  if(start_lead_>=target-block)prefilled_=true;
   float main[block*2],cue[block*2];render_(context_,main,cue,block);
   for(unsigned i=0;i<block;++i){Frame& f=frames_[(w+i)%capacity];f={main[2*i],main[2*i+1],cue[2*i],cue[2*i+1]};}
   __atomic_store_n(&write_,w+block,__ATOMIC_RELEASE);return true;
@@ -64,6 +94,12 @@ class AudioRenderSlot {
   __atomic_store_n(&read_,r+count,__ATOMIC_RELEASE);wake();
  }
  private:
+ unsigned cost_=0,count_=0,quiet_=0,lead_=target,start_lead_=0,published_target_=target;
+ bool prefilled_=false;
+ void set_target(unsigned frames){
+  lead_=frames;
+  __atomic_store_n(&published_target_,frames,__ATOMIC_RELEASE);
+ }
  static void wake(){
 #if defined(__aarch64__)
   asm volatile("dsb ishst\n\tsev" ::: "memory");

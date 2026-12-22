@@ -15,6 +15,32 @@ class CRenderHashProbe {
  groove::WavView original_views_[64]{},views_[64]{};
  uint8_t pcm_[512*2]{};
  static uint64_t Fnv(uint64_t hash,const void* data,size_t bytes){const uint8_t* p=static_cast<const uint8_t*>(data);for(size_t i=0;i<bytes;++i){hash^=p[i];hash*=1099511628211ull;}return hash;}
+ // Measure the output stages in isolation on the target. Synthetic
+ // over-level samples never reach the USB outputs or the engine state.
+ static void ProbeOutput(){
+  groove::RoutingState route{};
+  groove::OutputGains mix;
+  mix.set(route,0);
+  route.main=0;
+  mix.set(route,96);
+  float previous=.8f,step=0;
+  for(unsigned n=0;n<96;++n){
+   mix.advance();
+   const float sample=.8f*mix.main.value;
+   step=__builtin_fmaxf(step,__builtin_fabsf(sample-previous));
+   previous=sample;
+  }
+  groove::StereoSafetyLimiter limiter(48000);
+  bool invalid=false;
+  float low=1,high=0,peak=0;
+  for(unsigned n=0;n<4800;++n){
+   float left=1.6f*sinf(6.28318530718f*float(n%960)/960.f),right=-.5f*left;
+   const float gain=limiter.process(left,right,invalid);
+   peak=__builtin_fmaxf(peak,__builtin_fabsf(left));
+   if(n>=960){low=__builtin_fminf(low,gain);high=__builtin_fmaxf(high,gain);}
+  }
+  CLogger::Get()->Write("dsp",LogNotice,"Output probe step-ppm %u peak-ppm %u gain-span-ppm %u invalid %u",unsigned(step*1e6f+.5f),unsigned(peak*1e6f+.5f),unsigned((high-low)*1e6f+.5f),unsigned(invalid));
+ }
 public:
  bool run(groove::Engine& engine,groove::ProjectState& project,groove::Performance& ui,groove::SessionFiles& files){
   original_=groove::alloc_new<groove::ProjectState>(project);candidate_=groove::alloc_new<groove::ProjectState>();
@@ -37,6 +63,7 @@ public:
   }
   CLogger::Get()->Write("dsp",LogNotice,"RENDERHASH fnv1a64 %016llx frames 96000 blocks 4000 condition saturate-plaits-2 ok %u",(unsigned long long)hash,unsigned(ok));
   engine.submit({groove::CommandType::Panic,0,0,0});
+  ProbeOutput();
   bool restored=engine.stage_project(*original_,original_views_);
   engine.render(block,0);ui.project_loaded();
   delete original_;delete candidate_;original_=candidate_=nullptr;

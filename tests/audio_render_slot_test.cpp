@@ -20,7 +20,46 @@ static void test_snapshot_reserve(){
  }
  assert(!slot.missing() && slot.available()==Slot::target);
 }
+static void test_adaptive_lead(){
+ using Slot=groove::AudioRenderSlot;
+ struct Source{Slot slot; Counter counter; unsigned us=150;} src;
+ auto produce=[](void* ctx,float* l,float* r,unsigned n){
+  auto& data=*static_cast<Source*>(ctx);
+  render(&data.counter,l,r,n);
+  data.slot.render_cost(data.us);
+ };
+ auto& slot=src.slot;
+ assert(slot.start(&src,produce));
+ while(slot.process_one()){}
+ assert(slot.available()==Slot::target);
+ unsigned expected=0;
+ auto play=[&](unsigned blocks,unsigned us){
+  src.us=us;
+  for(unsigned i=0;i<blocks;++i){
+   float out[48],cue[48];slot.read(out,cue,24);
+   for(unsigned f=0;f<24;++f){
+    const float v=float(++expected);
+    assert(out[2*f]==v && out[2*f+1]==-v && cue[2*f]==v+1 && cue[2*f+1]==-v-1);
+   }
+   while(slot.process_one()){}
+  }
+ };
+ play(200,150);assert(slot.available()==Slot::target);
+ play(400,150);assert(slot.available()==Slot::live_target);
+ play(150,290);assert(slot.available()==Slot::normal_target);
+ play(150,390);assert(slot.available()==Slot::target);
+ play(650,100);assert(slot.available()==Slot::live_target);
+ play(1,850);assert(slot.available()==Slot::target);
+ play(650,120);assert(slot.available()==Slot::live_target);
+ slot.snapshot_reserve(true);play(1,100);assert(slot.available()==Slot::snapshot_target);
+ slot.snapshot_reserve(false);play(100,100);assert(slot.available()==Slot::live_target);
+ assert(slot.missing()==0);
+ slot.request_stop();assert(slot.process_one() && slot.stopped());
+ assert(slot.start(&src,produce));while(slot.process_one()){}
+ assert(slot.available()==Slot::target);
+}
 int main(){
+ test_adaptive_lead();
  test_snapshot_reserve();
  groove::AudioRenderSlot slot;Counter counter;assert(slot.start(&counter,render));
  std::thread producer([&]{while(!slot.stopped()){if(!slot.process_one())std::this_thread::yield();}});

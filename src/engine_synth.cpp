@@ -111,6 +111,31 @@ __attribute__((noinline)) void Engine::render_sampler_voice(Voice& v,float& l,fl
   DspTimingScope timer(dsp_profile_,DspProfile::voice(unsigned(Instrument::Sampler),v.model),v.env>=.00001f);sample();
  }else sample();
 }
+// Render a pad in one call. A layer has already supplied its wet signal.
+// Preserve the sampler timing bin, pitch slides and hit monitoring on the
+// full path, and keep the sends in the original voice allocation order.
+void Engine::render_kit_voice(Voice& voice,float& l,float& r,float ext_l,float ext_r,
+                              float& dl,float& dr,float& rl,float& rr,bool checkpoint,bool direct){
+ if(direct){
+  if(dsp_profile_.clock() || voice.kit_watch_lane<2 || voice.step_pitch.remaining)
+   render_sampler_voice(voice,l,r);
+  else{
+   voice.sampler.next(l,r);
+   const float gain=0.5f*voice.a;
+   l*=gain;r*=gain;
+  }
+ }
+ const auto* target=voice.kit_insert_target;
+ if(target[0]!=0 || !voice.kit_insert.idle()){
+  auto* current=voice.kit_insert_current;
+  voice.kit_fx_smoothing.advance<3>(current,target+1,checkpoint,kit_mix_alpha_);
+  process_profiled_insert(voice.kit_insert,l,r,unsigned(target[0]),current[0],current[1],current[2],
+                          ext_l,ext_r,4);
+ }
+ const auto* mix=voice.kit_mix_target;
+ voice.kit_mix.render(l,r,mix[2],mix[0],mix[1],mix[3],mix[4],kit_mix_alpha_,checkpoint,dl,dr,rl,rr);
+}
+
 // Plaits generates a quantum every 12 frames. Keep the other 11 reads
 // out of the larger stack frame used for arbitrary synth parameter banks.
 void Engine::render_plaits_voice(unsigned t,Voice& v,float& l,float& r,unsigned key){

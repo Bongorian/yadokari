@@ -177,6 +177,8 @@ are applied when the step fires. A sequenced kit note has a one-step MIDI
 gate in whole samples. Manual hits wait for release. Only pads with timed
 gates participate in the Note Off scan. This is independent of sample tails.
 
+The sequencer scans the following forward or reverse kit column during attack preparation. It verifies the new position and step serial before reusing its enabled and early pad masks. Probability and negative offsets are evaluated on the actual grid.
+
 The sequencer prepares ratchet deadlines and removes duplicate chord
 pitches after scale transformation. It checks the current step serial,
 pattern and timing before using a plan. The audio owner tracks the earliest
@@ -314,7 +316,23 @@ The RESONATOR/TEXTURE descriptors carry average/burst costs per model/quality. T
 
 The dynamic UI computes 30Hz release slots from a monotonic clock and allows drawing/packet preparation from 8ms before. USB submission and clean-frame completion wait until release, and late slots do not accumulate. The immediate frame on context change and the immutable ownership while blocked are preserved. Core 1 handles diff rectangles; core 0 handles frame drawing and USB submission. Reflection into the USB shadow and completion of the full-screen diff scan are counted per screen; rectangle counts are not converted into fps. Unchanged pixels are not transferred.
 
-The audio worker's pre-generation target is 192 frames (4 ms at 48 kHz), the block is 24, and the fixed SPSC capacity is 256 frames, adding 2 ms of logical output latency over a 96-frame target. Single DSP ownership and the native admission budget apply.
+The USB audio worker fills a 512-frame stereo MAIN/CUE ring in 24-frame
+quanta. It starts at 192 queued frames. Every 64 quanta it reviews render
+cost and selects a target of 96, 144 or 192 frames (2, 3 or 4 ms at
+48 kHz). It waits for four quiet windows before reducing the target by
+one step. A render of at least 750 µs or a reserve below two blocks
+restores the full target. Shrinking the queue never drops samples.
+DSPPEAK reports the minimum, mean and maximum queued frames at the
+start of rendering. This measures one part of the path from pad to output.
+
+Live MAIN, CUE, preview and input monitor changes use independent 2 ms
+linear ramps. The monitor has a separate gain on each destination.
+Snapshot adoption initializes the routing gains immediately. Each output
+pair uses a stereo-linked sample-peak limiter. A quadratic knee from
+0.96 to 1.0 meets the 0.98 ceiling. Peak reduction holds for 16 ms before
+a 100 ms exponential release. The metronome uses the same bus gain and
+the capture tap retains the audible limiter gain without the click.
+
 
 Asynchronous Project saving splits its write and full-byte readback into 8 KiB pieces, advancing alternately with the normal loop's stream service. There is no reentry into the filesystem from an SD-waiting UI callback, and the DSP remains the only request producer.
 
@@ -531,4 +549,4 @@ Clouds grains at their original pitch read contiguous samples up to the ring wra
 
 On project adoption the audio owner schedules the 16 polyphonic Plaits slot resets across subsequent render calls. Each slot initializes all 24 upstream models. A note that needs a pending slot initializes it before setting its parameters and triggering it. The project seed and slot number determine the initialization seed in both paths.
 
-The device queues 192 output frames in normal operation. While preparing a project with multiple TEXTURE tracks, it can queue up to 384 frames. The render core retains this limit for 64 quanta after adoption, then lets the USB reader drain the additional lead in order. At 48 kHz the extra lead is at most 4 ms during that transition.
+While preparing a project with multiple TEXTURE tracks, it can queue up to 384 frames. The render core retains this limit for 64 quanta after adoption, then lets the USB reader drain the additional lead in order. The temporary target is 8 ms at 48 kHz.

@@ -65,14 +65,38 @@ private:StereoDelay delay_;StereoReverb reverb_;unsigned freeze_prime_,freeze_fr
 // Both channels share gain, preserving stereo balance. Release is audio-owned.
 class StereoSafetyLimiter {
 public:
- explicit StereoSafetyLimiter(unsigned rate=48000):release_(10.0f/float(rate?rate:48000)){}
+ explicit StereoSafetyLimiter(unsigned rate=48000)
+  :release_(10.0f/float(rate?rate:48000)),hold_frames_((rate?rate:48000)*16/1000){}
  float process(float& left,float& right,bool& invalid){
-  if(!isfinite(left)){left=0;invalid=true;}if(!isfinite(right)){right=0;invalid=true;}
-  const float ceiling=0.98f;float peak=__builtin_fmaxf(__builtin_fabsf(left),__builtin_fabsf(right));float target=peak>ceiling?ceiling/peak:1.0f;
-  if(target<gain_)gain_=target;else{gain_+=(1.0f-gain_)*release_;if(gain_>target)gain_=target;}
+  if(!isfinite(left)){left=0;invalid=true;}
+  if(!isfinite(right)){right=0;invalid=true;}
+  const float peak=__builtin_fmaxf(__builtin_fabsf(left),__builtin_fabsf(right));
+  if(peak<=.96f && gain_==1)return 1;
+  // A tangent quadratic joins unity at .96 to the .98 ceiling at 1.
+  // Hold for 16 ms so the release does not track each
+  // half cycle of a sustained note. Both channels always use one gain.
+  float target=1;
+  if(peak>.96f){
+   const float d=peak-.96f;
+   target=(peak>=1 ? .98f : peak-12.5f*d*d)/peak;
+  }
+  if(target<=gain_ && target<1){
+   gain_=target;
+   reduction_=1-gain_;
+   hold_=hold_frames_;
+  }else if(hold_)--hold_;
+  else{
+   // Decay the reduction itself to avoid an audible step or a float
+   // fixed point when the gain approaches unity.
+   reduction_-=reduction_*release_;
+   gain_=1-reduction_;
+   if(gain_>target){gain_=target;reduction_=1-gain_;}
+  }
   left*=gain_;right*=gain_;return gain_;
  }
-private:float gain_=1,release_;
+private:
+ float gain_=1,reduction_=0,release_;
+ unsigned hold_frames_,hold_=0;
 };
 // Linked stereo peak compressor. All state is fixed-size and audio-owned.
 // Coefficients and gain curve are updated at a bounded control rate.

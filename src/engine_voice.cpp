@@ -75,12 +75,28 @@ void Engine::prepare_attack(size_t frames){
    lanes.enabled=enabled;
    lanes.revision=cc_generation_;
   }
-  if(!lanes.enabled)return;
+  // Fetch the following column here too, while the adjacent step in
+  // each pad lane is hot. The real advance validates the prediction.
+  plan.next_position=base.direction==PlaybackDirection::Forward
+    ? (r.position+1>=base.length?0:r.position+1)
+    : (base.direction==PlaybackDirection::Reverse
+       ? (r.position?r.position-1:base.length-1) : 255);
+  plan.next_enabled=plan.next_early=0;
+  if(plan.next_position<base.length){
+   for(unsigned pad=0;pad<16;++pad){
+    const auto& next=base.kit.steps[pad][plan.next_position];
+    if(!next.enabled)continue;
+    plan.next_enabled|=uint16_t(1u<<pad);
+    if(next.microtiming<0)plan.next_early|=uint16_t(1u<<pad);
+   }
+  }
+  plan.pad=255;
+  plan.repeats=0;
+  if(!lanes.enabled){prepared_attacks_|=bit;return;}
   // Prepare relative ratchet spacing and the absolute first deadline.
   // Selection, probability and negative offsets stay with the live grid.
   plan.period=step_period(t)>>32;
   if(!plan.period)plan.period=1;
-  plan.repeats=0;
   for(unsigned mask=lanes.enabled;mask;mask&=mask-1){
    const unsigned pad=unsigned(__builtin_ctz(mask));
    const auto& hit=base.kit.steps[pad][r.position];
@@ -94,7 +110,7 @@ void Engine::prepare_attack(size_t frames){
    next.due=plan.due+uint64_t(hit.microtiming)*plan.period/96;
    plan.repeats|=uint16_t(1u<<pad);
   }
-  if(!plan.repeats)return;
+  if(!plan.repeats){prepared_attacks_|=bit;return;}
   plan.pad=uint8_t(__builtin_ctz(plan.repeats));
   const auto& hit=base.kit.steps[plan.pad][r.position];
 
@@ -169,7 +185,7 @@ Engine::Voice* Engine::trigger(unsigned t,unsigned velocity,int note,const StepS
     !gesture_playing_ && !gesture_overlay_.count && !gesture_overlay_.morph_active &&
     plan.serial==rt.step_serial && plan.pattern==rt.pattern && plan.position==rt.last_step &&
     !layer_part && !step_sound && !anticipatory && !scene_blend_.includes(t) &&
-    (kit ? plan.instrument==Instrument::DrumKit && kit_pad==plan.pad &&
+    (kit ? plan.instrument==Instrument::DrumKit && plan.pad<16 && kit_pad==plan.pad &&
            kit_step==&state.kit.steps[plan.pad][plan.position] && source==&track(t)
          : plan.instrument==actual && step==&rt.effective_step && !source);
  if(actual==Instrument::Texture || actual==Instrument::Resonator){
@@ -334,7 +350,9 @@ Engine::Voice* Engine::trigger(unsigned t,unsigned velocity,int note,const StepS
  unsigned model=state.plaits_model; float params[5]; for(unsigned i=0;i<5;++i) params[i]=state.engine_parameters[i];
  if(!kit && step && step->sound<kPresetSlots) { const auto& sound=project_->sounds[step->sound]; v.instrument=uint8_t(sound.instrument); model=sound.model; for(unsigned i=0;i<5;++i) params[i]=sound.parameters[i]; }
  v.sampler_source_epoch=sampler_source_epoch_[t];
- model=resolved_model;v.model=uint8_t(model);for(unsigned p=0;p<kPatterns;++p)if(&track_views_.at(p,t).steps==&state.steps){v.source_pattern=uint8_t(p);break;}
+ model=resolved_model;v.model=uint8_t(model);
+ if(&base==&track(t))v.source_pattern=runtime_[t].pattern;
+ else for(unsigned p=0;p<kPatterns;++p)if(&track_views_.at(p,t).steps==&state.steps){v.source_pattern=uint8_t(p);break;}
  // ConstTrackView already resolves step presets and Layer leaves. Construct
  // only this instrument's captured state. Bundle checkpoints own DSP, not
  // these parameter references, and are invalidated by voice_instance above.
@@ -432,16 +450,30 @@ Engine::Voice* Engine::trigger(unsigned t,unsigned velocity,int note,const StepS
  if(v.instrument==unsigned(Instrument::FM))v.oscillator.fm2.Reset();
  if(v.instrument==unsigned(Instrument::DaisyAnalogDrums) || v.instrument==unsigned(Instrument::DaisySyntheticDrums))public_drums_[t].trigger(v.instrument-unsigned(Instrument::DaisyAnalogDrums),v.parameters,float(velocity)/127.0f,v.frequency,event_seed_for());
  unsigned base_sample_slot=kit?kit_slot:(step && step->sound<kPresetSlots)?project_->sounds[step->sound].sample_slot:state.sample_slot;v.sample_slot=uint8_t(base_sample_slot);if(v.instrument==unsigned(Instrument::Sampler) && step && !kit)for(const auto& lock:step->locks)if(lock.enabled && lock.id==300 && valid_step_sample_lock(lock.id,lock.value))v.sample_slot=uint8_t(lock.value);v.sample=samples_[v.sample_slot];v.sample_root=project_->assets[v.sample_slot].metadata.root;
- if(v.instrument==unsigned(Instrument::Sampler)){SampleEdit edit=kit?kit->edit:step && step->sound<kPresetSlots?project_->sounds[step->sound].sample_edit:state.sample_edit;if(!kit){const auto& descriptor=*engine_descriptor(unsigned(Instrument::Sampler));float values[7];for(unsigned i=0;i<descriptor.parameters.count;++i)values[i]=resolve_target_value(*project_,state,t,engine_target(Instrument::Sampler,i),edit.*sample_parameter_member(descriptor.parameters.declarations[i].offset),runtime_[t].active_locks,unsigned(runtime_[t].automation_cell),control_all_,control_all_id_,control_all_delta_,runtime_[t].automation_live,&gesture_overlay_,runtime_[t].pattern,nullptr,&mod,routes).value;descriptor.bind(descriptor.parameters,values,7,{nullptr,nullptr,&edit});}
+ if(v.instrument==unsigned(Instrument::Sampler)){
+  const auto& base_edit=kit?kit->edit:sampler_sound?sampler_sound->sample_edit:state.sample_edit;
+  unsigned slice=slice_override>=0?unsigned(slice_override):source_slice;
+  bool reverse=kit?kit->reverse:source_reverse;
+  if(kit_step && kit_step->reverse_lock<2)reverse=kit_step->reverse_lock!=0;
+  // Most pad strikes need no editable slice/zone table. The direct
+  // reference is consumed synchronously by start_edit, never retained.
+  const bool direct=kit && !step && !base_edit.zone_count && !base_edit.slice_count &&
+     (!kit_step || kit_step->start_lock==255) && base_edit.end>base_edit.start && base_edit.end<=1;
+  union LocalEdit { SampleEdit value; LocalEdit(){} } local;
+  if(!direct){
+   auto& edit=*new (&local.value) SampleEdit(base_edit);
+   if(!kit){const auto& descriptor=*engine_descriptor(unsigned(Instrument::Sampler));float values[7];for(unsigned i=0;i<descriptor.parameters.count;++i)values[i]=resolve_target_value(*project_,state,t,engine_target(Instrument::Sampler,i),edit.*sample_parameter_member(descriptor.parameters.declarations[i].offset),runtime_[t].active_locks,unsigned(runtime_[t].automation_cell),control_all_,control_all_id_,control_all_delta_,runtime_[t].automation_live,&gesture_overlay_,runtime_[t].pattern,nullptr,&mod,routes).value;descriptor.bind(descriptor.parameters,values,7,{nullptr,nullptr,&edit});}
   if(edit.end<=edit.start)edit.end=edit.start+0.00001f;
   if(edit.end>1){edit.end=1;edit.start=0.9999f;}
-  unsigned slice=slice_override>=0?unsigned(slice_override):source_slice;bool reverse=kit?kit->reverse:source_reverse,locked_slice=false;if(kit_step && kit_step->reverse_lock<2)reverse=kit_step->reverse_lock!=0;if(step)for(const auto& lock:step->locks)if(lock.enabled && valid_step_sample_lock(lock.id,lock.value)){if(lock.id==301){slice=unsigned(lock.value);locked_slice=true;}else if(lock.id==302)reverse=lock.value>0;}if(edit.zone_count){if(v.sample_slot!=base_sample_slot){edit.zone_count=0;edit.slice_count=0;}else{if(slice_override<0 && !locked_slice)slice=select_sample_zone(edit,unsigned(note),velocity,sample_zone_round_robin_[t]++);slice%=edit.zone_count;v.sample_root=edit.zones[slice].root;}}if(edit.slice_count){slice%=edit.slice_count;float length=edit.end-edit.start,origin=edit.start;edit.start=origin+length*edit.markers[slice];edit.end=origin+length*edit.markers[slice+1];}else if(!kit && source_slices>1){slice%=source_slices;float length=edit.end-edit.start;float origin=edit.start;edit.start=origin+length*slice/source_slices;edit.end=origin+length*(slice+1)/source_slices;}
+  bool locked_slice=false;if(step)for(const auto& lock:step->locks)if(lock.enabled && valid_step_sample_lock(lock.id,lock.value)){if(lock.id==301){slice=unsigned(lock.value);locked_slice=true;}else if(lock.id==302)reverse=lock.value>0;}if(edit.zone_count){if(v.sample_slot!=base_sample_slot){edit.zone_count=0;edit.slice_count=0;}else{if(slice_override<0 && !locked_slice)slice=select_sample_zone(edit,unsigned(note),velocity,sample_zone_round_robin_[t]++);slice%=edit.zone_count;v.sample_root=edit.zones[slice].root;}}if(edit.slice_count){slice%=edit.slice_count;float length=edit.end-edit.start,origin=edit.start;edit.start=origin+length*edit.markers[slice];edit.end=origin+length*edit.markers[slice+1];}else if(!kit && source_slices>1){slice%=source_slices;float length=edit.end-edit.start;float origin=edit.start;edit.start=origin+length*slice/source_slices;edit.end=origin+length*(slice+1)/source_slices;}
   if(kit_step && kit_step->start_lock<255){float length=edit.end-edit.start;edit.start+=length*float(kit_step->start_lock)/255.0f;}
-  const auto& base_edit=kit?kit->edit:sampler_sound?sampler_sound->sample_edit:state.sample_edit;
+  }
+  const auto& edit=direct?base_edit:local.value;
   for(unsigned i=0;i<7;++i)v.locked_sample_parameters[i]=base_edit.*sample_parameter_member(i);
   v.sample_speed=edit.speed;v.sample_mode=!kit && source_loop?SampleMode::Loop:edit.mode;v.looping=v.sample_mode==SampleMode::Loop || v.sample_mode==SampleMode::PingPong || v.sample_mode==SampleMode::Stretch;v.sample_origin=0;v.sample_extent=1;v.choke_group=edit.choke;if(edit.choke && kit_layer<0 && !layer_part){for(auto& other:voices_)if(&other!=&v && other.instrument==unsigned(Instrument::Sampler) && other.choke_group==edit.choke)other.sampler.release();for(auto& p:poly_voices_)if(p.owner<16 && &p.voice!=&v && p.voice.instrument==unsigned(Instrument::Sampler) && p.voice.choke_group==edit.choke){p.voice.sampler.release();p.voice.released=true;}}
   float warp_factor=1;if((edit.slice_count || (!kit && source_slices>1)) && slice<64 && edit.slice_warp[slice] && base_sample_slot<kSampleAssets){unsigned asset_bpm=project_->assets[base_sample_slot].metadata.bpm;if(asset_bpm>=40 && asset_bpm<=300){warp_factor=float(bpm_)/float(asset_bpm);if(warp_factor<0.5f)warp_factor=0.5f;if(warp_factor>2.0f)warp_factor=2.0f;}}
-  float stretch_ratio=1;if(edit.mode==SampleMode::Stretch && base_sample_slot<kSampleAssets){unsigned asset_bpm=project_->assets[base_sample_slot].metadata.bpm;if(asset_bpm>=40 && asset_bpm<=300){stretch_ratio=float(asset_bpm)/float(bpm_);if(stretch_ratio<0.5f)stretch_ratio=0.5f;if(stretch_ratio>2.0f)stretch_ratio=2.0f;}}float pitch=edit.mode==SampleMode::Stretch?1.0f:warp_factor*powf(2,(float(note)+tuning+v.pitch_bend-v.sample_root)/12);if(pitch<0.015625f)pitch=0.015625f;if(pitch>64)pitch=64;v.sampler.start_edit(v.sample,rate_,pitch,!kit && source_loop,reverse,edit,stretch_ratio);if(kit){v.kit_speed_bend=v.pitch_bend;v.kit_speed_tuning=project_->tuning[v.note%12];v.kit_speed_value=edit.speed;}
+  float stretch_ratio=1;if(edit.mode==SampleMode::Stretch && base_sample_slot<kSampleAssets){unsigned asset_bpm=project_->assets[base_sample_slot].metadata.bpm;if(asset_bpm>=40 && asset_bpm<=300){stretch_ratio=float(asset_bpm)/float(bpm_);if(stretch_ratio<0.5f)stretch_ratio=0.5f;if(stretch_ratio>2.0f)stretch_ratio=2.0f;}}const float semitones=float(note)+tuning+v.pitch_bend-v.sample_root;
+  float pitch=edit.mode==SampleMode::Stretch?1.0f:semitones==0?warp_factor:warp_factor*powf(2,semitones/12);if(pitch<0.015625f)pitch=0.015625f;if(pitch>64)pitch=64;v.sampler.start_edit(v.sample,rate_,pitch,!kit && source_loop,reverse,edit,stretch_ratio);if(kit){v.kit_speed_bend=v.pitch_bend;v.kit_speed_tuning=project_->tuning[v.note%12];v.kit_speed_value=edit.speed;}
   if(watch_lane<2 && v.sampler.active())__atomic_add_fetch(&kit_watch_hits_[watch_lane],1,__ATOMIC_RELEASE);
  }
 

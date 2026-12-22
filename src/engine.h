@@ -496,6 +496,8 @@ private:
 bool unmodulated_track(unsigned track);
 void resolve_voice_bank(unsigned track,Instrument engine,const float* bases,float* values,const SoundModRoutes* routes=nullptr);
  void render_sampler_voice(Voice& voice,float& left,float& right);
+ void render_kit_voice(Voice& voice,float& left,float& right,float ext_l,float ext_r,
+                       float& delay_l,float& delay_r,float& reverb_l,float& reverb_r,bool checkpoint,bool direct);
  void render_plaits_voice(unsigned track,Voice& voice,float& left,float& right,unsigned voice_key);
  void render_texture_voice(unsigned t,Voice& v,float& l,float& rr,bool poly,unsigned voice_key);
  void render_non_sampler_voice(unsigned track,Voice& voice,float& left,float& right,bool poly,unsigned voice_key);
@@ -653,6 +655,7 @@ void resolve_voice_bank(unsigned track,Instrument engine,const float* bases,floa
  bool stutter_=false,control_all_=false; uint8_t stutter_subdivision_=4; uint16_t control_all_id_=3; float stutter_wet_=0,control_all_delta_=0;
  GroupRoutingCache group_routing_cache_;
  uint8_t group_work_mask_=0;MixerSmoothing master_smoothing_;
+ OutputGains output_gains_;
  void refresh_group_work_mask();
  struct LocalMidiNote {bool held=false;uint8_t channel=0,note=0;bool releasing=false;};LocalMidiNote local_midi_[16][kStepNotes]{};
  void release_local_midi(unsigned pad);void release_local();
@@ -728,6 +731,8 @@ void resolve_voice_bank(unsigned track,Instrument engine,const float* bases,floa
   ChordPlan chord{};
   uint64_t period=0;
   uint16_t repeats=0;
+  uint16_t next_enabled=0,next_early=0;
+  uint8_t next_position=255;
   KitRepeat hits[16]{};
  } attacks_[kTracks]{};
  unsigned attack_cursor_=0,prepared_attacks_=0;

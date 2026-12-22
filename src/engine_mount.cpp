@@ -102,6 +102,7 @@ void Engine::command_apply_snapshot() {
     expression_resend_mask_ = 0;
     auto* previous = project_;
     project_ = staging_;
+    output_gains_.set(project_->routing,0);
     staging_ = previous;
     track_views_.bind(*project_);
     reset_clip_follow_seeds();

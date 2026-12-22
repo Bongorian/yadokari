@@ -308,6 +308,31 @@ int main(){
  {auto p=std::make_unique<ProjectState>();track_at(*p,0,0).instrument=Instrument::ExternalMidi;p->muted_tracks=1;auto e=std::make_unique<Engine>(8000);assert(e->stage_project(*p));Performance u(*e,*p);float a[202]{};e->render(a,0);assert(u.arm_note_record(true)&&u.play());assert(e->receive_midi({0,0,3,{0x90,64,100}},0));e->render(a,100);u.poll();MidiEvent m;while(e->pop_midi(m))assert((m.bytes[0]&0xf0)!=0x90 || !m.bytes[2]);assert(track_at(*p,0,0).steps[0].enabled && track_at(*p,0,0).steps[0].note==64);assert(e->receive_midi({0,0,3,{0x80,64,0}},0));e->render(a,0);u.poll();assert(u.mute_or_solo(0,false));e->render(a,0);assert(e->receive_midi({0,0,3,{0x90,65,100}},0));e->render(a,1);bool heard=false;while(e->pop_midi(m))heard|=(m.bytes[0]&0xf0)==0x90 && m.bytes[2] && m.bytes[1]==65;assert(heard);}
  // Muted external audition must not steal a voice from an audible track.
  {auto p=std::make_unique<ProjectState>();track_at(*p,0,0).instrument=track_at(*p,0,1).instrument=Instrument::ExternalMidi;p->muted_tracks=2;auto e=std::make_unique<Engine>();assert(e->stage_project(*p));float a[2]{};e->render(a,0);for(unsigned i=0;i<16;++i)assert(e->receive_midi({0,0,3,{0x90,uint8_t(48+i),100}},0));e->render(a,0);MidiEvent m;unsigned on=0;while(e->pop_midi(m))if((m.bytes[0]&0xf0)==0x90 && m.bytes[2])++on;assert(on==16);assert(e->receive_midi({0,0,3,{0x90,70,100}},1));e->render(a,1);while(e->pop_midi(m))assert((m.bytes[0]&0xf0)!=0x80 && ((m.bytes[0]&0xf0)!=0x90 || !m.bytes[2]));}
+ // A live bus edit ramps for 2 ms. Changing another bus halfway
+ // through cannot restart the first fade. Channel ratios stay fixed.
+ {
+  auto p=std::make_unique<ProjectState>();
+  p->routing.main=p->routing.cue=p->routing.monitor=1;p->routing.monitor_bus=3;
+  auto e=std::make_unique<Engine>(48000);assert(e->stage_project(*p));
+  float in[48],main[48],cue[48];
+  for(int i=0;i<24;++i){in[2*i]=.8f;in[2*i+1]=-.4f;}
+  e->render_ports(main,cue,in,24);
+  float previous=main[46];assert(previous==.8f);
+  Command edit{CommandType::SetRouting,0,0,0};edit.routing=p->routing;
+  edit.routing.main=0;assert(e->submit(edit));
+  for(unsigned block=0;block<6;++block){
+   if(block==2){edit.routing.monitor_bus=1;assert(e->submit(edit));}
+   e->render_ports(main,cue,in,24);
+   for(unsigned i=0;i<24;++i){
+    assert(main[2*i]<=previous && previous-main[2*i]<.009f);
+    assert(main[2*i+1]==-.5f*main[2*i]);
+    previous=main[2*i];
+    if(block<2)assert(cue[2*i]==.8f);
+   }
+   if(block==3)assert(previous==0 && cue[46]>.39f && cue[46]<.41f);
+  }
+  assert(cue[46]==0);
+ }
  // Main and Cue safety use linked sample-peak gain. Capture is post-safety
  // and excludes only the deliberately uncaptured metronome.
  {StereoSafetyLimiter lim(48000);float l=2,r=1;bool invalid=false;float gain=lim.process(l,r,invalid);assert(!invalid && std::fabs(l-0.98f)<0.00001f && std::fabs(r-0.49f)<0.00001f && gain<0.5f);l=std::numeric_limits<float>::quiet_NaN();r=0.1f;lim.process(l,r,invalid);assert(invalid && l==0 && std::isfinite(r));

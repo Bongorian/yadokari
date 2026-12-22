@@ -52,6 +52,19 @@ static void compare_one_shots() {
 
 int main() {
   compare_one_shots();
+  groove::SampleEdit metadata{};
+  for (auto& pad : metadata.pads) {
+    pad = 64;
+    assert(!groove::valid_sample_edit(metadata));
+    pad = 63;
+    assert(groove::valid_sample_edit(metadata));
+  }
+  for (auto& flag : metadata.slice_warp) {
+    flag = 2;
+    assert(!groove::valid_sample_edit(metadata));
+    flag = 1;
+    assert(groove::valid_sample_edit(metadata));
+  }
   std::vector<uint8_t> pcm(8192 * 2);
   for (unsigned i = 0; i < 8192; ++i) {
     pcm[2 * i] = 0xff;

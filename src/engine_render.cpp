@@ -183,8 +183,9 @@ void Engine::render_ports(float* output,float* cue,const float* input,size_t fra
     if(p.voice.off_at && sample_count_>=p.voice.off_at && !p.pending)release_poly(p);
     if(p.owner>=kTracks || p.pending)continue;
     float pl=0,pr=0;
-    render_voice(p.voice,pl,pr,true,kTracks+index);
     auto& voice=p.voice;
+    const bool direct=voice.kit_pad<16 && !voice.composite && voice.instrument==unsigned(Instrument::Sampler);
+    if(!direct)render_voice(voice,pl,pr,true,kTracks+index);
     if(voice.composite){
      const auto& fx=voice.leaf->fx;
      if(fx.present)for(unsigned slot=0;slot<2;++slot){
@@ -201,18 +202,8 @@ void Engine::render_ports(float* output,float* cue,const float* input,size_t fra
       kit_reverb_l+=pl*fx.reverb;kit_reverb_r+=pr*fx.reverb;
      }
     }
-    if(voice.kit_pad<16){
-     const auto* target=voice.kit_insert_target;
-     if(target[0]!=0 || !voice.kit_insert.idle()){
-      auto* current=voice.kit_insert_current;
-      voice.kit_fx_smoothing.advance<3>(current,target+1,i==0,kit_mix_alpha_);
-      process_profiled_insert(voice.kit_insert,pl,pr,unsigned(target[0]),current[0],current[1],current[2],
-                              fx_input.l,fx_input.r,4);
-     }
-     const auto* mix=voice.kit_mix_target;
-     voice.kit_mix.render(pl,pr,mix[2],mix[0],mix[1],mix[3],mix[4],kit_mix_alpha_,i==0,
-                           kit_delay_l,kit_delay_r,kit_reverb_l,kit_reverb_r);
-    }
+    if(voice.kit_pad<16)
+     render_kit_voice(voice,pl,pr,fx_input.l,fx_input.r,kit_delay_l,kit_delay_r,kit_reverb_l,kit_reverb_r,i==0,direct);
     voice.last_l=pl;voice.last_r=pr;l+=pl;rr+=pr;
     bool active;
     switch(Instrument(voice.instrument)){
@@ -365,18 +356,26 @@ void Engine::render_ports(float* output,float* cue,const float* input,size_t fra
    if(!reverb_sleep_ || peak>0.0001f){if(reverb_sleep_){reverb_.reset();reverb_sleep_=false;}{DspTimingScope timer(dsp_profile_,DspProfile::system_base+DspProfile::Reverb);reverb_.process(reverb_l,reverb_r,effects_current_[4],effects_current_[5],wet_l,wet_r);}float wpeak=__builtin_fmaxf(__builtin_fabsf(wet_l),__builtin_fabsf(wet_r));if(wpeak>reverb_env_)reverb_env_=wpeak;if(peak<=0.0001f && reverb_env_<0.0001f)reverb_sleep_=true;}
    left+=wet_l*effects_current_[3];right+=wet_r*effects_current_[3];}
   const float returns_l=left,returns_r=right;
-  float pl,pr;bool was_previewing=preview_.active();preview_.next(pl,pr);if(was_previewing && !preview_.active() && (preview_state()>>1)==preview_ticket_)__atomic_store_n(&preview_state_,preview_ticket_<<1,__ATOMIC_RELEASE);if(diagnostic_remaining_){float tone=sinf(diagnostic_phase_)*diagnostic_gain_*__builtin_fminf(1,float(diagnostic_remaining_)/240);diagnostic_phase_+=6.2831853f*440/rate_;if(diagnostic_phase_>=6.2831853f)diagnostic_phase_-=6.2831853f;--diagnostic_remaining_;left+=tone;right+=tone;cue_l+=tone;cue_r+=tone;}cue_l+=pl*project_->routing.preview;cue_r+=pr*project_->routing.preview;if(project_->routing.monitor_bus&1){left+=external.l*project_->routing.monitor;right+=external.r*project_->routing.monitor;}if(project_->routing.monitor_bus&2){cue_l+=external.l*project_->routing.monitor;cue_r+=external.r*project_->routing.monitor;}
+  float pl,pr;bool was_previewing=preview_.active();preview_.next(pl,pr);if(was_previewing && !preview_.active() && (preview_state()>>1)==preview_ticket_)__atomic_store_n(&preview_state_,preview_ticket_<<1,__ATOMIC_RELEASE);if(diagnostic_remaining_){float tone=sinf(diagnostic_phase_)*diagnostic_gain_*__builtin_fminf(1,float(diagnostic_remaining_)/240);diagnostic_phase_+=6.2831853f*440/rate_;if(diagnostic_phase_>=6.2831853f)diagnostic_phase_-=6.2831853f;--diagnostic_remaining_;left+=tone;right+=tone;cue_l+=tone;cue_r+=tone;}
+  output_gains_.advance();
+  cue_l+=pl*output_gains_.preview.value;cue_r+=pr*output_gains_.preview.value;
+  if(output_gains_.monitor_main.value){
+   left+=external.l*output_gains_.monitor_main.value;right+=external.r*output_gains_.monitor_main.value;
+  }
+  if(output_gains_.monitor_cue.value){
+   cue_l+=external.l*output_gains_.monitor_cue.value;cue_r+=external.r*output_gains_.monitor_cue.value;
+  }
   {DspTimingScope timer(dsp_profile_,DspProfile::system_base+DspProfile::Throws);performance_throws_.process(left,right,performance_fx_.delay_send(),performance_fx_.reverb_send(),performance_fx_.delay_return(),performance_fx_.reverb_return(),effects_current_[1],unsigned(effects_current_[2]),effects_current_[4],effects_current_[5],performance_fx_.reverb_freeze());}
   float history_l=left,history_r=right;bool history_frozen;{DspTimingScope timer(dsp_profile_,DspProfile::system_base+DspProfile::BeatRepeat);history_frozen=beat_repeat_.process(left,right,performance_history_,rate_,bpm_,stutter_,stutter_subdivision_);}
   {DspTimingScope timer(dsp_profile_,DspProfile::system_base+DspProfile::Performance);performance_fx_.process(left,right,performance_history_,bpm_);}
   const float performance_l=left,performance_r=right;
   unsigned compressor_key=unsigned(effects_current_[12]+0.5f);if(compressor_key>16)compressor_key=16;float key=compressor_key?follower_next_[compressor_key-1]:-1;{DspTimingScope timer(dsp_profile_,DspProfile::system_base+DspProfile::MasterCompressor);compressor_.process(left,right,key,effects_current_[6],effects_current_[7],effects_current_[8],effects_current_[9],effects_current_[10],effects_current_[11]);}
-  left*=project_->routing.main;right*=project_->routing.main;cue_l*=project_->routing.cue;cue_r*=project_->routing.cue;
+  left*=output_gains_.main.value;right*=output_gains_.main.value;cue_l*=output_gains_.cue.value;cue_r*=output_gains_.cue.value;
   // The click is audible but excluded from capture/history. Apply the same
   // limiter gain to the clean bus so capture matches the audible bus when
   // click is disabled, including during overload.
   float clean_l=left,clean_r=right,clean_cue_l=cue_l,clean_cue_r=cue_r;
-  if(click_remaining_){float click=sinf(click_phase_)*0.15f*float(click_remaining_)/float(click_length_);click_phase_+=click_increment_;if(click_phase_>6.2831853f)click_phase_-=6.2831853f;--click_remaining_;if(project_->ui.click_main){left+=click*project_->routing.main;right+=click*project_->routing.main;}else{cue_l+=click*project_->routing.cue;cue_r+=click*project_->routing.cue;}}
+  if(click_remaining_){float click=sinf(click_phase_)*0.15f*float(click_remaining_)/float(click_length_);click_phase_+=click_increment_;if(click_phase_>6.2831853f)click_phase_-=6.2831853f;--click_remaining_;if(project_->ui.click_main){left+=click*output_gains_.main.value;right+=click*output_gains_.main.value;}else{cue_l+=click*output_gains_.cue.value;cue_r+=click*output_gains_.cue.value;}}
   float main_gain,cue_gain;{DspTimingScope timer(dsp_profile_,DspProfile::system_base+DspProfile::Limiter);main_gain=main_limiter_.process(left,right,visual_invalid_audio_);cue_gain=cue_limiter_.process(cue_l,cue_r,visual_invalid_audio_);}
   clean_l=isfinite(clean_l)?clean_l*main_gain:0;clean_r=isfinite(clean_r)?clean_r*main_gain:0;clean_cue_l=isfinite(clean_cue_l)?clean_cue_l*cue_gain:0;clean_cue_r=isfinite(clean_cue_r)?clean_cue_r*cue_gain:0;
   visual_limit_main_=__builtin_fmaxf(visual_limit_main_,1-main_gain);visual_limit_cue_=__builtin_fmaxf(visual_limit_cue_,1-cue_gain);visual_cue_peak_=__builtin_fmaxf(visual_cue_peak_,__builtin_fmaxf(__builtin_fabsf(cue_l),__builtin_fabsf(cue_r)));
@@ -391,7 +390,11 @@ void Engine::render_ports(float* output,float* cue,const float* input,size_t fra
   // A 20 Hz snapshot can phase-lock to a sequencer step for the entire
   // performance. Keep its header and 16 staggered rows clear of the next
   // step on Pi 4. Never interrupt a partial frame or starve a dense grid.
-  if(visual_build_ || sample_count_>=visual_next_){
+  const bool row_due=visual_build_ &&
+      (hardware::active_profile.board!=hardware::Board::Pi4B ||
+       visual_build_->generation!=generation_ ||
+       sample_count_-visual_build_->sample>=visual_build_track_*16u);
+  if(row_due || (!visual_build_ && sample_count_>=visual_next_)){
    constexpr unsigned quantum=AudioRenderSlot::block;
    constexpr unsigned span=15*16+quantum;
    const bool busy=playing_ && hardware::active_profile.board==hardware::Board::Pi4B &&

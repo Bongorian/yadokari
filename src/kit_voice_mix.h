@@ -1,5 +1,8 @@
 #pragma once
 #include "mixer_smoothing.h"
+#if defined(__aarch64__) && defined(__ARM_NEON)
+#include <arm_neon.h>
+#endif
 
 namespace groove {
 // Per-voice mixer state. All parameters are initialized at note-on, so a
@@ -24,8 +27,17 @@ struct KitVoiceMix {
     v+=(target-v)*alpha;
     if(checkpoint)changed|=MixerSmoothing::changed(old,v);
    };
-   ramp(cutoff,target_cutoff);ramp(level,target_level);ramp(pan,target_pan);
-   ramp(delay,target_delay);ramp(reverb,target_reverb);
+#if defined(__aarch64__) && defined(__ARM_NEON)
+   const float32x4_t before={cutoff,level,pan,delay};
+   const float32x4_t target={target_cutoff,target_level,target_pan,target_delay};
+   const auto after=before+(target-before)*alpha;
+   if(checkpoint)
+    changed=vmaxvq_u32(veorq_u32(vreinterpretq_u32_f32(before),vreinterpretq_u32_f32(after)))!=0;
+   cutoff=after[0];level=after[1];pan=after[2];delay=after[3];
+#else
+   ramp(cutoff,target_cutoff);ramp(level,target_level);ramp(pan,target_pan);ramp(delay,target_delay);
+#endif
+   ramp(reverb,target_reverb);
    moving=!checkpoint || changed;
    coefficient=0.001f+cutoff*cutoff*0.95f;
    left_gain=level*(pan>0?1-pan:1);

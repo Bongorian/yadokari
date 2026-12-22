@@ -49,18 +49,20 @@ static void interleaved_ratchets(){
  auto& a=tr.kit.steps[0][1];a.enabled=1;a.ratchet=4;
  auto& b=tr.kit.steps[15][1];b.enabled=1;b.ratchet=2;b.microtiming=12;
  tr.kit.steps[0][2].enabled=1;
+ // The next grid's early hit coincides with the final ratchet of this one.
+ auto& c=tr.kit.steps[7][2];c.enabled=1;c.microtiming=-24;
  auto e=std::make_unique<Engine>(8000);assert(e->stage_project(*p));
  float out[48]{};e->render(out,0);assert(e->submit({CommandType::Start,0,0,0}));
- const unsigned expected[]={1000,1125,1250,1500,1625,1750,2000};
+ const unsigned expected[]={1000,1125,1250,1500,1625,1750,1750,2000};
  unsigned n=0;
  for(unsigned block=0;block<85;++block){
   e->render(out,24);
   MidiEvent event{};
   while(e->pop_midi(event))if((event.bytes[0]&0xf0)==0x90){
-   assert(n<7 && event.sample==expected[n]);++n;
+   assert(n<8 && event.sample==expected[n]);++n;
   }
  }
- assert(n==7);
+ assert(n==8);
 }
 int main(){
  interleaved_ratchets();

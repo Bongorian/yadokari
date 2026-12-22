@@ -170,6 +170,8 @@ public:
    if(measured_){auto w=worker_window_;auto a=timing_window_;
     CLogger::Get()->Write("dsp",LogNotice,"DSP timing case %u sampled %u sampled-over500 %u other-over500 %u other-max-us %u",
       case_,w.sampled,w.sampled_over500,w.other_over500,w.other_max_us);
+    CLogger::Get()->Write("dsp",LogNotice,"DSP queue case %u frames min %u avg %u max %u",case_,
+      w.blocks?w.lead_min:0,w.blocks?unsigned(w.lead_sum/w.blocks):0,w.lead_max);
     CLogger::Get()->Write("dsp",LogNotice,"DSP result case %u window-ms %u blocks %u avg-us %u max-us %u over500 %u window-missing %u condition-missing %u native-active %u refused %u callbacks %u callback-max %u bad %u steals %u released %u held %u steal-refused %u budget-releases %u",case_,measured_ms_,w.blocks,w.blocks?unsigned(w.total_us/w.blocks):0,w.max_us,w.over500,window_missing_,last_missing_-case_missing_,engine.native_active_mask(),engine.native_refused_mask(),a.callbacks,a.max_us,a.bad_chunks,steal_end_.triggered-steal_base_.triggered,steal_end_.released-steal_base_.released,steal_end_.held-steal_base_.held,steal_end_.refused-steal_base_.refused,steal_end_.budget_releases-steal_base_.budget_releases);}
    ui.stop();engine.submit({groove::CommandType::Panic,0,0,0});++case_;window_=window_ms_=0;phase_=Prepare;return;
   }

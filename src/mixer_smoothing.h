@@ -1,6 +1,37 @@
 #pragma once
 
 namespace groove {
+// Only the audio owner changes these values. Independent ramps let an
+// encoder ride one bus without prolonging another bus's fade to silence.
+struct OutputGains {
+ struct Ramp {
+  float value=0,goal=0,delta=0;
+  unsigned left=0;
+  void set(float next,unsigned frames){
+   if(!frames){value=goal=next;left=0;return;}
+   if(next==goal)return;
+   goal=next;left=frames;delta=(goal-value)/float(frames);
+  }
+  void advance(){
+   if(left)value=--left?value+delta:goal;
+  }
+ };
+ Ramp main,cue,preview,monitor_main,monitor_cue;
+ template<class Routing> void set(const Routing& route,unsigned frames){
+  main.set(route.main,frames);cue.set(route.cue,frames);preview.set(route.preview,frames);
+  monitor_main.set(route.monitor_bus&1?route.monitor:0,frames);
+  monitor_cue.set(route.monitor_bus&2?route.monitor:0,frames);
+  remaining=main.left || cue.left || preview.left || monitor_main.left || monitor_cue.left;
+ }
+ void advance(){
+  if(!remaining)return;
+  main.advance();cue.advance();preview.advance();monitor_main.advance();monitor_cue.advance();
+  remaining=main.left || cue.left || preview.left || monitor_main.left || monitor_cue.left;
+ }
+private:
+ bool remaining=false;
+};
+
 // A live launch samples its duration at the launch boundary. The end
 // point can move with automation, but the ramp always ends on time.
 template<unsigned N> struct SceneGlide {

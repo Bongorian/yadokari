@@ -33,6 +33,7 @@ void Engine::tick_audio_lanes(bool boundary){
  audio_last_tick_=song?tick:0xffffffffu;
 }
 Engine::Engine(uint32_t sample_rate):pattern_staging_(new PatternState()),pattern_revisions_(new PatternRevisions()),creative_(new CreativeVoice[16]),rate_(sample_rate>=8000?sample_rate:48000),project_(new ProjectState()),staging_(new ProjectState()),track_views_(*project_),delay_(rate_),reverb_(rate_),performance_throws_(rate_),compressor_(rate_),main_limiter_(rate_),cue_limiter_(rate_),captures_{MasterCapture(rate_*4),MasterCapture(rate_*4)},performance_history_(rate_),audio_clock_(rate_),performance_fx_(rate_) {
+ output_gains_.set(project_->routing,0);
  insert_resources_ready_=prepare_wavetable_bank() && creative_[0].ready();
  va_triggers_.init(rate_);Fm6Voice::prepare_tables();
  // Complete descriptor initialization before the real-time owner starts.
