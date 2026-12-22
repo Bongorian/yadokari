@@ -109,7 +109,8 @@ The two displays below are shown together at their native 960 × 272 resolution.
 
 **💾 Content & files**
 - Songs `.mgxs` · kits `.mgxk` · presets `.mgxp` — one content model, stable GUIDs, factory library curated as data
-- File door over Ethernet or USB for songs, presets, kits, WAV, SF2, MIDI and DX7 banks with [experimental Pi 4B Wi-Fi station support](docs/known-limitations.md#connectivity)
+- [Audio tracks](docs/audio-tracks.md) stream long WAVs with read-ahead during recording and retain the start of each long stream when memory permits.
+- Transfer songs, presets, kits, WAV, SF2, MIDI and DX7 banks over Ethernet or USB. [Experimental Pi 4B Wi-Fi](docs/known-limitations.md#connectivity) retries a dropped connection twice. Resend interrupted files when READY returns.
 - Standard MIDI file import/export; multitimbral external MIDI (Ch 1–16 → Track 1–16)
 
 ## 🔌 The dream build: a Pi inside the MK3

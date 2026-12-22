@@ -4,6 +4,16 @@ YADOKARI's public releases start here. Versions use the packed
 semver numbering described in the release notes
 (0.9.0 → 900, 1.0.0 → 10000, monotonic).
 
+## 1.5.0
+
+Firmware version code **10500**.
+
+- Pi 4B Wi-Fi file transfer retries a dropped connection twice. You can close and reopen STATION on the same LAN without rebooting. Resend any interrupted file once the unit is ready.
+- Long WAVs retain their opening pages and read up to 1.024 seconds ahead at 48 kHz and normal speed when memory permits. The storage service keeps decoded pages available while it handles recording writes.
+- The sequencer prepares chords and drum repeats ahead of the beat. Helper cores share voice and TEXTURE conversion work. RESONATOR reuses strum setup, and the stereo phaser processes both channels together on Arm.
+- DSPPEAK, FXSTRESS and the native audio benchmarks report individual blocks that exceed 500 µs. The host tools check the trace for missing records. See [performance limits](docs/known-limitations.md#performance-ceiling).
+- The song, kit and preset formats remain MGXC13.
+
 ## 1.4.0
 
 Firmware version code **10400**.

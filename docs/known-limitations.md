@@ -130,8 +130,11 @@ controller and display can differ in hue and apparent brightness.
 
 - Dense TEXTURE and multi-track RESONATOR projects can exceed the 500 µs
   render deadline on Pi 4 even when each track has a DSP reservation.
-  A 16-track arrangement with eight drum kits, track and group inserts,
-  and automated sends can also take over 1 ms for a single block.
+  Simultaneous drum hits with track and group inserts can also run late
+  on the beat. With eight kits and automated sends in a 16-track song,
+  a single block can exceed 1 ms even when the average load is low.
+  Allow extra headroom for RESONATOR during simultaneous recording and
+  playback.
   The USB render-ahead queue can absorb an isolated late block. A sustained
   burst that drains the queue can interrupt the output.
 
