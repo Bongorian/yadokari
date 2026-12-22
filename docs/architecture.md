@@ -132,6 +132,61 @@ work within the output stage and late TEXTURE FIR jobs. Do not add visual
 time twice. Worker timing includes instrumentation and work outside the
 stage cuts. Missing output frames are counted separately.
 
+### Performance checks for the 1.8 GHz Pi 4B
+
+Use the confirmed application at 48 kHz, 24 frames per block. Check the
+clock and throttle flags before and after each run. A clock-limited run
+cannot establish the baseline. Capture raw decoded LOG text for DSPPEAK
+revision 7 and UITEST revision 2, and use the following commands for FX
+and native workloads. Run one command at a time on an idle device.
+
+```sh
+python3 tools/update/benchmark.py --serial DEVICE --fx-stress --fx-log fx.log
+python3 tools/update/native_benchmark.py --serial DEVICE --output native.json
+python3 tools/update/native_benchmark.py --serial DEVICE --mixed-audio --output mixed.json
+python3 tools/update/performance_check.py peak peak.log
+python3 tools/update/performance_check.py ui ui.log
+python3 tools/update/performance_check.py fx fx.log
+python3 tools/update/performance_check.py native native.json
+python3 tools/update/performance_check.py native mixed.json
+```
+
+[The offline checker](../tools/update/performance_check.py) returns 0 for
+a pass, 1 for a failure, 2 for invalid or incomplete data and 3 for a result
+requiring review. Require zero missing frames, USB errors, stream misses,
+recording failures and input drops. Verify all 19 recordings, including
+readback and assignment. Each of the 44 UI windows must update both
+screens, with zero discarded frames and no update gap above 100 ms.
+
+Evaluate each window independently. Repeat at least three FX runs and
+two mixed runs when qualifying a build. Retain every result, including
+outliers. The following bounds trigger investigation, not automatic
+changes to polyphony or buffering.
+
+| Window | Mean render time | Blocks over 500 µs | Estimated reserve after each late block |
+| --- | ---: | ---: | ---: |
+| DSPPEAK cases 0–4 and native or mixed audio | ≤350 µs | ≤0.2% | ≥500 µs |
+| FXSTRESS first 2 seconds | ≤400 µs | ≤1% | ≥500 µs |
+| FXSTRESS remaining 28 seconds | ≤400 µs | ≤1% | ≥2,000 µs |
+| DSPPEAK case 5 with extra timing | report only | report only | ≥500 µs |
+
+The mean limits leave 30% or 20% of the block period free. The rate
+limits allow one late block in 500 or 100 respectively. Keep the maximum
+accumulated FX delay within one block. This counter adds render time,
+subtracts 500 µs each block and floors the result at zero. Check for
+declining DSPPEAK reserve below 48 frames, VA case 0 mean lead above
+72 frames, fewer than 14 admitted TEXTURE tracks in case 3 or any late
+UI audio block.
+
+Estimate the late-block reserve in µs as
+`floor(lead_frames * 1000 / 48) - elapsed_us`. This estimates the time
+left before starvation from queue depth at render entry. USB packet
+phase and publication costs are outside the estimate. Actual frame loss
+always fails the run. Keep maximum render time as diagnostic data.
+A short delay can be absorbed by the queue, while sustained overload
+drains it. Report refused notes and steals independently of audio loss.
+The queue measures only one part of pad-to-output latency.
+
 ### Native resonator adapter
 
 `ResonatorDsp` isolates original resource macros and owns a control-time allocated Part and 32,768-word reverb memory per track. Rendering and reset allocate nothing. The single DSP owner restores per-instance upstream RNG state; this is not a multicore safety guarantee. A native 24-frame quantum runs at 48 kHz. MIDI strums serialize simultaneous notes (four-note chord spread at most 1.5 ms); analog onset detection/debounce is outside this MIDI boundary. Original internal 1/2/4 voice allocation and tails remain. Frequency-knob transpose (0–60 semitones) and FM apply to the original tonic/note fields; the bonus-only chord control is not exposed.

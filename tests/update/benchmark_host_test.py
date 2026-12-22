@@ -105,7 +105,83 @@ class FxLink(FakeLink):
 with tempfile.TemporaryDirectory() as folder:
     trace_file = Path(folder) / 'fx.json'
     with patch.object(benchmark,'NetworkLink',return_value=FxLink()), patch.object(benchmark.time,'sleep'), \
-         patch.object(sys,'argv',['benchmark.py','--network','10.42.0.46','--fx-stress','--trace',str(trace_file)]):
+         patch.object(sys,'argv',['benchmark.py','--network','10.42.0.46','--fx-stress','--fx-log',str(trace_file.with_suffix('.log')),'--trace',str(trace_file)]):
         benchmark.main()
     report = json.loads(trace_file.read_text())
     assert report['complete'] and len(report['events']) == 2400
+    assert decode_fx(trace_file.with_suffix('.log').read_text())['complete']
+
+# Offline gates distinguish audible failures, low reserve and incomplete logs.
+from performance_check import check, window
+
+def measured(mean, late, lead=72, elapsed=600):
+    row = dict(case=1, blocks=1000, average_us=mean, maximum_us=elapsed, over_500us=late)
+    events = [dict(lead_frames=lead, elapsed_us=elapsed)] * late
+    return row, events
+
+assert not window(*measured(350, 2), "normal")["review"]
+assert window(*measured(351, 3), "normal")["review"] == ["mean load", "late rate"]
+assert not window(*measured(400, 10, 144, 1000), "fx")["review"]
+assert window(*measured(400, 11, 144, 1001), "fx")["review"] == ["late rate", "late-block reserve"]
+assert window(*measured(401, 20, 60, 751), "instrumented")["review"] == ["late-block reserve"]
+
+capture = ("Deadline case 0 saved 0 lost 0\nDeadline case 1 saved 1 lost 0\n"
+           "Deadline v1 1 4 100 801 2 200 560 35 163 0 0\n"
+           "FX warmup blocks 4000 avg-us 370 max-us 465 over500 0 missing-frames 0\n"
+           "FX worker blocks 56000 avg-us 385 max-us 801 over500 1 missing-frames 0\n"
+           "FX worker cumulative-overrun-max-us 301\n"
+           "FX stages sampled 56000 avg-us control 3 events 4 tracks 340 output 52\n"
+           "FX stress timing callbacks 239970 bad 0 usb-underrun 0 usb-overrun 0\n"
+           "FX stress 30 seconds completed\nWorkload draft restored stopped cleaned 1\n")
+result = check("fx", capture)
+assert not result["failures"] and not result["review"]
+assert check("fx", capture.replace("max-us 301", "max-us 501"))["review"]
+assert check("fx", capture.replace("usb-overrun 0", "usb-overrun 1"))["failures"]
+assert check("fx", capture.replace("missing-frames 0", "missing-frames 1"))["failures"]
+for damaged in (capture.replace("lost 0", "lost 1"), capture.replace("max-us 301", "max-us 0"),
+                capture.replace("callbacks 239970", "callbacks 3")):
+    try:
+        check("fx", damaged)
+    except ValueError:
+        continue
+    raise AssertionError("incomplete diagnostic accepted")
+
+ui_capture = "".join(
+    f"UI probe stage {i} window {kind} us {us} frames 6/6 gap-us 35000/35000 "
+    "over100ms 0/0 discarded 0/0\n"
+    for i in range(1, 23) for kind, us in (("transition", 200000), ("steady", 600000))
+) + ("UI fixed audio blocks 35400 avg-us 60 max-us 250 over500 0 missing 0\n"
+     "UI probe completed / fixed revision 2 restored")
+assert not check("ui", ui_capture)["failures"]
+assert check("ui", ui_capture.replace("35000", "100001", 1))["failures"]
+
+dsp = "".join(
+    f"DSP queue case {i} frames min 66 avg 69 max 72\n"
+    f"DSP result case {i} window-ms 6000 blocks 12000 avg-us 220 max-us 450 over500 0 "
+    f"window-missing 0 condition-missing 0 native-active {16383 if i == 3 else 0} "
+    f"refused {49152 if i == 3 else 0} callbacks 48000 callback-max 6 bad 0\n"
+    f"Deadline case {i} saved 0 lost 0\n" for i in range(6)
+) + finish
+assert not check("peak", dsp)["review"]
+assert check("peak", dsp.replace("16383", "8191"))["review"] == ["TEXTURE admission"]
+assert check("peak", dsp.replace("total-missing 0", "total-missing 1"))["failures"]
+assert check("peak", dsp.replace("min 66", "min 42", 1))["review"]
+
+native = dict(completed=True, worker_block_frames=24, worker_budget_us=500,
+              stage_sampling_interval=1, mixed_audio=True,
+              raw_log="Audio case 0 start: workload\n" + "".join(
+                  f"Native case {i} measured-ms 10000 timing-revision 4\n"
+                  f"Deadline case {i} saved 0 lost 0\n" for i in range(19)
+              ) + "Workload draft restored stopped cleaned 1",
+              workers=[dict(case=i, blocks=20000, average_us=200, maximum_us=400,
+                            over_500us=0, missing_frames=0) for i in range(19)],
+              stages=[dict(case=i, calls=20000) for i in range(19)],
+              streams=[dict(case=i, stream_misses=0, recording_failed=0) for i in range(19)],
+              recordings=[dict(saved=1, verified=1, assigned=1, frames=480000, input_drops=0)
+                          for _ in range(19)],
+              timing=[dict(case=i, callbacks=80000, bad=0, usb_underrun=0, usb_overrun=0)
+                      for i in range(19)])
+assert not check("native", json.dumps(native))["failures"]
+native["recordings"][7]["verified"] = 0
+native["streams"][18]["stream_misses"] = 1
+assert check("native", json.dumps(native))["failures"] == ["stream errors", "recording errors"]

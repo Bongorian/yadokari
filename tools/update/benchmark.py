@@ -18,8 +18,13 @@ def main():
     parser.add_argument('--fx-stress', action='store_true', help='Run transient mixed pad, synth, insert and morph workload')
     parser.add_argument('--daisy-drums', action='store_true', help='Audition six DaisySP drum voices without saving a project')
     parser.add_argument('--tempo', type=int, choices=(120, 300), default=120, help='Tempo for the Plaits stress workload')
+    parser.add_argument('--fx-log', type=Path, help='Save decoded FXSTRESS log for performance_check.py')
     parser.add_argument('--trace', type=Path, help='Save validated FXSTRESS deadline records as JSON')
     args = parser.parse_args()
+    if args.fx_log and not args.fx_stress:
+        parser.error('--fx-log requires --fx-stress')
+    if args.fx_log and args.trace and args.fx_log.resolve() == args.trace.resolve():
+        parser.error('--fx-log and --trace need separate files')
     if args.trace and not args.fx_stress:
         parser.error('--trace requires --fx-stress')
     if sum((args.plaits_stress, args.daisy_drums, args.fx_stress)) > 1: parser.error('Choose one transient workload')
@@ -81,7 +86,10 @@ def main():
                         raise SystemExit('FXSTRESS did not restore the project')
                     if b'Workload draft restored stopped cleaned 1' not in tail:
                         continue
-                    report = decode_fx(data.decode(errors='replace'))
+                    raw = data.decode(errors='replace')
+                    if args.fx_log:
+                        args.fx_log.write_text(raw)
+                    report = decode_fx(raw)
                     if not report['complete']:
                         raise SystemExit('; '.join(report['errors']))
                     if args.trace:
