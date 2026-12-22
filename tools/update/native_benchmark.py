@@ -34,7 +34,11 @@ while time.monotonic()<end:
   if line!='GBX1 LOG -':
    chunk=bytes.fromhex(line.removeprefix('GBX1 LOG '));data.extend(chunk);print(chunk.decode(errors='replace'),end='',flush=True)
    if b'Compiled version' in data:break  # Device reboot: retain the partial run.
-   if any(mark in data[-512:] for mark in (b'Workload draft restored stopped cleaned', b'Native test aborted:', b'load failed', b'asset preparation failed', b'requested ok 0')):break
+   # The cleanup flag can arrive in the next USB packet. A bare prefix
+   # does not distinguish successful restoration from a failed cleanup.
+   if any(mark in data[-512:] for mark in (b'Workload draft restored stopped cleaned 1',
+          b'Workload draft restored stopped cleaned 0', b'Native test aborted:',
+          b'load failed', b'asset preparation failed', b'requested ok 0')):break
   else:time.sleep(.05)
  except (OSError,TimeoutError):time.sleep(.25)
 raw=data.decode(errors='replace');records=[]

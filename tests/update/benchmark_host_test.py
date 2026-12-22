@@ -185,3 +185,47 @@ assert not check("native", json.dumps(native))["failures"]
 native["recordings"][7]["verified"] = 0
 native["streams"][18]["stream_misses"] = 1
 assert check("native", json.dumps(native))["failures"] == ["stream errors", "recording errors"]
+
+# A serial LOG response can end between the cleanup label and its status.
+# Consume the flag on both success and failure without rerunning NATIVETEST.
+import contextlib
+import io
+import runpy
+import usb_remote
+
+
+class SplitCleanupLink:
+    def __init__(self, flag):
+        self.started = False
+        self.chunks = [b"Workload draft restored stopped cleaned", b" ", flag + b"\n"]
+
+    def command(self, command, timeout):
+        if command == "STATUS":
+            return ("GBX1 STATUS remote=1 active=0 ready=1 armed=0 phase=0 version=1 "
+                    "highest=1 partition=2 trial=0 error=0 ip=none")
+        if command == "NATIVETEST":
+            assert not self.started
+            self.started = True
+            return "GBX1 RESULT command=25 ok=1"
+        assert command == "LOG"
+        if not self.started:
+            return "GBX1 LOG -"
+        return "GBX1 LOG " + self.chunks.pop(0).hex()
+
+    def close(self):
+        pass
+
+
+for flag in (b"0", b"1"):
+    split = SplitCleanupLink(flag)
+    with tempfile.TemporaryDirectory() as folder:
+        output = Path(folder) / "result.json"
+        args = ["native_benchmark.py", "--serial", "mock", "--output", str(output)]
+        with patch.object(usb_remote, "UsbLink", return_value=split), patch.object(sys, "argv", args), \
+             contextlib.redirect_stdout(io.StringIO()):
+            try:
+                runpy.run_path(str(root / "tools/update/native_benchmark.py"), run_name="__main__")
+            except SystemExit as exc:
+                assert exc.code == 1  # No worker windows in this short fixture.
+        assert split.started and not split.chunks
+        assert json.loads(output.read_text())["raw_log"].endswith("cleaned " + flag.decode() + "\n")
