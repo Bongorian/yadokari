@@ -13,7 +13,7 @@ void Engine::schedule_step_anticipation(unsigned t){
  cue.started=false;
  step_anticipation_mask_&=~(1u<<t);
  if(t==twin_prepare_track_ || (twin_isolated_ && t==freeze_track_) || !playing_ || !r.playing || r.follow_due || (audio_lane_mask_&(1u<<t)) || !chimera_slots_)return;
- const auto base=track(t);
+ const auto& base=track(t);
  if(base.instrument!=Instrument::Chimera && base.steps[r.position].sound>=kPresetSlots)return;
  cue.step=mutation_step(base,r.position);
  auto& step=cue.step;
@@ -92,21 +92,25 @@ bool Engine::service_step_events(unsigned t){
 void Engine::play_step(unsigned t) {
  RenderEventScope audit(render_audit_,event_work_,RenderAudit::StepWork);
  if(t>=16)return;
- auto& r=runtime_[t];const auto& state=track(t);if(state.frozen_asset<kSampleAssets){if(r.position==0)trigger_frozen(t);refresh_parameters_step(t,nullptr);return;}auto& step=r.effective_step;step=mutation_step(state,r.position);if(project_->twins[t].active)step.sound=kNoPreset;r.retriggers=0;r.automation_live=playing_ && r.playing;r.automation_cell=r.automation_tick++;r.last_step=r.position;r.last_grid=r.grid;r.last_period_q32=step_period(t);
+ auto& r=runtime_[t];const auto& state=track(t);if(state.frozen_asset<kSampleAssets){if(r.position==0)trigger_frozen(t);refresh_parameters_step(t,nullptr);return;}auto& step=r.effective_step;step=state.mutation.amount?mutation_step(state,r.position):state.steps[r.position];if(project_->twins[t].active)step.sound=kNoPreset;r.retriggers=0;r.automation_live=playing_ && r.playing;r.automation_cell=r.automation_tick++;r.last_step=r.position;r.last_grid=r.grid;r.last_period_q32=step_period(t);
  ++r.step_serial;bool replacing=state.instrument!=Instrument::DrumKit && note_record_armed_ && project_->ui.note_replace && t==note_record_track_ && erase_record_step(t,r.position,r.step_serial);event(EngineEventType::Step,uint8_t(t),r.position);bool fire=r.playing && !audio_muted(t) && (step.enabled || step.lock_only) && !replacing;bool solo=audio_has_solo();if(solo && !audio_solo_track(t))fire=false;
  if(state.instrument==Instrument::DrumKit){
   bool audible=r.playing && !audio_muted(t) && (!solo || audio_solo_track(t));
   uint64_t period=step_period(t)>>32;if(!period)period=1;kit_repeat_pads_[t]=0;kit_repeat_tracks_&=uint16_t(~(1u<<t));
   // Only slots published in kit_repeat_pads_ are read by the audio loop.
   // A new grid starts with an empty mask, so leave inactive slots untouched.
-  for(unsigned pad=0;audible && pad<16;++pad){
+  const auto& plan=kit_plan_[t];
+  const bool planned=plan.pattern==r.pattern && plan.position==r.position && plan.revision==cc_generation_;
+  unsigned pads=planned?plan.enabled:0xffffu;
+  if(state.kit.solo_mask)pads&=state.kit.solo_mask;
+  for(;audible && pads;pads&=pads-1){
+   const unsigned pad=unsigned(__builtin_ctz(pads));
    const auto& ks=state.kit.steps[pad][r.position];
-   if(!ks.enabled || state.kit.pads[pad].muted ||
-      (state.kit.solo_mask && !(state.kit.solo_mask&(1u<<pad))))continue;
+   if(!ks.enabled || state.kit.pads[pad].muted)continue;
    auto& repeat=kit_repeat_[t][pad];
    if(kit_early_planned_[t]&(1u<<pad)){auto& early=kit_early_[t][pad];if((kit_early_pads_[t]&(1u<<pad)) && early.remaining && early.step==r.position){repeat=early;kit_repeat_pads_[t]|=uint16_t(1u<<pad);}continue;}
    if(!ks.velocity || !ks.probability)continue;
-   if(step_probability_draw(project_->random_seed,t*16+pad,r.pattern,r.automation_cell)>=ks.probability)continue;
+   if(ks.probability<100 && step_probability_draw(project_->random_seed,t*16+pad,r.pattern,r.automation_cell)>=ks.probability)continue;
    repeat.step=r.position;repeat.velocity=ks.velocity;repeat.remaining=ks.ratchet;repeat.period=period/ks.ratchet;if(!repeat.period)repeat.period=1;
    repeat.due=sample_count_+(ks.microtiming>0?uint64_t(ks.microtiming)*period/96:0);kit_repeat_pads_[t]|=uint16_t(1u<<pad);
   }
@@ -119,7 +123,7 @@ void Engine::play_step(unsigned t) {
   return;
  }
  fire=fire && step_condition_passes(step,r.cycle,fill_);
- if(fire)fire=step_probability_draw(project_->random_seed,t,r.pattern,r.automation_cell)<step.probability;
+ if(fire && step.probability<100)fire=step_probability_draw(project_->random_seed,t,r.pattern,r.automation_cell)<step.probability;
  if(!fire){cancel_step_anticipation(t);if(voices_[t].tie_pending)note_off_main(t);refresh_parameters_step(t,nullptr);return;}
  // Parameter-only triggers share the ordinary grid and conditions, but never
  // start, release, or retrigger a note and do not advance melodic lanes.

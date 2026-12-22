@@ -132,16 +132,56 @@ bool Engine::capture_internal(uint8_t status,uint8_t a,uint8_t b,uint8_t length)
 bool Engine::capture_internal_track(unsigned t){if(t>=16)return false;if(track(t).instrument!=Instrument::ExternalMidi)return true;if(voices_[t].capture_note)return true;for(const auto& p:poly_voices_)if(p.owner==t && p.voice.capture_note)return true;return false;}
 void Engine::capture_pressure(unsigned t,uint8_t value){if(!midi_capture_active_ || !midi_capture_internal_ || t>=16 || capture_pressure_[t]==value)return;if(capture_pressure_[t]==255 && value==0){capture_pressure_[t]=0;return;}if(capture_internal(uint8_t(0xd0|t),value,0,2))capture_pressure_[t]=value;}
 // Kit wire gates are independent of sample availability and DSP voice stealing.
-void Engine::kit_midi_on(unsigned t,unsigned pad,unsigned velocity,const KitStepState* step,ConstTrackView state){
+void Engine::kit_midi_on(unsigned t,unsigned pad,unsigned velocity,const KitStepState* step,const ConstTrackView& state){
  if(incoming_midi_ || t>=16 || pad>=16 || audio_muted(t) || (audio_has_solo() && !audio_solo_track(t)))return;
- auto& gate=kit_midi_[t][pad];if(gate.note<128){if(!midi(uint8_t(0x80|gate.channel),gate.note,0))return;capture_internal(uint8_t(0x80|t),gate.note,0);gate.note=255;}
+ auto& gate=kit_midi_[t][pad];if(gate.note<128){if(!midi(uint8_t(0x80|gate.channel),gate.note,0))return;capture_internal(uint8_t(0x80|t),gate.note,0);gate.note=255;kit_timed_pads_[t]&=uint16_t(~(1u<<pad));}
  uint8_t note=kit_gm_note(state.kit,pad);if(!midi(uint8_t(0x90|state.midi_channel),note,uint8_t(velocity)))return;
  capture_internal(uint8_t(0x90|t),note,uint8_t(velocity));gate.note=note;gate.channel=state.midi_channel;gate.hardware=255;
- gate.due=sample_count_+step_period(t);if(!step)gate.due=0;
+ // Transport periods are Q32. The MIDI gate clock counts whole samples.
+ // Manual hits stay open until the matching hardware release.
+ const uint64_t period=step_period(t)>>32;
+ gate.due=step?sample_count_+(period?period:1):0;
+ if(step)kit_timed_pads_[t]|=uint16_t(1u<<pad);
+ else kit_timed_pads_[t]&=uint16_t(~(1u<<pad));
  if(gate.due && (!kit_midi_due_ || gate.due<kit_midi_due_))kit_midi_due_=gate.due;
 }
-void Engine::kit_midi_tick(){if(!kit_midi_due_ || sample_count_<kit_midi_due_)return;kit_midi_due_=0;for(unsigned t=0;t<16;++t)for(auto& gate:kit_midi_[t])if(gate.note<128 && gate.due){if(gate.due<=sample_count_){if(midi(uint8_t(0x80|gate.channel),gate.note,0)){capture_internal(uint8_t(0x80|t),gate.note,0);gate.note=255;continue;}gate.due=sample_count_+64;}if(!kit_midi_due_ || gate.due<kit_midi_due_)kit_midi_due_=gate.due;}}
-void Engine::kit_midi_release(unsigned hardware,unsigned track_index){for(unsigned t=0;t<16;++t)if(track_index==255 || track_index==t)for(auto& gate:kit_midi_[t])if(gate.note<128 && (hardware==255 || gate.hardware==hardware)){if(midi(uint8_t(0x80|gate.channel),gate.note,0)){capture_internal(uint8_t(0x80|t),gate.note,0);gate.note=255;}else{gate.due=sample_count_+1;kit_midi_due_=gate.due;}}}
+void Engine::kit_midi_tick(){
+ if(!kit_midi_due_ || sample_count_<kit_midi_due_)return;
+ kit_midi_due_=0;
+ for(unsigned t=0;t<kTracks;++t){
+  for(unsigned pads=kit_timed_pads_[t];pads;pads&=pads-1){
+   const unsigned pad=unsigned(__builtin_ctz(pads));
+   auto& gate=kit_midi_[t][pad];
+   if(gate.due<=sample_count_){
+    if(midi(uint8_t(0x80|gate.channel),gate.note,0)){
+     capture_internal(uint8_t(0x80|t),gate.note,0);
+     gate.note=255;
+     kit_timed_pads_[t]&=uint16_t(~(1u<<pad));
+     continue;
+    }
+    gate.due=sample_count_+64;
+   }
+   if(!kit_midi_due_ || gate.due<kit_midi_due_)kit_midi_due_=gate.due;
+  }
+ }
+}
+void Engine::kit_midi_release(unsigned hardware,unsigned track_index){
+ for(unsigned t=0;t<kTracks;++t)if(track_index==255 || track_index==t){
+  for(unsigned pad=0;pad<16;++pad){
+   auto& gate=kit_midi_[t][pad];
+   if(gate.note>=128 || (hardware!=255 && gate.hardware!=hardware))continue;
+   if(midi(uint8_t(0x80|gate.channel),gate.note,0)){
+    capture_internal(uint8_t(0x80|t),gate.note,0);
+    gate.note=255;
+    kit_timed_pads_[t]&=uint16_t(~(1u<<pad));
+   }else{
+    gate.due=sample_count_+1;
+    kit_timed_pads_[t]|=uint16_t(1u<<pad);
+    kit_midi_due_=gate.due;
+   }
+  }
+ }
+}
 void Engine::capture_voice_on(Voice& voice,unsigned t,unsigned velocity){voice.capture_note=false;if(!midi_capture_active_ || !midi_capture_internal_ || !velocity || voice.instrument==unsigned(Instrument::ExternalMidi) || voice.kit_pad<16 || audio_muted(t) || (audio_has_solo() && !audio_solo_track(t)))return;unsigned bend=unsigned(bounded(int(voice.pitch_bend*4096+8192.5f),0,16383));if(capture_bend_[t]!=bend){if(capture_bend_[t]!=65535 || bend!=8192){if(!capture_internal(uint8_t(0xe0|t),uint8_t(bend&127),uint8_t(bend>>7)))return;}capture_bend_[t]=uint16_t(bend);}capture_pressure(t,uint8_t(bounded(int(runtime_[t].pressure_target*127+0.5f),0,127)));voice.capture_pitch=voice.instrument==unsigned(Instrument::SoundFont) && voice.soundfont_base.values[0]==128?uint8_t(voice.soundfont.key()):voice.note;if(capture_internal(uint8_t(0x90|t),voice.capture_pitch,uint8_t(velocity))){voice.capture_channel=uint8_t(t);voice.capture_note=true;}}
 void Engine::capture_voice_off(Voice& voice){if(!voice.capture_note)return;voice.capture_note=false;capture_internal(uint8_t(0x80|voice.capture_channel),voice.capture_pitch,0);}
 // UI producer owns this staging buffer until the ApplyPattern publication.

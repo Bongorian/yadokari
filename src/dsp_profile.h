@@ -58,6 +58,7 @@ public:
  DetailScope track_time(unsigned track){return {detail_clock_,detail_.tracks[track]};}
  DetailScope insert_time(unsigned path){return {detail_clock_,detail_.inserts[path]};}
  Clock clock()const{return clock_;}
+ bool timing_inserts()const{return clock_ || detail_clock_;}
  Clock control_clock()const{return all_clock_;}
  void va_trigger(unsigned ticks){va_trigger_block_+=ticks;++snapshot_.va_trigger_calls;snapshot_.va_trigger_ticks+=ticks;if(ticks>snapshot_.va_trigger_max)snapshot_.va_trigger_max=ticks;}
  void va_parameters(unsigned ticks){va_parameter_block_+=ticks;++snapshot_.va_parameter_calls;snapshot_.va_parameter_ticks+=ticks;if(ticks>snapshot_.va_parameter_max)snapshot_.va_parameter_max=ticks;}

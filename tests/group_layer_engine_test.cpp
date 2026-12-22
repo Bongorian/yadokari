@@ -3,6 +3,24 @@
 #include <cmath>
 #include <cstdio>
 #include <memory>
+static void check_group_morph_replacement(){
+ using namespace groove;
+ auto p=std::make_unique<ProjectState>();make_empty_project(*p);
+ auto e=std::make_unique<Engine>(8000);
+ for(unsigned t=0;t<kTracks;++t){
+  capture_parameter_snapshot(p->morph_a[t],*p,t);p->morph_b[t]=p->morph_a[t];
+ }
+ p->morph_enabled=true;p->morph_position=.5f;
+ float audio[128]{};
+ for(float value:{.25f,.75f,.75f}){
+  for(unsigned i=0;i<8;++i){
+   auto row=morph_index(group_parallel_id(i));
+   p->morph_a[0].values[row]=value;p->morph_b[0].values[row]=.5f;
+  }
+  assert(e->stage_project(*p));e->render(audio,64);
+  for(unsigned i=0;i<8;++i)assert(e->group_effect_target(i,10)==(value+.5f)*.5f);
+ }
+}
 static void check_shared_sources(){
  using namespace groove;
  auto project=std::make_unique<ProjectState>();make_empty_project(*project);
@@ -70,7 +88,7 @@ static void check_shared_sources(){
   }
  }
 }
-int main(){check_shared_sources();using namespace groove;auto p=std::make_unique<ProjectState>();make_empty_project(*p);p->routing.groups[0].members=1;p->routing.groups[0].insert_fx[0]=1;p->routing.groups[0].insert_fx[1]=.2f;p->morph_enabled=true;p->morph_position=.5f;for(unsigned t=0;t<16;++t){p->morph_a[t].values[morph_index(385)]=.2f;p->morph_b[t].values[morph_index(385)]=.8f;}auto track=track_at(*p,0,0);track.steps[0].enabled=true;track.steps[0].locks[0]={385,.3f,true};track.steps[1].enabled=true;
+int main(){check_group_morph_replacement();check_shared_sources();using namespace groove;auto p=std::make_unique<ProjectState>();make_empty_project(*p);p->routing.groups[0].members=1;p->routing.groups[0].insert_fx[0]=1;p->routing.groups[0].insert_fx[1]=.2f;p->morph_enabled=true;p->morph_position=.5f;for(unsigned t=0;t<16;++t){p->morph_a[t].values[morph_index(385)]=.2f;p->morph_b[t].values[morph_index(385)]=.8f;}auto track=track_at(*p,0,0);track.steps[0].enabled=true;track.steps[0].locks[0]={385,.3f,true};track.steps[1].enabled=true;
  auto e=std::make_unique<Engine>(8000);float audio[128];assert(e->stage_project(*p));e->render(audio,0);e->render(audio,64);assert(fabsf(e->group_effect_target(0,1)-.5f)<.001f);e->visual_control(0,4,385);assert(e->submit({CommandType::Start,0,0,0}));e->render(audio,64);assert(fabsf(e->group_effect_target(0,1)-.3f)<.001f);bool saw_shared_lock=false;AudioVisualFrame visual;
  for(unsigned i=0;i<18;++i){
   e->render(audio,64);

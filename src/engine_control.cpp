@@ -318,7 +318,14 @@ bool Engine::refresh_parameters_step(unsigned t, const StepState* step) {
                       !poly_track_mask_[t] && !voice.sound_locked &&
                       voice.instrument == unsigned(state.instrument) && !project_->morph_enabled &&
                       !control_all_ && t != live_record_restart_track_;
-  bool cell_dependent = (!native && state.instrument != Instrument::DrumKit) || state.mod_routes.count;
+  // A single Plaits voice with a stable patch has no cell-local strip
+  // state. Trigger still resolves the note, model and patch on every hit.
+  // Keep the full path for sound locks, held polyphony and dynamic sources.
+  const bool plaits = state.instrument == Instrument::PlaitsMacro && !poly_track_mask_[t] &&
+                      voice.instrument == unsigned(state.instrument) && !voice.sound_locked &&
+                      (!step || (step->sound >= kPresetSlots && !step->slide())) &&
+                      t != live_record_restart_track_;
+  bool cell_dependent = (!native && !plaits && state.instrument != Instrument::DrumKit) || state.mod_routes.count;
   if (!cell_dependent && r.automation_live) {
     for (const auto& lane : state.automation) {
       cell_dependent |= lane.enabled;
@@ -360,7 +367,8 @@ bool Engine::refresh_parameters_step(unsigned t, const StepState* step) {
   mix(state.pitch_bend);
   mix(state.pressure);
   mix(native);
-  if (native && !cell_dependent) {
+  mix(plaits);
+  if ((native || plaits) && !cell_dependent) {
     // Empty cells and notes with no locks have identical strip controls.
     for (unsigned i = 0; step && i < kLocks; ++i) {
       const auto& lock = step->locks[i];

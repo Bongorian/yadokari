@@ -122,7 +122,40 @@ void Engine::refresh_group_effects(uint16_t (&master_tracks)[13]){
    if(lane.enabled)mark(lane.parameter,1u<<t,FromAutomation);
  }
  bool morph=project_->morph_enabled || gesture_overlay_.morph_active;float position=gesture_overlay_.morph_active?gesture_overlay_.morph:project_->morph_position;
- for(unsigned i=0;i<88;++i){uint16_t id=uint16_t(384+i);unsigned group=i<64?group_fx_group(id):i<80?(i-64)/2:i-80,field=i<64?group_fx_field(id):i<80?8+(i-64)%2:10;float base=i<64?project_->routing.groups[group].insert_fx[field]:i<80?project_->routing.groups[group].send[field-8]:project_->routing.groups[group].parallel;float value=morph?interpolate_parameter(id,project_->morph_a[0].values[morph_index(uint16_t(384+i))],project_->morph_b[0].values[morph_index(uint16_t(384+i))],position):base;
+ // Re-evaluate changed layers and the rows they just released. Plain
+ // morph rows need no resolver work until either endpoint or the slider
+ // changes. Comparing actual inputs also covers replacing a project at
+ // the same position and editing an endpoint during playback.
+ constexpr unsigned first=morph_index(384);
+ static_assert([]{for(unsigned i=0;i<GroupMorphCache::count;++i)
+   if(morph_index(384+i)!=morph_index(384)+i)return false;
+  return true;
+ }());
+ auto& cache=group_morph_;
+ const auto* a=project_->morph_a[0].values+first;
+ const auto* b=project_->morph_b[0].values+first;
+ const bool reuse=morph && cache.valid && !MixerSmoothing::changed(position,cache.position) &&
+                  !__builtin_memcmp(a,cache.a,sizeof(cache.a)) && !__builtin_memcmp(b,cache.b,sizeof(cache.b));
+ if(morph && !reuse){
+  __builtin_memcpy(cache.a,a,sizeof(cache.a));
+  __builtin_memcpy(cache.b,b,sizeof(cache.b));
+  cache.position=position;
+ }
+ cache.valid=morph;
+ for(unsigned i=0;i<GroupMorphCache::count;++i){
+  auto& word=cache.dynamic[i/32];
+  const uint32_t bit=1u<<(i%32);
+  if(candidates[i])word|=bit;
+  else{
+   if(reuse && !(word&bit))continue;
+   word&=~bit;
+  }
+  const uint16_t id=uint16_t(384+i);
+  const unsigned group=i<64?group_fx_group(id):i<80?(i-64)/2:i-80;
+  const unsigned field=i<64?group_fx_field(id):i<80?8+(i-64)%2:10;
+  const auto& bus=project_->routing.groups[group];
+  float value=morph?interpolate_parameter(id,a[i],b[i],position):
+              i<64?bus.insert_fx[field]:i<80?bus.send[field-8]:bus.parallel;
   ControlOrigin origin{morph?uint8_t(FromMorph):uint8_t(0),0,0};
   if(candidates[i]){
    const unsigned t=unsigned(__builtin_ctz(candidates[i]));
@@ -132,8 +165,9 @@ void Engine::refresh_group_effects(uint16_t (&master_tracks)[13]){
    if(v.sources){value=v.value;origin={uint8_t(v.sources),r.last_step,uint8_t(t)};}
   }
   group_origin_[i]=origin;
-  group_fx_target_[group][field]=value;
-  if(field==0 || field==4)group_insert_smoothing_[group][field/4].wake();
+  auto& target=group_fx_target_[group][field];
+  if(field<8 && MixerSmoothing::changed(target,value))group_insert_smoothing_[group][field/4].wake();
+  target=value;
  }
  chimera_load_dirty_=true;
  refresh_group_work_mask();

@@ -141,6 +141,10 @@ After the track mix, each group advances up to four independent tracts on
 AArch64 NEON. A mask preserves paused lanes. Kit, Layer and group inserts can
 advance a single tract using four adjacent junctions per vector.
 
+The 30-second `FXSTRESS` diagnostic binds the embedded demo WAV after
+checking its length and CRC. It does not depend on the FACTORY directory
+or replace files on DATA. It restores the stopped project after playback.
+
 The USB diagnostic `DSPPEAK` compares VA with 0, 16 and 31 TALK inserts, the
 dense mono-granular TEXTURE setting, and the drum/FX chain. Its last condition
 times every track and insert on the same slowest measured block. Insert times
@@ -150,6 +154,25 @@ line also reports how many blocks carry per-effect sampling (one in 127),
 the number exceeding 500 µs in each group, and the maximum for the remaining
 blocks. The last condition retains stage and insert clocks in both groups.
 Filter and drive counters measure active processing only.
+
+All six DSPPEAK windows capture the same deadline records as NATIVETEST.
+The six-second worker intervals include stage timing on every block. Keep
+the ordinary chain and the detailed chain separate when comparing builds.
+Use `python3 tools/update/deadline_trace.py peak.log > peak.json` with the
+decoded LOG stream from one complete run. The command returns a failure
+status on a missing window, a lost record, or an incomplete restoration.
+Frame losses are independent of trace integrity and appear in the worker rows.
+
+The sequencer records an enabled-pad mask during negative-offset lookahead.
+Edits and position changes force a fresh scan. Mute, solo and probability
+are applied when the step fires. A sequenced kit note has a one-step MIDI
+gate in whole samples. Manual hits wait for release. Only pads with timed
+gates participate in the Note Off scan. This is independent of sample tails.
+
+The Plaits trigger checks modulation sources once for the model and five
+patch controls. Sound locks, automation, engine routes and live controls
+use the full parameter resolver. Group FX retain unchanged morph rows across
+steps and re-evaluate both active overrides and rows whose overrides ended.
 
 ### Native texture adapter
 

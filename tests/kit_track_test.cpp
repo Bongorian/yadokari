@@ -15,6 +15,27 @@ struct Buffer {
 };
 int main(){
  {
+  // A sequenced pad sends Note Off one step later, even without a sample
+  // or a second hit on that pad. No Q32 ticks may leak into the wire clock.
+  auto p=std::make_unique<ProjectState>();make_empty_project(*p);p->tempo=120;
+  auto track=track_at(*p,0,0);track.instrument=Instrument::DrumKit;
+  track.kit.steps[15][0].enabled=1;
+  auto e=std::make_unique<Engine>(8000);assert(e->stage_project(*p));
+  float pcm[2002]{};e->render(pcm,0);
+  assert(e->submit({CommandType::Start,0,0,0}));e->render(pcm,1000);
+  MidiEvent msg{};unsigned on=0,off=0;uint8_t note=255;
+  while(e->pop_midi(msg)){
+   if((msg.bytes[0]&0xf0)==0x90){++on;note=msg.bytes[1];assert(msg.sample==0);}
+   if((msg.bytes[0]&0xf0)==0x80)++off;
+  }
+  assert(on==1 && off==0);
+  e->render(pcm,1);
+  while(e->pop_midi(msg))if((msg.bytes[0]&0xf0)==0x80){
+   assert(msg.bytes[1]==note && msg.sample==1000);++off;
+  }
+  assert(off==1);
+ }
+ {
   // Live pads and MIDI notes record to independent kit lanes using the
   // shared transport, including non-quantized timing. Track-level locks are
   // not erased when a previously selected melodic Replace mode is active.
@@ -34,6 +55,15 @@ int main(){
   assert(e->submit({CommandType::Stop,0,0,0}));e->render(frame,1);assert(e->active_sample_voices()==0);e->render(frame,1000);assert(e->active_sample_voices()==0);
   // Editing the upcoming step before its first hit replaces its lookahead.
   e=std::make_unique<Engine>(8000);assert(e->stage_project(*p,wav));e->render(frame,0);assert(e->submit({CommandType::Start,0,0,0}));e->render(frame,500);Command edit{CommandType::SetKitStep,0,1,0};edit.parameter=0;edit.kit_step=k;edit.kit_step.microtiming=-12;assert(e->submit(edit));e->render(frame,375);assert(e->active_sample_voices()==0);e->render(frame,1);assert(e->active_sample_voices()==1);
+  // A hit added on a previously silent lane after lookahead is audible
+  // on this cycle, including the highest pad bit. The removed lane is quiet.
+  t.kit.pads[15].sample[0]=0;
+  e=std::make_unique<Engine>(8000);assert(e->stage_project(*p,wav));e->render(frame,0);
+  assert(e->submit({CommandType::Start,0,0,0}));e->render(frame,500);
+  edit.kit_step.enabled=0;assert(e->submit(edit));
+  auto added=edit;added.parameter=15;added.kit_step=k;added.kit_step.microtiming=0;added.kit_step.ratchet=1;
+  assert(e->submit(added));e->render(frame,500);assert(e->active_sample_voices()==0);
+  e->render(frame,1);assert(e->active_sample_voices()==1);
   // Cancel a reserved early hit, leave a rest, then reuse the same pad
   // with a positive offset. Neither reservation may leak into another step.
   k.ratchet=1;

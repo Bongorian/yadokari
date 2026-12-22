@@ -111,7 +111,7 @@ uint64_t Engine::step_due(unsigned t) const {
  if(r.position&1) offset+=period*pattern.swing/400;
  int64_t due=r.grid+offset;return due<0?0:uint64_t(due);
 }
-void Engine::clear_kit_early(unsigned t){kit_early_planned_[t]=kit_early_pads_[t]=kit_early_started_[t]=0;kit_early_tracks_&=uint16_t(~(1u<<t));}
+void Engine::clear_kit_early(unsigned t){kit_plan_[t].pattern=255;kit_early_planned_[t]=kit_early_pads_[t]=kit_early_started_[t]=0;kit_early_tracks_&=uint16_t(~(1u<<t));}
 // Before the first hit, keep lookahead aligned with tempo/swing edits. Once
 // a ratchet has sounded, preserve its established spacing like normal hits.
 void Engine::retime_kit_early(unsigned t){const auto& r=runtime_[t];const auto& state=track(t);uint64_t period=step_period(t)>>32;if(!period)period=1;for(uint32_t pads=kit_early_pads_[t]&~kit_early_started_[t];pads;pads&=pads-1){unsigned pad=unsigned(__builtin_ctz(pads));auto& early=kit_early_[t][pad];const auto& ks=state.kit.steps[pad][early.step];if(ks.microtiming>=0)continue;uint64_t lead=uint64_t(-int(ks.microtiming))*period/96;early.due=r.due>lead?r.due-lead:0;if(early.due<sample_count_)early.due=sample_count_;early.period=period/ks.ratchet;if(!early.period)early.period=1;}}
@@ -130,12 +130,17 @@ void Engine::plan_kit_early(unsigned t){
  const auto& r=runtime_[t];
  const auto& state=track(t);
  if(!r.playing || state.instrument!=Instrument::DrumKit)return;
- // The masks invalidate the entire bank. Only negative offsets need a
- // reservation here. Live edits still use the per-pad cancellation path.
+ // This pass already visits all sixteen non-contiguous pad lanes.
+ // Remember enabled lanes only. Probability, mute, solo and velocity
+ // remain live decisions at the grid boundary.
+ uint16_t enabled=0;
  for(unsigned pad=0;pad<16;++pad){
   const auto& hit=state.kit.steps[pad][r.position];
-  if(hit.enabled && hit.microtiming<0)plan_kit_early_pad(t,pad);
+  if(!hit.enabled)continue;
+  enabled|=uint16_t(1u<<pad);
+  if(hit.microtiming<0)plan_kit_early_pad(t,pad);
  }
+ kit_plan_[t]={cc_generation_,enabled,uint8_t(r.pattern),uint8_t(r.position)};
 }
 void Engine::advance(unsigned t) {
  auto& r=runtime_[t]; const auto& state=track(t); uint64_t q=step_period(t);uint32_t previous_cycle=r.cycle;

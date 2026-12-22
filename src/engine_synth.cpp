@@ -60,8 +60,8 @@ static __attribute__((noinline)) void timed_insert(DspProfile& profile,TrackInse
 }
 void Engine::process_profiled_insert(TrackInsertSlot& effect,float& l,float& r,unsigned type,
  float a,float b,float wet,float ext_l,float ext_r,unsigned path){
- // Both sampled and detailed timing require an active block clock.
- if(dsp_profile_.control_clock())timed_insert(dsp_profile_,effect,l,r,type,a,b,wet,ext_l,ext_r,path);
+ // A block clock alone does not time individual inserts.
+ if(dsp_profile_.timing_inserts())timed_insert(dsp_profile_,effect,l,r,type,a,b,wet,ext_l,ext_r,path);
  else render_insert(effect,l,r,type,a,b,wet,ext_l,ext_r);
 }
 // Keep the resident/paged Sampler path out of the 1120-byte general synth

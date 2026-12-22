@@ -66,11 +66,36 @@ Engine::Voice* Engine::trigger(unsigned t,unsigned velocity,int note,const StepS
   }
  }
  unsigned resolved_model=step && step->sound<kPresetSlots?project_->sounds[step->sound].model:state.plaits_model;
- // Direct unmodulated notes already have a validated model and five
- // macro values. Sequenced notes and sound locks still use the resolver.
- const bool plain_plaits=actual==Instrument::PlaitsMacro && !step && !layer_part &&
-                         !state.mod_routes.count && unmodulated_track(t);
- int model_local=engine_model_parameter(state.instrument);if(!plain_plaits && !layer_part && actual==state.instrument && model_local>=0){const auto& r=runtime_[t];resolved_model=unsigned(resolve_target_value(*project_,state,t,engine_target(actual,unsigned(model_local)),float(resolved_model),step?step->locks:r.active_locks,unsigned(r.automation_cell),control_all_,control_all_id_,control_all_delta_,r.automation_live,&gesture_overlay_,r.pattern,nullptr,&mod,routes).value);}
+ // A strip macro (e.g. cutoff on all tracks) need not walk the whole
+ // modulation matrix again for every engine-local field. Resolve the
+ // six Plaits controls together when only the scene endpoints drive them.
+ const auto& rt=runtime_[t];
+ const auto simple_patch=[&](){
+  if(actual!=Instrument::PlaitsMacro || layer_part || step_sound || state.mod_routes.count ||
+     scene_blend_.includes(t) || gesture_overlay_.count || control_all_)return false;
+  if(rt.automation_live)for(const auto& lane:state.automation)if(lane.enabled)return false;
+  for(const auto& lock:rt.active_locks)if(lock.enabled)return false;
+  if(step)for(const auto& lock:step->locks)if(lock.enabled)return false;
+  for(unsigned m=0;m<8;++m)if(project_->macros[m].active || gesture_overlay_.macro_active[m]){
+   for(const auto& route:project_->macros[m].routes)
+    if(route.enabled && (route.tracks&(1u<<t)) && engine_target(route.parameter))return false;
+  }
+  return true;
+ };
+ const bool simple_plaits=simple_patch();
+ auto patch_value=[&](unsigned i,float base_value){
+  const auto id=engine_target(Instrument::PlaitsMacro,i);
+  ParameterValue result{base_value,0};
+  apply_target_morph(result,*project_,state,t,id,&gesture_overlay_);
+  return clamp_target(id,result.value);
+ };
+ if(simple_plaits)resolved_model=unsigned(patch_value(5,float(resolved_model)));
+ else if(!layer_part && actual==state.instrument){
+  const int local=engine_model_parameter(state.instrument);
+  if(local>=0)resolved_model=unsigned(resolve_target_value(*project_,state,t,engine_target(actual,unsigned(local)),
+    float(resolved_model),step?step->locks:rt.active_locks,unsigned(rt.automation_cell),control_all_,control_all_id_,
+    control_all_delta_,rt.automation_live,&gesture_overlay_,rt.pattern,nullptr,&mod,routes).value);
+ }
  float wt_values[kWavetableParameterCount];WavetableLoad wt{};
  if(actual==Instrument::Wavetable){
   if(state.wavetable.values[WavetableTable]!=0 && !wavetable_bank(unsigned(state.wavetable.values[WavetableTable]))){layer_failure_[t]=uint8_t(LayerReason::Assets);return nullptr;}
@@ -246,7 +271,8 @@ Engine::Voice* Engine::trigger(unsigned t,unsigned velocity,int note,const StepS
   const auto& rt=runtime_[t];
   for(unsigned i=0;i<5;++i){
    v.parameters[i]=v.base_parameters[i];
-   if(i<declared && !plain_plaits)
+   if(simple_plaits)v.parameters[i]=patch_value(i,v.base_parameters[i]);
+   else if(i<declared)
     v.parameters[i]=resolve_target_value(*project_,state,t,engine_target(Instrument(v.instrument),i),
       v.base_parameters[i],rt.active_locks,unsigned(rt.automation_cell),control_all_,control_all_id_,
       control_all_delta_,rt.automation_live,&gesture_overlay_,rt.pattern,nullptr,&mod,routes).value;
@@ -371,6 +397,9 @@ void Engine::trigger_step_chord(unsigned t,unsigned velocity,int note,const Step
  }
  if(!trigger(t,velocity,note,&step,nullptr,accumulator,degrees))return;
  if(!live_poly_capable(actual) && actual!=Instrument::ExternalMidi)return;
+ bool chord=false;
+ for(uint8_t n:step.chord)chord|=n<128;
+ if(!chord)return;
  const auto& state=track(t);
  auto effective=[&](int input){
   int value=step.chromatic?bounded(input+state.transpose,0,127):transform_note(input,state);

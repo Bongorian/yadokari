@@ -17,6 +17,7 @@ class CProjectStorage:public groove::IFileAccess,public groove::ISampleLibrary {
 public:
  ~CProjectStorage();bool Mount();
  groove::DirectoryCursor* open_directory_cursor(const char*)override;
+ static bool BindDemoSample(groove::WavView& out);
  bool BeginUiProbeSample(groove::WavView& out);
  void EndUiProbeSample(){m_UiProbeSample={};}
  bool begin_read_session(const char*)override;void end_read_session()override;

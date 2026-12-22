@@ -23,6 +23,19 @@ class CDspProbe {
  unsigned dump_position_=0,dump_due_=0,measured_ms_=0,window_missing_=0;bool dump_started_=false;
  groove::Engine::ProbeSteals steal_base_{},steal_end_{};
  CMk3Audio::WorkerWindow worker_window_{};CMk3Audio::TimingWindow timing_window_{};
+ groove::AudioDeadlineTrace* deadlines_=nullptr;
+ void close_window(groove::Engine& engine,CMk3Audio* audio){
+  // An unbound audio device has already joined its render worker.
+  if(audio && audio==audio_){
+   worker_window_=audio->EndWorkerWindow();
+   timing_window_=audio->EndTimingWindow();
+  }
+  if(deadlines_){
+   engine.end_stage_profile();
+   const unsigned saved=deadlines_->seal();
+   CLogger::Get()->Write("dsp",LogNotice,"Deadline case %u saved %u lost %u",case_,saved,deadlines_->lost());
+  }
+ }
  CMk3Audio* audio_=nullptr;groove::UiMode original_mode_=groove::UiMode::Pad;
  groove::DspCondition condition()const{
   // Case 178 of revision 7: 16 VA tracks with TALK, plus 15 second inserts.
@@ -73,8 +86,9 @@ class CDspProbe {
 public:
  enum class Suite {Full,Stress,Optimization,Wavetable,Thermal,Peak};
  bool busy()const{return phase_!=Idle;}
- bool start(groove::Engine& engine,groove::ProjectState& project,groove::Performance& ui,groove::SessionFiles& files,CMk3Audio* audio,Suite suite){
+ bool start(groove::Engine& engine,groove::ProjectState& project,groove::Performance& ui,groove::SessionFiles& files,CMk3Audio* audio,Suite suite,groove::AudioDeadlineTrace* deadlines=nullptr){
   if(busy() || !audio || !audio->operational() || files.recording_busy())return false;
+  deadlines_=deadlines;
   audio_=audio;suite_missing_=last_missing_=audio->worker_missing();suite_ms_=Millis();
   original_=groove::alloc_new<groove::ProjectState>(project);candidate_=groove::alloc_new<groove::ProjectState>();
   if(!original_ || !candidate_){delete original_;delete candidate_;original_=candidate_=nullptr;return false;}
@@ -90,7 +104,9 @@ public:
  void service(groove::Engine& engine,groove::ProjectState& project,groove::Performance& ui,groove::SessionFiles& files,CProjectStorage& storage,CMk3Audio* audio,bool stop){
   if(!busy()){return;}unsigned ms=Millis();
   if(audio==audio_ && audio)last_missing_=audio->worker_missing();
-  if((stop || audio!=audio_ || !audio || !audio->operational()) && phase_!=Restore && phase_!=Restoring){aborted_=true;if(sf_started_ && !sf_done_)storage.cancel_incremental_load();engine.dsp_profile().stop();phase_=Restore;CLogger::Get()->Write("dsp",LogWarning,"DSP suite abort: STOP or audio binding changed");}
+  if((stop || audio!=audio_ || !audio || !audio->operational()) && phase_!=Restore && phase_!=Restoring){
+   if(phase_==Measure || (phase_==Closing && measured_ && !dump_started_))close_window(engine,audio);
+   aborted_=true;if(sf_started_ && !sf_done_)storage.cancel_incremental_load();engine.dsp_profile().stop();phase_=Restore;CLogger::Get()->Write("dsp",LogWarning,"DSP suite abort: STOP or audio binding changed");}
   if(phase_==Prepare){
    if(case_>=end_case()){phase_=Restore;return;}
    const auto condition=this->condition();case_missing_=last_missing_;measured_=dump_started_=false;window_=window_ms_=0;
@@ -131,13 +147,15 @@ public:
    if(!triggered_ && condition.kind==groove::DspCondition::Native && condition.engine==groove::Instrument::Texture){texture_before_trigger_=audio->worker_missing();texture_lead_trigger_=audio->worker_available();}
    if(!triggered_ && condition.kind==groove::DspCondition::WavetableUnison)steal_base_=engine.probe_steals();
    tone(engine,ms);trigger(engine,condition,ms);
-   if(phase_==Warmup && uint32_t(ms-start_ms_)>=2000){audio->BeginWorkerWindow();audio->BeginTimingWindow();engine.dsp_profile().begin_measurement();if(condition.kind!=groove::DspCondition::WavetableUnison)steal_base_=engine.probe_steals();window_ms_=ms;window_=last_missing_;measured_=true;phase_=Measure;CLogger::Get()->Write("dsp",LogNotice,"DSP case %u warmup-missing %u",case_,last_missing_-case_missing_);}
+   if(phase_==Warmup && uint32_t(ms-start_ms_)>=2000){
+    if(deadlines_)deadlines_->begin(case_);
+    audio->BeginWorkerWindow(deadlines_);audio->BeginTimingWindow();engine.dsp_profile().begin_measurement();if(condition.kind!=groove::DspCondition::WavetableUnison)steal_base_=engine.probe_steals();window_ms_=ms;window_=last_missing_;measured_=true;phase_=Measure;CLogger::Get()->Write("dsp",LogNotice,"DSP case %u warmup-missing %u",case_,last_missing_-case_missing_);}
    if(phase_==Measure && uint32_t(ms-window_ms_)>=6000){engine.dsp_profile().stop();phase_=Closing;}
    return;
   }
   if(phase_==Closing){
    if(!engine.dsp_profile().ready()){return;}
-   if(!dump_started_){dump_started_=true;dump_position_=0;dump_due_=ms;if(measured_){steal_end_=engine.probe_steals();worker_window_=audio->EndWorkerWindow();timing_window_=audio->EndTimingWindow();measured_ms_=ms-window_ms_;window_missing_=last_missing_-window_;}}
+   if(!dump_started_){dump_started_=true;dump_position_=0;dump_due_=ms;if(measured_){steal_end_=engine.probe_steals();close_window(engine,audio);measured_ms_=ms-window_ms_;window_missing_=last_missing_-window_;}}
    if(int32_t(ms-dump_due_)<0)return;
    dump_due_=ms+100;if(!dump(engine,case_,dump_position_))return;
    const auto c=condition();

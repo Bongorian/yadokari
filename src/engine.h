@@ -322,6 +322,14 @@ private:
  float group_gain_[8]={1,1,1,1,1,1,1,1};
  ControlOrigin effects_origin_[13]{},group_origin_[88]{},performance_fx_origin_[2]{};
  TrackTalkGroups track_talk_;
+ // The group morph rows are contiguous in both project endpoints.
+ // Only the audio owner reads or updates this copy.
+ struct GroupMorphCache {
+  static constexpr unsigned count=88;
+  float a[count]{},b[count]{},position=0;
+  bool valid=false;
+  uint32_t dynamic[3]{};
+ } group_morph_;
  MixerSmoothing group_insert_smoothing_[8][2];TrackInsertSlot group_inserts_[8][2];float group_fx_current_[8][11]{},group_fx_target_[8][11]{};
  struct LayerVoiceRuntime {CreativeVoice creative;TrackInsertSlot inserts[2];PresetFxSnapshot fx{};};
  LayerVoiceRuntime* leaf_runtime_=nullptr;
@@ -467,10 +475,17 @@ private:
  static constexpr uint32_t kAllPolySlots=UINT32_MAX>>(32-kPolyVoiceCapacity);
  uint32_t poly_active_=0;
  void set_poly_owner(PolyVoice& voice,unsigned owner);uint8_t kit_round_robin_[16][16]{};
- struct KitMidiGate {uint64_t due=0;uint8_t note=255,channel=0,hardware=255;};KitMidiGate kit_midi_[16][16]{};uint64_t kit_midi_due_=0;bool incoming_midi_=false;
- void kit_midi_on(unsigned track,unsigned pad,unsigned velocity,const KitStepState* step,ConstTrackView state);void kit_midi_tick();void kit_midi_release(unsigned hardware=255,unsigned track=255);
+ struct KitMidiGate {uint64_t due=0;uint8_t note=255,channel=0,hardware=255;};KitMidiGate kit_midi_[16][16]{};uint16_t kit_timed_pads_[16]{};uint64_t kit_midi_due_=0;bool incoming_midi_=false;
+ void kit_midi_on(unsigned track,unsigned pad,unsigned velocity,const KitStepState* step,const ConstTrackView& state);void kit_midi_tick();void kit_midi_release(unsigned hardware=255,unsigned track=255);
  struct KitRepeat {uint64_t due=0,period=0;uint8_t remaining=0,step=0,velocity=0;};KitRepeat kit_repeat_[16][16]{};uint16_t kit_repeat_pads_[16]{},kit_repeat_tracks_=0;
  uint32_t kit_watch_active_=0,kit_watch_spec_[2]{},kit_watch_hits_[2]{},kit_watch_notes_[2]{},kit_watch_velocity_[2]{},kit_watch_frames_[2]{};
+ // Captured by the negative-offset lookahead. A live edit or a jump
+ // invalidates the pad selection, never the timing of an existing repeat.
+ struct KitStepPlan {
+  uint32_t revision=0;
+  uint16_t enabled=0;
+  uint8_t pattern=255,position=0;
+ } kit_plan_[kTracks]{};
  KitRepeat kit_early_[16][16]{};uint16_t kit_early_pads_[16]{},kit_early_planned_[16]{},kit_early_started_[16]{},kit_early_tracks_=0;
  void plan_kit_early(unsigned track);void plan_kit_early_pad(unsigned track,unsigned pad);void clear_kit_early(unsigned track);void retime_kit_early(unsigned track);
  bool note_off_main(unsigned track);bool note_off(unsigned track);bool release_poly(PolyVoice& voice,bool immediate=false);bool release_sequence(unsigned track);bool hold_for_slide(unsigned track,Voice& voice);bool slide_voice(unsigned track,unsigned velocity,int note,const StepState& step,ConstTrackView source,int accumulator,bool degrees);void trigger_step_chord(unsigned track,unsigned velocity,int note,const StepState& step,int accumulator,bool degrees);void trigger_step_arp(unsigned track,unsigned velocity,int note,const StepState& step,int accumulator,bool degrees,unsigned index);

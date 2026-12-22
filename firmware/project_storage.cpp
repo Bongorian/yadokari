@@ -33,8 +33,11 @@ extern "C" void GrooveStorageUiWait(){StorageUiWait::poll();}
 #include <circle/logger.h>
 #include <circle/timer.h>
 #include <circle/util.h>
+bool CProjectStorage::BindDemoSample(groove::WavView& out){
+ return groove::bind_ui_probe_wave(kEmbeddedDemoSample,sizeof kEmbeddedDemoSample,out);
+}
 bool CProjectStorage::BeginUiProbeSample(groove::WavView& out){
- if(!groove::bind_ui_probe_wave(kEmbeddedDemoSample,sizeof kEmbeddedDemoSample,out))return false;
+ if(!BindDemoSample(out))return false;
  m_UiProbeSample=out;return true;
 }
 

@@ -470,9 +470,17 @@ __attribute__((noinline,optimize("Os"))) TShutdownMode CKernel::Run() {
    auto* candidate=groove::alloc_cpu_new<groove::ProjectState>();groove::WavView prepared[groove::kSampleAssets]{};
    if(!candidate)ok=false;
    if(ok){if(stress_mode==4)groove::make_daisy_drum_demo_project(*candidate);else if(stress_mode==7)groove::make_fx_stress_project(*candidate);else groove::make_plaits_stress_project(*candidate,stress_mode==3?300:120);}
-   if(ok)ok=m_Storage.prepare(*candidate,prepared);
-   if(ok)ok=engine->stage_project(*candidate,prepared);
-   if(ok){*project=*candidate;files.set_bindings(prepared);performance.project_loaded();ok=performance.play();}
+   // FXSTRESS uses only the original demo clip. Its immutable firmware
+   // copy survives the test and needs no factory files or cache eviction.
+   if(ok)ok=stress_mode==7?CProjectStorage::BindDemoSample(prepared[0]):m_Storage.prepare(*candidate,prepared);
+   if(ok){
+    ok=engine->stage_project(*candidate,prepared);
+    if(!ok && stress_mode==7)m_Logger.Write(FromKernel,LogWarning,"FX stress staging rejected");
+   }
+   if(ok){
+    *project=*candidate;files.set_bindings(prepared);performance.project_loaded();ok=performance.play();
+    if(!ok && stress_mode==7)m_Logger.Write(FromKernel,LogWarning,"FX stress transport rejected");
+   }
    delete candidate;
    if(stress_mode==7 && !ok && wave4_original)wave4_restore=true;
    m_Logger.Write(FromKernel,LogNotice,"Stress preserves DATA library");
@@ -488,7 +496,8 @@ __attribute__((noinline,optimize("Os"))) TShutdownMode CKernel::Run() {
    optimization_fluid_pending=false;
    bool ok=audio && audio->operational() && !files.recording_busy() && !updater->active() && !file_transfer->active() && !fx_stress_running && !native_running && !(dsp_probe && dsp_probe->busy()) && !audio_stress_preparing && !wave4_original && !preset_check.busy();
    if(ok && !dsp_probe)dsp_probe=groove::alloc_new<CDspProbe>();
-   if(ok){native_stop_requested=false;ok=dsp_probe && dsp_probe->start(*engine,*project,performance,files,audio,request==31?CDspProbe::Suite::Peak:request==30?CDspProbe::Suite::Thermal:request==29?CDspProbe::Suite::Wavetable:request==21?CDspProbe::Suite::Stress:CDspProbe::Suite::Full);}
+   if(ok && request==31)ok=reserve_deadlines();
+   if(ok){native_stop_requested=false;ok=dsp_probe && dsp_probe->start(*engine,*project,performance,files,audio,request==31?CDspProbe::Suite::Peak:request==30?CDspProbe::Suite::Thermal:request==29?CDspProbe::Suite::Wavetable:request==21?CDspProbe::Suite::Stress:CDspProbe::Suite::Full,request==31?&deadlines:nullptr);}
    m_Logger.Write(FromKernel,ok?LogNotice:LogWarning,"DSP request kind %u accepted %u",request,unsigned(ok));
   }
   if(updater->TakeClockStateRequest()){
@@ -523,7 +532,7 @@ __attribute__((noinline,optimize("Os"))) TShutdownMode CKernel::Run() {
    bool cleaned=!audio_stress || audio_stress->cleanup();for(unsigned i=0;i<native_records;++i)cleaned=m_Storage.remove(native_record_paths[i]) && cleaned;native_records=0;
    m_Logger.Write(FromKernel,LogNotice,"Workload draft restored stopped cleaned %u",unsigned(cleaned));wave4_restored_generation=0;
   }
-  if(deadline_storage && !native_running && !audio_stress_preparing && deadlines.drained()){
+  if(deadline_storage && !(dsp_probe && dsp_probe->busy()) && !native_running && !audio_stress_preparing && deadlines.drained()){
    deadlines.reset(nullptr,0);
    delete deadline_storage;
    deadline_storage=nullptr;

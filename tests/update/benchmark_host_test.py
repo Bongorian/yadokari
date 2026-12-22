@@ -51,3 +51,15 @@ for bad in (summary + one, summary + two + two, summary + two + one,
             raw.replace("lost 0", "lost 1"), raw.replace("501", "500"),
             raw.replace("650", "640"), raw.replace(" 20 ", " 21 "), raw + one):
     assert not decode(bad, workers)["complete"]
+
+from deadline_trace import decode_peak
+
+peak = "".join(f"DSP result case {i} window-ms 6000 blocks 21 avg-us 350 "
+               f"max-us {650 if i == 1 else 500} over500 {2 if i == 1 else 0} "
+               "window-missing 0 condition-missing 0\n" for i in range(6))
+peak += raw + "".join(f"Deadline case {i} saved 0 lost 0\n" for i in range(2, 6))
+finish = "DSP suite revision 7 completed aborted 0 elapsed-ms 62000 total-missing 0 restored 1\n"
+assert decode_peak(peak + finish)["complete"]
+assert not decode_peak(peak)["complete"]
+assert not decode_peak(peak.replace(one, "") + finish)["complete"]
+assert not decode_peak(peak.replace("blocks 21", "blocks 0") + finish)["complete"]
