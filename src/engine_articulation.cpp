@@ -178,7 +178,11 @@ bool Engine::retrigger_prepared(unsigned t, unsigned velocity, const StepState& 
     if (midi_capture_active_ && midi_capture_internal_) capture_voice_on(v, t, velocity);
     event(EngineEventType::Note, uint8_t(t), v.note);
   }
-  v.frequency = 440.0f * powf(2.0f, (pitch + v.pitch_bend - 69.0f) / 12.0f);
+  // Bend and tuning may change between preparation and the actual onset.
+  const float sounding = pitch + v.pitch_bend;
+  v.frequency = engine == Instrument::Texture && attack.texture_hz && attack.texture_pitch == sounding
+                    ? attack.texture_hz
+                    : 440.0f * powf(2.0f, (sounding - 69.0f) / 12.0f);
   return true;
 }
 void Engine::trigger_step_chord(unsigned t, unsigned velocity, int note, const StepState& step, int accumulator,

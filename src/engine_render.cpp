@@ -411,6 +411,7 @@ void Engine::render_ports(float* output,float* cue,const float* input,size_t fra
 #endif
   dsp_profile_.cut(DspProfile::Output,1);
  }
+ if(frames)publish_texture_attack(next_step_scan);
  publish_freeze_capture();
  if(dsp_profile_.clock()){
   unsigned main=0,poly=0,oscillators=0,upper=0,lower=0;

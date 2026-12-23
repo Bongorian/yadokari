@@ -16,5 +16,16 @@ int main(){using namespace groove;
  UiFrameClock cadence;assert(cadence.due(10000,true,1) && cadence.due_at()==10000);assert(!cadence.due(20000,true,1));assert(!cadence.due(50000,false,1));assert(cadence.due(51000,true,1) && cadence.due_at()==33334);assert(cadence.due(52000,true,2) && cadence.due_at()==52000);
  UiFrameClock ahead;assert(ahead.due(0,true,1,8000) && ahead.release_at()==0);assert(!ahead.due(25333,true,1,8000));assert(ahead.due(25334,true,1,8000) && ahead.due_at()==25334 && ahead.release_at()==33334);assert(!ahead.due(33334,true,1,8000));assert(!ahead.due(60000,false,1,8000));assert(ahead.due(61000,true,1,8000) && ahead.release_at()==66667);assert(ahead.due(62000,true,2,8000) && ahead.release_at()==62000);
  UiFrameClock nominal;unsigned releases=0,draws=0;for(uint64_t us=0;us<10000000;us+=100){if(nominal.due(us,true,1,8000)){++draws;releases+=nominal.release_at()<10000000;}}assert(releases==300 && draws==301); // Last prepared frame is for the next interval; USB release remains30Hz.
+ UiFrameClock guarded;
+ assert(guarded.due(0,true,1,8000,true));
+ assert(!guarded.due(25334,true,1,8000,true));
+ assert(!guarded.due(29333,true,1,8000,true));
+ assert(guarded.due(29334,true,1,8000,true));
+ assert(guarded.due_at()==25334 && guarded.release_at()==33334);
+ assert(!guarded.due(58667,true,1,8000,true));
+ assert(guarded.due(59000,true,1,8000,false) && guarded.release_at()==66667);
+ assert(guarded.due(92000,true,2,8000,true) && guarded.release_at()==92000);
+ assert(!guarded.due(125334,false,2,8000,true));
+ assert(guarded.due(134000,true,2,8000,true) && guarded.release_at()==133334);
  std::puts("Attribution: command/reset containment, phase seal ownership, FIFO audio progress and exact frame/window clocks passed");
 }

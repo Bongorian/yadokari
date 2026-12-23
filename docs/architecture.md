@@ -121,6 +121,13 @@ build and a one-block margin. The maximum deferral is 288 samples (6 ms at
 Transport, synthesis, the 24-frame render quantum and audio lookahead are
 independent of this scheduling decision.
 
+The LCD uses a separate 30 Hz clock. When four or more TEXTURE tracks have
+enabled steps in the next six render blocks, the audio owner publishes a
+one-way hint. The display task can defer drawing for up to 4 ms of its
+8 ms preparation window. The release time stays fixed. Navigation still
+gets an immediate frame. The hint counts requests before voice admission
+and never delays audio, input polling or USB completion handling.
+
 Timing revision 4 of `NATIVETEST` and `AUDIOTEST` measures all 24-frame
 blocks in each ten-second window. [AudioDeadlineTrace](../src/audio_deadline_trace.h)
 stores an event for each worker duration strictly above 500 µs. The control

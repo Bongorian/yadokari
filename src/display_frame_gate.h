@@ -8,15 +8,20 @@ namespace groove {
 class UiFrameClock {
  uint64_t slot_=~uint64_t(0),due_at_=0,release_at_=0;uint32_t context_=~uint32_t(0);
  public: uint64_t due_at()const{return due_at_;}uint64_t release_at()const{return release_at_;}
- bool due(uint64_t us,bool output_ready=true,uint32_t context=0,uint32_t prepare_ahead=0){
+ bool due(uint64_t us,bool output_ready=true,uint32_t context=0,uint32_t prepare_ahead=0,
+          bool attack_pending=false){
   // A blocked LCD must not consume a slot or let its immutable frame be
   // replaced. Navigation gets one immediate frame; steady views stay30Hz.
   if(!output_ready)return false;
   if(prepare_ahead>33333)prepare_ahead=33333;
   uint64_t slot=(us+prepare_ahead)*30/1000000;if(slot==slot_ && context==context_)return false;
   bool immediate=slot_==~uint64_t(0) || context!=context_;
+  // Borrow at most the first half of the preparation window. A sustained
+  // hint cannot starve the LCD, move a release or delay navigation.
+  const uint64_t release=(slot*1000000+29)/30;
+  if(!immediate && attack_pending && us+prepare_ahead/2<release)return false;
   due_at_=immediate?us:((slot_+1)*1000000+29)/30-prepare_ahead;
-  release_at_=immediate?us:(slot*1000000+29)/30;
+  release_at_=immediate?us:release;
   slot_=slot;context_=context;return true;
  }
 };

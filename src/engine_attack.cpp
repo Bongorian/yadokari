@@ -1,5 +1,6 @@
 #include "drum_gm.h"
 #include "engine.h"
+#include "audio_render_slot.h"
 #include "live_arp.h"
 #include "alloc_policy.h"
 #include "hardware_profile.h"
@@ -16,6 +17,25 @@ static float plaits_target(const ProjectState& project, const ConstTrackView& st
   ParameterValue result{base, 0};
   apply_target_morph(result, project, state, t, id, &gesture);
   return clamp_target(id, result.value);
+}
+
+void Engine::publish_texture_attack(uint64_t next_step) {
+  // The normal event scan already found the earliest deadline. Inspect
+  // individual tracks only in the final 3 ms, including unprepared hits.
+  // Count requests, since admission itself is part of the work at onset.
+  const uint64_t end = sample_count_ + 6 * AudioRenderSlot::block;
+  unsigned hits = 0;
+  if (playing_ && next_step < end) {
+    for (unsigned t = 0; t < kTracks && hits < 4; ++t) {
+      const auto& r = runtime_[t];
+      if (!r.playing || r.due >= end || (audio_lane_mask_ & (1u << t))) continue;
+      const auto& state = track(t);
+      if (state.instrument == Instrument::Texture && state.steps[r.position].enabled) ++hits;
+    }
+  }
+  const bool pending = hits >= 4;
+  if (texture_attack_pending() != pending)
+    __atomic_store_n(&texture_attack_pending_, unsigned(pending), __ATOMIC_RELAXED);
 }
 
 void Engine::prepare_attack(size_t frames) {
@@ -141,6 +161,16 @@ void Engine::prepare_attack(size_t frames) {
     if (!resolve_unlayered_engine(*project_, base, t, engine, step.locks, true, &gesture_overlay_, r.pattern,
                                   false, 0, values, plan.patch))
       return;
+    // Spread the exponential conversion across the preparation sweep.
+    // Only held voices can take the prepared retrigger path.
+    if (engine == Instrument::Texture && plan.chord.root_pitch < 128) {
+      plan.texture_hz = 0;
+      if (native_budget_.held(t)) {
+        const auto note = plan.chord.root_pitch;
+        plan.texture_pitch = float(note) + project_->tuning[note % 12] / 100 + voices_[t].pitch_bend;
+        plan.texture_hz = 440.0f * powf(2.0f, (plan.texture_pitch - 69.0f) / 12.0f);
+      }
+    }
   }
   prepared_attacks_ |= bit;
 }

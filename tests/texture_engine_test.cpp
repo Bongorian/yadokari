@@ -126,7 +126,27 @@ static void compare_recorded_steps(){
  assert(!std::memcmp(planned.first.data(),general.first.data(),planned.first.size()*sizeof(float)));
 }
 
+// At 300 BPM the stress pattern fires every fourth step (9,600 samples).
+// Silent steps and sparse phrases must leave the display clock alone.
+static void check_attack_window(){
+ for(unsigned requests:{3u,4u,12u}){
+  auto p=std::make_unique<ProjectState>();
+  make_native_stress_project(*p,5);
+  for(unsigned t=requests;t<16;++t)track_at(*p,0,t).steps[4].enabled=false;
+  auto engine=std::make_unique<Engine>(48000);
+  assert(engine->stage_project(*p));
+  float pcm[48]{};
+  engine->render(pcm,0);
+  assert(engine->submit({CommandType::Start,0,0,0}));
+  for(unsigned frame=0;frame<=9600;frame+=24){
+   engine->render(pcm,24);
+   assert(engine->texture_attack_pending()==(requests>=4 && frame>=9600-6*24 && frame<9600));
+  }
+ }
+}
+
 int main(int argc,char** argv){
+ check_attack_window();
  compare_recorded_steps();
  check_cached_frames();
  bool state_only=argc==2 && !std::strcmp(argv[1],"--state-only");assert(argc==1 || state_only);
