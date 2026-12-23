@@ -219,7 +219,8 @@ pub struct NoiseSource {
 #[derive(Clone, Copy, Default, Debug)]
 struct SeriesLoad {
     l: f64,
-    r: f64,
+    impedance: f64,
+    inverse_l: f64,
     forward: f64,
     backward: f64,
 }
@@ -283,6 +284,8 @@ pub struct AirwayNetwork {
     moving_nodes: Vec<usize>,
     node_moves: Vec<bool>,
     series_load: Vec<SeriesLoad>,
+    stationary: Vec<bool>,
+    pressure_gain: Vec<f64>,
     half_l: Vec<f64>,
     half_r: Vec<f64>,
     sqrt_a: Vec<f64>,
@@ -296,7 +299,10 @@ pub struct AirwayNetwork {
     /// perimeter factor·2√π (multiply by √A·Δ for wall area)
     wall_perim: Vec<f64>,
     wall_rad: Vec<f64>,
-    has_wall: Vec<bool>,
+    wall_spans: Vec<core::ops::Range<usize>>,
+    wall_keep: Vec<f64>,
+    wall_damping: Vec<f64>,
+    wall_area: Vec<f64>,
     pub wall_y: Vec<f64>,
     wall_v: Vec<f64>,
     /// per-node wall volume velocity (telemetry)
@@ -399,6 +405,8 @@ impl AirwayNetwork {
             moving_nodes: Vec::new(),
             node_moves: Vec::new(),
             series_load: Vec::new(),
+            stationary: Vec::new(),
+            pressure_gain: Vec::new(),
             half_l: Vec::new(),
             half_r: Vec::new(),
             sqrt_a: Vec::new(),
@@ -410,7 +418,10 @@ impl AirwayNetwork {
             wall_k: Vec::new(),
             wall_perim: Vec::new(),
             wall_rad: Vec::new(),
-            has_wall: Vec::new(),
+            wall_spans: Vec::new(),
+            wall_keep: Vec::new(),
+            wall_damping: Vec::new(),
+            wall_area: Vec::new(),
             wall_y: Vec::new(),
             wall_v: Vec::new(),
             wall_u: Vec::new(),
@@ -536,6 +547,8 @@ impl AirwayNetwork {
         self.moving_nodes = Vec::with_capacity(n);
         self.node_moves = vec![false; n];
         self.series_load = vec![SeriesLoad::default(); b];
+        self.stationary = vec![false; b];
+        self.pressure_gain = zf(n);
         self.half_l = zf(n);
         self.half_r = zf(n);
         self.sqrt_a = zf(n);
@@ -547,7 +560,10 @@ impl AirwayNetwork {
         self.wall_k = zf(n);
         self.wall_perim = zf(n);
         self.wall_rad = zf(n);
-        self.has_wall = vec![false; n];
+        self.wall_keep = zf(n);
+        self.wall_damping = zf(n);
+        self.wall_area = zf(n);
+        self.wall_spans = Vec::with_capacity(self.tubes.len());
         self.wall_y = zf(n);
         self.wall_v = zf(n);
         self.wall_u = zf(n);
@@ -573,7 +589,13 @@ impl AirwayNetwork {
                 self.node_tube[k] = t.index;
                 self.visc_f[k] = spec.viscous_factor;
                 if let Some(w) = spec.wall {
-                    self.has_wall[k] = true;
+                    if let Some(span) = self.wall_spans.last_mut().filter(|s| s.end == k) {
+                        span.end += 1;
+                    } else {
+                        self.wall_spans.push(k..k + 1);
+                    }
+                    self.wall_keep[k] = w.mass * self.inv_t - 0.5 * w.resistance;
+                    self.wall_damping[k] = w.mass * self.inv_t + 0.5 * w.resistance;
                     self.wall_m[k] = w.mass;
                     self.wall_r[k] = w.resistance;
                     self.wall_k[k] = w.stiffness;
@@ -932,7 +954,9 @@ impl AirwayNetwork {
                         inj[k] += raw;
                     }
                 }
+                self.wall_area[k] = self.wall_perim[k] * (if a > min_a { sa } else { sqrt(min_a) }) * d;
                 self.vol[k] = v;
+                self.pressure_gain[k] = t / (v / RHO_C2);
             }
             self.inv_lsum.fill(0.0);
             self.flow_sum.copy_from_slice(&self.ext_flow);
@@ -940,11 +964,15 @@ impl AirwayNetwork {
         }
         if vol_on {
             let c = self.vol_lp_coef;
+            let spill = &self.spill[..n];
+            let src1 = &mut self.vol_src1[..n];
+            let src2 = &mut self.vol_src2[..n];
+            let flow = &mut self.flow_sum[..n];
             for k in 0..n {
-                self.vol_src1[k] += c * (self.spill[k] - self.vol_src1[k]);
-                let s1 = self.vol_src1[k];
-                self.vol_src2[k] += c * (s1 - self.vol_src2[k]);
-                self.flow_sum[k] += self.vol_src2[k];
+                src1[k] += c * (spill[k] - src1[k]);
+                let s1 = src1[k];
+                src2[k] += c * (s1 - src2[k]);
+                flow[k] += src2[k];
             }
         }
 
@@ -978,15 +1006,34 @@ impl AirwayNetwork {
             let branch_area = &mut self.branch_area[..nb];
             let port_area = &mut self.port_area[..nb];
             let (port_area_step, port_len, port_half, port_slit, port_extra_r, port_kin, port_kex) = (&self.port_area_step[..nb], &self.port_len[..nb], &self.port_half[..nb], &self.port_slit[..nb], &self.port_extra_r[..nb], &self.port_kin[..nb], &self.port_kex[..nb]);
+            let loads = &mut self.series_load[..nb];
+            let stationary = &mut self.stationary[..nb];
             for j in 0..nb {
                 let a = b_a[j];
                 let b = b_b[j];
+                // Geometry is invariant across the ramp on these branches.
+                // Momentum and turbulence still advance every internal sample.
+                if !self.refresh_geometry && stationary[j] {
+                    let load = loads[j];
+                    let c = p[a] - p[b] + psrc[j] + mom[j] * inv_t;
+                    let u = branch_flow(c, load.impedance, load.forward, load.backward);
+                    u_arr[j] = u;
+                    mom[j] = load.l * u;
+                    flow_sum[a] -= u;
+                    flow_sum[b] += u;
+                    if load.inverse_l != 0.0 {
+                        inv_lsum[a] += load.inverse_l;
+                        inv_lsum[b] += load.inverse_l;
+                    }
+                    continue;
+                }
                 let l: f64;
                 let r: f64;
                 let mut kf: f64;
                 let mut kb: f64;
                 let a_eff: f64;
                 if b_kind[j] == KIND_SERIES {
+                    stationary[j] = false;
                     let aa = area[a];
                     let ab = area[b];
                     let ma = amin[a];
@@ -998,35 +1045,27 @@ impl AirwayNetwork {
                         branch_area[j] = a_eff;
                         continue;
                     }
-                    if !self.refresh_geometry && !self.node_moves[a] && !self.node_moves[b] {
-                        let cached = self.series_load[j];
-                        (l, r, kf, kb) = (cached.l, cached.r, cached.forward, cached.backward);
-                    } else {
-                        let ia = inv_a[a];
-                        let ib = inv_a[b];
-                        l = half_rho * (half_l[a] + half_l[b]);
-                        // viscous: R = S·l/A² · sqrt(ρμω/2) with S = perimeter of each half-section
-                        r = 0.5 * visc * (half_r[a] + half_r[b]);
-                        // Borda–Carnot: the jet leaving the narrowest point of the upstream node expands into
-                        // the downstream node (sub-section minima make short constrictions lossy as they should be)
-                        let ima = inv_amin[a];
-                        let imb = inv_amin[b];
-                        let ef = ima - ib; // a→b
-                        let eb = imb - ia; // b→a
-                        kf = if ef > 0.0 { half_rho * ef * ef } else { 0.0 };
-                        kb = if eb > 0.0 { half_rho * eb * eb } else { 0.0 };
-                        // small contraction (vena contracta) loss entering a narrower node
-                        let cf = imb - ia;
-                        let cb = ima - ib;
-                        if cf > 0.0 {
-                            kf += 0.1 * half_rho * cf * cf;
-                        }
-                        if cb > 0.0 {
-                            kb += 0.1 * half_rho * cb * cb;
-                        }
-                        if self.refresh_geometry {
-                            self.series_load[j] = SeriesLoad { l, r, forward: kf, backward: kb };
-                        }
+                    let ia = inv_a[a];
+                    let ib = inv_a[b];
+                    l = half_rho * (half_l[a] + half_l[b]);
+                    // viscous: R = S·l/A² · sqrt(ρμω/2) with S = perimeter of each half-section
+                    r = 0.5 * visc * (half_r[a] + half_r[b]);
+                    // Borda–Carnot: the jet leaving the narrowest point of the upstream node expands into
+                    // the downstream node (sub-section minima make short constrictions lossy as they should be)
+                    let ima = inv_amin[a];
+                    let imb = inv_amin[b];
+                    let ef = ima - ib; // a→b
+                    let eb = imb - ia; // b→a
+                    kf = if ef > 0.0 { half_rho * ef * ef } else { 0.0 };
+                    kb = if eb > 0.0 { half_rho * eb * eb } else { 0.0 };
+                    // small contraction (vena contracta) loss entering a narrower node
+                    let cf = imb - ia;
+                    let cb = ima - ib;
+                    if cf > 0.0 {
+                        kf += 0.1 * half_rho * cf * cf;
+                    }
+                    if cb > 0.0 {
+                        kb += 0.1 * half_rho * cb * cb;
                     }
                 } else {
                     port_area[j] += port_area_step[j];
@@ -1072,13 +1111,14 @@ impl AirwayNetwork {
                 let m0 = if enable_energy_safe && l < lp { l * u_arr[j] } else { mom[j] };
                 let c = p[a] - p[b] + psrc[j] + m0 * inv_t;
                 let bq = l * inv_t + r;
-                let u = if c >= 0.0 {
-                    if kf > 0.0 { (2.0 * c) / (bq + sqrt(bq * bq + 4.0 * kf * c)) } else { c / bq }
-                } else if kb > 0.0 {
-                    (2.0 * c) / (bq + sqrt(bq * bq - 4.0 * kb * c))
-                } else {
-                    c / bq
-                };
+                if self.refresh_geometry && b_kind[j] == KIND_SERIES && !self.node_moves[a] && !self.node_moves[b] {
+                    stationary[j] = true;
+                    loads[j] = SeriesLoad {
+                        l, impedance: bq, forward: kf, backward: kb,
+                        inverse_l: if is_j[a] | is_j[b] { 1.0 / l } else { 0.0 },
+                    };
+                }
+                let u = branch_flow(c, bq, kf, kb);
                 u_arr[j] = u;
                 mom[j] = l * u;
                 l_prev[j] = l;
@@ -1096,20 +1136,29 @@ impl AirwayNetwork {
 
         // 4) walls (velocity at half step from p(n), displacement integrates)
         let mut wall_rad_sum = 0.0;
-        for k in 0..n {
-            if !self.has_wall[k] {
-                continue;
+        // Wall membership is fixed by the tube layout. Separate the
+        // independent updates from the ordered acoustic sum so adjacent
+        // walls can advance in parallel without reassociating the mix.
+        for span in &self.wall_spans {
+            let keep = &self.wall_keep[span.clone()];
+            let damping = &self.wall_damping[span.clone()];
+            let stiffness = &self.wall_k[span.clone()];
+            let pressure = &self.p[span.clone()];
+            let velocity = &mut self.wall_v[span.clone()];
+            let position = &mut self.wall_y[span.clone()];
+            let flow = &mut self.flow_sum[span.clone()];
+            let area = &self.wall_area[span.clone()];
+            let u = &mut self.wall_u[span.clone()];
+            for i in 0..span.len() {
+                let v = (keep[i] * velocity[i] + pressure[i] - stiffness[i] * position[i]) / damping[i];
+                velocity[i] = v;
+                position[i] += t * v;
+                u[i] = area[i] * v;
+                flow[i] -= u[i];
             }
-            let m = self.wall_m[k];
-            let r = self.wall_r[k];
-            let v = ((m * inv_t - 0.5 * r) * self.wall_v[k] + self.p[k] - self.wall_k[k] * self.wall_y[k]) / (m * inv_t + 0.5 * r);
-            self.wall_v[k] = v;
-            self.wall_y[k] += t * v;
-            let sa = if self.area[k] > min_a { self.sqrt_a[k] } else { sqrt(min_a) };
-            let uw = self.wall_perim[k] * sa * self.dx[k] * v;
-            self.wall_u[k] = uw;
-            self.flow_sum[k] -= uw;
-            wall_rad_sum += uw * self.wall_rad[k];
+            for k in span.clone() {
+                wall_rad_sum += self.wall_u[k] * self.wall_rad[k];
+            }
         }
 
         // 5) nodes (radiation loads handled semi-implicitly)
@@ -1150,6 +1199,10 @@ impl AirwayNetwork {
                     self.rad_u[rr] = self.rad_ul[rr];
                     rad_total += self.rad_ul[rr];
                 }
+                continue;
+            }
+            if self.rad_of[k] < 0 && !self.is_junction[k] {
+                self.p[k] += self.pressure_gain[k] * self.flow_sum[k];
                 continue;
             }
             let mut c = self.vol[k] / RHO_C2;
@@ -1279,7 +1332,7 @@ impl AirwayNetwork {
         for k in 0..n {
             let a = js_max(a_t[k], self.min_node_area);
             c[k] = (a * dx[k]) / RHO_C2;
-            wall_area[k] = if self.has_wall[k] { self.wall_perim[k] * sqrt(a) * dx[k] } else { 0.0 };
+            wall_area[k] = if self.wall_spans.iter().any(|span| span.contains(&k)) { self.wall_perim[k] * sqrt(a) * dx[k] } else { 0.0 };
         }
         LinearElements {
             n_nodes: n,
@@ -1317,5 +1370,16 @@ impl AirwayNetwork {
         self.rad_ul.fill(0.0);
         self.rad_l_prev.fill(0.0);
         self.rad_prev_total = 0.0;
+    }
+}
+
+#[inline(always)]
+fn branch_flow(c: f64, bq: f64, kf: f64, kb: f64) -> f64 {
+    if c >= 0.0 {
+        if kf > 0.0 { (2.0 * c) / (bq + sqrt(bq * bq + 4.0 * kf * c)) } else { c / bq }
+    } else if kb > 0.0 {
+        (2.0 * c) / (bq + sqrt(bq * bq - 4.0 * kb * c))
+    } else {
+        c / bq
     }
 }

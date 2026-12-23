@@ -29,6 +29,11 @@ public:
  // and a 1500 cap still overran on the burst-600 Texture modes
  // (v1027 stress cases 130/132: over500 188/94, max-us ~720), while
  // the unscaled limit matches the baseline's clean deadline record.
+ // Costs are denominated at 1.5 GHz. The clock-qualified Pi 4B has
+ // 20% more cycles. Keep the synchronized burst ceiling unchanged.
+ static unsigned average_limit_scaled(){
+  return hardware::pi4_audio_clock_ready()?350u:hardware::scaled(average_limit);
+ }
  static unsigned burst_limit_scaled(){return burst_limit;}
  bool admit(unsigned track,NativeCost cost){
   if(track>=16)return false;
@@ -36,7 +41,9 @@ public:
   if(previous.average_us==cost.average_us && previous.burst_us==cost.burst_us)return true;
   const unsigned average=average_-previous.average_us+cost.average_us;
   const unsigned burst=burst_-previous.burst_us+cost.burst_us;
-  if(average>hardware::scaled(average_limit) || burst>burst_limit_scaled())return false;
+  // A clock drop blocks new load. Allow cost reductions on sustained
+  // voices even when the remaining mix still exceeds the lower limit.
+  if((average>average_limit_scaled() && (average>average_ || burst>burst_)) || burst>burst_limit_scaled())return false;
   held_[track]=cost;
   average_=average;
   burst_=burst;

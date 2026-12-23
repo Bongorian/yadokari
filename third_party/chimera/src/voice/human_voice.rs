@@ -363,11 +363,16 @@ impl HumanVoice {
         }
     }
 
-    pub fn predict_geometry(&self) {
+    pub fn predict_geometry(&self, forecast: impl FnOnce() -> Option<ArticPatch>) {
         let Some(worker) = self.airway.helper else { return };
         if self.ctrl_counter <= 0 { return; }
         let dt = self.ctrl_every as f64 / self.fs;
         let mut next = self.artic.clone();
+        // Only the worker's copy sees the projected smoothers. A changed
+        // target, score or contact still has to match the live pose exactly.
+        if let Some(patch) = forecast() {
+            next.set_target(&patch);
+        }
         if self.score.size() == 0 {
             next.step(dt, None, 1.0);
         } else {

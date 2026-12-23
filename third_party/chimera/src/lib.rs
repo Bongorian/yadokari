@@ -197,16 +197,9 @@ pub extern "C" fn yadokari_chimera_prepare(arena: *mut u8, bytes: usize, body: u
     voice
 }
 
-#[unsafe(no_mangle)]
-pub extern "C" fn yadokari_chimera_controls(
-    model: &mut Dsp, hz: f32, gate: f32, params: &[f32; 5], detail: &[f32; DETAIL_COUNT], score: bool,
-) {
-    let voice = match model {
-        Dsp::Human(voice) => voice,
-        Dsp::Creature(voice) => { voice.controls(hz, gate, params); return; }
-    };
-    let [tongue_x, tongue_y, jaw, lips, breath] = params.map(f64::from);
-    let [_, depth, rate, glide, pressure, breathiness, tip_x, tip_y, tip_curl, root,
+fn articulation_patch(params: &[f32; 5], detail: &[f32; DETAIL_COUNT], score: bool) -> (ArticPatch, bool) {
+    let [tongue_x, tongue_y, jaw, lips, _] = params.map(f64::from);
+    let [_, _, _, _, _, _, tip_x, tip_y, tip_curl, root,
         lip_ap, lip_prot, lip_width, labiodental, velum, larynx, epilarynx,
         ventricular, lateral, dorsum, _, _, _] = detail.map(f64::from);
     let jaw = 0.25 + jaw * 1.7;
@@ -234,7 +227,22 @@ pub extern "C" fn yadokari_chimera_controls(
     if manual_tip || score {
         articulation.set(ArticKey::TtX, tip.x + tip_x).set(ArticKey::TtY, tip.y + tip_y);
     }
-    voice.set_articulation(&articulation, Some(!manual_tip && !score));
+    (articulation, !manual_tip && !score)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn yadokari_chimera_controls(
+    model: &mut Dsp, hz: f32, gate: f32, params: &[f32; 5], detail: &[f32; DETAIL_COUNT], score: bool,
+    forecast: &[f32; 5],
+) {
+    let voice = match model {
+        Dsp::Human(voice) => voice,
+        Dsp::Creature(voice) => { voice.controls(hz, gate, params); return; }
+    };
+    let [_, depth, rate, glide, pressure, breathiness, ..] = detail.map(f64::from);
+    let breath = f64::from(params[4]);
+    let (articulation, free) = articulation_patch(params, detail, score);
+    voice.set_articulation(&articulation, Some(free));
     let source = SourcePatch {
         f0: Some(f64::from(hz).clamp(16.0, 4000.0)),
         glide: Some(glide * 0.001),
@@ -246,7 +254,9 @@ pub extern "C" fn yadokari_chimera_controls(
     };
     voice.set_source(&source);
     voice.set_gate(f64::from(gate).clamp(0.0, 1.0));
-    voice.predict_geometry();
+    voice.predict_geometry(|| {
+        (params[..4] != forecast[..4]).then(|| articulation_patch(forecast, detail, score).0)
+    });
 }
 
 #[unsafe(no_mangle)]

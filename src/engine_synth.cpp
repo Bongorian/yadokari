@@ -227,7 +227,7 @@ __attribute__((noinline)) void Engine::render_non_sampler_voice(unsigned t,Voice
  if(v.instrument==unsigned(Instrument::Chimera)){
   auto* dsp=chimera_dsp(v);
   if(!dsp || v.env<=0)return;
-  for(unsigned p=0;p<5;++p)v.parameters[p]+=(v.targets[p]-v.parameters[p])*.005f;
+  ChimeraVoice::smooth(v.parameters,v.targets);
   const auto& runtime=runtime_[t];
   const float increment=chimera_score_increment();
   const bool early=v.score_before_step && v.score_step==runtime.step_serial+1;
@@ -266,7 +266,7 @@ __attribute__((noinline)) void Engine::render_non_sampler_voice(unsigned t,Voice
     }else v.tract_pitch[n]=1;
    }
    l+=member.next(v.frequency*v.tract_pitch[n],v.a,!v.released,v.parameters,update?&detail:nullptr,
-                  update?v.voice_score:nullptr,initial,increment,aligned);
+                  update?v.voice_score:nullptr,initial,increment,aligned,v.targets);
   }
   if(update)v.model=uint8_t(dsp->model());
   rr=l=l/v.tract_count;

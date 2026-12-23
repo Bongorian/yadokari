@@ -73,9 +73,14 @@ inline HardwareProfile decode(uint32_t revision){
 // set it -- the baseline profile applies, so every decision made without
 // a decoded board is identical to the pre-profile build.
 inline HardwareProfile active_profile=decode(0);
+// One publication keeps model admission and new native reservations
+// coherent when the firmware detects a clock or power limit.
 inline unsigned pi4_playable_chimera_models=0;
 inline void publish_pi4_chimera_models(unsigned mask){__atomic_store_n(&pi4_playable_chimera_models,mask,__ATOMIC_RELAXED);}
 inline unsigned pi4_chimera_models(){return __atomic_load_n(&pi4_playable_chimera_models,__ATOMIC_RELAXED);}
+inline bool pi4_audio_clock_ready(){
+ return active_profile.board==Board::Pi4B && active_profile.ram_mb==8192 && pi4_chimera_models()!=0;
+}
 inline void set_active_profile(const HardwareProfile& p){active_profile=p;publish_pi4_chimera_models(0);}
 
 // Budget-side scaling: budget * scale, integer-exact at the shipped

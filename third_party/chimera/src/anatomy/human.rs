@@ -15,7 +15,7 @@
 //! tract's own buffers, so a voice computing a frame per control step allocates nothing once warm.
 
 use alloc::{vec, vec::Vec};
-use super::geom::{Polyline, Vec2, add, arc, bezier2, bezier3, catmull_rom, dist, lerp_v, norm, polar, ray_crossings, ray_polyline, rotate_about, scale, sub, tangent_angle, v};
+use super::geom::{RayIndex, Polyline, Vec2, add, arc, bezier2, bezier3, catmull_rom, dist, lerp_v, norm, polar, ray_crossings, ray_polyline, rotate_about, scale, sub, tangent_angle, v};
 use crate::math::{PI, atan2, clamp, cos, hypot, js_max, js_min, lerp, pow, sin, smoothstep, sqrt};
 
 /// Articulator state (template coordinates, cm, unless noted).
@@ -913,8 +913,8 @@ impl HumanVocalTract {
         let mut split_index: i32 = -1;
         let teeth_idx;
         {
-            let outer = &sc.outer;
-            let inner = &sc.inner;
+            let outer = &RayIndex::new(&sc.outer);
+            let inner = &RayIndex::new(&sc.inner);
             let tmp = &mut sc.tmp;
             let cross_t = &mut sc.cross_t;
             let cross_exit = &mut sc.cross_exit;

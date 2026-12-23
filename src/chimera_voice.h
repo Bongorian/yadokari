@@ -10,7 +10,7 @@ namespace groove {
 struct ChimeraDsp;
 extern "C" void yadokari_chimera_geometry_attach(ChimeraDsp*,ChimeraGeometryWorkerContext*);
 extern "C" ChimeraDsp* yadokari_chimera_prepare(unsigned char* arena,size_t bytes,unsigned body,size_t* used);
-extern "C" void yadokari_chimera_controls(ChimeraDsp*,float hz,float gate,const float* values,const float* detail,bool score);
+extern "C" void yadokari_chimera_controls(ChimeraDsp*,float hz,float gate,const float* values,const float* detail,bool score,const float* forecast);
 extern "C" unsigned yadokari_chimera_hit(ChimeraDsp*,unsigned note,float velocity);
 extern "C" unsigned yadokari_chimera_speak(ChimeraDsp*,const ChimeraPhrase*,float elapsed,bool timed);
 extern "C" float yadokari_chimera_sample(ChimeraDsp*,float score_time);
@@ -119,9 +119,12 @@ public:
   attack_=true;score_frames_=0;singing_=false;phase_=0;previous_=current_=0;
  }
  bool tongue(float* xy)const{return active_ && dsp_ && yadokari_chimera_tongue(dsp_,xy);}
+ static void smooth(float* values,const float* targets){
+  for(unsigned p=0;p<5;++p)values[p]+=(targets[p]-values[p])*.005f;
+ }
  bool control_due()const{return control_==0;}
  float next(float hz,float velocity,bool gate,const float* values,const ChimeraState* detail=nullptr,const ChimeraPhrase* phrase=nullptr,
-            float initial_sing_time=0,float sing_increment=0,float aligned_sing_time=-1){
+            float initial_sing_time=0,float sing_increment=0,float aligned_sing_time=-1,const float* targets=nullptr){
   if(detail)detail_=*detail;
   if(!active_ || !dsp_)return 0;
   auto* dsp=dsp_;
@@ -143,8 +146,18 @@ public:
   if(singing_ && aligned_sing_time>=0)sing_time_=aligned_sing_time;
   if(!gate && !score_frames_ && !releasing_){releasing_=true;tail_=release_frames;control_=0;}
   if(!control_){
-   yadokari_chimera_controls(dsp,hz,gate && !score_frames_?velocity:0.0f,values,detail_.values,score_frames_!=0);
-   control_=48;
+   // Human geometry advances every two control ticks. Halfway through
+   // the interval, predict exactly the macro values at the next tick.
+   constexpr unsigned interval=48;
+   float next_values[5];
+   const float* forecast=values;
+   if(helper_ && body_<3 && targets && __builtin_memcmp(values,targets,sizeof next_values)){
+    __builtin_memcpy(next_values,values,sizeof next_values);
+    for(unsigned i=0;i<interval;++i)smooth(next_values,targets);
+    forecast=next_values;
+   }
+   yadokari_chimera_controls(dsp,hz,gate && !score_frames_?velocity:0.0f,values,detail_.values,score_frames_!=0,forecast);
+   control_=interval;
   }
   --control_;
   // Advance the 32 kHz model by two samples for every three 48 kHz frames.

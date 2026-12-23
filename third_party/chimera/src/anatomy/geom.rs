@@ -101,10 +101,43 @@ impl Polyline {
     }
 }
 
+// An immutable outline is intersected by many rays during a single
+// geometry update. Reject groups of edges whose entire bounding box is
+// on one side of the ray. The last group also handles longer outlines.
+const RUN: usize = 12;
+const MAX_RUNS: usize = 16;
+pub struct RayIndex<'a> {
+    line: &'a Polyline,
+    bounds: [[f64; 4]; MAX_RUNS],
+    runs: usize,
+}
+
+impl<'a> RayIndex<'a> {
+    pub fn new(line: &'a Polyline) -> Self {
+        let edges = line.len().saturating_sub(1);
+        let runs = edges.div_ceil(RUN).min(MAX_RUNS);
+        let mut bounds = [[0.0; 4]; MAX_RUNS];
+        for (i, b) in bounds[..runs].iter_mut().enumerate() {
+            let end = if i + 1 == runs { edges } else { (i + 1) * RUN };
+            let start = i * RUN;
+            let (x, y) = (line.xs[start], line.ys[start]);
+            *b = [x, x, y, y];
+            for j in start+1..=end {
+                let (x, y) = (line.xs[j], line.ys[j]);
+                b[0] = b[0].min(x);
+                b[1] = b[1].max(x);
+                b[2] = b[2].min(y);
+                b[3] = b[3].max(y);
+            }
+        }
+        Self { line, bounds, runs }
+    }
+}
+
 /// All intersections of the ray o + t·d (t in [t_min, t_max]) with a polyline.
 /// Writes parameters t into `out` and returns their count.
 #[allow(clippy::too_many_arguments)]
-pub fn ray_polyline(ox: f64, oy: f64, dx: f64, dy: f64, pl: &Polyline, t_min: f64, t_max: f64, out: &mut [f64]) -> usize {
+pub fn ray_polyline(ox: f64, oy: f64, dx: f64, dy: f64, pl: &RayIndex, t_min: f64, t_max: f64, out: &mut [f64]) -> usize {
     let mut n = 0;
     visit_crossings(ox, oy, dx, dy, pl, t_min, t_max, |t, _| {
         if n < out.len() {
@@ -120,31 +153,39 @@ pub fn ray_polyline(ox: f64, oy: f64, dx: f64, dy: f64, pl: &Polyline, t_min: f6
 #[allow(clippy::too_many_arguments)]
 #[inline]
 fn visit_crossings(
-    ox: f64, oy: f64, dx: f64, dy: f64, pl: &Polyline,
+    ox: f64, oy: f64, dx: f64, dy: f64, pl: &RayIndex,
     t_min: f64, t_max: f64, mut visit: impl FnMut(f64, bool),
 ) {
-    let mut points = pl.xs.iter().copied().zip(pl.ys.iter().copied());
-    let Some((mut ax, mut ay)) = points.next() else { return };
     let side = |x: f64, y: f64| dx * (y - oy) - dy * (x - ox) >= 0.0;
-    let mut previous = side(ax, ay);
-    for (bx, by) in points {
-        let current = side(bx, by);
-        if previous != current {
-            let ex = bx - ax;
-            let ey = by - ay;
-            let den = dx * ey - dy * ex;
-            if den.abs() >= 1e-15 {
-                let t = ((ax - ox) * ey - (ay - oy) * ex) / den;
-                if t >= t_min && t <= t_max { visit(t, den < 0.0); }
+    let (xs, ys) = (&pl.line.xs, &pl.line.ys);
+    let ix = usize::from(dy > 0.0);
+    let iy = 2 + usize::from(dx < 0.0);
+    for (run, b) in pl.bounds[..pl.runs].iter().enumerate() {
+        if side(b[ix], b[iy]) || !side(b[ix ^ 1], b[iy ^ 1]) { continue; }
+        let start = run * RUN;
+        let end = if run + 1 == pl.runs { xs.len() } else { start + RUN + 1 };
+        let mut points = xs[start..end].iter().copied().zip(ys[start..end].iter().copied());
+        let Some((mut ax, mut ay)) = points.next() else { continue };
+        let mut previous = side(ax, ay);
+        for (bx, by) in points {
+            let current = side(bx, by);
+            if previous != current {
+                let ex = bx - ax;
+                let ey = by - ay;
+                let den = dx * ey - dy * ex;
+                if den.abs() >= 1e-15 {
+                    let t = ((ax - ox) * ey - (ay - oy) * ex) / den;
+                    if t >= t_min && t <= t_max { visit(t, den < 0.0); }
+                }
             }
+            (ax, ay, previous) = (bx, by, current);
         }
-        (ax, ay, previous) = (bx, by, current);
     }
 }
 
 /// Also report whether the ray crosses from the tissue's right-hand side into air.
 #[allow(clippy::too_many_arguments)]
-pub fn ray_crossings(ox: f64, oy: f64, dx: f64, dy: f64, pl: &Polyline, t_min: f64, t_max: f64, out_t: &mut [f64], exit: &mut [bool]) -> usize {
+pub fn ray_crossings(ox: f64, oy: f64, dx: f64, dy: f64, pl: &RayIndex, t_min: f64, t_max: f64, out_t: &mut [f64], exit: &mut [bool]) -> usize {
     let mut n = 0;
     visit_crossings(ox, oy, dx, dy, pl, t_min, t_max, |t, leaves| {
         if n < out_t.len() {
