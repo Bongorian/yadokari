@@ -1304,6 +1304,9 @@ print('Circle xHCI blocking completion and timeout arbitrate the same request un
 with tempfile.TemporaryDirectory() as temp:
     path=pathlib.Path(temp);adapter=(root/'firmware/mk3_audio.cpp').read_text();start=adapter.index('unsigned CMk3Audio::GetChunk(s16*');methods=adapter[start:adapter.index('\nvoid CMk3Audio::TracePhases',start)];helpers=adapter[adapter.index('static void ProbeMaximum'):adapter.index('void CMk3Audio::ResetProbeStats')]
     sound=pcm_sound_fixture;start=sound.index('\tif (m_nSubframeSize == 4)',sound.index('boolean CUSBSoundBaseDevice::SendChunk'));end=sound.index('\n\t// The device can disappear',start);align=sound[start:end]
+    header=(root/'firmware/mk3_audio.h').read_text()
+    onset=header[header.index(' void ArmOnset('):header.index(' unsigned worker_available()')]
+    onset+=header[header.index(' u64 m_Onset='):header.index(' void RenderOnWorker(')]
     test=path/'mk3-audio.cpp';test.write_text('''#include <cassert>
 #include <cstdint>
 #include <cstring>
@@ -1312,23 +1315,31 @@ with tempfile.TemporaryDirectory() as temp:
 #include "'''+str(root/'src/usb_pcm_convert.h')+'''"
 #include "'''+str(root/'src/audio_phase_timing.h')+'''"
 #include "'''+str(root/'src/usb_progress.h')+'''"
-using u8=uint8_t;using u32=uint32_t;using s16=int16_t;
-struct CTimer{static unsigned GetClockTicks(){return 1;}};
+using u8=uint8_t;using u32=uint32_t;using u64=uint64_t;using s16=int16_t;
+struct CTimer{static inline unsigned now=1;static unsigned GetClockTicks(){return now;}};
 struct Engine{unsigned calls=0,frames=0,received=0;float left=0,right=0;void render_ports(float* main,float* cue,void*,unsigned n){++calls;frames+=n;for(unsigned i=0;i<n;++i){main[2*i]=-1;main[2*i+1]=0.5f;cue[2*i]=0.25f;cue[2*i+1]=-0.5f;}}void receive_audio(float a,float b){++received;left=a;right=b;}};
-struct CMk3Audio{struct Gaps{void record(unsigned){}} m_Gaps;groove::AudioPhaseTiming m_PhaseTiming;Engine m_Engine;struct Slot{void read(float*,float*,unsigned){assert(false);}};bool m_WorkerStarted=false;Slot* m_RenderSlot=nullptr;unsigned channels=4,rxchannels=2,slot=4,bad=0,m_BadChunks=0;u32 m_MainPeak=0,m_PhonesPeak=0,m_InputRightPeakL=0,m_InputRightPeakR=0,m_ProbeEnabled=0;unsigned GetHWTXChannels(){return channels;}unsigned GetHWRXChannels(){return rxchannels;}unsigned GetUSBSubslotBytes(){return slot;}void Record(unsigned,unsigned,bool invalid){bad+=invalid;}unsigned GetChunk(s16*,unsigned);unsigned GetChunk(u32*,unsigned);void PutChunk(const s16*,unsigned);void PutChunk(const u32*,unsigned);};
+struct CMk3Audio{
+'''+onset+'''
+struct Gaps{void record(unsigned){}} m_Gaps;groove::AudioPhaseTiming m_PhaseTiming;Engine m_Engine;struct Slot{void read(float*,float*,unsigned){assert(false);}};bool m_WorkerStarted=false;Slot* m_RenderSlot=nullptr;unsigned channels=4,rxchannels=2,slot=4,bad=0,m_BadChunks=0;u32 m_MainPeak=0,m_PhonesPeak=0,m_InputRightPeakL=0,m_InputRightPeakR=0,m_ProbeEnabled=0;unsigned GetHWTXChannels(){return channels;}unsigned GetHWRXChannels(){return rxchannels;}unsigned GetUSBSubslotBytes(){return slot;}void Record(unsigned,unsigned,bool invalid){bad+=invalid;}unsigned GetChunk(s16*,unsigned);unsigned GetChunk(u32*,unsigned);void PutChunk(const s16*,unsigned);void PutChunk(const u32*,unsigned);};
 '''+helpers+methods+'''
 void wire_align(u32* buffer,unsigned nChunkSize,unsigned m_nSubframeSize){u8* m_pTXBuffer[1]={reinterpret_cast<u8*>(buffer)};unsigned m_nTXCurrentBuffer=0;
 '''+align+'''
 }
-int main(){CMk3Audio a;alignas(4) u32 words[260]{};assert(a.GetChunk(words,260)==260 && a.m_Engine.calls==2 && a.m_Engine.frames==65);wire_align(words,260,4);const u8* b=reinterpret_cast<const u8*>(words);const u8 expected[]={0x00,0x01,0x00,0x80,0x00,0xff,0xff,0x3f,0x00,0xff,0xff,0x1f,0x00,0x01,0x00,0xc0};assert(!std::memcmp(b,expected,sizeof expected));
+int main(){CMk3Audio a;
+ float quiet[]={0,0,.00005f,-.00005f};
+ a.ArmOnset();CTimer::now+=200;a.CheckOnset(quiet,2);assert(a.FinishOnset()==0);
+ a.ArmOnset();CTimer::now+=1800;
+ alignas(4) u32 words[260]{};assert(a.GetChunk(words,260)==260 && a.m_Engine.calls==2 && a.m_Engine.frames==65);assert(a.FinishOnset()==1800);wire_align(words,260,4);const u8* b=reinterpret_cast<const u8*>(words);const u8 expected[]={0x00,0x01,0x00,0x80,0x00,0xff,0xff,0x3f,0x00,0xff,0xff,0x1f,0x00,0x01,0x00,0xc0};assert(!std::memcmp(b,expected,sizeof expected));
  a.slot=3;std::memset(words,0,sizeof words);assert(a.GetChunk(words,4)==4);const u8 packed[]={1,0,0x80,0xff,0xff,0x3f,0xff,0xff,0x1f,1,0,0xc0};assert(!std::memcmp(words,packed,sizeof packed));
  a.slot=4;alignas(4) u8 input[8]={0,0,0x80,0xff,0,0,0x40,0};assert(groove::usb_pcm24_capture_inplace(input,8,4,4,sizeof input));a.PutChunk(reinterpret_cast<u32*>(input),2);assert(a.m_Engine.received==1 && a.m_Engine.left==-1.0f && a.m_Engine.right==0.5f);
- s16 out[4]{};assert(a.GetChunk(out,4)==4 && out[0]==-32767 && out[1]==16383 && out[2]==8191 && out[3]==-16383);s16 in[2]={-32768,16384};a.PutChunk(in,2);assert(a.m_Engine.received==2 && a.m_Engine.left==-1 && a.m_Engine.right==0.5f);
- a.channels=3;assert(a.GetChunk(out,4)==4 && a.bad==1 && out[0]==0 && out[3]==0);
+ CTimer::now=0xfffffff0u;a.ArmOnset();CTimer::now+=1540;
+ s16 out[4]{};assert(a.GetChunk(out,4)==4 && out[0]==-32767 && out[1]==16383 && out[2]==8191 && out[3]==-16383);assert(a.FinishOnset()==1540);s16 in[2]={-32768,16384};a.PutChunk(in,2);assert(a.m_Engine.received==2 && a.m_Engine.left==-1 && a.m_Engine.right==0.5f);
+ a.ArmOnset();CTimer::now+=100;
+ a.channels=3;assert(a.GetChunk(out,4)==4 && a.bad==1 && out[0]==0 && out[3]==0);assert(a.FinishOnset()==0);
 }
 ''')
     exe=path/'mk3-audio';subprocess.run(['c++','-std=c++17','-Wall','-Wextra','-Werror','-fsanitize=address,undefined',str(test),'-o',str(exe)],check=True);subprocess.run([str(exe)],check=True,env={**os.environ,'UBSAN_OPTIONS':'halt_on_error=1'})
-print('MK3 audio adapter: four-channel Main/Cue PCM, 16/24-bit wire alignment, 65-frame render and stereo input host-tested')
+print('MK3 audio adapter: four-channel Main/Cue PCM, 16/24-bit wire alignment and onset timing, 65-frame render and stereo input host-tested')
 
 # Exercise the actual request registration and rejection paths, including a
 # completion and a later enqueue between the failed request's two lock uses.
