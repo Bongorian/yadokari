@@ -223,8 +223,8 @@ auto UiRenderer::formatted_knob(const ProjectState& p,const Performance& perf,un
   if(perf.step_attribute_knob(i)){out.append(raw>=.5f?"ON":"OFF");return out;}
   if(perf.input_values()){if(i==4 && !perf.step_chord_editor()){out.number(raw*100,0);out.append("%");return out;}if(i==1){char pitch[12];pitch_name(unsigned(raw),pitch);out.append(pitch);}else if(i==2)out.append(scale_name(unsigned(raw)));else if(i==6)out.append(chord_shape_definition(unsigned(raw)).name);else if(i==7){static const char* inversions[]={"ROOT","INV 1","INV 2","INV 3"};out.append(inversions[unsigned(raw)%4]);}else{out.number(raw,0);if(i==0)out.append("bpm");if(i==5)out.append("t");}return out;}
   if(perf.mode()==UiMode::Settings){out.append(perf.setting_text(perf.settings_cursor()));return out;}
-  if(perf.vowel_page() && i<3){
-   char value[24];const bool percent=i<2 || perf.vowel_target(i)==engine_target(Instrument::Chimera,ChimeraBreath);
+  if(perf.vowel_page() && i<4){
+   char value[24];const bool percent=i<2 || i==3 || perf.vowel_target(i)==engine_target(Instrument::Chimera,ChimeraBreath);
    format_value(value,raw*(percent?100:1),!percent && perf.vowel_voice()?1:0);
    out.append(value);if(percent)out.append("%");return out;
   }

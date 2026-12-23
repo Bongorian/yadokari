@@ -2,6 +2,63 @@
 #include "ui_renderer.h"
 #include "wavetable_warp.h"
 namespace groove {
+void UiRenderer::vowel_map(unsigned side,float x,float y,bool animal,int left,int width){
+  x=ui::clamp01(x);y=ui::clamp01(y);
+  auto px=[&](float u,float v){
+    float margin=animal?0.f:width*.10f*(1-v);
+    return int(left+margin+u*(width-2*margin)+.5f);
+  };
+  auto py=[](float v){return int(181.5f-72*v);};
+  for(unsigned i=0;i<4;++i){
+    const float v=float(i)/3;
+    line(side,px(0,v),py(v),px(1,v),py(v),theme.border);
+    line(side,px(v,0),py(0),px(v,1),py(1),theme.border);
+  }
+  const int cx=px(x,y),cy=py(y);
+  line(side,px(0,y),cy,px(1,y),cy,theme.accent);
+  line(side,px(x,0),py(0),px(x,1),py(1),theme.accent);
+  for(unsigned row=0;row<4;++row)for(unsigned col=0;col<4;++col){
+    const float v=float(row)/3;
+    rounded(side,px(float(col)/3,v)-2,py(v)-2,5,5,2,theme.secondary);
+  }
+  if(!animal){
+    label(side,left-23,101,"U",theme.text,Font::Body,20);
+    label(side,left+width+10,101,"I",theme.text,Font::Body,20);
+    label(side,px(0,0)-23,175,"O",theme.text,Font::Body,20);
+    label(side,px(1,0)+10,175,"A",theme.text,Font::Body,20);
+    label(side,px(1,.5f)+10,139,"E",theme.secondary,Font::Body,20);
+  }
+  rounded(side,cx-6,cy-6,13,13,6,theme.teal);
+  rounded(side,cx-3,cy-3,7,7,3,theme.surface);
+  rounded(side,cx-1,cy-1,3,3,1,theme.text);
+}
+
+void UiRenderer::talk_picture(unsigned side,float x,float y,float wet,bool bypass,bool following){
+  x=ui::clamp01(x);y=ui::clamp01(y);
+  const auto ink=bypass?theme.dim:theme.teal;
+  label(side,24,83,"TALK",bypass?theme.dim:theme.text,Font::Body,65);
+  label(side,95,85,bypass?"BYPASSED":following?"CHIMERA FOLLOW":"VOWEL XY",ink,Font::Small,145);
+  vowel_map(side,x,y,false,48,154);
+  label(side,250,85,"TRACT SHAPE",theme.secondary,Font::Small,120);
+  KnobValue mix;mix.append("MIX");mix.number(100*wet,0);mix.append("%");
+  aligned_band(side,364,82,90,16,mix.text,wet>0?ink:theme.warn,Font::Small,ui::TextAlign::Right);
+  // The display uses the same 16 target areas as the scattering junctions.
+  // Radius is proportional to sqrt(area), with one scale for every vowel.
+  float area[16];TalkShape::areas(x,y,area);
+  int previous=0;
+  for(int i=0;i<16;++i){
+    const int x0=250+i*13,r=bounded(int(10*sqrtf(area[i])+.5f),1,34);
+    fill(side,x0,143-r,12,2*r+1,ui::mix(theme.surface,ink,142));
+    if(i){
+      line(side,x0-7,143-previous,x0+6,143-r,ink,2);
+      line(side,x0-7,143+previous,x0+6,143+r,ink,2);
+    }
+    previous=r;
+  }
+  label(side,250,181,"THROAT",theme.secondary,Font::Small,76);
+  aligned_band(side,373,179,81,14,"LIPS",theme.secondary,Font::Small,ui::TextAlign::Right);
+}
+
 auto UiRenderer::chimera_picture(const Performance& perf) -> void {
   panel(1, 10, 79, 460, 128);
   label(1, 24, 86, "VOCAL TRACT", theme.secondary, Font::Small, 130);
@@ -20,15 +77,49 @@ auto UiRenderer::chimera_picture(const Performance& perf) -> void {
   if (reason != VoiceRefusal::None) {
     char text[64];
     voice_refusal_text(text, reason, mix.talk);
-    label(1, 24, 139, text, theme.warn, Font::Small, 430);
+    label(1, 24, 114, text, theme.warn, Font::Body, 430);
+    const char* help = "CHECK AUDIO SETTINGS";
+    KnobValue location;
+    switch (reason) {
+    case VoiceRefusal::Talk: {
+      // The mix includes fading slots. A kit voice may be the only owner.
+      const bool track = mix.track_slots != 0;
+      const unsigned slots = track ? mix.track_slots : mix.group_slots;
+      if (slots) {
+        const unsigned first = unsigned(__builtin_ctz(slots));
+        location.append(track ? "TRACK" : "GROUP");
+        location.number(first / 2 + 1, 0);
+        location.append(first % 2 ? "/ INSERT 2" : "/ INSERT 1");
+      } else location.append("KIT PAD INSERT");
+      help = track ? "FX > INSERTS: BYPASS TALK" : slots ? "ROUTING > GROUP FX: REMOVE TALK" : "CHECK KIT PAD FX";
+      break;
+    }
+    case VoiceRefusal::Unison: help = "SYNTH > TOP 3 TWICE > K7: SET TO 1"; break;
+    case VoiceRefusal::Busy: help = "RELEASE THE LAYER AND RETRY"; break;
+    case VoiceRefusal::Board: help = "CHECK BOARD, CLOCK AND POWER"; break;
+    case VoiceRefusal::Model: help = "TOP 4: CHECK BODY AND SPECIES"; break;
+    default: break;
+    }
+    if (location.text[0]) label(1, 24, 141, location.text, theme.text, Font::Body, 430);
+    label(1, 24, 178, help, theme.secondary, Font::Small, 430);
     return;
   }
   const auto& tract = frame.chimera;
+  const unsigned next = perf.selected_chimera_model();
+  const bool pending = frame.chimera_live && next != tract.model && next < 7;
+  const auto* name = tract.model < 3 ? kChimeraBodies[tract.model] :
+                     tract.model < 7 ? kChimeraSpecies[tract.model - 3] : "";
+  label(1, 142, 86, name, theme.text, Font::Small, 97);
+  label(1, 244, 86, frame.chimera_live ? "LIVE" : "REST SHAPE",
+        frame.chimera_live ? theme.teal : theme.secondary, Font::Small, 93);
+  if (pending) {
+    KnobValue target;
+    target.append("NEXT");
+    target.append(next < 3 ? kChimeraBodies[next] : kChimeraSpecies[next - 3]);
+    aligned_band(1, 333, 83, 122, 15, target.text, theme.amber, Font::Small, ui::TextAlign::Right);
+  }
   if (tract.model >= 3 && tract.model < 7) {
-    label(1, 155, 86, kChimeraSpecies[tract.model - 3], theme.text, Font::Small, 130);
-    aligned_band(1, 332, 81, 120, 15, frame.chimera_live ? "LIVE" : "REST SHAPE", theme.secondary,
-                 Font::Small, ui::TextAlign::Right);
-    label(1, 260, 86, "REL. SIZE", theme.secondary, Font::Small, 70);
+    if (!pending) aligned_band(1, 333, 83, 122, 15, "REL. SIZE", theme.secondary, Font::Small, ui::TextAlign::Right);
     float max_length = 0, max_radius = 0;
     for (const auto& tube : tract.animal) {
       if (!tube.name[0]) {
@@ -192,6 +283,11 @@ auto UiRenderer::chimera_picture(const Performance& perf) -> void {
       case ChimeraLabiodental:
         focus = Landmark::Lips;
         break;
+      case ChimeraBreath:
+      case ChimeraPressure:
+      case ChimeraBreathiness:
+      case ChimeraEpilarynx:
+      case ChimeraVentricular:
       case ChimeraLarynx:
         focus = Landmark::Glottis;
         break;
@@ -213,9 +309,6 @@ auto UiRenderer::chimera_picture(const Performance& perf) -> void {
   tag(tract.tongue[17], 129, "TONGUE", theme.teal, Landmark::Tongue);
   tag(upper, 151, "LIPS", theme.warn, Landmark::Lips);
   tag(tract.glottis, 184, "GLOTTIS", theme.text, Landmark::Glottis);
-  label(1, 254, 84, frame.chimera_live ? "LIVE" : "REST SHAPE", theme.secondary, Font::Small, 90);
-  aligned_band(1, 350, 81, 102, 15, kChimeraBodies[tract.model < 3 ? tract.model : 0], theme.secondary,
-               Font::Small, ui::TextAlign::Right);
   label(1, 347, 101, "AIRWAY GAP", theme.secondary, Font::Small, 110);
   label(1, 347, 140, "AIR PRESSURE", theme.secondary, Font::Small, 110);
   constexpr int left = 349, right = 451, gap_base = 133, pressure_axis = 164;

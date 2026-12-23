@@ -9,7 +9,12 @@
   if(selected)line(side,x-32,y+45,x+32,y+45,color,2);
  }
  // Parameter-space illustrations share the same meaning for track / pad / group FX.
- void insert_picture(unsigned side,unsigned type,float a,float b,float wet,bool bypass=false,unsigned rate=48000,const float* bands=nullptr,float activity=0,bool measured=false,const Performance* perf=nullptr,uint32_t meter_source=0){
+ void insert_picture(unsigned side,unsigned type,float a,float b,float wet,bool bypass=false,unsigned rate=48000,const float* bands=nullptr,float activity=0,bool measured=false,const Performance* perf=nullptr,uint32_t meter_source=0,bool following=false){
+  if(type==kTalkFx){
+   talk_picture(side,a,b,wet,bypass,following);
+   if(measured && !bypass)level_meter(side,24,200,430,2,meter_amount(activity),meter_source?meter_source:theme.teal);
+   return;
+  }
   const auto* effect=fx_descriptor(type);if(!effect)return;auto declaration=effect->visual;VisualData data;
   if(declaration.source==VisualSource::Vocoder){data.available=bands && measured;data.live=data.available && !bypass;data.label=data.available?declaration.caption:"FOLLOWERS NOT PUBLISHED ON THIS ROUTE";data.count=16;if(data.live)for(unsigned i=0;i<16;++i)data.values[i]=ui::clamp01(bands[i]*12);}
   else{data=ui::response_visual(declaration.model,a,b,float(rate));data.live=measured && !bypass;data.level=meter_amount(activity);data.label=declaration.caption;}
@@ -94,7 +99,8 @@
    }else label(0,24,199,chain?"TURN: STAGE   PUSH: EDIT   TOP: BYPASS / SWAP":"TURN: SLOT   PUSH: EDIT   SHIFT + INSERTS: SWAP",theme.secondary,Font::Small,430);
    unsigned node=chain?perf.chain_node():perf.fx_focus_slot()+1;
    if(node==0)tone_picture(1,t,rate,&perf);
-   else if(node<3){unsigned slot=(node-1)*4;insert_picture(1,unsigned(fx[slot]),fx[slot+1],fx[slot+2],fx[slot+3],(t.insert_disabled>>(node-1))&1,rate,perf.visual().vocoder_bands[perf.selected_track()][node-1],perf.visual().insert_activity[perf.selected_track()][node-1],perf.visual_fresh(),&perf,ui::track_color(p,perf.selected_track(),theme));}
+   else if(node<3){unsigned slot=(node-1)*4;insert_picture(1,unsigned(fx[slot]),fx[slot+1],fx[slot+2],fx[slot+3],(t.insert_disabled>>(node-1))&1,rate,perf.visual().vocoder_bands[perf.selected_track()][node-1],perf.visual().insert_activity[perf.selected_track()][node-1],perf.visual_fresh(),&perf,ui::track_color(p,perf.selected_track(),theme),
+    live && perf.visual_fresh() && (perf.visual().talk_follow&(1u<<perf.selected_track())));}
    else compressor_picture(1,live?perf.visual().track_compressor[perf.selected_track()]:t.compressor,live?perf.visual().track_compressor_reduction[perf.selected_track()]:0,live && perf.visual_fresh()?perf.visual().track_compressor_input[perf.selected_track()]:-1);
    return;
   }

@@ -16,6 +16,7 @@ auto Performance::vowel_ready() const -> bool {
   return vowel_voice() || vocoder_ready();
 }
 auto Performance::vowel_target(unsigned field) const -> uint16_t {
+  if (field == 3 && !vowel_voice()) return uint16_t(97 + vocoder_slot_ * 4);
   if (field > 2) return 0;
   if (vowel_voice()) {
     const bool animal = chimera_model(track_const(selected_).chimera) >= 3;

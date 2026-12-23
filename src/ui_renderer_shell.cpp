@@ -139,6 +139,12 @@ auto UiRenderer::draw(const ProjectState& p,const Performance& perf,unsigned pea
    live_sig=fnv(live_sig,unsigned(perf.visual_fresh() && frame.taps.track==perf.selected_track()));
    live_sig=fnv(live_sig,unsigned(frame.chimera_available));
    live_sig=fnv(live_sig,frame.chimera.model);
+   live_sig=fnv(live_sig,frame.chimera_live);
+   live_sig=fnv(live_sig,frame.chimera_mix.talk);
+   live_sig=fnv(live_sig,frame.chimera_mix.layer);
+   live_sig=fnv(live_sig,frame.chimera_mix.track_slots);
+   live_sig=fnv(live_sig,frame.chimera_mix.group_slots);
+   live_sig=fnv(live_sig,hardware::pi4_chimera_models());
    if(frame.chimera_live)live_sig=fnv(live_sig,frame.sample);
   }
    if(visual_page && measured)for(unsigned tap=0;tap<3;++tap){for(unsigned i=0;i<kVisualScope;++i){hash_float(measured->scope_low[tap][i]);hash_float(measured->scope_high[tap][i]);}for(unsigned i=0;i<kVisualBands;++i)hash_float(measured->spectrum[tap][i]);}
@@ -151,6 +157,15 @@ auto UiRenderer::draw(const ProjectState& p,const Performance& perf,unsigned pea
    if(perf.mixer_master()){
     live_sig=fnv(live_sig,perf.visual_fresh()?perf.visual().sample:0);
     for(unsigned i=0;i<8;++i)live_sig=fnv(live_sig,perf.recent_clip(i));
+   }
+  }
+  if(perf.vowel_page() || perf.mode()==UiMode::Effects){
+   live_sig=fnv(live_sig,perf.visual().talk_follow&(1u<<selected));
+   for(float v:perf.visual().track_insert[selected])hash_float(v);
+   if(perf.vowel_page()){
+    live_sig=fnv(live_sig,perf.vowel_voice());
+    live_sig=fnv(live_sig,perf.vocoder_slot());
+    if(perf.vowel_ready())for(unsigned i=0;i<4;++i)hash_float(perf.knob_normalized(i));
    }
   }
   if((visual_page || chimera_performance) && (live_sig!=live_signature_ || visual_motion_[0].active(now) || visual_motion_[1].active(now))){body_invalidated_=true;}live_signature_=live_sig;

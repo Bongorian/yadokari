@@ -51,40 +51,44 @@ auto UiRenderer::live_tools_page(const ProjectState& p,const Performance& perf) 
   return;
  }
  if(perf.vowel_page()){
-  const bool animal=perf.vowel_voice() && chimera_model(t.chimera)>=3;
+  const bool voice=perf.vowel_voice(),animal=voice && chimera_model(t.chimera)>=3;
   if(!perf.vowel_ready()){
-   label(0,24,91,"CHOOSE A TALK INSERT",theme.text,Font::Bold,430);
-   label(0,24,125,"TOP 5 / TOP 6: SELECT INSERT 1 / 2",theme.secondary,Font::Small,430);
+   label(0,24,86,"TALK / VOCAL TRACT FX",theme.text,Font::Bold,430);
+   label(0,24,116,"CHOOSE A TRACK INSERT",theme.secondary,Font::Small,430);
+   for(unsigned i=0;i<2;++i){
+    const int y=139+int(i)*28;
+    const unsigned type=unsigned(t.insert_fx[4*i]);
+    label(0,24,y,i?"TOP 6":"TOP 5",theme.accent,Font::Small,60);
+    label(0,96,y,i?"INSERT 2":"INSERT 1",theme.text,Font::Body,96);
+    label(0,196,y,!type?"EMPTY":type==kTalkFx?"ENABLE TALK":"REPLACE",type && type!=kTalkFx?theme.warn:theme.secondary,Font::Small,103);
+    if(type && type!=kTalkFx)label(0,303,y,track_insert_name(type),theme.text,Font::Small,150);
+   }
+   label(1,24,88,"TRACK AUDIO  >  VOCAL TRACT",theme.text,Font::Body,430);
+   label(1,24,122,"PLAY THE TRACK TO HEAR THE EFFECT",theme.secondary,Font::Small,430);
+   label(1,24,150,"PADS: VOWELS     PRESSURE: DRIVE",theme.secondary,Font::Small,430);
+   label(1,24,178,"K4: DRY / WET",theme.teal,Font::Small,430);
    return;
   }
-  const char* target=animal?kChimeraSpecies[chimera_model(t.chimera)-3]:perf.vowel_voice()?"CHIMERA":"TALK";
-  label(0,24,84,target,theme.text,Font::Bold,430);
-  label(0,24,111,"X",theme.accent,Font::Small,20);
-  label(0,48,110,perf.knob_label(0),theme.text,Font::Body,178);
-  label(0,245,111,"Y",theme.accent,Font::Small,20);
-  label(0,269,110,perf.knob_label(1),theme.text,Font::Body,175);
-  label(0,24,143,"PAD PRESSURE",theme.secondary,Font::Small,130);
-  progress(0,156,146,279,5,perf.knob_normalized(2),theme.teal);
-  label(0,24,179,"REC + PLAY: WRITE STEP LOCKS",theme.secondary,Font::Small,430);
-  auto px=[&](float x,float y){return int(100+(animal?0:-21*y)+x*(animal?242:224+57*y));};
-  auto py=[](float y){return int(177-66*y);};
-  for(unsigned i=0;i<4;++i){
-   const float v=float(i)/3;
-   line(1,px(0,v),py(v),px(1,v),py(v),theme.border,1);
-   line(1,px(v,0),py(0),px(v,1),py(1),theme.border,1);
+  const unsigned model=voice?chimera_model(t.chimera):0,slot=perf.vocoder_slot();
+  const auto& frame=perf.visual();
+  const auto* fx=frame.track_insert[perf.selected_track()]+4*slot;
+  const bool follow=!voice && perf.visual_fresh() && frame.pattern[perf.selected_track()]==p.active_pattern &&
+    (frame.talk_follow&(1u<<perf.selected_track())) && fx[0]==kTalkFx;
+  const char* target=animal?kChimeraSpecies[model-3]:voice?kChimeraBodies[model]:slot?"TALK / INSERT 2":"TALK / INSERT 1";
+  label(0,24,83,target,theme.text,Font::Bold,263);
+  aligned_band(0,286,84,168,15,voice?"CHIMERA":follow?"CHIMERA FOLLOW":"TRACK FX",theme.teal,Font::Small,ui::TextAlign::Right);
+  for(unsigned i=0;i<(voice?3u:4u);++i){
+   const int y=109+int(i)*19;
+   char key[]={'K',char('1'+i),0};
+   label(0,24,y,key,theme.secondary,Font::Small,26);
+   label(0,54,y,perf.knob_label(i),theme.text,Font::Small,140);
+   progress(0,198,y+4,171,4,perf.knob_normalized(i),i<2?theme.accent:theme.teal);
+   auto value=formatted_knob(p,perf,i);
+   aligned_band(0,374,y-2,80,15,value.text,theme.text,Font::Small,ui::TextAlign::Right);
   }
-  for(unsigned row=0;row<4;++row)for(unsigned col=0;col<4;++col){
-   const float v=float(row)/3;
-   rounded(1,px(float(col)/3,v)-2,py(v)-2,5,5,2,theme.secondary);
-  }
-  if(!animal){
-   label(1,57,97,"U",theme.text,Font::Bold,24);label(1,372,97,"I",theme.text,Font::Bold,24);
-   label(1,77,180,"O",theme.text,Font::Bold,24);label(1,335,180,"A",theme.text,Font::Bold,24);
-   label(1,357,138,"E",theme.secondary,Font::Small,24);
-  }
-  const float x=perf.knob_normalized(0),y=perf.knob_normalized(1);
-  rounded(1,px(x,y)-5,py(y)-5,11,11,5,theme.teal);
-  rounded(1,px(x,y)-2,py(y)-2,5,5,2,theme.text);
+  const bool dry=!voice && perf.knob_normalized(3)==0;
+  label(0,24,191,dry?"K4: RAISE MIX TO HEAR TALK":follow?"XY FOLLOWS THE SOUNDING VOICE":"REC + PLAY: WRITE X, Y AND PRESSURE",dry?theme.warn:theme.secondary,Font::Small,430);
+  vowel_map(1,follow?fx[1]:perf.knob_normalized(0),follow?fx[2]:perf.knob_normalized(1),animal,76,314);
   return;
  }
  if(perf.vocoder_page()){

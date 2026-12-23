@@ -10,7 +10,7 @@ enum PerformPage:uint8_t {PerformMorph,PerformMacros,PerformGesture,PerformMutat
 constexpr unsigned live_fx_pad_effect(unsigned pad,bool bank_b){
  return pad>=2 && pad<=(bank_b?3u:12u)?(bank_b?pad+10:pad-1):0;
 }
-enum class PerformAction:uint8_t {None,PageMorph,PageMacros,StoreA,StoreB,ResetLive,ControlAll,LiveFx,Undo,Redo,FxQuantize,FxTail,FxBank,GotoMutation,GotoGesture,MutationGenerate,MutationFreeze,MutationCommit,MutationRevert,Back,PagePrev,PageNext,CaptureRetro,GestureRecord,GesturePlay,GestureClear,Dice,Tools,Vocoder,Recording,FxMap,Module,Looper,ModuleConfirm,Insert1,Insert2,RecordBus,RecordInput,RecordCapture,RecordResample,RecordMode,RecordMonitor,RecordBars,MapTrack,MapGroup,MapMain,MapLive,MapPreset,Vowel,SelectVowel,StoreMix,RecallMix};
+enum class PerformAction:uint8_t {None,PageMorph,PageMacros,StoreA,StoreB,ResetLive,ControlAll,LiveFx,Undo,Redo,FxQuantize,FxTail,FxBank,GotoMutation,GotoGesture,MutationGenerate,MutationFreeze,MutationCommit,MutationRevert,Back,PagePrev,PageNext,CaptureRetro,GestureRecord,GesturePlay,GestureClear,Dice,Tools,Vocoder,Recording,FxMap,Module,Looper,ModuleConfirm,Insert1,Insert2,RecordBus,RecordInput,RecordCapture,RecordResample,RecordMode,RecordMonitor,RecordBars,MapTrack,MapGroup,MapMain,MapLive,MapPreset,Vowel,SelectVowel,StoreMix,RecallMix,BypassTalk};
 constexpr ui::TopWork top_work(PerformAction a){switch(a){case PerformAction::None:return ui::TopWork::Empty;case PerformAction::SelectVowel:case PerformAction::PageMorph:case PerformAction::PageMacros:case PerformAction::GotoGesture:case PerformAction::GotoMutation:case PerformAction::FxQuantize:case PerformAction::FxTail:return ui::TopWork::Selection;case PerformAction::Vowel:case PerformAction::Back:case PerformAction::LiveFx:case PerformAction::Tools:case PerformAction::Vocoder:case PerformAction::Recording:case PerformAction::FxMap:case PerformAction::Module:case PerformAction::MapGroup:case PerformAction::MapMain:case PerformAction::MapLive:case PerformAction::MapPreset:return ui::TopWork::Exit;case PerformAction::MapTrack:case PerformAction::Looper:case PerformAction::RecordMode:case PerformAction::RecordMonitor:case PerformAction::RecordBars:return ui::TopWork::Selection;default:return ui::TopWork::Execute;}}
 constexpr uint8_t icon_for(PerformAction action){switch(action){case PerformAction::StoreA:return ui::icons::Store;case PerformAction::StoreB:return ui::icons::Store;case PerformAction::Undo:return ui::icons::Undo;case PerformAction::Redo:return ui::icons::Redo;case PerformAction::Back:return ui::icons::Back;case PerformAction::PagePrev:return ui::icons::Back;case PerformAction::PageNext:return ui::icons::Forward;case PerformAction::CaptureRetro:return ui::icons::Record;case PerformAction::GestureRecord:return ui::icons::Record;case PerformAction::GesturePlay:return ui::icons::Play;case PerformAction::GestureClear:return ui::icons::Erase;default:return ui::icons::None;}}
 
@@ -20,6 +20,7 @@ struct PerformContext {
  bool mutation_frozen=false,gesture_recording=false,gesture_playing=false,control_all=false;
  bool can_undo=false,can_redo=false,module=false;
  RecordingContext record{};unsigned group=8;bool mix_stored=false;
+ bool chimera=false,voice_target=false;unsigned talk_slot=2;
 };
 inline PerformControl perform_button_control(unsigned index,const PerformContext& c){
  using A=PerformAction;
@@ -34,8 +35,10 @@ inline PerformControl perform_button_control(unsigned index,const PerformContext
   return {};
  }
  if(c.page==PerformVowel){
-  if(index==4)return {"TALK INSERT 1",A::Insert1,true};
-  if(index==5)return {"TALK INSERT 2",A::Insert2,true};
+  if(index==3 && c.chimera)return {"CHIMERA",A::SelectVowel,true,0,1,1,c.voice_target};
+  if(index==4)return {"TALK 1",A::Insert1,true,0,1,1,c.talk_slot==0};
+  if(index==5)return {"TALK 2",A::Insert2,true,0,1,1,c.talk_slot==1};
+  if(index==6 && c.talk_slot<2)return {"BYPASS",A::BypassTalk,true};
   if(index==7)return {"BACK",A::Back,true};
   return {};
  }

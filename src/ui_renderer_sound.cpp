@@ -15,6 +15,12 @@ auto UiRenderer::synth_signal(const ProjectState& p,ConstTrackView t,const Perfo
   const auto* details=synth_detail_bank(t.instrument,view);
   const char* page=details?details->name:articulation?(view==2?"ARTICULATION 1/2":"ARTICULATION 2/2"):view<4?perf.soft_label(view):"";
   scrolling_label(0,24,82,track_display_name(t),theme.text,Font::Body,242);
+  KnobValue mode;
+  if(t.instrument==Instrument::Chimera && view==0){
+   mode.append(kChimeraPrograms[bounded(int(t.chimera.values[ChimeraProgram-kChimeraMacroCount]),0,int(ChimeraBestiary))]);
+   mode.append("/ TOP 4: VOICE");
+   page=mode.text;
+  }
   aligned_band(0,270,80,184,16,page,theme.secondary,Font::Small,ui::TextAlign::Right);
   line(0,24,98,454,98,theme.border);
 
@@ -68,8 +74,21 @@ auto UiRenderer::synth_signal(const ProjectState& p,ConstTrackView t,const Perfo
     d && d->interpolation==Interpolation::Discrete?unsigned(d->maximum-d->minimum+1):0u,true,selected});
   }
   if(details)advice("TOP 4: NEXT DETAIL PAGE");
-  if(articulation)advice(view==2?"TOP 3: ARTICULATION 2/2":"TOP 3: PAGE 1/2   SHIFT+K5: SCENE SPEAK   SHIFT+K6: TALK OUT");
-  if(t.instrument==Instrument::Chimera && view==3)advice("K7: MODE   K8: BESTIARY SPECIES   SHIFT+K8: VOICE MODE");
+  if(t.instrument==Instrument::Chimera){
+   const auto program=unsigned(t.chimera.values[ChimeraProgram-kChimeraMacroCount]);
+   const bool animal=program==ChimeraBestiary;
+   if(view==0){
+    switch(program){
+     case ChimeraBestiary:advice("TOP 4 > K8: SPECIES   K5: PRESSURE");break;
+     case ChimeraBeatbox:advice("C4: KICK   C#4: SNARE   D4: CLOSED   D#4: OPEN");break;
+     case ChimeraSpeak:case ChimeraSing:advice("LOAD IPA: FILE > ASSETS > SPEECH");break;
+     default:advice("TOP 4 > K1: BODY   K7: MODE   K8: SPECIES");break;
+    }
+   }
+   if(view==3)advice(animal?"K8: SPECIES   SHIFT+K8: VOICE MODE":"K1: BODY   K7: MODE   SHIFT+K8: VOICE MODE");
+   if(articulation)advice(animal?(view==2?"HUMAN SETTINGS ONLY   TOP 3: PAGE 2/2":"K1-K6: HUMAN ONLY   K7: UNISON"):
+    view==2?"TOP 3: ARTICULATION 2/2":"SHIFT+K5: SCENE SPEAK   SHIFT+K6: TALK OUT");
+  }
  }
 auto UiRenderer::synth(ConstTrackView t,const Performance& perf) -> void{
 

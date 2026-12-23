@@ -273,7 +273,9 @@ auto Performance::effects_controls()const -> EffectsContext{return {shifted(),fx
 auto Performance::perform_controls()const -> PerformContext{
  return {shifted(),performance_page_,performance_fx_quantize_,performance_fx_tail_,performance_fx_bank_!=0,
   track_const(selected_).mutation.frozen,gesture_recording_,gesture_playing_,control_all_,
-  history_cursor_>0,history_cursor_<history_size_,multitimbral(),recording_controls(),selected_group(),mix_stored_};
+  history_cursor_>0,history_cursor_<history_size_,multitimbral(),recording_controls(),selected_group(),mix_stored_,
+  track_const(selected_).instrument==Instrument::Chimera,vowel_page() && vowel_voice(),
+  vowel_page() && !vowel_voice() && vocoder_ready()?unsigned(vocoder_slot_):2u};
 }
 auto Performance::layer_use(bool remove) -> bool{if(track_const(selected_).instrument!=Instrument::Layer)return false;Command after{CommandType::ApplySound,selected_,0,0},before=after;snapshot_sound(before.sound(),track_const(selected_));after.sound()=before.sound();auto& layer=after.sound().layer;unsigned at=layer_cursor_<layer.count?layer_cursor_:layer.count;
   if(remove){if(at>=layer.count)return false;for(unsigned i=at+1;i<layer.count;++i)layer.parts[i-1]=layer.parts[i];if(layer.count)--layer.count;}

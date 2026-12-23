@@ -110,7 +110,12 @@ auto Performance::enter_audio_surface(PerformPage page) -> bool{
 auto Performance::select_vowel_target() -> void{
  const auto state=track_const(selected_);
  vowel_voice_=state.instrument==Instrument::Chimera;
- vocoder_slot_=state.insert_fx[0]!=kTalkFx && state.insert_fx[4]==kTalkFx?1:0;
+ // Prefer an audible TALK slot over a bypassed or fully dry one.
+ auto score=[&](unsigned s){
+  if(state.insert_fx[4*s]!=kTalkFx)return 0;
+  return (state.insert_disabled&(1u<<s))?1:state.insert_fx[4*s+3]>0?3:2;
+ };
+ vocoder_slot_=score(1)>score(0)?1:0;
 }
 auto Performance::vocoder_ready()const -> bool{
  const auto track=track_const(selected_);
@@ -121,8 +126,15 @@ auto Performance::use_vocoder(unsigned slot,bool confirmed) -> bool{
  if(slot>=2)return false;
  const unsigned type=vowel_page()?kTalkFx:19u;
  const bool installed=unsigned(track.insert_fx[base])==type;
- vocoder_slot_=uint8_t(slot);
- if(vocoder_ready() && track.insert_fx[base+3]>0){dirty_=true;return true;}
+ // Publish the new target only after a successful edit. In particular,
+ // cancelling a TALK conflict must keep the previous pad destination.
+ auto select=[&](){
+  vocoder_slot_=uint8_t(slot);
+  if(vowel_page())vowel_voice_=false;
+  dirty_=true;
+  return true;
+ };
+ if(installed && !(track.insert_disabled&(1u<<slot)) && track.insert_fx[base+3]>0)return select();
  if(engine_.command_space()<(installed?(track.insert_fx[base+3]>0?1u:2u):5u))return false;
  if(type==kTalkFx && !confirmed){
   const unsigned owner=talk_edit_owner(94+base,type,true);
@@ -132,7 +144,7 @@ auto Performance::use_vocoder(unsigned slot,bool confirmed) -> bool{
  bool ok=installed || (apply_parameter(94+base,type) && apply_parameter(95+base,vowel_page()?.5f:1.f) && apply_parameter(96+base,vowel_page()?.5f:0.f));
  if(ok && (!installed || track.insert_fx[base+3]<=0))ok=apply_parameter(97+base,1);
  if(ok && (track.insert_disabled&(1u<<slot)))ok=apply_parameter(102+slot,1);
- return group.finish(ok);
+ return group.finish(ok) && select();
 }
 auto Performance::open_vocoder() -> bool{
  set_performance_page(PerformVocoder);
@@ -362,7 +374,10 @@ auto Performance::page_top_key(unsigned index) -> bool{NavigationScope navigatio
    case PerformAction::Module:set_performance_page(PerformModule);return true;
    case PerformAction::ModuleConfirm:return perform_button_control(index,perform_controls()).enabled && set_multitimbral(!multitimbral());
    case PerformAction::Looper:return enter_audio_surface(PerformLooper);
-   case PerformAction::Insert1:case PerformAction::Insert2:{bool ok=use_vocoder(index==5);if(ok && vowel_page())vowel_voice_=false;return ok;}
+   case PerformAction::Insert1:case PerformAction::Insert2:return use_vocoder(index==5);
+   case PerformAction::BypassTalk:
+    if(!vowel_page() || vowel_voice() || !vocoder_ready() || !set_parameter(102+vocoder_slot_,0))return false;
+    select_vowel_target();return true;
 
    case PerformAction::RecordMonitor:return toggle_record_monitor();
    case PerformAction::RecordMode:if(recording_configuration_locked(recording_controls()))return false;record_quantized_=!record_quantized_;dirty_=true;return true;

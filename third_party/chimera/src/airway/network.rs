@@ -286,6 +286,7 @@ pub struct AirwayNetwork {
     series_load: Vec<SeriesLoad>,
     stationary: Vec<bool>,
     pressure_gain: Vec<f64>,
+    pressure_end: Vec<usize>,
     half_l: Vec<f64>,
     half_r: Vec<f64>,
     sqrt_a: Vec<f64>,
@@ -407,6 +408,7 @@ impl AirwayNetwork {
             series_load: Vec::new(),
             stationary: Vec::new(),
             pressure_gain: Vec::new(),
+            pressure_end: Vec::new(),
             half_l: Vec::new(),
             half_r: Vec::new(),
             sqrt_a: Vec::new(),
@@ -549,6 +551,7 @@ impl AirwayNetwork {
         self.series_load = vec![SeriesLoad::default(); b];
         self.stationary = vec![false; b];
         self.pressure_gain = zf(n);
+        self.pressure_end = vec![0; n];
         self.half_l = zf(n);
         self.half_r = zf(n);
         self.sqrt_a = zf(n);
@@ -958,8 +961,20 @@ impl AirwayNetwork {
                 self.vol[k] = v;
                 self.pressure_gain[k] = t / (v / RHO_C2);
             }
+            if first {
+                // Batch only open, stationary interior cells. A sealed neighbour
+                // reads pressure in node order, so do not move a run past it.
+                let mut end = n;
+                for k in (0..n).rev() {
+                    if self.fixed[k] || self.node_moves[k] || self.is_junction[k] || self.rad_of[k] >= 0
+                        || area[k] < self.closed_area || amin[k] < self.closed_area {
+                        end = k;
+                    }
+                    self.pressure_end[k] = end;
+                }
+            }
             self.inv_lsum.fill(0.0);
-            self.flow_sum.copy_from_slice(&self.ext_flow);
+            core::mem::swap(&mut self.flow_sum, &mut self.ext_flow);
             self.ext_flow.fill(0.0);
         }
         if vol_on {
@@ -1165,7 +1180,21 @@ impl AirwayNetwork {
         let t2 = t * t;
         let mut rad_total = wall_rad_sum;
         let cl = self.closed_area;
-        for k in 0..n {
+        let mut cursor = 0;
+        while cursor < n {
+            let k = cursor;
+            let end = self.pressure_end[k];
+            if end > k {
+                let pressure = &mut self.p[k..end];
+                let flow = &self.flow_sum[k..end];
+                let gain = &self.pressure_gain[k..end];
+                for i in 0..pressure.len() {
+                    pressure[i] += gain[i] * flow[i];
+                }
+                cursor = end;
+                continue;
+            }
+            cursor += 1;
             if self.fixed[k] {
                 continue;
             }

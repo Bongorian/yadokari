@@ -20,6 +20,16 @@ class TalkShape {
  float x_=-1,y_=-1;
  unsigned phase_=0;
 public:
+ // A read-only snapshot for the UI. Keep the pressure wave and all
+ // smoothing state on the audio thread.
+ static void areas(float x,float y,float (&result)[sections]){
+  const float front_mid=1-__builtin_fabsf(2*y-1);
+  for(unsigned i=0;i<sections;++i){
+   float back=area[0][i]+y*(area[2][i]-area[0][i]);
+   float front=(y<.5f?area[1][i]:area[3][i])*(1-front_mid)+area[4][i]*front_mid;
+   result[i]=back+x*(front-back);
+  }
+ }
  void update(float x,float y,float* reflection,unsigned stride){
   if(!phase_){
    if(x_<0){x_=x;y_=y;}
@@ -27,15 +37,10 @@ public:
    if(update){
     x_=__builtin_fabsf(x-x_)<.0001f?x:x_+.25f*(x-x_);
     y_=__builtin_fabsf(y-y_)<.0001f?y:y_+.25f*(y-y_);
-    const float front_mid=1-__builtin_fabsf(2*y_-1);
-    float previous=0;
-    for(unsigned i=0;i<sections;++i){
-     float back=area[0][i]+y_*(area[2][i]-area[0][i]);
-     float front=(y_<.5f?area[1][i]:area[3][i])*(1-front_mid)+area[4][i]*front_mid;
-     float next=back+x_*(front-back);
-     if(i)reflection[(i-1)*stride]=(previous-next)/(previous+next);
-     previous=next;
-    }
+    float a[sections];
+    areas(x_,y_,a);
+    for(unsigned i=1;i<sections;++i)
+     reflection[(i-1)*stride]=(a[i-1]-a[i])/(a[i-1]+a[i]);
     initialized_=true;
    }
   }

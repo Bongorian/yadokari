@@ -76,6 +76,8 @@ class UiRenderer:public ui::Widgets {
  void layer_picture(ConstTrackView t,const Performance& perf);
  void sample_picture(ConstTrackView t,const Performance& perf);
  void chimera_picture(const Performance& perf);
+ void talk_picture(unsigned side,float x,float y,float wet,bool bypass,bool following);
+ void vowel_map(unsigned side,float x,float y,bool animal,int left,int width);
  void source_visual(ConstTrackView t,const Performance& perf){if(t.instrument==Instrument::Sampler)sample_picture(t,perf);else ui::InstrumentVisualizer::draw(*this,t,perf);}
  void synth(ConstTrackView t,const Performance& perf);
  void draw_visual(unsigned side,const VisualDeclaration& declaration,const VisualData& data,const Performance& perf,uint64_t token,int x=24,int y=82,int w=430,int h=118);

@@ -83,6 +83,41 @@ static void pi4_model_admission(){
  assert(!engine->active_tracts() && !engine->poly_note_count(2));
  hardware::set_active_profile(original);
 }
+static void talk_editor(){
+ auto song=std::make_unique<ProjectState>();make_empty_project(*song);
+ auto& t=song->tracks[0];t.instrument=Instrument::Chimera;
+ t.insert_fx[0]=t.insert_fx[4]=kTalkFx;
+ t.insert_fx[3]=1;t.insert_fx[7]=.7f;t.insert_disabled=1;
+ auto engine=std::make_unique<Engine>();assert(engine->stage_project(*song));
+ AudioVisualFrame visual{};render(*engine,48,visual);
+ auto ui=std::make_unique<Performance>(*engine,*song);
+ ui->set_mode(UiMode::Perform);assert(ui->open_vocoder() && ui->soft_key(6));
+ assert(ui->vowel_voice() && ui->soft_selected(3) && !ui->vowel_target(3));
+ assert(ui->soft_key(5) && !ui->vowel_voice() && ui->soft_selected(5));
+ assert(ui->vowel_target(3)==101 && !std::strcmp(ui->knob_label(3),"TALK MIX"));
+ assert(ui->knob(3,-5000) && std::fabs(t.insert_fx[7]-.6f)<.0001f && t.insert_fx[3]==1);
+ assert(ui->soft_key(3) && ui->vowel_voice() && !ui->soft_selected(5) && t.insert_disabled==1);
+ assert(ui->soft_key(5) && ui->soft_key(6) && t.insert_disabled==3 && ui->vowel_voice());
+ assert(ui->soft_key(5) && t.insert_disabled==1 && std::fabs(t.insert_fx[7]-.6f)<.0001f);
+ assert(ui->select_track(1));
+ assert(!ui->vowel_ready() && !ui->knob(3,-1000) && !*ui->knob_label(3));
+ auto& other=song->tracks[1];other.instrument=Instrument::DrumKit;
+ other.insert_fx[0]=other.insert_fx[4]=kTalkFx;other.insert_disabled=1;
+ other.insert_fx[3]=other.insert_fx[7]=1;
+ ui->select_vowel_target();
+ assert(ui->vowel_ready() && ui->vocoder_slot()==1 && ui->soft_selected(5));
+ assert(ui->soft_key(4) && ui->soft_selected(4) && ui->vowel_target(3)==97);
+ assert(ui->knob(3,-1000) && std::fabs(other.insert_fx[3]-.98f)<.0001f);
+ // The 16 sections drawn on the screen must produce the same scattering
+ // coefficients as the DSP, including the interpolated front vowel.
+ for(float y:{0.f,.25f,.5f,1.f}){
+  float a[16],r[16];TalkShape shape;
+  TalkShape::areas(.8f,y,a);shape.update(.8f,y,r,1);
+  for(unsigned i=1;i<16;++i){
+   assert(a[i]>0 && std::fabs(r[i-1]-(a[i-1]-a[i])/(a[i-1]+a[i]))<1e-6f);
+  }
+ }
+}
 static void talking_kit(){
  auto song=std::make_unique<ProjectState>();make_empty_project(*song);
  auto kit=track_at(*song,0,0);kit.instrument=Instrument::DrumKit;kit.length=4;
@@ -190,7 +225,9 @@ static void manual_talk_guard(){
  ui->set_mode(UiMode::Perform);ui->set_shift(true);assert(ui->soft_key(7));ui->set_shift(false);
  assert(ui->soft_key(3) && ui->vowel_page());assert(ui->select_track(1));
  note(*engine,0,60,true);pump();
+ const unsigned old_slot=ui->vocoder_slot();
  assert(ui->use_vocoder(1) && ui->erase_confirmation() && ui->modal_cancel());
+ assert(ui->vocoder_slot()==old_slot);
  assert(carrier.insert_fx[4]==0 && carrier.insert_fx[5]==.17f && carrier.insert_disabled==2);
  assert(ui->use_vocoder(1) && ui->erase_confirmation() && ui->modal_accept());pump();
  assert(carrier.insert_fx[4]==kTalkFx && carrier.insert_fx[5]==.5f && carrier.insert_fx[6]==.5f &&
@@ -292,7 +329,7 @@ static void wave_two(){
  std::puts("Wave 2: physical vowel controls and locks, calibrated tract admission, follow, scene speech and duck release passed");
 }
 int main(){
- pi4_model_admission();talking_kit();wave_two();
+ pi4_model_admission();talk_editor();talking_kit();wave_two();
  hardware::set_active_profile(hardware::decode((1u<<23)|(0x17u<<4)));
  denied_preview_pcm();manual_talk_guard();mixed_admission();
  auto project=std::make_unique<ProjectState>();

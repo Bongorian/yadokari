@@ -81,6 +81,7 @@ void Engine::publish_visual_sample(uint64_t clock_period) {
       frame.stereo = stereo_energy_;
       stereo_energy_ = {};
       frame.chimera = {};
+      frame.talk_follow = 0;
       frame.preview_ticket = preview_ticket_;
       frame.preview_position = preview_.normalized_position();
       frame.preview_active = preview_.active();
@@ -225,6 +226,17 @@ void Engine::publish_visual_sample(uint64_t clock_period) {
       }
       for (unsigned i = 0; i < 8; ++i) {
         frame.track_insert[t][i] = r.insert[i / 4].idle() ? r.insert_target[i] : r.insert_current[i];
+      }
+      // Publish the same XY target as the track insert, including a
+      // routed human voice. Leave the stored knobs and locks untouched.
+      if (talk_following(t)) {
+        auto* fx = frame.track_insert[t];
+        for (unsigned slot = 0; slot < 8; slot += 4) {
+          if (fx[slot] != kTalkFx) continue;
+          frame.talk_follow |= uint16_t(1u << t);
+          fx[slot + 1] = talk_pose_[t].xy[0];
+          fx[slot + 2] = talk_pose_[t].xy[1];
+        }
       }
       frame.reverb_send[t] = r.current[kReverbSmoother];
       for (unsigned n = 0; n < 6; ++n) {
