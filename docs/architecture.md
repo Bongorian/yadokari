@@ -621,10 +621,11 @@ contacts, envelopes and score on the original timeline. At each acoustic control
 boundary it identifies sections with changing areas or lengths. Stationary
 sections reuse their half-section coefficients, series-branch impedance
 and pressure gains. Independent wall velocities update in contiguous arrays
-before radiation is accumulated in section order. On AArch64, pairs of
-adjacent stationary open branches use two double-precision NEON lanes.
-Pairs without kinetic losses skip the quadratic solve. Flow updates
-retain scalar ordering at the shared section.
+before radiation is accumulated in section order. Each ramp groups adjacent
+stationary branches into runs that stop at junctions. Pressure and
+momentum are solved with the directional loss of each branch. AArch64
+uses double-precision NEON for the interior flow updates, adding
+incoming flow before subtracting outgoing flow at each node.
 Flow, momentum, moving boundaries, radiation and pressure continue at the
 original internal sample rate. Independent raw
 geometry targets permit reuse of an unchanged posture while area slew and
