@@ -229,7 +229,7 @@ void Engine::publish_visual_sample(uint64_t clock_period) {
       }
       // Publish the same XY target as the track insert, including a
       // routed human voice. Leave the stored knobs and locks untouched.
-      if (talk_following(t)) {
+      if (talk_pose_[t].until > sample_count_) {
         auto* fx = frame.track_insert[t];
         for (unsigned slot = 0; slot < 8; slot += 4) {
           if (fx[slot] != kTalkFx) continue;
