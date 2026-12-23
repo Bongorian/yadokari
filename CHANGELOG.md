@@ -4,6 +4,16 @@ YADOKARI's public releases start here. Versions use the packed
 semver numbering described in the release notes
 (0.9.0 → 900, 1.0.0 → 10000, monotonic).
 
+## 1.6.0
+
+Firmware version code **10600**.
+
+- Live pad hits take priority. USB audio buffering follows the workload, and the calibration guide shows measured strikes and aftertouch. Resource indicators explain voice limits.
+- RESONATOR batches prepared chords. TEXTURE prepares pitch conversion before the beat. The LCD scheduler leaves room for simultaneous TEXTURE attacks while keeping the 30 Hz release clock.
+- Drum voices and insert effects reuse static setup. Large arrangements prime playback before PLAY, and the recording queue absorbs longer card stalls.
+- Streaming protects loop restarts during recording space reservation. Audio diagnostics include startup read misses, per-workload buffer headroom, USB onset timing and display continuity. See [performance limits](docs/known-limitations.md#performance-ceiling).
+- Songs, kits and presets remain in the MGXC13 family.
+
 ## 1.5.0
 
 Firmware version code **10500**.
