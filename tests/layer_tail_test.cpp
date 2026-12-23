@@ -1,5 +1,6 @@
 // Construct exact pool occupancy to exercise admission and slot retirement.
 #include "engine.h"
+#include "performance.h"
 #include <cassert>
 #include <cstdio>
 #include <memory>
@@ -105,6 +106,18 @@ static void wave_tail_priority(){
  play(65);
  assert(engine->poly_note_count(0)==4 && first.voice.note==65 && !first.voice.released);
  assert(engine->poly_owner_masks_valid());
+ auto ui=std::make_unique<Performance>(*engine,*project);
+ auto poll=[&](unsigned count){
+  for(unsigned i=0;i<count;++i){engine->render(pcm,128);ui->poll();}
+ };
+ poll(32);
+ assert(ui->visual().voice_notice.issue==VoiceIssue::WaveTrack);
+ assert(ui->pad_feedback(0)==ui::LedState::Warning && ui->pad_feedback(1)!=ui::LedState::Warning);
+ ui->set_mode(UiMode::Step);
+ assert(ui->pad_feedback(0)!=ui::LedState::Warning);
+ ui->set_mode(UiMode::Pad);
+ poll(600);
+ assert(ui->visual().voice_notice.issue==VoiceIssue::None && ui->pad_feedback(0)!=ui::LedState::Warning);
  Engine::Declick d;d.add(1,-1);
  float previous=1;
  for(unsigned i=0;i<64;++i){

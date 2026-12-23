@@ -165,6 +165,24 @@ def check(kind, raw):
                                native_active=stats[i][3].bit_count(), native_refused=stats[i][4].bit_count())
         review.extend(f"case {i} {issue}" for issue in results[-1]["review"])
     report = dict(kind=kind, windows=results, failures=failures, review=review)
+    if kind == "peak" and "DSP pad onset" in raw:
+        rows = numbers(r"DSP pad onset index (\d+) target (\d+) usb-us (\d+)", raw)
+        require([r[0] for r in rows] == list(range(24)), "incomplete pad onset capture")
+        groups = []
+        for offset, target in ((0, 96), (12, 84)):
+            batch = rows[offset:offset + 12]
+            if any(not us for _, _, us in batch):
+                failures.append(f"pad onset missing at target {target}")
+            if any(actual != target for _, actual, _ in batch):
+                review.append(f"pad onset target {target} unavailable")
+            times = sorted(us for _, actual, us in batch if actual == target and us)
+            group = dict(target=target, samples=len(times))
+            if times:
+                mid = len(times) // 2
+                group.update(median_us=(times[(len(times) - 1) // 2] + times[mid]) / 2,
+                             min_us=times[0], max_us=times[-1])
+            groups.append(group)
+        report["pad_to_usb"] = groups
     if kind == "fx":
         report["debt_us"] = debt
     return report

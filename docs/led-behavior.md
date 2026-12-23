@@ -43,6 +43,8 @@ The [controller profile](../src/mk3_led_transport.h) supports three brightness s
 ## Lighting timing and priority
 
 - Editing, file selection and Mute operations do not overlay note-on display; they show the selection/Mute state after the change.
+- A temporary amber warning identifies the affected track when the pads play or select tracks. Record, arm and finalization keep their indication. The warning never maps a track number to a key, slice or sequencer step.
+- In SETTINGS → PAD, pads 1–7 select pages. Pads 9–16 provide silent velocity tests and light up while held.
 - A pad whose performance input was accepted shows motion only while held. Full shows even a short tap for 120 ms from acceptance; Reduced/Off clear on release. Note Off itself is not delayed. Held display is not carried over to File pages or other pages.
 - Automatic note notifications go to track pads for at most 120 ms, in Full only. Individual Kit pads, slices or files are never fabricated from a track notification.
 - STEP shows motion on the current cell only, returns to the previous state at the next position, and clears the playback display at STOP. Clip/Scene also show motion only while running; the reservation stage is warn.

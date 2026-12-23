@@ -149,6 +149,29 @@ SHIFT + PAGE RIGHTを押しながら4-Dを押すと、全20ページが左右の
 
 ![Page Map](manual/page-map.png)
 
+#### 20画面のパッド早見表
+
+左画面の下段にある `PADS` が現在の操作です。鍵盤固定やMUTE／SOLOで役割が変わると表示も切り替わります。
+
+| 画面 | パッドでできること |
+|---|---|
+| PAD・SYNTH・FX | Trackを演奏。PADとFXのKit編集では各打楽器を演奏 |
+| KEYBOARD・CHORDS | 単音・和音を演奏。STEPの和音編集中は構成音を変更 |
+| STEP・GENERATE | ステップの入力、パルス数やセルの選択 |
+| CLIP・SCENE | 起動。SELECT併用でPattern選択・Scene保存、SHIFT併用で停止・Chain追加 |
+| SONG・MIXER | Songの区間ごとの対象設定、Trackミュート |
+| SAMPLER・PRESETS | スライスやKitを演奏、プレビュー中の音色を試奏 |
+| PROJECT・FILES | 素材またはファイルを選択 |
+| ROUTING・MODULATION | Track、ステップ、セル、割り当て先や音階を選択 |
+| PERFORM | 演奏効果、モーフ、対象Track、鍵盤などをページに応じて操作 |
+| SETTINGS・DIAGNOSTICS | 設定ページの選択と打鍵テスト。診断画面では通常の打鍵は無効 |
+
+#### 鳴らない音を切り分ける
+
+発音枠が足りないと、画面にTrack番号と対処法が約1.5秒表示されます。Trackを弾くか選択する配置では該当パッドも橙色になります。WAVE LIMITならまずUNISONを下げます。CHIMERAではTALKとUNISONの組み合わせを確認します。
+
+**MIXER → SIGNAL** の `NATIVE` はRESONATOR／TEXTUREで処理枠を確保したTrack数、`LIMIT` は要求が通らなかったTrack数です。`HELD` は変更前の音で続行し、両方の数に含まれます。`FULL` は処理枠を確保できていません。繰り返すフレーズにはTop5 FREEZE、鍵盤を弾き続けたいときは対応音源でTop6 TWINを使えます。
+
 ## 3. まず1小節の曲を作る
 
 ### 3-1. 新規プロジェクトとドラム
@@ -1152,6 +1175,8 @@ SLIDEは滑り込む先のstepへ付けます。同じACID BASS、POLY SAWまた
 ![DISPLAY：ソフトウェア画素強度とpixel order。](manual/settings-display.png)
 
 ![PAD：ベロシティカーブ。](manual/settings-pad.png)
+
+**SETTINGS → PAD** でパッド9〜16を叩くと、音を出さずに打鍵を試せます。`RAW` は打鍵時の強さ、`VEL` は現在のカーブでのベロシティ、`PRESS` は打鍵後の圧力です。指を離しても打点は残るので、同じ強さでカーブを比較できます。FIXED VELが有効ならVELは127です。
 
 ![SYSTEM：DATA空き容量。値は表示例。](manual/settings-system.png)
 

@@ -167,6 +167,19 @@ assert check("peak", dsp.replace("16383", "8191"))["review"] == ["TEXTURE admiss
 assert check("peak", dsp.replace("total-missing 0", "total-missing 1"))["failures"]
 assert check("peak", dsp.replace("min 66", "min 42", 1))["review"]
 
+onsets = "".join(f"DSP pad onset index {i} target {96 if i < 12 else 84} usb-us {1800-i}\n"
+                 for i in range(24))
+groups = check("peak", onsets + dsp)["pad_to_usb"]
+assert groups[0]["median_us"] == 1794.5 and groups[1]["median_us"] == 1782.5
+assert check("peak", onsets.replace("usb-us 1800", "usb-us 0") + dsp)["failures"]
+assert check("peak", onsets.replace("target 84", "target 96") + dsp)["review"]
+try:
+    check("peak", onsets.split("\n", 1)[1] + dsp)
+except ValueError:
+    pass
+else:
+    raise AssertionError("missing pad strike accepted")
+
 native = dict(completed=True, worker_block_frames=24, worker_budget_us=500,
               stage_sampling_interval=1, mixed_audio=True,
               raw_log="Audio case 0 start: workload\n" + "".join(

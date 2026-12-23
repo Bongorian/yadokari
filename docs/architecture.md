@@ -42,8 +42,16 @@ Core 2 also runs 192-frame [render-ahead bundles](../src/render_bundle_slot.h) f
 
 The audio owner tracks all 32 pooled voices in one bit mask and keeps a
 separate mask per track. Allocation takes the lowest free slot. If the pool
-is full, the normal stealing policy prefers released tails and protects
-composite notes. Releasing a slot retires its outstanding render bundle
+is full, the shared and general pools choose released tails first, then
+sequenced notes, then live notes. The oldest eligible voice wins within
+each class. Composite notes remain protected. A reused voice leaves a
+64-sample cubic fade, starting at the last stereo sample and ending at zero.
+A second steal on that track adds to the current fade level.
+
+WAVETABLE plans the retirement of independent released tails before
+committing a new note. A local oscillator limit only considers that track.
+A total cost limit may use tails on other tracks. A failed plan leaves all
+voices in place. Auditions and TWIN captures skip this reclamation. Releasing a slot retires its outstanding render bundle
 before another note can claim the slot. The scheduler visits eligible
 voices in round-robin order across gaps in the pool.
 
@@ -373,12 +381,21 @@ The dynamic UI computes 30Hz release slots from a monotonic clock and allows dra
 
 The USB audio worker fills a 512-frame stereo MAIN/CUE ring in 24-frame
 quanta. It starts at 192 queued frames. Every 64 quanta it reviews render
-cost and selects a target of 96, 144 or 192 frames (2, 3 or 4 ms at
-48 kHz). It waits for four quiet windows before reducing the target by
+cost and selects a target of 84, 96, 144 or 192 frames (1.75, 2, 3 or
+4 ms at 48 kHz). The 84-frame target uses the six-frame USB packet
+boundary. It requires a mean below 175 µs and exits at 205 µs. It waits for four quiet windows before reducing the target by
 one step. A render of at least 750 µs or a reserve below two blocks
 restores the full target. Shrinking the queue never drops samples.
 DSPPEAK reports the minimum, mean and maximum queued frames at the
-start of rendering. This measures one part of the path from pad to output.
+start of rendering.
+
+Before the six measurement windows, DSPPEAK sends 24 synthetic strikes
+through the PAD handler with a short resident sample. The first 12 use a
+96-frame minimum target, the next 12 allow 84. Each log row gives the
+actual target and elapsed microseconds to the first USB output callback
+containing MAIN above 0.0001 in magnitude. Zero means no onset detected.
+Compare only valid rows with the intended target. Pad scanning, incoming
+USB reports, DAC buffering and analogue output are outside this interval.
 
 Live MAIN, CUE, preview and input monitor changes use independent 2 ms
 linear ramps. The monitor has a separate gain on each destination.

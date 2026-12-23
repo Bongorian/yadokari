@@ -149,6 +149,18 @@ Hold SHIFT + PAGE RIGHT and push 4-D to see all 20 pages. Keep PAGE RIGHT held, 
 
 ![Page Map](manual/page-map.png)
 
+Read the PADS hint for the current assignment, including modifiers and
+pinned keys. If a note cannot start, check the track number and suggested
+action. Amber identifies the affected track in track play and selection
+layouts. Lower UNISON for a local WAVE LIMIT. For CHIMERA, check TALK
+and UNISON together.
+
+In **MIXER → SIGNAL**, NATIVE counts RESONATOR and TEXTURE tracks
+with a reservation. LIMIT counts tracks with a rejected request. HELD
+tracks keep their prior sound and count in both totals. FULL tracks
+have no reservation. Use Top5 FREEZE for a repeating phrase or Top6
+TWIN to keep playing a supported sound from samples.
+
 ## 3. Making your first one-bar song
 
 ### 3-1. A new project and drums
@@ -1147,6 +1159,11 @@ Saving is the normal PROJECT → SAVE / SAVE AS operation. The attributes are ke
 ![DISPLAY: software pixel intensity and pixel order. A host image from the shared renderer.](manual/settings-display.png)
 
 ![PAD: the velocity curve. A host image from the shared renderer.](manual/settings-pad.png)
+
+On **SETTINGS → PAD**, strike pads 9–16 for a silent test. RAW retains
+the initial strike. VEL shows its velocity through the current curve.
+PRESS follows pressure after the strike. Change curves to compare the
+same strike. FIXED VEL sets the output to 127.
 
 ![SYSTEM: DATA free space. The values are a host fixture.](manual/settings-system.png)
 
