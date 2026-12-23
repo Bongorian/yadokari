@@ -353,6 +353,7 @@ int main(){
   const auto c=groove::dsp_condition(i);
   groove::make_dsp_probe_project(*project,c);
   assert(groove::valid_project(*project) && project->random_seed==0x57313001);
+  if(c.kind==groove::DspCondition::Insert)assert(project->tracks[0].plaits_model==0);
   for(auto& sound:project->sounds)assert(sound.instrument==groove::Instrument::Empty);
   if(c.kind==groove::DspCondition::Leaf && c.engine==groove::Instrument::Chimera){
    assert(c.variant<7 && groove::chimera_model(project->tracks[0].chimera)==c.variant);

@@ -90,7 +90,7 @@ inline DspCondition dsp_condition(unsigned index){
 // sequencer step would.
 inline bool dsp_retrigger(Instrument i,unsigned variant=0){return i==Instrument::Acid || i==Instrument::DaisyAnalogDrums || i==Instrument::DaisySyntheticDrums || i==Instrument::Resonator || (i==Instrument::PlaitsMacro && (variant==15 || variant==18));}
 inline void dsp_set_sound(TrackSettings& state,Instrument engine,unsigned variant){
- state.instrument=engine;state.level=.12f;state.cutoff=1;state.root_note=60;state.plaits_model=uint8_t(variant);state.sample_loop=true;
+ state.instrument=engine;state.level=.12f;state.cutoff=1;state.root_note=60;state.plaits_model=engine==Instrument::PlaitsMacro?uint8_t(variant):0;state.sample_loop=true;
  if(engine==Instrument::Texture){state.texture.values[0]=float(variant/4);state.texture.values[11]=float(variant%4);state.texture.values[12]=52;state.texture.values[2]=state.texture.values[4]=state.texture.values[7]=state.texture.values[8]=state.texture.values[9]=1;}
  if(engine==Instrument::Resonator){state.resonator.values[0]=float(variant);state.resonator.values[1]=2;state.resonator.values[2]=.9995f;state.resonator.values[3]=state.resonator.values[4]=1;state.resonator.values[5]=.5f;}
  if(engine==Instrument::DaisyAnalogDrums || engine==Instrument::DaisySyntheticDrums)state.engine_parameters[0]=(float(variant)+.1f)/3;
