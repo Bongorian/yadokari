@@ -54,10 +54,10 @@ static void detach_prepared(){
 
 static void scheduled_release(){
  CMk3Display device;groove::DisplayJobSlot worker;CircleDisplay screen(static_cast<u8*>(palloc()));assert(screen.UseWorker(&worker));screen.Bind(&device);std::vector<u32> pixels(480*272,0x2277aa);unsigned next=0;auto shown=std::make_unique<Image>();
- for(unsigned frame=0;frame<2;++frame){uint64_t release=uint64_t(CTimer::ticks)+8000;unsigned packets_before=device.host.queued.size();screen.NewFrame(release);unsigned before=screen.FrameStats().complete[0];
+ for(unsigned frame=0;frame<2;++frame){uint64_t release=uint64_t(CTimer::ticks)+8000;unsigned packets_before=device.host.queued.size();screen.NewFrame(release);assert(screen.ReadyToPresent());unsigned before=screen.FrameStats().complete[0];
   for(unsigned n=0;n<79;++n){CTimer::ticks+=100;screen.Poll();for(unsigned side=0;side<2;++side){assert(screen.present(side,pixels.data(),480,272));worker.process_one();}assert(device.host.queued.size()==packets_before && screen.FrameStats().complete[0]==before && !screen.FrameComplete());}
   for(unsigned n=0;n<100 && !screen.FrameComplete();++n){CTimer::ticks+=100;assert(CTimer::ticks>=release);while(next<device.host.queued.size()){decode(*shown,device.host.wire[next]);device.host.queued[next++]->finish();}screen.Poll();for(unsigned side=0;side<2;++side){assert(screen.present(side,pixels.data(),480,272));worker.process_one();}}
-  assert(screen.FrameComplete() && screen.FrameStats().complete[0]==before+1);if(frame==1)assert(device.host.queued.size()==packets_before);
+  assert(!screen.ReadyToPresent());assert(screen.FrameComplete() && screen.FrameStats().complete[0]==before+1);if(frame==1)assert(device.host.queued.size()==packets_before);
  }
  for(unsigned side=0;side<2;++side)for(unsigned i=0;i<pixels.size();++i)assert(shown->pixels[side][i]==groove::ui::pack565(pixels[i],groove::ui::PixelOrder::RGB));
 }

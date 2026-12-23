@@ -113,7 +113,7 @@ public:
    asset.metadata.frames=512;asset.metadata.rate=48000;asset.metadata.channels=1;asset.metadata.bits=16;
    if(!engine.stage_project(*candidate_,views_)){aborted_=true;phase_=Restore;return true;}
    project=*candidate_;files.set_bindings(views_);ui.project_loaded();ui.set_mode(groove::UiMode::Pad);
-   audio->ReferenceLead(true);onset_due_=Millis()+550;
+   audio->ReferenceLead(true);onset_due_=CTimer::GetClockTicks()+550000;
    onset_count_=0;onset_down_=false;phase_=Onset;
   }
   return true;
@@ -129,20 +129,24 @@ public:
    }
    aborted_=true;if(sf_started_ && !sf_done_)storage.cancel_incremental_load();engine.dsp_profile().stop();phase_=Restore;CLogger::Get()->Write("dsp",LogWarning,"DSP suite abort: STOP or audio binding changed");}
   if(phase_==Onset){
-   if(int32_t(ms-onset_due_)<0)return;
+   const unsigned now=CTimer::GetClockTicks();
+   if(int32_t(now-onset_due_)<0)return;
    if(!onset_down_){
     onset_target_=audio->LeadTarget();
     audio->ArmOnset();
     onset_down_=ui.pad(12,0x10,3072);
     if(!onset_down_){audio->FinishOnset();audio->ReferenceLead(false);aborted_=true;phase_=Restore;}
-    onset_due_=ms+20;
+    onset_due_=now+20000;
    }else{
     const unsigned elapsed=audio->FinishOnset();
     ui.pad(12,0x20,0);onset_down_=false;
     CLogger::Get()->Write("dsp",LogNotice,"DSP pad onset index %u target %u usb-us %u",onset_count_,onset_target_,elapsed);
     ++onset_count_;
-    onset_due_=ms+37+(onset_count_%5);
-    if(onset_count_==12){audio->ReferenceLead(false);onset_due_=ms+250;}
+    // Sweep the same twelve sub-millisecond phases in both groups.
+    // Return to the event loop between deadlines. Never spin on the timer.
+    const unsigned settle=onset_count_==12?250000:38000;
+    onset_due_=now-now%1000+settle+(onset_count_%12)*1000/12;
+    if(onset_count_==12)audio->ReferenceLead(false);
     if(onset_count_==24)phase_=Prepare;
    }
    return;

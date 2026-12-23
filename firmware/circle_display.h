@@ -108,7 +108,15 @@ public:
  bool CanRedraw()const{
   return m_Device?FrameComplete():!m_Worker || !m_Worker->busy();
  }
- bool ReadyToPresent()const{return (m_Worker && m_Worker->ready()) || (CTimer::GetClockTicks64()>=m_ReleaseAt && ((m_Prepared[0].ready && !m_Pending[0].transfer) || (m_Prepared[1].ready && !m_Pending[1].transfer)));}
+ bool ReadyToPresent()const{
+  if(m_Worker && m_Worker->busy())return m_Worker->ready();
+  // Let the idle worker start the next rectangle on this task pass.
+  // Prepared packets still wait for the release clock and the previous ACK.
+  if(m_Worker && (CanPrepare(0) || CanPrepare(1)))return true;
+  return CTimer::GetClockTicks64()>=m_ReleaseAt &&
+         ((m_Prepared[0].ready && !m_Pending[0].transfer) ||
+          (m_Prepared[1].ready && !m_Pending[1].transfer));
+ }
  void Invalidate(){m_FrameGate.invalidate();++m_Epoch;for(auto& prepared:m_Prepared)prepared={};for(auto& screen:m_Valid)for(auto& valid:screen)valid=false;}
  void SetPixelOrder(groove::ui::PixelOrder order){if(order!=m_Order){m_Order=order;Invalidate();}}
  void Bind(CMk3Display* device){
@@ -136,12 +144,8 @@ public:
    rect=prepared.rect;prepared_frame=prepared.frame;m_JobId[side]=prepared.job;next_packet=prepared.next;
   }else{
    auto& pending=m_Pending[side];
-   if(!m_FrameGate.needs_scan(side) || m_Prepared[side].ready)return true;
-   if(pending.transfer){
-    if(!m_Worker || pending.detached || pending.last || pending.epoch!=m_Epoch)return true;
-    if(!m_NextPackets[side])return true;
-    next_packet=true;
-   }
+   if(!CanPrepare(side))return true;
+   next_packet=pending.transfer!=nullptr;
    if(!m_Packets[side]){m_Packets[side]=(u8*)palloc();}if(!m_Packets[side])return false;
    if(m_Worker){
     // Borrow the renderer's persistent frame until the last USB ACK.
@@ -176,6 +180,12 @@ public:
   m_Pending[side]={transfer,m_Worker?m_WorkPixels[side]:nullptr,started,m_Epoch,prepared_frame,rect.first,rect.y,rect.rows,rect.left,rect.width,rect.last,false};m_Pending[side].job=m_JobId[side];return true;
  }
 private:
+ bool CanPrepare(unsigned side)const{
+  if(!m_FrameGate.needs_scan(side) || m_Prepared[side].ready)return false;
+  const auto& pending=m_Pending[side];
+  return !pending.transfer || (m_Worker && !pending.detached && !pending.last &&
+                               pending.epoch==m_Epoch && m_NextPackets[side]);
+ }
  struct Orphan {Mk3DisplayTransfer* transfer=nullptr;u8* page=nullptr;};
  void Reap(){for(auto& o:m_Orphans)if(o.transfer && __atomic_load_n(&o.transfer->state,__ATOMIC_ACQUIRE)){Mk3DisplayRelease(o.transfer);pfree(o.page);o={};}}
  bool Quarantine(unsigned side){for(auto& o:m_Orphans)if(!o.transfer){o={m_Pending[side].transfer,m_Packets[side]};m_Pending[side]={};m_Packets[side]=nullptr;return true;}return false;}

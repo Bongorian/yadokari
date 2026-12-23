@@ -200,6 +200,7 @@ void Engine::command_apply_snapshot() {
     texture_read_bank_ = 0;
     // Balance native 48-frame calls across consecutive 24-frame callbacks.
     // Rank active processors rather than using track parity (sparse kits).
+    unsigned active_inserts = 0;
     unsigned texture_rank = 0;
     const bool spread = __builtin_popcount(staged_texture_mask_) >= 4;
     for (unsigned t = 0; t < 16; ++t) {
@@ -253,12 +254,20 @@ void Engine::command_apply_snapshot() {
       }
       strip.pattern = (audio_lane_mask_ & (1u << t)) ? 0 : project_->clips[t].pattern;
       runtime_[t].playing = project_->clips[t].playing;
+      const auto& sound = track_views_.at(strip.pattern, t);
+      if (sound.frozen_asset >= kSampleAssets) {
+        for (unsigned slot = 0; slot < 2; ++slot) {
+          if (!(project_->tracks[t].insert_disabled & (1u << slot)) && sound.insert_fx[slot * 4] > 0)
+            ++active_inserts;
+        }
+      }
       reset_track(t, true);
       for (unsigned i = 0; i < 8; ++i) {
         strip.insert_current[i] = defaults.insert_fx[i];
       }
     }
     if (audio_render_slot_) {
+      audio_render_slot_->project_inserts(active_inserts);
       audio_render_slot_->snapshot_reserve(false);
     }
     __atomic_store_n(&snapshot_pending_, 0, __ATOMIC_RELEASE);

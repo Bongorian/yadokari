@@ -22,11 +22,11 @@ static void test_snapshot_reserve(){
 }
 static void test_adaptive_lead(){
  using Slot=groove::AudioRenderSlot;
- struct Source{Slot slot; Counter counter; unsigned us=150;} src;
+ struct Source{Slot slot; Counter counter; unsigned us=150; bool playing=true;} src;
  auto produce=[](void* ctx,float* l,float* r,unsigned n){
   auto& data=*static_cast<Source*>(ctx);
   render(&data.counter,l,r,n);
-  data.slot.render_cost(data.us);
+  data.slot.render_cost(data.us,data.playing);
  };
  auto& slot=src.slot;
  assert(slot.start(&src,produce));
@@ -60,6 +60,12 @@ static void test_adaptive_lead(){
   }
  };
  packets(300,150);assert(slot.target_frames()==Slot::light_target);
+ src.playing=false;
+ slot.project_inserts(15);packets(300,100);assert(slot.target_frames()==Slot::light_target);
+ slot.project_inserts(16);packets(1,100);assert(slot.target_frames()==Slot::normal_target);
+ packets(300,100);assert(slot.target_frames()==Slot::normal_target);
+ src.playing=true;packets(150,385);assert(slot.target_frames()==Slot::target);
+ slot.project_inserts(0);packets(850,145);assert(slot.target_frames()==Slot::light_target);
  packets(100,190);assert(slot.target_frames()==Slot::light_target);
  slot.reference_lead(true);packets(100,120);assert(slot.target_frames()==Slot::live_target);
  slot.reference_lead(false);packets(300,120);assert(slot.target_frames()==Slot::light_target);

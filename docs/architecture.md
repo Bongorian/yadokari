@@ -382,7 +382,10 @@ The dynamic UI computes 30Hz release slots from a monotonic clock and allows dra
 The USB audio worker fills a 512-frame stereo MAIN/CUE ring in 24-frame
 quanta. It starts at 192 queued frames. Every 64 quanta it reviews render
 cost and selects a target of 84, 96, 144 or 192 frames (1.75, 2, 3 or
-4 ms at 48 kHz). The 84-frame target uses the six-frame USB packet
+4 ms at 48 kHz). If a project loads with at least 16 enabled track
+insert slots on unfrozen tracks, the stopped transport retains at least
+144 frames for the first chord. Playback resumes adaptive control.
+The 84-frame target uses the six-frame USB packet
 boundary. It requires a mean below 175 µs and exits at 205 µs. It waits for four quiet windows before reducing the target by
 one step. A render of at least 750 µs or a reserve below two blocks
 restores the full target. Shrinking the queue never drops samples.
@@ -391,7 +394,8 @@ start of rendering.
 
 Before the six measurement windows, DSPPEAK sends 24 synthetic strikes
 through the PAD handler with a short resident sample. The first 12 use a
-96-frame minimum target, the next 12 allow 84. Each log row gives the
+96-frame minimum target, the next 12 allow 84. Both groups sweep
+sub-millisecond scheduling offsets. Each log row gives the
 actual target and elapsed microseconds to the first USB output callback
 containing MAIN above 0.0001 in magnitude. Zero means no onset detected.
 Compare only valid rows with the intended target. Pad scanning, incoming
