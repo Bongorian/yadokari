@@ -14,7 +14,10 @@ class SampleStream {
   WavView format_{};
   uint64_t offset_ = 0;
   SamplePageCache cache_;
-  uint8_t bytes_[Frames * 8]{};
+  // At most three adjacent pages per physical transfer. Keep the same
+  // page budget for fair sharing between recording and the readers.
+  static constexpr unsigned Batch = 3;
+  uint8_t bytes_[Batch * Frames * 8]{};
   unsigned service_checks_ = 0;
   unsigned window_ = ~0u, ahead_ = 0;
   bool lookahead(unsigned& number) {
@@ -23,17 +26,19 @@ class SampleStream {
       return false;
     }
     if (page != window_) {
+      // Continue from the next unexamined page during forward playback.
+      // Seeking or restarting invalidates the previous window.
+      ahead_ = page > window_ && page - window_ < ahead_ ? ahead_ - (page - window_) : 1;
       window_ = page;
-      ahead_ = 1;
     }
-    if (ahead_ > SamplePageCache::Ahead) {
+    if (ahead_ > cache_.ahead()) {
       return false;
     }
     number = page + ahead_++;
     return true;
   }
-  uint64_t page_reads_ = 0, page_bytes_ = 0, page_failures_ = 0;
-  bool fetch(uint32_t number, FileReadSession* session = nullptr) {
+  uint64_t page_reads_ = 0, page_bytes_ = 0, page_failures_ = 0, transfers_ = 0;
+  bool fetch(uint32_t number, FileReadSession* session = nullptr, unsigned limit = 1) {
     uint64_t first = uint64_t(number) * Frames;
     if (first >= format_.frames) {
       return false;
@@ -44,7 +49,12 @@ class SampleStream {
     if (!current()) {
       return false;
     }
-    unsigned count = format_.frames - first < Frames ? unsigned(format_.frames - first) : Frames;
+    unsigned pages = 1;
+    while (cache_.prefix() && pages < Batch && pages < limit &&
+           first + pages * Frames < format_.frames && !cache_.resident(number + pages))
+      ++pages;
+    unsigned count = unsigned(format_.frames - first);
+    if (count > pages * Frames) count = pages * Frames;
     unsigned stride = wav_frame_bytes(format_), got = 0;
     if (session) {
       session->begin(path_);
@@ -56,14 +66,19 @@ class SampleStream {
       v.data = bytes_;
       v.frames = count;
       v.reader = nullptr;
-      auto* output = cache_.spare_;
-      for (unsigned i = 0; i < count; ++i) {
-        output[2 * i] = wav_sample(v, i, 0);
-        output[2 * i + 1] = v.channels == 2 ? wav_sample(v, i, 1) : output[2 * i];
+      for (unsigned n = 0; n < pages && ok; ++n) {
+        auto* output = cache_.spare_;
+        const unsigned start = n * Frames;
+        const unsigned length = count - start < Frames ? count - start : Frames;
+        for (unsigned i = 0; i < length; ++i) {
+          output[2 * i] = wav_sample(v, start + i, 0);
+          output[2 * i + 1] = v.channels == 2 ? wav_sample(v, start + i, 1) : output[2 * i];
+        }
+        ok = cache_.publish(number + n, length);
       }
-      ok = cache_.publish(number, count);
     }
-    ++page_reads_;
+    page_reads_ += pages;
+    ++transfers_;
     page_bytes_ += got;
     page_failures_ += !ok;
     return ok;
@@ -75,6 +90,7 @@ public:
     unsigned misses = 0;
   };
   Counters counters() const { return {page_reads_, page_bytes_, page_failures_, underruns()}; }
+  uint64_t transfers() const { return transfers_; }
   explicit SampleStream(IFileAccess& f) : files_(f) {}
   bool open(const char* path, WavView& view) {
     if (path_[0] || !copy_text(path_, sizeof path_, path)) {
@@ -84,8 +100,8 @@ public:
     if (!sample_file_header(files_, path, format_, offset_) || !current()) {
       return false;
     }
-    if (format_.frames >= SamplePageCache::Pages * Frames) {
-      cache_.extend();
+    if (format_.frames >= SamplePageCache::Medium * Frames) {
+      cache_.extend(format_.frames);
     }
     {
       FileReadSession session(files_);
@@ -137,7 +153,8 @@ public:
           (work == Work::Demand || (!cache_.requests_.pop(n) && !lookahead(n)))) {
         break;
       }
-      fetch(n, &session);
+      const unsigned remaining = max_reads - unsigned(page_reads_ - before);
+      fetch(n, &session, work == Work::Demand ? 1 : remaining);
     }
     return unsigned(page_reads_ - before);
   }

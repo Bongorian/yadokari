@@ -100,6 +100,35 @@ int main(){
    play(100*2048,48000);
   }
   assert(!large.underruns());
+  // Four readers share a slow card. Model a blocked storage owner for
+  // 1.536 seconds (36 pages), then repeat from the pinned start.
+  {
+   SampleStream* channels[4]{};
+   WavView inputs[4]{};
+   for(unsigned t=0;t<4;++t){
+    channels[t]=new SampleStream(fs);
+    assert(channels[t]->open(path,inputs[t]));
+   }
+   SampleStreamPump pump;
+   const auto before=fs.reads;
+   for(unsigned pass=0;pass<2;++pass){
+    for(unsigned page=0;page<152;++page){
+     const auto reads=fs.reads;
+     for(auto& input:inputs){
+      for(unsigned offset:{0u,2047u}){
+       assert(input.reader->read_stereo(page*2048+offset,l,r));
+       assert(l==float(page%100)/128 && r==0);
+      }
+     }
+     assert(fs.reads==reads);
+     if(page>=52 && page<88)continue;
+     for(unsigned turn=0;turn<4;++turn)
+      assert(pump.run(4,[&](unsigned i){return channels[i];},[]{return false;})<=8);
+    }
+   }
+   for(auto* stream:channels){assert(!stream->underruns());delete stream;}
+   assert(fs.reads-before<4*2*100);
+  }
   allocation_admission_hook=[](size_t,unsigned,size_t){return false;};
   SampleStream small(fs);assert(small.open(path,view));
   allocation_admission_hook=nullptr;

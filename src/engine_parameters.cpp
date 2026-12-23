@@ -147,6 +147,21 @@ void Engine::refresh_group_effects(uint16_t (&master_tracks)[13]){
  }
  const bool moved=MixerSmoothing::changed(position,cache.position);
  cache.position=position;
+ // Without a morph, compare the ten contiguous controls and the parallel
+ // amount per bus. Always revisit current and released overrides below.
+ const bool plain=!morph && cache.plain;
+ uint32_t edited[3]{};
+ if(plain)for(unsigned g=0;g<8;++g){
+  const auto& bus=project_->routing.groups[g];
+  const auto* target=group_fx_target_[g];
+  if(__builtin_memcmp(target,bus.insert_fx,8*sizeof(float))){
+   edited[0]|=15u<<(4*g);
+   edited[1]|=15u<<(4*g);
+  }
+  if(__builtin_memcmp(target+8,bus.send,2*sizeof(float)))edited[2]|=3u<<(2*g);
+  if(MixerSmoothing::changed(target[10],bus.parallel))edited[2]|=1u<<(16+g);
+ }
+ cache.plain=!morph;
  cache.valid=morph;
  // A strip sweep only changes rows with different endpoints. Include
  // newly overridden rows and rows returning to their snapshot value.
@@ -172,8 +187,9 @@ void Engine::refresh_group_effects(uint16_t (&master_tracks)[13]){
  };
  for(unsigned word=0;word<3;++word){
   unsigned pending=cache.dynamic[word]|touched[word];
-  if(moved)pending|=cache.moving[word];
-  if(!reuse)pending=word==2?0x00ffffffu:0xffffffffu;
+  if(plain)pending|=edited[word];
+  else if(!reuse)pending=word==2?0x00ffffffu:0xffffffffu;
+  else if(moved)pending|=cache.moving[word];
   cache.dynamic[word]=touched[word];
   for(;pending;pending&=pending-1)update_row(word*32+unsigned(__builtin_ctz(pending)));
  }

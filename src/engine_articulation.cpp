@@ -91,24 +91,35 @@ void Engine::build_chord(ChordPlan& plan, unsigned t, int note, const StepState&
     plan.pitches[plan.count++] = uint8_t(pitch);
   }
 }
-// A prepared chord reuses a single already admitted Rings Part. Nothing
-// renders between its strums. Preserve each event and capture edge, but
-// only the final pitch needs a frequency for the persistent voice.
-bool Engine::retrigger_resonator(unsigned t, unsigned velocity, const StepState& step, const ChordPlan& notes) {
+// Reuse only a matching main voice. Keep admission, modulation edits,
+// polyphonic allocation and non-grid events on the general trigger path.
+bool Engine::retrigger_prepared(unsigned t, unsigned velocity, const StepState& step, const ChordPlan& notes) {
   auto& v = voices_[t];
   const auto& state = track(t);
   const auto& attack = attacks_[t];
+  const auto engine = attack.instrument;
   if (attack.due != sample_count_ || step.sound < kPresetSlots || step.slide() || twin_isolated_ ||
       t == twin_prepare_track_ || audition_triggering_ || (audio_lane_mask_ & (1u << t)) ||
-      v.instrument != unsigned(Instrument::Resonator) || v.sound_locked || v.midi_note ||
-      !resonators_ || !resonators_[t].can_trigger(1 + notes.count) || !native_budget_.held(t) ||
-      (native_refused_mask() & (1u << t)) || gesture_playing_ || !unmodulated_track(t) ||
-      __builtin_memcmp(attack.patch, native_values_[t], sizeof state.resonator.values))
+      v.instrument != unsigned(engine) || v.sound_locked || v.midi_note || gesture_playing_ ||
+      gesture_overlay_.count || gesture_overlay_.morph_active || scene_blend_.includes(t))
     return false;
+  if (engine == Instrument::PlaitsMacro) {
+    if (!plaits_ || !poly_plaits_ || poly_track_mask_[t] || !step_monophonic(step)) return false;
+  } else {
+    if (!native_budget_.held(t) || (native_refused_mask() & (1u << t)) || !unmodulated_track(t))
+      return false;
+    if (engine == Instrument::Texture) {
+      // The input bus belongs to the live strip, not the attack patch.
+      if (!textures_ || !v.voice_instance || v.kit_pad < 16 || __builtin_memcmp(state.texture.values, native_values_[t], sizeof state.texture.values))
+        return false;
+    } else if (engine != Instrument::Resonator || !resonators_ || !notes.count ||
+               !resonators_[t].can_trigger(1 + notes.count) ||
+               __builtin_memcmp(attack.patch, native_values_[t], sizeof state.resonator.values))
+      return false;
+  }
 
   RenderEventScope audit(render_audit_, event_work_, RenderAudit::TriggerWork);
   auto& r = runtime_[t];
-  auto& part = resonators_[t];
   va_candidates_dirty_ = true;
   velocity = velocity > 127 ? 127 : velocity;
   r.last_velocity = float(velocity) / 127.0f;
@@ -117,33 +128,53 @@ bool Engine::retrigger_resonator(unsigned t, unsigned velocity, const StepState&
   note_off_main(t);
   v.last_l = v.last_r = 0;
   v.source_pattern = r.pattern;
-  v.model = state.plaits_model;
+  v.model = engine == Instrument::PlaitsMacro ? uint8_t(attack.patch[5]) : state.plaits_model;
   v.sampler_source_epoch = sampler_source_epoch_[t];
   v.sample_slot = state.sample_slot;
   v.looping = state.sample_loop;
   v.channel = state.midi_channel;
   v.received_channel = 65535;
-  v.resonator_state = state.resonator;
-  for (unsigned i = 0; i < 5; ++i)
-    v.targets[i] = v.parameters[i] = v.base_parameters[i] = state.engine_parameters[i];
+  if (engine == Instrument::Resonator) v.resonator_state = state.resonator;
+  if (engine == Instrument::Texture) v.texture_state = state.texture;
+  for (unsigned i = 0; i < 5; ++i) {
+    v.base_parameters[i] = state.engine_parameters[i];
+    v.targets[i] = v.parameters[i] = engine == Instrument::PlaitsMacro ? attack.patch[i] : v.base_parameters[i];
+  }
+  v.step_pitch.reset();
+  v.tie_pending = false;
+  v.step_mono = step_monophonic(step);
   v.step_accent = step.accent();
   v.step_sound = step.sound;
   v.a = float(velocity) / 127.0f;
   v.env = velocity ? 1 : 0;
   v.released = false;
   v.off_at = step_gate_end(t, step);
-  v.input_note = notes.inputs[notes.count - 1];
+  // TEXTURE takes a single trigger even if the grid stores chord tones.
+  const unsigned extra = engine == Instrument::Resonator ? notes.count : 0;
+  v.input_note = extra ? notes.inputs[extra - 1] : uint8_t(notes.note);
   // Each additional note closes the previous capture and replaces the
   // main voice. Queue space was checked before changing any state.
-  v.voice_epoch += 1 + 2 * notes.count;
-  v.voice_instance += 1 + notes.count;
+  v.voice_epoch += 1 + 2 * extra;
+  v.voice_instance += 1 + extra;
   float pitch = 0;
-  for (unsigned i = 0; i <= notes.count; ++i) {
+  for (unsigned i = 0; i <= extra; ++i) {
     if (i && v.capture_note) capture_voice_off(v);
     v.note = i ? notes.pitches[i - 1] : notes.root_pitch;
     pitch = float(v.note) + project_->tuning[v.note % 12] / 100;
-    part.reseed(next_event_seed(t, v.note));
-    part.trigger(pitch);
+    if (engine == Instrument::Resonator) {
+      resonators_[t].reseed(next_event_seed(t, v.note));
+      resonators_[t].trigger(pitch);
+    } else if (engine == Instrument::Texture) {
+      suspended_textures_ &= uint16_t(~(1u << t));
+      textures_[t].reseed(next_event_seed(t, v.note));
+      textures_[t].trigger();
+    } else {
+      auto& dsp = plaits_[t];
+      dsp.set_model(v.model);
+      dsp.set_note_float(pitch + v.pitch_bend);
+      for (unsigned p = 0; p < 5; ++p) dsp.set_parameter(p, v.parameters[p]);
+      dsp.trigger(uint8_t(velocity), true);
+    }
     if (midi_capture_active_ && midi_capture_internal_) capture_voice_on(v, t, velocity);
     event(EngineEventType::Note, uint8_t(t), v.note);
   }
@@ -167,11 +198,11 @@ void Engine::trigger_step_chord(unsigned t, unsigned velocity, int note, const S
   const auto& rt = runtime_[t];
   const auto& attack = attacks_[t];
   const auto& prepared = attack.chord;
-  const bool valid = (prepared_attacks_ & (1u << t)) && prepared.count && attack.serial == rt.step_serial &&
+  const bool valid = (prepared_attacks_ & (1u << t)) && prepared.root_pitch < 128 && attack.serial == rt.step_serial &&
                      attack.pattern == rt.pattern && attack.position == rt.last_step &&
                      attack.instrument == actual && &step == &rt.effective_step && prepared.note == note &&
                      prepared.accumulator == accumulator && prepared.degrees == degrees;
-  if (actual == Instrument::Resonator && valid && retrigger_resonator(t, velocity, step, prepared)) return;
+  if (valid && retrigger_prepared(t, velocity, step, prepared)) return;
   if (!trigger(t, velocity, note, &step, nullptr, accumulator, degrees)) return;
   if (!live_poly_capable(actual) && actual != Instrument::ExternalMidi) return;
   bool chord = false;

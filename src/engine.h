@@ -327,7 +327,7 @@ private:
  struct GroupMorphCache {
   static constexpr unsigned count=88;
   float a[count]{},b[count]{},position=0;
-  bool valid=false;
+  bool valid=false,plain=false;
   uint32_t dynamic[3]{},moving[3]{};
  } group_morph_;
  MixerSmoothing group_insert_smoothing_[8][2];TrackInsertSlot group_inserts_[8][2];float group_fx_current_[8][11]{},group_fx_target_[8][11]{};
@@ -747,9 +747,9 @@ void resolve_voice_bank(unsigned track,Instrument engine,const float* bases,floa
  struct ChordPlan {
   int note=0,accumulator=0;
   bool degrees=false;
-  uint8_t root_pitch=0,count=0,inputs[kChordTones]{},pitches[kChordTones]{};
+  uint8_t root_pitch=255,count=0,inputs[kChordTones]{},pitches[kChordTones]{};
  };
- bool retrigger_resonator(unsigned t,unsigned velocity,const StepState& step,const ChordPlan& notes);
+ bool retrigger_prepared(unsigned t,unsigned velocity,const StepState& step,const ChordPlan& notes);
  uint64_t step_gate_end(unsigned t,const StepState& step) const {
   const auto& r=runtime_[t];
   const uint64_t length=((r.retrigger_period*step.gate)/(96*r.retrigger_count))>>32;

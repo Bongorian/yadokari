@@ -455,14 +455,17 @@ class SessionFiles {
     dst[2]=uint8_t(right);dst[3]=uint8_t(right>>8);dst+=4;
    }
   };
-  while(live_buffered_frames_<LiveWriteFrames){
-   unsigned left=LiveWriteFrames-live_buffered_frames_;
+  // Include the 44-byte PCM header in the first 32 KiB extent.
+  // Subsequent full writes start and end on sector boundaries.
+  const unsigned batch=LiveWriteFrames-((44u+live_frames_*4u)%(LiveWriteFrames*4u))/4u;
+  while(live_buffered_frames_<batch){
+   unsigned left=batch-live_buffered_frames_;
    unsigned n=engine_.consume_live_record(left<256?left:256,encode);
    if(!n)break;
    live_buffered_frames_+=n;
   }
   const unsigned count=live_buffered_frames_;
-  if(!count || (count<LiveWriteFrames && !engine_.live_record_done() && !live_stop_pending_))return;
+  if(!count || (count<batch && !engine_.live_record_done() && !live_stop_pending_))return;
   if(!live_write_failed_){
    if(live_frames_>(UINT32_MAX-44)/4-count ||
       !fs_.write(live_temp_,44+uint64_t(live_frames_)*4,live_write_buffer_,count*4,false)){

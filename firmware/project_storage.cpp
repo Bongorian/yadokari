@@ -305,11 +305,27 @@ void CProjectStorage::service(){
  // late, but no subsequent operation starts until the next service turn.
  if(m_Streams){
   const unsigned start=CTimer::GetClockTicks();
+  const unsigned gap=start-m_StreamLast;
+  if(m_StreamLast && gap>m_StreamMaxGap)m_StreamMaxGap=gap;
+  m_StreamLast=start;
   m_StreamPump.run(m_Count,[this](unsigned i){return m_Cache[i].stream;},
     [start]{return unsigned(CTimer::GetClockTicks()-start)>=1500;});
+  const unsigned elapsed=CTimer::GetClockTicks()-start;
+  if(elapsed>m_StreamMaxTurn)m_StreamMaxTurn=elapsed;
  }
 }
-void CProjectStorage::TraceStreams(){for(unsigned i=0;i<m_Count;++i)if(m_Cache[i].stream)CLogger::Get()->Write("stream",LogNotice,"Stream path %s misses %u current %u",m_Cache[i].path,m_Cache[i].stream->underruns(),unsigned(m_Cache[i].stream->current()));}
+void CProjectStorage::TraceStreams(){
+ auto* log=CLogger::Get();
+ log->Write("stream",LogNotice,"Stream service max-gap-us %u max-turn-us %u",m_StreamMaxGap,m_StreamMaxTurn);
+ for(unsigned i=0;i<m_Count;++i){
+  const auto& c=m_Cache[i];
+  if(!c.stream)continue;
+  const auto counts=c.stream->counters();
+  log->Write("stream",LogNotice,"Stream path %s misses %u current %u pages %u transfers %u failures %u",
+             c.path,counts.misses,unsigned(c.stream->current()),unsigned(counts.reads),
+             unsigned(c.stream->transfers()),unsigned(counts.failures));
+ }
+}
 bool CProjectStorage::Load(groove::ProjectState& project,groove::RecoverySource* source){
  groove::read_project_location(*this,"GROOVE/CURRENT.TXT",m_CurrentProject,sizeof m_CurrentProject);
  groove::AssetCatalog assets;groove::PresetLibrary presets;char error[96]{};

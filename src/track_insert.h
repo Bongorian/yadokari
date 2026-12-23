@@ -56,24 +56,40 @@ public:
    wet_+=((mode_?mix:0)-wet_)*0.01f;
   }
   if(!mode_ || wet_<0.00001f)return;
+  process_wet<0>(left,right,a,b,input_l,input_r);
+ }
+ // Keep mode changes, bypass and the tail of the previous effect on
+ // process(). In steady state the common pair needs no extended dispatch.
+ inline bool process_common(float& left,float& right,unsigned requested,float a,float b,float mix){
+  if(requested!=mode_ || (requested!=5 && requested!=1))return false;
+  last_a_=a;last_b_=b;
+  wet_+=(mix-wet_)*0.01f;
+  if(wet_<0.00001f)return true;
+  if(requested==5)process_wet<5>(left,right,a,b,0,0);
+  else process_wet<1>(left,right,a,b,0,0);
+  return true;
+ }
+private:
+ template<unsigned Fixed>
+ __attribute__((always_inline)) inline void process_wet(float& left,float& right,float a,float b,float input_l,float input_r){
   // Keep the common stereo filter/drive path independent of the
   // large modulation, pitch and vocoder stack frames. Coefficients
   // retain their 64-sample cadence, even while fading between modes.
   if(!counter_){
-   update_controls(a,b);
+   if constexpr(Fixed!=5)update_controls(a,b);
    counter_=64;
   }
   --counter_;
   float in_l=left,in_r=right;float safe_l=isfinite(left)?finite_insert_clip(left,4):0,safe_r=isfinite(right)?finite_insert_clip(right,4):0;float out_l=safe_l,out_r=safe_r;
-  if(mode_<=4){out_l=filter_[0].ProcessMode(safe_l,mode_);out_r=filter_[1].ProcessMode(safe_r,mode_);}
-  else if(mode_==5)drive_.process_stereo(out_l,out_r,a);
-  else if(mode_>=16 && mode_<=18)process_modulation(safe_l,safe_r,out_l,out_r);
+  const unsigned mode=Fixed?Fixed:mode_;
+  if(mode<=4){out_l=filter_[0].ProcessMode(safe_l,mode);out_r=filter_[1].ProcessMode(safe_r,mode);}
+  else if(mode==5)drive_.process_stereo(out_l,out_r,a);
+  else if(mode>=16 && mode<=18)process_modulation(safe_l,safe_r,out_l,out_r);
   else process_extended(out_l,out_r,a,b,input_l,input_r);
   if(!isfinite(out_l) || !isfinite(out_r)){for(auto& f:filter_)f.Init(float(rate_));counter_=0;cached_a_=cached_b_=-1;out_l=out_r=0;}
   out_l=finite_insert_clip(out_l,2);out_r=finite_insert_clip(out_r,2);
   left=in_l+(out_l-in_l)*wet_;right=in_r+(out_r-in_r)*wet_;if(!counter_)activity_=fmaxf(fabsf(left),fabsf(right));
  }
-private:
  __attribute__((noinline)) void update_controls(float a, float b) {
   if (mode_ <= 4) {
    bool change_a = a != cached_a_, change_b = b != cached_b_, first = cached_a_ < 0;

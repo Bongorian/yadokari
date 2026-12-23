@@ -42,7 +42,9 @@ void Engine::prepare_attack(size_t frames) {
       (!kit && (!step.enabled || step.sound < kPresetSlots || step.slide())))
     return;
   for (const auto& lock : step.locks)
-    if (lock.enabled) return;
+    // Group and master locks never target a drum pad.
+    if (lock.enabled && !(kit && ((lock.id >= 64 && lock.id <= 76) ||
+                                  (lock.id >= 384 && lock.id <= 473)))) return;
   for (const auto& lane : base.automation)
     if (lane.enabled) return;
   for (unsigned i = 0; i < 8; ++i) {
@@ -60,14 +62,11 @@ void Engine::prepare_attack(size_t frames) {
   plan.position = r.position;
   plan.instrument = engine;
   plan.chord.count = 0;
-  if (!kit && !base.arp_mode && !base.lanes_enabled && live_poly_capable(engine)) {
-    for (uint8_t n : step.chord)
-      if (n < 128) {
-        const int root = bounded(int(base.root_note) + int(step.note) + int(song_transpose_) - 60, 0, 127);
-        build_chord(plan.chord, t, root, step, accumulated_pitch(base.accumulator, r.cycle),
-                    base.accumulator.scale_degrees, engine);
-        break;
-      }
+  plan.chord.root_pitch = 255;
+  if (!kit && !base.arp_mode && !base.lanes_enabled) {
+    const int root = bounded(int(base.root_note) + int(step.note) + int(song_transpose_) - 60, 0, 127);
+    build_chord(plan.chord, t, root, step, accumulated_pitch(base.accumulator, r.cycle),
+                base.accumulator.scale_degrees, engine);
   }
   if (kit) {
     auto& lanes = kit_plan_[t];

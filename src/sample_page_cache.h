@@ -8,8 +8,8 @@ namespace groove {
 // allocation or decoding on the reader side. A WavView exposes only this object.
 class SamplePageCache final : public ISampleReader {
   friend class SampleStream;
-  static constexpr unsigned Frames = 2048, Small = 8, Pages = 64;
-  static constexpr unsigned Prefix = 32, Ahead = 24;
+  static constexpr unsigned Frames = 2048, Small = 8, Medium = 64, Pages = 128;
+  static constexpr unsigned Prefix = 32, Ahead = 72;
   static_assert(Prefix + Ahead + 3 < Pages, "leave space for reverse playback");
   // A frame index is 32 bits. Its page number fits in 21 bits, so we
   // can atomically check identity and ownership with a single compare.
@@ -31,19 +31,18 @@ class SamplePageCache final : public ISampleReader {
   unsigned capacity_ = Small, next_ = 0;
   // Only the storage owner changes capacity, before publishing the WavView.
   // The prefix survives the rotating window, including transport restarts.
-  void extend() {
-    constexpr unsigned count = Pages - Small;
-    if (!allocation_admitted(sizeof(StereoPage) * count)) {
+  void extend(unsigned frames) {
+    constexpr unsigned sizes[] = {Pages, Medium};
+    for (unsigned size : sizes) {
+      if (frames < size * Frames || !allocation_admitted(sizeof(StereoPage) * (size - Small))) continue;
+      extra_ = alloc_array<StereoPage>(size - Small);
+      if (!extra_) continue;
+      for (unsigned i = Small; i < size; ++i) pages_[i].pcm = extra_[i - Small].pcm;
+      capacity_ = size;
       return;
     }
-    extra_ = alloc_array<StereoPage>(count);
-    if (extra_) {
-      for (unsigned i = Small; i < Pages; ++i) {
-        pages_[i].pcm = extra_[i - Small].pcm;
-      }
-      capacity_ = Pages;
-    }
   }
+  unsigned ahead() const { return capacity_ == Pages ? Ahead : 24; }
   unsigned prefix() const { return extra_ ? Prefix : 0; }
   // A single latest position cancels obsolete long read-ahead after a seek.
   // The audio owner never enqueues a full window of speculative requests.

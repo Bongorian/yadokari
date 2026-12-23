@@ -5,7 +5,26 @@
 #include <cstdint>
 #include <initializer_list>
 
+static void compare_common_inserts(){
+ groove::TrackInsertSlot reference,fast;
+ reference.init(48000);fast.init(48000);
+ unsigned hits=0;
+ for(unsigned mode:{1u,5u,0u,5u,6u,1u,0u}){
+  for(unsigned i=0;i<2500;++i){
+   const float a=float(i%37)/37,b=float(i%109)/109,mix=i<350?0:0.8f;
+   float l=std::sin(i*.17f)*5,r=std::cos(i*.23f),x=l,y=r;
+   reference.process(l,r,mode,a,b,mix);
+   if(fast.process_common(x,y,mode,a,b,mix))++hits;
+   else fast.process(x,y,mode,a,b,mix);
+   assert(!std::memcmp(&l,&x,sizeof l) && !std::memcmp(&r,&y,sizeof r));
+   assert(fast.idle()==reference.idle() && fast.activity()==reference.activity());
+  }
+ }
+ assert(hits>8000);
+}
+
 int main(){
+ compare_common_inserts();
  // Compare bits, including +/-0, subnormals, and both sides of each limit.
  for(float limit:{2.0f,4.0f})for(unsigned i=0;i<100000;++i){uint32_t bits=i*2654435761u;float x;std::memcpy(&x,&bits,4);if(!std::isfinite(x))continue;float expected=std::fmax(-limit,std::fmin(limit,x)),actual=groove::finite_insert_clip(x,limit);assert(std::memcmp(&expected,&actual,4)==0);}
  for(float x:{-0.0f,0.0f,-4.0f,4.0f,-2.0f,2.0f}){float expected=std::fmax(-2.0f,std::fmin(2.0f,x)),actual=groove::finite_insert_clip(x,2);assert(std::memcmp(&expected,&actual,4)==0);}

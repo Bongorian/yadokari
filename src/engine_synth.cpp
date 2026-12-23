@@ -93,7 +93,8 @@ void Engine::process_track_inserts(unsigned t,float& l,float& right,float ext_l,
   }
   if(disabled&(1u<<slot))type=0;
   if(measure)timed_insert(dsp_profile_,effect,l,right,type,controls[0],controls[1],current[3],ext_l,ext_r,slot);
-  else render_insert(effect,l,right,type,controls[0],controls[1],current[3],ext_l,ext_r);
+  else if(!effect.process_common(l,right,type,controls[0],controls[1],current[3]))
+   render_insert(effect,l,right,type,controls[0],controls[1],current[3],ext_l,ext_r);
  }
  r.inserts_settled=settled;
 }
@@ -187,17 +188,24 @@ __attribute__((noinline)) void Engine::render_texture_voice(unsigned t,Voice& v,
  if(!textures_ || (suspended_textures_&(1u<<t)) || poly || (track(t).instrument!=Instrument::Texture && !v.sound_locked))return;
  auto& dsp=textures_[t];auto& r=runtime_[t];
  if(dsp.boundary()){const float* bases=v.sound_locked?v.texture_state.values:track(t).texture.values;
-  if(!resolve_unlayered_engine(*project_,track(t),t,Instrument::Texture,r.active_locks,r.automation_live,&gesture_overlay_,r.pattern,control_all_,control_all_id_,bases,v.texture_values,632,12,nullptr,v.route_override())){
-   const ConstTrackView state=track(t);
-   ModRuntime mod=mod_runtime(t);const auto& descriptor=*engine_descriptor(unsigned(Instrument::Texture));float values[15];
-   for(unsigned i=0;i<descriptor.parameters.count;++i)values[i]=resolve_target_value(*project_,state,t,engine_target(Instrument::Texture,i),bases[descriptor.parameters.declarations[i].offset],r.active_locks,unsigned(r.automation_cell),control_all_,control_all_id_,control_all_delta_,r.automation_live,&gesture_overlay_,r.pattern,nullptr,&mod,v.route_override()).value;
-   descriptor.bind(descriptor.parameters,values,descriptor.parameters.count,{nullptr,nullptr,nullptr,nullptr,v.texture_values});
-   v.texture_values[12]=resolve_target_value(*project_,state,t,632,bases[12],r.active_locks,unsigned(r.automation_cell),control_all_,control_all_id_,control_all_delta_,r.automation_live,&gesture_overlay_,r.pattern,nullptr,&mod,v.route_override()).value;
+  // Reuse the complete admitted bank, including the live input bus.
+  // The trigger path can hold a different bank until this boundary.
+  const bool unchanged=!v.sound_locked && native_budget_.held(t) && !(native_refused_mask()&(1u<<t)) &&
+    !__builtin_memcmp(bases,v.texture_values,sizeof v.texture_values) &&
+    !__builtin_memcmp(bases,native_values_[t],sizeof v.texture_values) && unmodulated_track(t);
+  if(!unchanged){
+   if(!resolve_unlayered_engine(*project_,track(t),t,Instrument::Texture,r.active_locks,r.automation_live,&gesture_overlay_,r.pattern,control_all_,control_all_id_,bases,v.texture_values,632,12,nullptr,v.route_override())){
+    const ConstTrackView state=track(t);
+    ModRuntime mod=mod_runtime(t);const auto& descriptor=*engine_descriptor(unsigned(Instrument::Texture));float values[15];
+    for(unsigned i=0;i<descriptor.parameters.count;++i)values[i]=resolve_target_value(*project_,state,t,engine_target(Instrument::Texture,i),bases[descriptor.parameters.declarations[i].offset],r.active_locks,unsigned(r.automation_cell),control_all_,control_all_id_,control_all_delta_,r.automation_live,&gesture_overlay_,r.pattern,nullptr,&mod,v.route_override()).value;
+    descriptor.bind(descriptor.parameters,values,descriptor.parameters.count,{nullptr,nullptr,nullptr,nullptr,v.texture_values});
+    v.texture_values[12]=resolve_target_value(*project_,state,t,632,bases[12],r.active_locks,unsigned(r.automation_cell),control_all_,control_all_id_,control_all_delta_,r.automation_live,&gesture_overlay_,r.pattern,nullptr,&mod,v.route_override()).value;
+   }
+   if(!admit_native(t,Instrument::Texture,v.texture_values)){
+    if(!native_budget_.held(t))return;
+    __builtin_memcpy(v.texture_values,native_values_[t],sizeof v.texture_values);
+   }
   }
- }
- if(dsp.boundary() && !admit_native(t,Instrument::Texture,v.texture_values)){
-  if(!native_budget_.held(t))return;
-  for(unsigned i=0;i<15;++i)v.texture_values[i]=native_values_[t][i];
  }
  unsigned source=unsigned(v.texture_values[12]);
  if(source>60)source=0;

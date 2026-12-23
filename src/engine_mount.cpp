@@ -163,7 +163,7 @@ void Engine::command_apply_snapshot() {
     delay_sleep_ = reverb_sleep_ = true;
     // Start smoothing from the same values as a cold Engine.
     // Even identical targets must ramp again from the cold state.
-    group_morph_.valid = false;
+    group_morph_.plain = group_morph_.valid = false;
     constexpr GroupBus defaults{};
     for (unsigned g = 0; g < 8; ++g) {
       group_gain_[g] = defaults.gain;

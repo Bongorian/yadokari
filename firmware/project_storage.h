@@ -45,6 +45,7 @@ public:
  groove::SampleLoadProgress poll_incremental_load(groove::WavView&)override;
  void cancel_incremental_load()override;
  void service()override;
+ void BeginStreamWindow(){m_StreamLast=m_StreamMaxGap=m_StreamMaxTurn=0;}
  void TraceStreams();
  unsigned list(const char*,groove::FileEntry*,unsigned)override;
  bool browser_file_management_allowed()const override{return m_Mounted && !strcmp(m_Drive,"DATA:");}
@@ -79,6 +80,7 @@ private:
    bool move(const char*,const char*)override{return false;}bool remove(const char*)override{return false;}bool directory(const char*)override{return false;}
  };
  struct Cached {char path[96]{};u8* bytes=nullptr;bool high=false;unsigned length=0;groove::SampleStream* stream=nullptr;groove::WavView view{};};
+ unsigned m_StreamLast=0,m_StreamMaxGap=0,m_StreamMaxTurn=0;
  Cached m_Cache[128]{};unsigned m_Count=0,m_Streams=0;groove::SampleStreamPump m_StreamPump;uint64_t m_Bytes=0;
  bool ReadResident(const char* name,unsigned bytes,Cached& entry);
  enum class LoadPhase:u8 {Idle,Reading,Promote,Stream,Ready,SoundFont};

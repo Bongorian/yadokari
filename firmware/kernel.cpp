@@ -677,6 +677,7 @@ __attribute__((noinline,optimize("Os"))) TShutdownMode CKernel::Run() {
     if(!native_profile && ms-native_start>=2000){
      if(!wave4)deadlines.begin(native_case);
      audio->BeginTimingWindow();
+     if(native_mixed || wave4)m_Storage.BeginStreamWindow();
      native_stream_misses=(native_mixed || wave4)?audio_stress->misses():0;
      native_missing=audio->worker_missing();
      if(wave4)engine->begin_stage_profile(AudioProfileClock,63);

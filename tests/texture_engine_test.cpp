@@ -7,6 +7,7 @@
 #include <memory>
 #include <cstdio>
 #include <cstring>
+#include <vector>
 using namespace groove;
 // Record the selected internal bus and the TEXTURE dry tap independently.
 // The dry processor must see exactly the previous frame, in either track order.
@@ -76,7 +77,57 @@ static void check_cached_frames(){
  }
 }
 
+// A route-free active macro forces the full resolver without changing
+// the sound. Exercise repeated triggers and returning from an input lock.
+static void compare_recorded_steps(){
+ auto project=std::make_unique<ProjectState>();
+ make_empty_project(*project);
+ project->tempo=300;
+ auto track=track_at(*project,0,0);
+ track.instrument=Instrument::Texture;
+ track.length=4;
+ track.texture.values[6]=.4f;
+ for(unsigned i=0;i<4;++i){
+  auto& step=track.steps[i];
+  step.enabled=true;step.note=uint8_t(60+i);step.velocity=92;step.gate=48;step.probability=100;
+  step.chord[0]=67;
+ }
+ auto& lock=track.steps[2].locks[0];
+ lock.id=632;lock.value=0;lock.enabled=true;
+ for(auto& route:project->macros[0].routes)route.enabled=false;
+ auto render=[&](bool general){
+  project->macros[0].active=general;
+  auto engine=std::make_unique<Engine>(48000);
+  assert(engine->stage_project(*project));
+  float pcm[48],input[48];
+  engine->render(pcm,0);
+  assert(engine->start_live_record(false,14400,19));
+  assert(engine->submit({CommandType::Start,0,0,0}));
+  std::vector<float> audio;
+  std::vector<uint64_t> notes;
+  float peak=0;
+  for(unsigned frame=0;frame<14400;frame+=24){
+   for(unsigned i=0;i<48;++i)input[i]=float(int((2*frame+i)%71)-35)*.01f;
+   engine->render_ports(pcm,nullptr,input,24);
+   LiveRecordFrame f;
+   while(engine->pop_live_record(f)){
+    audio.push_back(f.l);audio.push_back(f.r);peak=fmaxf(peak,fabsf(f.l));
+   }
+   EngineEvent ev;
+   while(engine->pop_event(ev))if(ev.type==EngineEventType::Note)notes.push_back((ev.sample<<8)|ev.value);
+  }
+  assert(peak>.01f && audio.size()==28800 && notes.size()==6);
+  assert(engine->live_record_done() && !engine->live_record_failed());
+  return std::make_pair(audio,notes);
+ };
+ const auto planned=render(false);
+ const auto general=render(true);
+ assert(planned.second==general.second);
+ assert(!std::memcmp(planned.first.data(),general.first.data(),planned.first.size()*sizeof(float)));
+}
+
 int main(int argc,char** argv){
+ compare_recorded_steps();
  check_cached_frames();
  bool state_only=argc==2 && !std::strcmp(argv[1],"--state-only");assert(argc==1 || state_only);
  auto project=std::make_unique<ProjectState>();auto engine=std::make_unique<Engine>(48000);
