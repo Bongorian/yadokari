@@ -314,9 +314,16 @@ void CProjectStorage::service(){
   if(elapsed>m_StreamMaxTurn)m_StreamMaxTurn=elapsed;
  }
 }
+void CProjectStorage::BeginStreamWindow(){
+ m_StreamMaxGap=m_StreamMaxTurn=0;
+ m_StreamLast=CTimer::GetClockTicks();
+}
+void CProjectStorage::TraceStreamTiming(const char* phase){
+ CLogger::Get()->Write("stream",LogNotice,"Stream %s max-gap-us %u max-turn-us %u",phase,m_StreamMaxGap,m_StreamMaxTurn);
+}
 void CProjectStorage::TraceStreams(){
+ TraceStreamTiming("service");
  auto* log=CLogger::Get();
- log->Write("stream",LogNotice,"Stream service max-gap-us %u max-turn-us %u",m_StreamMaxGap,m_StreamMaxTurn);
  for(unsigned i=0;i<m_Count;++i){
   const auto& c=m_Cache[i];
   if(!c.stream)continue;

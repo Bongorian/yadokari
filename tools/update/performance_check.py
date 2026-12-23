@@ -129,6 +129,13 @@ def check(kind, raw):
                 "workload and recording mode differ")
         if data["mixed_audio"]:
             series.append(data["streams"])
+            # Earlier captures contain only the ten-second measurement.
+            # When startup is reported, require every case and check it too.
+            warmup = numbers(r"Stream warmup case (\d+) misses (\d+)", data["raw_log"])
+            if warmup or "Stream warmup " in data["raw_log"]:
+                require([i for i, _ in warmup] == list(range(19)), "incomplete stream warmup")
+                if any(misses for _, misses in warmup):
+                    failures.append("stream warmup errors")
             require(len(data["recordings"]) == 19, "missing recordings")
             if any(x["stream_misses"] or x["recording_failed"] for x in data["streams"]):
                 failures.append("stream errors")

@@ -67,8 +67,8 @@ WAVs go in the existing recording directory, and references are registered in th
 
 The AUDO chunk stores type, input, loop settings, placements, trim and gain. See [Project format](project-format.md) for the on-disk layout. Kit loading retains the material referenced by audio clips.
 
-WAVs larger than 8 MiB normally stream in pages of 2,048 frames. When memory permits, a long stream reserves 1,920 KiB of extra PCM memory for a total of 128 published pages. The first 32 stay available for transport restarts. A moving window reads up to 72 pages ahead, covering 3.072 seconds at 48 kHz and normal speed once filled. The storage service can fetch up to three adjacent pages in one read. Seeks and changes of direction can still require new reads.
+WAVs larger than 8 MiB normally stream in pages of 2,048 frames. When memory permits, a long stream reserves 2,944 KiB of extra PCM memory for a total of 192 published pages. The first 96 remain available for transport restarts, covering 4.096 seconds at 48 kHz and normal speed even while recording space is being reserved. A moving window reads up to 72 pages ahead, covering 3.072 seconds at 48 kHz and normal speed once filled. The storage service can fetch up to three adjacent pages in one read. Seeks and changes of direction can still require new reads.
 
-If the file is shorter or memory is limited, the cache can use 64 pages (896 KiB extra, 32 retained and up to 24 ahead) or eight pages with nearby requests only. All sizes keep a spare page for decoding.
+If the file is shorter or memory is limited, the cache can use 128 pages (1,920 KiB extra, 32 retained and up to 72 ahead), 64 pages (896 KiB extra, 32 retained and up to 24 ahead) or eight pages with nearby requests only. All sizes keep a spare page for decoding.
 
 The cache holds up to 64 stream references and four audio slots can play simultaneously. The storage service drains the recording queue through a reusable 32 KiB buffer of up to 8,192 stereo PCM16 frames before servicing playback reads.

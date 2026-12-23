@@ -8,9 +8,12 @@ namespace groove {
 // allocation or decoding on the reader side. A WavView exposes only this object.
 class SamplePageCache final : public ISampleReader {
   friend class SampleStream;
-  static constexpr unsigned Frames = 2048, Small = 8, Medium = 64, Pages = 128;
-  static constexpr unsigned Prefix = 32, Ahead = 72;
+  static constexpr unsigned Frames = 2048, Small = 8, Medium = 64, Large = 128, Pages = 192;
+  // Keep the opening usable even when the recorder is reserving the
+  // file and the first storage turn cannot run for several seconds.
+  static constexpr unsigned Prefix = 96, Ahead = 72;
   static_assert(Prefix + Ahead + 3 < Pages, "leave space for reverse playback");
+  static_assert(32 + Ahead + 3 < Large && 32 + 24 + 3 < Medium);
   // A frame index is 32 bits. Its page number fits in 21 bits, so we
   // can atomically check identity and ownership with a single compare.
   enum : unsigned { Empty = 0, Writing = 1, Ready = 2, Reading = 3 };
@@ -32,7 +35,7 @@ class SamplePageCache final : public ISampleReader {
   // Only the storage owner changes capacity, before publishing the WavView.
   // The prefix survives the rotating window, including transport restarts.
   void extend(unsigned frames) {
-    constexpr unsigned sizes[] = {Pages, Medium};
+    constexpr unsigned sizes[] = {Pages, Large, Medium};
     for (unsigned size : sizes) {
       if (frames < size * Frames || !allocation_admitted(sizeof(StereoPage) * (size - Small))) continue;
       extra_ = alloc_array<StereoPage>(size - Small);
@@ -42,8 +45,8 @@ class SamplePageCache final : public ISampleReader {
       return;
     }
   }
-  unsigned ahead() const { return capacity_ == Pages ? Ahead : 24; }
-  unsigned prefix() const { return extra_ ? Prefix : 0; }
+  unsigned ahead() const { return capacity_ >= Large ? Ahead : 24; }
+  unsigned prefix() const { return capacity_ == Pages ? Prefix : extra_ ? 32 : 0; }
   // A single latest position cancels obsolete long read-ahead after a seek.
   // The audio owner never enqueues a full window of speculative requests.
   unsigned position_ = ~0u, last_ = ~0u;
@@ -127,7 +130,8 @@ class SamplePageCache final : public ISampleReader {
       position(number);
       unsigned first = number < prefix() ? number : hint_;
       for (unsigned n = 0; n < capacity_; ++n) {
-        unsigned index = (first + n) & (capacity_ - 1);
+        unsigned index = first + n;
+        if (index >= capacity_) index -= capacity_;
         auto& p = pages_[index];
         unsigned expected = tag(number);
         if (__atomic_load_n(&p.state, __ATOMIC_RELAXED) != expected) {

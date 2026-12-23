@@ -195,6 +195,18 @@ native = dict(completed=True, worker_block_frames=24, worker_budget_us=500,
               timing=[dict(case=i, callbacks=80000, bad=0, usb_underrun=0, usb_overrun=0)
                       for i in range(19)])
 assert not check("native", json.dumps(native))["failures"]
+native["raw_log"] += "".join(f"\nStream warmup case {i} misses 0" for i in range(19))
+assert not check("native", json.dumps(native))["failures"]
+clean_log = native["raw_log"]
+native["raw_log"] = clean_log.replace("case 4 misses 0", "case 4 misses 9")
+assert check("native", json.dumps(native))["failures"] == ["stream warmup errors"]
+native["raw_log"] = clean_log.rsplit("\n", 1)[0]
+try:
+    check("native", json.dumps(native))
+    raise AssertionError("accepted incomplete stream warmup")
+except ValueError as exc:
+    assert "incomplete stream warmup" in str(exc)
+native["raw_log"] = clean_log
 native["recordings"][7]["verified"] = 0
 native["streams"][18]["stream_misses"] = 1
 assert check("native", json.dumps(native))["failures"] == ["stream errors", "recording errors"]

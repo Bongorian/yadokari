@@ -106,10 +106,12 @@ public:
     {
       FileReadSession session(files_);
       const unsigned count = cache_.prefix() ? cache_.prefix() : 4;
-      for (unsigned i = 0; i < count && i * Frames < format_.frames; ++i) {
-        if (!fetch(i, cache_.prefix() ? &session : nullptr)) {
+      for (unsigned i = 0; i < count && i * Frames < format_.frames;) {
+        const unsigned batch = cache_.prefix() ? (count - i < Batch ? count - i : Batch) : 1;
+        if (!fetch(i, cache_.prefix() ? &session : nullptr, batch)) {
           return false;
         }
+        i += batch;
       }
     }
     if (!fetch((format_.frames - 1) / Frames) || !current()) {

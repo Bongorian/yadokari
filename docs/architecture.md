@@ -128,6 +128,10 @@ task reserves 19 × 20,480 records before the workload and publishes completed
 windows over the diagnostic LOG channel. The worker never formats text,
 allocates memory or waits for a reader. A window includes the last render
 admitted before close. The case summary reports saved and lost counts.
+`AUDIOTEST` also checks stream misses during the preceding two-second
+startup, including recording space reservation. Startup and playback have
+separate peak service intervals and read durations. Both intervals count
+toward the storage verdict.
 
 Run `python3 tools/update/native_benchmark.py --serial DEVICE --output result.json`
 on an idle confirmed application, adding `--mixed-audio` for streaming and

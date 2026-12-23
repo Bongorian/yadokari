@@ -78,7 +78,7 @@ int main(){
  // Cover a recording write stall and a full transport restart, including
  // the interval before the profiling window begins on hardware.
  {
-  constexpr unsigned frames=2048*160;
+  constexpr unsigned frames=2048*256;
   wav.resize(44+frames*4);assert(wav_header(wav.data(),frames,48000));
   for(unsigned i=0;i<frames;++i)wav[44+i*4+1]=uint8_t((i/2048)%100);
   assert(fs.write(path,0,wav.data(),wav.size(),true));
@@ -100,8 +100,9 @@ int main(){
    play(100*2048,48000);
   }
   assert(!large.underruns());
-  // Four readers share a slow card. Model a blocked storage owner for
-  // 1.536 seconds (36 pages), then repeat from the pinned start.
+  // Recorder reservation can block the storage owner before any read.
+  // Cover 3.2 seconds from a cold start, another 1.536 seconds during
+  // playback, then repeat from the pinned start after the cache rotates.
   {
    SampleStream* channels[4]{};
    WavView inputs[4]{};
@@ -112,7 +113,7 @@ int main(){
    SampleStreamPump pump;
    const auto before=fs.reads;
    for(unsigned pass=0;pass<2;++pass){
-    for(unsigned page=0;page<152;++page){
+    for(unsigned page=0;page<240;++page){
      const auto reads=fs.reads;
      for(auto& input:inputs){
       for(unsigned offset:{0u,2047u}){
@@ -121,7 +122,7 @@ int main(){
       }
      }
      assert(fs.reads==reads);
-     if(page>=52 && page<88)continue;
+     if(page<74 || (page>=134 && page<170))continue;
      for(unsigned turn=0;turn<4;++turn)
       assert(pump.run(4,[&](unsigned i){return channels[i];},[]{return false;})<=8);
     }

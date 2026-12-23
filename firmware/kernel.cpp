@@ -270,7 +270,7 @@ __attribute__((noinline,optimize("Os"))) TShutdownMode CKernel::Run() {
   deadlines.reset(deadline_storage->events,DeadlineTrace::capacity);
   return true;
  };
- groove::AudioStressAssets* audio_stress=nullptr;bool native_mixed=false,audio_stress_preparing=false;unsigned native_stream_misses=0;
+ groove::AudioStressAssets* audio_stress=nullptr;bool native_mixed=false,audio_stress_preparing=false;unsigned native_stream_misses=0,native_stream_start=0;
  bool wave4=false,wave4_restore=false,wave4_save=false;groove::ProjectState* wave4_original=nullptr;groove::WavView wave4_bindings[64]{};uint32_t wave4_restored_generation=0;char native_record_paths[20][96]{};unsigned native_records=0;
  CDspProbe* dsp_probe=nullptr;bool optimization_dsp_pending=false,optimization_fluid_pending=false,optimization_suite=false;
  bool native_running=false,native_profile=false,native_stop_requested=false;unsigned native_case=0,native_underrun=0,native_overrun=0,native_missing=0;uint64_t native_start=0,native_tone=0,native_profile_start=0;CMk3Audio* native_audio=nullptr;
@@ -665,6 +665,10 @@ __attribute__((noinline,optimize("Os"))) TShutdownMode CKernel::Run() {
     if(native_case==(wave4?8u:19u)){native_running=false;wave4_restore=wave4_original!=nullptr;performance.stop();if(wave4){wave4_restore=true;m_Logger.Write(FromKernel,LogNotice,"Wave4 draft completed scenarios; restoring");}else m_Logger.Write(FromKernel,LogNotice,native_mixed?"Audio workload v1 completed 19 cases":"Native workload v1 completed 19 cases");}else{
     auto* candidate=groove::alloc_cpu_new<groove::ProjectState>();bool ok=candidate!=nullptr;
     if(ok){if(wave4){groove::make_wave4_workload(*candidate,native_case<5?native_case:0,audio_stress);if(native_case==7){candidate->song.enabled=true;candidate->song.length=1;candidate->song.sections[0].bars=4;}if(native_case==3){const char* path="GROOVE/LOADTEST.SF2";unsigned bank=0,program=0;uint32_t crc=0;bool available=m_Storage.size(path)>=32u*1024u*1024u && m_Storage.load(path,audio_stress->views[4]) && audio_stress->views[4].soundfont && groove::soundfont_first(audio_stress->views[4].soundfont,bank,program) && groove::file_checksum(m_Storage,path,crc);if(!available){m_Logger.Write(FromKernel,LogNotice,"Wave4 case 3 SKIPPED: valid >=32MiB GROOVE/LOADTEST.SF2 required");delete candidate;++native_case;continue;}groove::copy_text(candidate->assets[4].path,96,path);candidate->assets[4].metadata.content_crc=crc;for(auto& t:candidate->tracks){t.soundfont.values[0]=float(bank);t.soundfont.values[1]=float(program);}m_Logger.Write(FromKernel,LogNotice,"Wave4 SF2 bytes %u crc %08x bank %u program %u",unsigned(m_Storage.size(path)),crc,bank,program);}}else if(native_mixed)audio_stress->project(*candidate,native_case);else groove::make_native_stress_project(*candidate,native_case);ok=engine->stage_project(*candidate,(native_mixed || wave4)?audio_stress->views:nullptr);}
+    if(ok && (native_mixed || wave4)){
+     native_stream_start=audio_stress->misses();
+     m_Storage.BeginStreamWindow();
+    }
     if(ok){*project=*candidate;performance.project_loaded();if(native_mixed || wave4)files.set_bindings(audio_stress->views);ok=performance.play();if(ok && (native_mixed || (wave4 && native_case==4))){performance.select_track(12);ok=performance.request_file(groove::FileAction::AudioRecord);}}
     delete candidate;
     if(!ok){native_running=false;if(wave4_original)wave4_restore=true;m_Logger.Write(FromKernel,LogWarning,"Native case %u load failed",native_case);}
@@ -675,10 +679,14 @@ __attribute__((noinline,optimize("Os"))) TShutdownMode CKernel::Run() {
    }else if(native_start){
     if(ms-native_tone>=500){if(!wave4 && native_case>=3)engine->submit({groove::CommandType::DiagnosticTone,0,0,2});native_tone=ms;}
     if(!native_profile && ms-native_start>=2000){
+     native_stream_misses=(native_mixed || wave4)?audio_stress->misses():0;
+     if(native_mixed || wave4){
+      m_Logger.Write(FromKernel,LogNotice,"Stream warmup case %u misses %u",native_case,native_stream_misses-native_stream_start);
+      m_Storage.TraceStreamTiming("warmup");
+      m_Storage.BeginStreamWindow();
+     }
      if(!wave4)deadlines.begin(native_case);
      audio->BeginTimingWindow();
-     if(native_mixed || wave4)m_Storage.BeginStreamWindow();
-     native_stream_misses=(native_mixed || wave4)?audio_stress->misses():0;
      native_missing=audio->worker_missing();
      if(wave4)engine->begin_stage_profile(AudioProfileClock,63);
      audio->BeginWorkerWindow(wave4?nullptr:&deadlines);

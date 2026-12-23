@@ -45,7 +45,8 @@ public:
  groove::SampleLoadProgress poll_incremental_load(groove::WavView&)override;
  void cancel_incremental_load()override;
  void service()override;
- void BeginStreamWindow(){m_StreamLast=m_StreamMaxGap=m_StreamMaxTurn=0;}
+ void BeginStreamWindow();
+ void TraceStreamTiming(const char* phase);
  void TraceStreams();
  unsigned list(const char*,groove::FileEntry*,unsigned)override;
  bool browser_file_management_allowed()const override{return m_Mounted && !strcmp(m_Drive,"DATA:");}
