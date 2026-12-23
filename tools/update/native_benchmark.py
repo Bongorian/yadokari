@@ -44,9 +44,16 @@ while time.monotonic()<end:
 raw=data.decode(errors='replace');records=[]
 pattern=r'Native case (\d+) callbacks (\d+) avg-us (\d+) max-us (\d+) over125 (\d+) over250 (\d+) bad (\d+) underrun (\d+) overrun (\d+)'
 for match in re.finditer(pattern,raw):records.append(dict(zip(('case','callbacks','average_us','maximum_us','over_125us','over_250us','bad','usb_underrun','usb_overrun'),map(int,match.groups()))))
+# Independent maxima across the whole window, including on-time blocks.
+# Older images only report the breakdown at the slowest block.
+maxima={int(i):(int(events),int(visual)) for i,events,visual in
+        re.findall(r'Worker maxima case (\d+) events-us (\d+) visual-us (\d+)',raw)}
 stages=[]
 for match in re.finditer(r'Native case (\d+) stages calls (\d+) avg-tracks (\d+) peak-total (\d+) control (\d+) events (\d+) tracks (\d+) output (\d+)',raw):
  stages.append(dict(zip(('case','calls','average_tracks_us','peak_total_us','peak_control_us','peak_events_us','peak_tracks_us','peak_output_us'),map(int,match.groups()))))
+ row=stages[-1]
+ if row['case'] in maxima:
+  row['max_events_us'],row['max_visual_us']=maxima[row['case']]
 workers=[]
 for match in re.finditer(r'Native case (\d+) worker blocks (\d+) avg-us (\d+) max-us (\d+) over500 (\d+) missing-frames (\d+)',raw):
  workers.append(dict(zip(('case','blocks','average_us','maximum_us','over_500us','missing_frames'),map(int,match.groups()))))

@@ -1,5 +1,6 @@
 #include "drum_gm.h"
 #include "engine.h"
+#include "audio_render_slot.h"
 #include "alloc_policy.h"
 #include "pcm_output.h"
 #include "note_transform.h"
@@ -13,6 +14,16 @@ template <unsigned N> static void copy_visual_ring(float (&out)[N], const float 
   __builtin_memcpy(out, ring + start, (N - start) * sizeof(float));
   if (start) {
     __builtin_memcpy(out + N - start, ring, start * sizeof(float));
+  }
+}
+
+static void copy_tap_chunk(VisualPcmFrame& taps, const float (&rings)[3][512], unsigned t) {
+  for (unsigned tap = 0; tap < 3; ++tap) {
+    const unsigned start = unsigned(taps.sample + t * 32) & 511;
+    const unsigned first = start <= 480 ? 32 : 512 - start;
+    auto* dest = taps.pcm[tap] + t * 32;
+    __builtin_memcpy(dest, rings[tap] + start, first * sizeof(float));
+    if (first < 32) __builtin_memcpy(dest + first, rings[tap], (32 - first) * sizeof(float));
   }
 }
 
@@ -37,6 +48,14 @@ static bool visual_morph_only(const ProjectState& project,const ConstTrackView& 
 }
 
 void Engine::publish_visual_sample(uint64_t clock_period) {
+  auto audit_visual_clock = render_audit_.clock();
+  unsigned audit_visual_at = audit_visual_clock ? audit_visual_clock() : 0;
+  auto visual_clock = dsp_profile_.control_clock();
+  unsigned visual_started = visual_clock ? visual_clock() : 0;
+  auto finish = [&] {
+    if (visual_clock) dsp_profile_.visual_work(visual_clock() - visual_started);
+    if (audit_visual_clock) render_audit_.visual(audit_visual_clock() - audit_visual_at);
+  };
   // Spread visual preparation across samples so a 125 us USB audio callback
   // never has to build all 16 tracks in one burst. A project replacement
   // invalidates any in-progress snapshot before it can reach the UI.
@@ -89,13 +108,6 @@ void Engine::publish_visual_sample(uint64_t clock_period) {
       frame.compressor_input = compressor_.detector();
       frame.performance_fx_phase = performance_fx_.visual_phase();
       frame.performance_fx_actual_mode = uint8_t(performance_fx_.visual_mode());
-      for (unsigned t = 0; t < 16; ++t) {
-        for (unsigned i = 0; i < 7; ++i) {
-          frame.track_compressor[t][i] = runtime_[t].compressor_current[i];
-        }
-        frame.track_compressor_reduction[t] = track_compressors_[t].reduction();
-        frame.track_compressor_input[t] = track_compressors_[t].detector();
-      }
       frame.gesture_phase = float(gesture_phase_) / (uint64_t(rate_) * 60 * project_->gesture.ticks);
       frame.gesture_morph = gesture_overlay_.morph_active;
       frame.morph_position =
@@ -146,38 +158,40 @@ void Engine::publish_visual_sample(uint64_t clock_period) {
       present_chimera(frame);
     }
   }
-  // A Pi 4 USB worker renders 24 frames at a time. Space track rows so
-  // that one block cannot inherit the entire 20 Hz display update. The
-  // 32-sample tap chunks advance faster than the live ring writer.
-  if (visual_build_ && (hardware::active_profile.board != hardware::Board::Pi4B ||
-                        sample_count_ - visual_build_->sample >= visual_build_track_ * 16u)) {
-    auto audit_visual_clock = render_audit_.clock();
-    unsigned audit_visual_at = audit_visual_clock ? audit_visual_clock() : 0;
-    auto visual_clock = dsp_profile_.control_clock();
-    unsigned visual_started = visual_clock ? visual_clock() : 0;
+  if (visual_build_) {
     auto& frame = *visual_build_;
+    const bool pi4 = hardware::active_profile.board == hardware::Board::Pi4B;
+    const bool stagger = pi4 && frame.playing;
+    // The first 32 samples expire as soon as the ring advances. Copy
+    // chunk zero with the header and stay one chunk ahead of the rows.
+    // Use the transport state at frame start even if STOP arrives mid-frame.
+    constexpr unsigned quantum = AudioRenderSlot::block;
+    static_assert(quantum <= 32, "tap reader must keep ahead of the writer");
+    const bool header = sample_count_ == frame.sample;
+    const unsigned chunk = visual_build_track_ + unsigned(stagger && !header);
+    if (chunk < kTracks) copy_tap_chunk(frame.taps, visual_taps_, chunk);
+    visual_row_due_ = sample_count_ + (stagger ? quantum : pi4 ? 16u : 1u);
+    if (stagger && header) return finish();
     unsigned t = visual_build_track_++;
-    for (unsigned tap = 0; tap < 3; ++tap) {
-      const unsigned start = unsigned(frame.taps.sample + t * 32) & 511;
-      const unsigned first = start <= 480 ? 32 : 512 - start;
-      auto* dest = frame.taps.pcm[tap] + t * 32;
-      __builtin_memcpy(dest, visual_taps_[tap] + start, first * sizeof(float));
-      if (first < 32) __builtin_memcpy(dest + first, visual_taps_[tap], (32 - first) * sizeof(float));
-    }
     frame.multitimbral = multitimbral_;
     frame.module_reason[t] = module_reason_[t];
     frame.module_slot[t] = module_slot_[t];
-    frame.attached_instrument[t] = uint8_t(track(t).instrument);
+    // One read-only view for all sample, strip and encoder lookups.
+    const ConstTrackView state(track(t));
+    frame.attached_instrument[t] = uint8_t(state.instrument);
     frame.layer_failure[t] = layer_failure_[t];
     {
       auto& r = runtime_[t];
+      for (unsigned i = 0; i < 7; ++i) frame.track_compressor[t][i] = r.compressor_current[i];
+      frame.track_compressor_reduction[t] = track_compressors_[t].reduction();
+      frame.track_compressor_input[t] = track_compressors_[t].detector();
       const bool plain = unmodulated_track(t);
       ModRuntime mod = plain ? ModRuntime{} : mod_runtime(t);
-      const bool simple = plain || visual_morph_only(*project_, track(t), t, r.active_locks,
+      const bool simple = plain || visual_morph_only(*project_, state, t, r.active_locks,
                                                      r.automation_live, gesture_overlay_, control_all_);
       const bool morph = project_->morph_enabled || gesture_overlay_.morph_active;
       Voice* display_voice = &voices_[t];
-      if (live_poly_capable(track(t).instrument)) {
+      if (live_poly_capable(state.instrument)) {
         uint64_t newest = 0;
         bool found = false;
         for (unsigned mask = poly_track_mask_[t]; mask; mask &= mask - 1) {
@@ -196,14 +210,14 @@ void Engine::publish_visual_sample(uint64_t clock_period) {
       for (unsigned i = 0; i < 7; ++i) {
         const auto target = engine_target(Instrument::Sampler, i);
         const float base =
-            v.sound_locked ? v.locked_sample_parameters[i] : track(t).sample_edit.*sample_parameter_member(i);
+            v.sound_locked ? v.locked_sample_parameters[i] : state.sample_edit.*sample_parameter_member(i);
         if (simple) {
           ParameterValue value{base, 0};
-          if (morph) apply_target_morph(value, *project_, track(t), t, target, &gesture_overlay_);
+          if (morph) apply_target_morph(value, *project_, state, t, target, &gesture_overlay_);
           frame.sample_values[t][i] = clamp_target(target, value.value);
           continue;
         }
-        frame.sample_values[t][i] = resolve_target_value(*project_, track(t), t, target, base, r.active_locks,
+        frame.sample_values[t][i] = resolve_target_value(*project_, state, t, target, base, r.active_locks,
                                          unsigned(r.automation_cell), control_all_, control_all_id_,
                                          control_all_delta_, r.automation_live, &gesture_overlay_, r.pattern,
                                          nullptr, &mod)
@@ -266,7 +280,7 @@ void Engine::publish_visual_sample(uint64_t clock_period) {
         frame.track_parameters[t][p] = r.current[p];
         frame.sources[t][p] =
             simple ? uint8_t(morph && morph_index(uint16_t(p + 1)) < kCommonMorphParameters ? unsigned(FromMorph) : 0u)
-                  : uint8_t(resolve_parameter(*project_, track(t), t, uint16_t(p + 1), r.active_locks,
+                  : uint8_t(resolve_parameter(*project_, state, t, uint16_t(p + 1), r.active_locks,
                                               unsigned(r.automation_cell), control_all_, control_all_id_,
                                               control_all_delta_, nullptr, r.automation_live,
                                               &gesture_overlay_, r.pattern, nullptr, nullptr, &mod)
@@ -292,10 +306,16 @@ void Engine::publish_visual_sample(uint64_t clock_period) {
             frame.controls_value[i] = target == 472 ? float(performance_fx_applied_)
                                       : manual      ? performance_fx_manual_amount_
                                       : playing_    ? performance_fx_auto_amount_
-                                                    : parameter_base(*project_, track(t), target);
+                                                    : parameter_base(*project_, state, target);
+          } else if (plain && target) {
+            const auto id = bind_parameter_target(state.instrument, target);
+            const auto base = parameter_base(*project_, state, target);
+            frame.controls_value[i] = !valid_target_address(id) ? clamp_parameter(target, base)
+                                    : unavailable_target(id) ? base : clamp_target(id, base);
+            frame.controls_origin[i] = {0, r.last_step, uint8_t(t)};
           } else {
             auto resolved =
-                target ? resolve_parameter(*project_, track(t), t, target, r.active_locks,
+                target ? resolve_parameter(*project_, state, t, target, r.active_locks,
                                            unsigned(r.automation_cell), control_all_, control_all_id_,
                                            control_all_delta_, nullptr, r.automation_live, &gesture_overlay_,
                                            r.pattern, nullptr, nullptr, &mod)
@@ -313,12 +333,7 @@ void Engine::publish_visual_sample(uint64_t clock_period) {
       visual_invalid_audio_ = false;
       visual_build_ = nullptr;
     }
-    if (visual_clock) {
-      dsp_profile_.visual_work(visual_clock() - visual_started);
-    }
-    if (audit_visual_clock) {
-      render_audit_.visual(audit_visual_clock() - audit_visual_at);
-    }
+    finish();
   }
 }
 

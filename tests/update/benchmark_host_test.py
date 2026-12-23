@@ -210,7 +210,11 @@ import usb_remote
 class SplitCleanupLink:
     def __init__(self, flag):
         self.started = False
-        self.chunks = [b"Workload draft restored stopped cleaned", b" ", flag + b"\n"]
+        self.chunks = [
+            b"Worker maxima case 2 events-us 89 visual-us 37\n",
+            b"Native case 1 stages calls 10 avg-tracks 302 peak-total 403 control 2 events 4 tracks 388 output 9\n",
+            b"Native case 2 stages calls 10 avg-tracks 310 peak-total 420 control 2 events 5 tracks 401 output 12\n",
+            b"Workload draft restored stopped cleaned", b" ", flag + b"\n"]
 
     def command(self, command, timeout):
         if command == "STATUS":
@@ -242,3 +246,8 @@ for flag in (b"0", b"1"):
                 assert exc.code == 1  # No worker windows in this short fixture.
         assert split.started and not split.chunks
         assert json.loads(output.read_text())["raw_log"].endswith("cleaned " + flag.decode() + "\n")
+
+        older, current = json.loads(output.read_text())["stages"]
+        assert "max_visual_us" not in older
+        assert current["peak_events_us"] == 5 and current["max_events_us"] == 89
+        assert current["max_visual_us"] == 37

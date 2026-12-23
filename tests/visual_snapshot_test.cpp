@@ -4,6 +4,8 @@
 #include <cassert>
 #include <memory>
 #include <vector>
+static uint32_t tick;
+static uint32_t audit_clock(){return ++tick;}
 int main() {
  auto project=std::make_unique<groove::ProjectState>();
  groove::make_empty_project(*project);
@@ -82,9 +84,27 @@ int main() {
  groove::make_native_stress_project(*project,2);
  assert(stress->stage_project(*project));
  assert(stress->submit({groove::CommandType::Start,0,0,0}));
+ std::vector<float> main(6*2400);
  for(unsigned n=0;n<6;++n){
-  for(unsigned block=0;block<100;++block)stress->render(audio.data(),24);
+  unsigned slices=0;
+  for(unsigned block=0;block<100;++block){
+   auto& audit=stress->render_audit();
+   audit.begin(audit_clock,tick,true);
+   stress->render(audio.data(),24);
+   // A single header or row per 500 us quantum. Each timed slice
+   // advances the synthetic clock by exactly one tick.
+   assert(audit.sample().visual<=1);
+   slices+=audit.sample().visual;
+   for(unsigned j=0;j<24;++j)
+    main[n*2400+block*24+j]=(audio[j*2]+audio[j*2+1])*.5f;
+  }
+  assert(slices==17);
   assert(stress->pop_visual(*frame));
+  assert(frame->sample==frame->taps.sample);
+  for(unsigned j=0;j<512;++j){
+   const auto end=frame->sample+j;
+   assert(frame->taps.pcm[2][j]==(end<512?0:main[end-512]));
+  }
   assert(frame->sample>n*2400+24 && frame->sample<=n*2400+289);
   assert(!stress->pop_visual(*frame));
  }

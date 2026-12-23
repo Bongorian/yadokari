@@ -360,7 +360,7 @@ private:
   StepPitchSlide step_pitch{};bool step_mono=false,step_accent=false,tie_pending=false;uint16_t step_sound=kNoPreset;
   float a=0,env=0,frequency=261.6256f,pitch_bend=0;
   float acid_filter_env=0;
-  TextureState texture_state{};float texture_values[15]{};float resonator_values[8]{};
+  TextureState texture_state{};float texture_values[15]{};
   SoundModRoutes locked_routes{};
   const SoundModRoutes* route_override()const{return sound_locked?&locked_routes:nullptr;}
   bool sound_locked=false; float base_parameters[5]={0.5f,0.5f,0.5f,0.5f,0.5f};
@@ -691,6 +691,7 @@ void resolve_voice_bank(unsigned track,Instrument engine,const float* bases,floa
  uint32_t visual_control_request_[8]{};
  unsigned visual_requested_track_=0xff00,visual_tap_track_=0,visual_tap_source_=255;uint32_t visual_tap_generation_=0;float visual_taps_[3][512]{},visual_nodes_[6]{};
  SpscQueue<AudioVisualFrame,3> visual_frames_;AudioVisualFrame* visual_build_=nullptr;unsigned visual_build_track_=0;
+ uint64_t visual_row_due_=0;
  struct TimedMidi {MidiPacket packet{};uint8_t track=0;uint32_t generation=0,epoch=0;};SpscQueue<TimedMidi,257> timed_midi_;uint64_t last_timed_=0;uint32_t midi_epoch_=0,last_timed_generation_=0,last_timed_epoch_=0;
  SpscQueue<LiveMix,5> live_mixes_;
  SpscQueue<CommandState,256>* commands_;SpscQueue<SoundState,65>* sound_commands_;SoundState* sound_command_consumer_;SpscQueue<TrackMorphState,65>* morph_commands_;TrackMorphState* morph_command_consumer_; SpscQueue<ClockEvent,256> clock_events_; SpscQueue<MidiEvent,2048> midi_events_;SpscQueue<MidiCaptureEvent,2049>* midi_capture_events_;bool midi_capture_active_=false,midi_capture_internal_=false;uint16_t capture_bend_[16]{};uint8_t capture_pressure_[16]{};uint32_t midi_capture_failed_=0; SpscQueue<QueuedEngineEvent,1024> events_;
@@ -746,8 +747,14 @@ void resolve_voice_bank(unsigned track,Instrument engine,const float* bases,floa
  struct ChordPlan {
   int note=0,accumulator=0;
   bool degrees=false;
-  uint8_t count=0,inputs[kChordTones]{},pitches[kChordTones]{};
+  uint8_t root_pitch=0,count=0,inputs[kChordTones]{},pitches[kChordTones]{};
  };
+ bool retrigger_resonator(unsigned t,unsigned velocity,const StepState& step,const ChordPlan& notes);
+ uint64_t step_gate_end(unsigned t,const StepState& step) const {
+  const auto& r=runtime_[t];
+  const uint64_t length=((r.retrigger_period*step.gate)/(96*r.retrigger_count))>>32;
+  return sample_count_+(length?length:1);
+ }
  void build_chord(ChordPlan& plan,unsigned t,int note,const StepState& step,int accumulator,bool degrees,Instrument actual);
  struct AttackPlan {
   uint64_t due=0,serial=0;

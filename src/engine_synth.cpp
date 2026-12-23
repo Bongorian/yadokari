@@ -206,7 +206,7 @@ __attribute__((noinline)) void Engine::render_texture_voice(unsigned t,Voice& v,
  return;
 }
 __attribute__((noinline)) void Engine::render_non_sampler_voice(unsigned t,Voice& v,float& l,float& rr,bool poly,unsigned voice_key){
- unsigned variant=0;if(dsp_profile_.clock())variant=v.instrument==unsigned(Instrument::Resonator)?unsigned(v.resonator_values[0]):v.model;
+ unsigned variant=0;if(dsp_profile_.clock())variant=v.instrument==unsigned(Instrument::Resonator)?unsigned(native_values_[t][0]):v.model;
  bool native=v.instrument==unsigned(Instrument::Resonator);
  DspTimingScope timer(dsp_profile_,DspProfile::voice(v.instrument,variant),native?(!poly && native_budget_.held(t)):v.env>=.00001f,native?t:16);
  l=rr=0;
@@ -330,20 +330,21 @@ __attribute__((noinline)) void Engine::render_non_sampler_voice(unsigned t,Voice
  if(v.instrument==unsigned(Instrument::Resonator)){
   if(!native_budget_.held(t) && sample_count_<native_retry_sample_[t])return;
   if(!resonators_ || poly)return;
-  auto& dsp=resonators_[t];auto& r=runtime_[t];
-  if(dsp.boundary()){const float* bases=v.sound_locked?v.resonator_state.values:track(t).resonator.values;
-   if(!resolve_unlayered_engine(*project_,track(t),t,Instrument::Resonator,r.active_locks,r.automation_live,&gesture_overlay_,r.pattern,control_all_,control_all_id_,bases,v.resonator_values,0,0,nullptr,v.route_override())){
-    const ConstTrackView state=track(t);
-    ModRuntime mod=mod_runtime(t);const auto& descriptor=*engine_descriptor(unsigned(Instrument::Resonator));float values[8];
-    for(unsigned i=0;i<descriptor.parameters.count;++i)values[i]=resolve_target_value(*project_,state,t,engine_target(Instrument::Resonator,i),bases[descriptor.parameters.declarations[i].offset],r.active_locks,unsigned(r.automation_cell),control_all_,control_all_id_,control_all_delta_,r.automation_live,&gesture_overlay_,r.pattern,nullptr,&mod,v.route_override()).value;
-    descriptor.bind(descriptor.parameters,values,descriptor.parameters.count,{nullptr,nullptr,nullptr,nullptr,v.resonator_values});
+  auto& dsp=resonators_[t];
+  if(dsp.boundary()){
+   // Rings consumes exactly the bank reserved for this track. Compare
+   // all eight raw fields against the last clamped, admitted bank. A
+   // refused edit must keep retrying even if the user reverts the edit.
+   const auto& bases=v.sound_locked?v.resonator_state.values:track(t).resonator.values;
+   const bool unchanged=native_budget_.held(t) && !(native_refused_mask()&(1u<<t)) &&
+     !v.sound_locked && !__builtin_memcmp(bases,native_values_[t],sizeof bases) && unmodulated_track(t);
+   if(!unchanged){
+    float values[8];
+    resolve_voice_bank(t,Instrument::Resonator,bases,values,v.route_override());
+    if(!admit_native(t,Instrument::Resonator,values) && !native_budget_.held(t))return;
    }
   }
-  if(dsp.boundary() && !admit_native(t,Instrument::Resonator,v.resonator_values)){
-   if(!native_budget_.held(t))return;
-   for(unsigned i=0;i<8;++i)v.resonator_values[i]=native_values_[t][i];
-  }
-  dsp.next(v.resonator_values,v.pitch_bend,l,rr);return;
+  dsp.next(native_values_[t],v.pitch_bend,l,rr);return;
  }
  advance_legacy_voice(v);
    if(v.instrument>=unsigned(Instrument::WaveSequence) && v.instrument<=unsigned(Instrument::SpectralFreeze) && v.env>=0.00001f){l=rr=(v.composite?v.leaf->creative:creative_[t]).next(v.instrument,v.frequency,float(rate_),float(bpm_),v.parameters,v.creative_state,samples_,v.sample_slot,v.released,feedback_input_)*v.a*v.env;v.env*=v.released?0.998f:0.999995f;}

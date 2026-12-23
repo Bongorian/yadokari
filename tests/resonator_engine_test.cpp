@@ -80,6 +80,7 @@ static void compare_chord_paths(){
  make_empty_project(*project);
  project->tempo=300;
  project->tuning[4]=13;
+ project->tuning[11]=-19;
  auto track=track_at(*project,0,0);
  track.instrument=Instrument::Resonator;
  track.length=4;
@@ -101,11 +102,13 @@ static void compare_chord_paths(){
  lock.value=.12f;
  lock.enabled=true;
  auto render=[&](bool general){
+  for(auto& route:project->macros[0].routes)route.enabled=false;
   project->macros[0].active=general;
   auto engine=std::make_unique<Engine>(48000);
   assert(engine->stage_project(*project));
   float pcm[2]{};
   engine->render(pcm,0);
+  assert(engine->start_midi_capture(true));
   assert(engine->submit({CommandType::Start,0,0,0}));
   std::vector<float> samples(2*14400);
   std::vector<uint64_t> notes;
@@ -116,6 +119,18 @@ static void compare_chord_paths(){
     if(ev.type==EngineEventType::Note)notes.push_back((ev.sample<<8)|ev.value);
   }
   assert(notes.size()==11);
+  // The retrigger closes each intermediate note at the chord timestamp
+  // and keeps just the last note open until the scheduled gate.
+  MidiCaptureEvent captured;
+  unsigned ons=0,offs=0;
+  while(engine->pop_midi_capture(captured)){
+   if(captured.kind)continue;
+   const auto& e=captured.event;
+   if(e.bytes[0]==0x90)++ons;
+   if(e.bytes[0]==0x80)++offs;
+   notes.push_back((e.sample<<24)|(unsigned(e.bytes[0])<<16)|(unsigned(e.bytes[1])<<8)|e.bytes[2]);
+  }
+  assert(ons==11 && offs==11 && !engine->midi_capture_failed());
   assert(engine->native_active_mask()==1 && !engine->native_refused_mask());
   bool audible=false;
   for(float x:samples)audible|=std::fabs(x)>.00001f;

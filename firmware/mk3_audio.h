@@ -24,10 +24,11 @@ public:
  }
  unsigned worker_available()const{return m_WorkerStarted?m_RenderSlot->available():0;}
  unsigned worker_missing()const{return m_WorkerStarted?m_RenderSlot->missing():0;}
- struct WorkerWindow {u64 total_us;u32 blocks,max_us,over500,debt_max_us,sampled,sampled_over500,other_over500,other_max_us;u64 lead_sum;u32 lead_min,lead_max;};
+ struct WorkerWindow {u64 total_us;u32 blocks,max_us,over500,debt_max_us,sampled,sampled_over500,other_over500,other_max_us;u64 lead_sum;u32 lead_min,lead_max,visual_max_us;};
  void BeginWorkerWindow(groove::AudioDeadlineTrace* late=nullptr){
   m_WorkerGate.close();
   m_Late=late;
+  m_VisualMax=0;
   m_LeadSum=0;m_LeadMin=groove::AudioRenderSlot::capacity;m_LeadMax=0;
   __atomic_store_n(&m_WorkerWindowTotal,u64(0),__ATOMIC_RELAXED);__atomic_store_n(&m_WorkerWindowBlocks,0u,__ATOMIC_RELAXED);__atomic_store_n(&m_WorkerWindowMax,0u,__ATOMIC_RELAXED);__atomic_store_n(&m_WorkerWindowOver500,0u,__ATOMIC_RELAXED);
   __atomic_store_n(&m_WindowSampled,0u,__ATOMIC_RELAXED);
@@ -40,7 +41,7 @@ public:
   m_Late=nullptr;
   return {__atomic_load_n(&m_WorkerWindowTotal,__ATOMIC_RELAXED),__atomic_load_n(&m_WorkerWindowBlocks,__ATOMIC_RELAXED),__atomic_load_n(&m_WorkerWindowMax,__ATOMIC_RELAXED),__atomic_load_n(&m_WorkerWindowOver500,__ATOMIC_RELAXED),__atomic_load_n(&m_WorkerDebtMax,__ATOMIC_RELAXED),
   __atomic_load_n(&m_WindowSampled,__ATOMIC_RELAXED),__atomic_load_n(&m_SampledLate,__ATOMIC_RELAXED),
-  __atomic_load_n(&m_OtherLate,__ATOMIC_RELAXED),__atomic_load_n(&m_OtherMax,__ATOMIC_RELAXED),m_LeadSum,m_LeadMin,m_LeadMax};}
+  __atomic_load_n(&m_OtherLate,__ATOMIC_RELAXED),__atomic_load_n(&m_OtherMax,__ATOMIC_RELAXED),m_LeadSum,m_LeadMin,m_LeadMax,m_VisualMax};}
  void SetTimingPhase(unsigned p){m_PhaseTiming.phase(p);}
  void TracePhases()const;
  bool BeginAttribution(){m_AttributionReported=false;return m_SlowTrace.begin();}
@@ -70,7 +71,7 @@ protected:
  unsigned GetChunk(u32* buffer,unsigned words) override;
 private:
  void Record(unsigned start,unsigned frames,bool bad);
- u64 m_LeadSum=0;u32 m_LeadMin=0,m_LeadMax=0;
+ u64 m_LeadSum=0;u32 m_LeadMin=0,m_LeadMax=0,m_VisualMax=0;
  u64 m_Onset=0;
  void CheckOnset(const float* main,unsigned frames){
   auto armed=__atomic_load_n(&m_Onset,__ATOMIC_ACQUIRE);
@@ -97,6 +98,10 @@ private:
   m_LeadSum+=lead;
   if(lead<m_LeadMin)m_LeadMin=lead;
   if(lead>m_LeadMax)m_LeadMax=lead;
+  // Read the existing attribution after timing the render. The gate
+  // protects the window even when every block meets its deadline.
+  if(m_Late && m_Engine.render_audit().sample().visual>m_VisualMax)
+   m_VisualMax=m_Engine.render_audit().sample().visual;
   if(m_Late && elapsed>groove::AudioDeadlineTrace::budget_us){
    const auto& s=m_Engine.render_audit().sample();
    m_Late->record(__atomic_load_n(&m_WorkerWindowBlocks,__ATOMIC_RELAXED),t,elapsed,

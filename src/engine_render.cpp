@@ -392,12 +392,10 @@ void Engine::render_ports(float* output,float* cue,const float* input,size_t fra
   // performance. Keep its header and 16 staggered rows clear of the next
   // step on Pi 4. Never interrupt a partial frame or starve a dense grid.
   const bool row_due=visual_build_ &&
-      (hardware::active_profile.board!=hardware::Board::Pi4B ||
-       visual_build_->generation!=generation_ ||
-       sample_count_-visual_build_->sample>=visual_build_track_*16u);
+      (sample_count_>=visual_row_due_ || visual_build_->generation!=generation_);
   if(row_due || (!visual_build_ && sample_count_>=visual_next_)){
    constexpr unsigned quantum=AudioRenderSlot::block;
-   constexpr unsigned span=15*16+quantum;
+   constexpr unsigned span=(kTracks+1)*quantum;
    const bool busy=playing_ && hardware::active_profile.board==hardware::Board::Pi4B &&
                    (i<visual_resume || next_step_scan<=sample_count_+span);
    if(visual_build_ || !busy || sample_count_-visual_next_>=span+quantum){
