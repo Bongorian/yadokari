@@ -227,6 +227,13 @@ to collect both windows. The host verifies record order, totals, peaks,
 stage coverage and project restoration. A saved decoded log can also be
 checked with `python3 tools/update/deadline_trace.py --fx-stress fx.log`.
 
+The USB diagnostic `DSPCHIMERA` holds one note on each of the seven models,
+first with fixed controls and then with edits to the five macros in rotation
+at 8 ms intervals. Each window lasts three seconds after 900 ms of warmup.
+Run `python3 tools/update/deadline_trace.py --chimera capture.log` on the
+decoded log to check model selection, active tracts, edits and deadline
+records. Compare late blocks with missing audio frames separately.
+
 The USB diagnostic `DSPPEAK` compares VA with 0, 16 and 31 TALK inserts, the
 dense mono-granular TEXTURE setting, and the drum/FX chain. Its last condition
 times every track and insert on the same slowest measured block. Insert times
@@ -586,14 +593,19 @@ The anatomical solver reuses the shared endpoint between consecutive contour
 segments while preserving vertex crossings and their order.
 
 The CHIMERA geometry worker owns its own three human-body models and point
-buffers. Core 3 predicts the next articulator posture using the same dynamics
-as the voice and offers it to core 2 through one bounded job. At the control
+buffers. Core 3 advances a copy of the macro smoothers to the next control
+tick and uses those values to predict the articulator posture. It offers the
+prediction to core 2 through one bounded job. The geometry solver skips
+groups of outline edges whose bounds exclude the requested intersection
+or nearest point. At the control
 tick the audio owner compares the full posture, body and area law. A match
 supplies the contour, grid and contact normals. A miss runs the original
 geometry solver immediately. Core 3 always advances the acoustic network,
 contacts, envelopes and score on the original timeline. At each acoustic control
 boundary it identifies sections with changing areas or lengths. Stationary
-sections reuse their half-section coefficients and series-branch loads.
+sections reuse their half-section coefficients, series-branch impedance
+and pressure gains. Independent wall velocities update in contiguous arrays
+before radiation is accumulated in section order.
 Flow, momentum, moving boundaries, radiation and pressure continue at the
 original internal sample rate. Independent raw
 geometry targets permit reuse of an unchanged posture while area slew and

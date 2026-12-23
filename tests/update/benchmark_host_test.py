@@ -52,13 +52,25 @@ for bad in (summary + one, summary + two + two, summary + two + one,
             raw.replace("650", "640"), raw.replace(" 20 ", " 21 "), raw + one):
     assert not decode(bad, workers)["complete"]
 
-from deadline_trace import decode_peak
+from deadline_trace import decode_chimera, decode_peak
 
 peak = "".join(f"DSP result case {i} window-ms 6000 blocks 21 avg-us 350 "
                f"max-us {650 if i == 1 else 500} over500 {2 if i == 1 else 0} "
                "window-missing 0 condition-missing 0\n" for i in range(6))
 peak += raw + "".join(f"Deadline case {i} saved 0 lost 0\n" for i in range(2, 6))
 finish = "DSP suite revision 7 completed aborted 0 elapsed-ms 62000 total-missing 0 restored 1\n"
+chimera = peak + "".join(
+    f"DSP result case {i} window-ms 3000 blocks 21 avg-us 350 max-us 500 over500 0 "
+    f"window-missing 0 condition-missing 0\nDeadline case {i} saved 0 lost 0\n"
+    for i in range(6, 14))
+chimera += "".join(
+    f"DSP CHIMERA case {i} model {i % 7} edits {300 if i >= 7 else 0}\n"
+    f"DSP case {i} active-tracts-peak 1\n" for i in range(14)) + finish
+assert decode_chimera(chimera)["complete"]
+for bad in (chimera.replace("edits 300", "edits 0"), chimera.replace("peak 1", "peak 0"),
+            chimera.replace("model 3", "model 1"), chimera.replace(one, ""), peak + finish):
+    assert not decode_chimera(bad)["complete"]
+
 assert decode_peak(peak + finish)["complete"]
 assert not decode_peak(peak)["complete"]
 assert not decode_peak(peak.replace(one, "") + finish)["complete"]

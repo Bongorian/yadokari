@@ -1070,8 +1070,9 @@ impl HumanVocalTract {
         sc.tip_pts.clear();
         sc.tip_pts.extend_from_slice(&sc.blade[2..]);
         sc.tip_pts.extend_from_slice(&sc.under[1..3]);
-        let tip_c = closest_approach(roof, cum, &sc.tip_pts);
-        let body_c = closest_approach(roof, cum, &sc.arc_pts);
+        let roof_index = &RayIndex::new(roof);
+        let tip_c = closest_approach(roof_index, cum, &sc.tip_pts);
+        let body_c = closest_approach(roof_index, cum, &sc.arc_pts);
         self.contact_tip = tip_c.0;
         self.contact_body = body_c.0;
         self.contact_tip_n = tip_c.1;
@@ -1089,7 +1090,7 @@ impl HumanVocalTract {
             outl.append(&sc.under, true);
             outl.append(&floor, true);
             outl.push(sc.root[0]);
-            let outl = &*outl;
+            let outl = &RayIndex::new(outl);
             let tongue_gap = |x: f64, y: f64| signed_gap(outl, x, y);
             // Each roof ray takes the narrowest gap along its own stretch of roof: ±1 mm, so the rays
             // near a contact seal together and open together (a sharp burst), widening to ±2 mm while
@@ -1103,7 +1104,7 @@ impl HumanVocalTract {
                     continue;
                 }
                 // only rays ending on the oral roof, fading out (not switching off) as they leave it
-                let pr = project_on(roof, cum, g.outer.x, g.outer.y);
+                let pr = project_on(roof_index, cum, g.outer.x, g.outer.y);
                 let on_roof = 1.0 - smoothstep(0.15 * k, 0.25 * k, pr.dist);
                 if on_roof <= 0.0 {
                     continue;
@@ -1383,42 +1384,62 @@ struct Projection {
     seg: usize,
 }
 
+#[inline]
+fn box_distance([x0, x1, y0, y1]: [f64; 4], x: f64, y: f64) -> f64 {
+    let dx = (x0 - x).max(x - x1).max(0.0);
+    let dy = (y0 - y).max(y - y1).max(0.0);
+    dx * dx + dy * dy
+}
+
 /// Project a point onto a polyline: arc position, distance, and the side (cross<0 = airway side).
-fn project_on(pl: &Polyline, cum: &[f64], px: f64, py: f64) -> Projection {
+fn project_on(index: &RayIndex, cum: &[f64], px: f64, py: f64) -> Projection {
+    let pl = index.line;
     let mut best = f64::INFINITY;
+    let mut best2 = f64::INFINITY;
     let (mut bs, mut bx, mut by, mut sign, mut bseg) = (0.0, 0.0, 0.0, 1.0, 0usize);
-    for i in 0..pl.xs.len().saturating_sub(1) {
-        let (ax, ay) = (pl.xs[i], pl.ys[i]);
-        let (ex, ey) = (pl.xs[i + 1] - ax, pl.ys[i + 1] - ay);
-        let l2 = ex * ex + ey * ey;
-        if l2 < 1e-12 {
-            continue;
-        }
-        let mut t = ((px - ax) * ex + (py - ay) * ey) / l2;
-        t = if t < 0.0 {
-            0.0
-        } else if t > 1.0 {
-            1.0
-        } else {
-            t
-        };
-        let (qx, qy) = (ax + ex * t, ay + ey * t);
-        let dx = px - qx;
-        let dy = py - qy;
-        // Each coordinate is a lower bound on the Euclidean distance.
-        // A point that cannot beat the current segment requires no hypot.
-        if dx.abs() >= best || dy.abs() >= best {
-            continue;
-        }
-        let d = hypot(dx, dy);
-        if d < best {
-            best = d;
-            bs = cum[i] + t * sqrt(l2);
-            bx = qx;
-            by = qy;
-            let cross = ex * (py - ay) - ey * (px - ax);
-            sign = if cross < 0.0 { 1.0 } else { -1.0 };
-            bseg = i;
+    // Start near the query, then test the other groups against the
+    // current distance. Keep the original order as the tie breaker.
+    let mut nearest = 0;
+    let mut limit = f64::INFINITY;
+    for (edges, bounds) in index.groups() {
+        let d = box_distance(bounds, px, py);
+        if d < limit { nearest = edges.start; limit = d; }
+    }
+    for pass in 0..2 {
+        for (edges, bounds) in index.groups() {
+            if (edges.start == nearest) != (pass == 0) || box_distance(bounds, px, py) > best2 + 1e-12 { continue; }
+            for i in edges {
+                let (ax, ay) = (pl.xs[i], pl.ys[i]);
+                let (ex, ey) = (pl.xs[i + 1] - ax, pl.ys[i + 1] - ay);
+                let l2 = ex * ex + ey * ey;
+                if l2 < 1e-12 {
+                    continue;
+                }
+                let mut t = ((px - ax) * ex + (py - ay) * ey) / l2;
+                t = if t < 0.0 {
+                    0.0
+                } else if t > 1.0 {
+                    1.0
+                } else {
+                    t
+                };
+                let (qx, qy) = (ax + ex * t, ay + ey * t);
+                let dx = px - qx;
+                let dy = py - qy;
+                let d2 = dx * dx + dy * dy;
+                if d2 > best2 + 1e-12 { continue; }
+                let d = hypot(dx, dy);
+                if d < best || (d == best && i < bseg) {
+                    best = d;
+                    best2 = d2;
+                    bs = cum[i] + t * sqrt(l2);
+                    bx = qx;
+                    by = qy;
+                    let cross = ex * (py - ay) - ey * (px - ax);
+                    sign = if cross < 0.0 { 1.0 } else { -1.0 };
+                    bseg = i;
+                }
+            }
         }
     }
     Projection { s: bs, dist: best, signed: sign * best, x: bx, y: by, seg: bseg }
@@ -1437,29 +1458,41 @@ fn point_along(pl: &Polyline, cum: &[f64], s: f64) -> Vec2 {
 
 /// Distance from a point to a closed polygon's boundary (its last point repeats its first),
 /// negative inside (even-odd rule), in one pass over the edges.
-fn signed_gap(pl: &Polyline, px: f64, py: f64) -> f64 {
+fn signed_gap(index: &RayIndex, px: f64, py: f64) -> f64 {
+    let pl = index.line;
     let mut best = f64::INFINITY;
     let mut inside = false;
     let (xs, ys) = (&pl.xs, &pl.ys);
-    for i in 0..xs.len().saturating_sub(1) {
-        let (ax, ay, bx, by) = (xs[i], ys[i], xs[i + 1], ys[i + 1]);
-        let (ex, ey) = (bx - ax, by - ay);
-        let l2 = ex * ex + ey * ey;
-        let mut t = if l2 > 1e-12 { ((px - ax) * ex + (py - ay) * ey) / l2 } else { 0.0 };
-        t = if t < 0.0 {
-            0.0
-        } else if t > 1.0 {
-            1.0
-        } else {
-            t
-        };
-        let (dx, dy) = (px - ax - ex * t, py - ay - ey * t);
-        let d2 = dx * dx + dy * dy;
-        if d2 < best {
-            best = d2;
+    for (edges, bounds) in index.groups() {
+        if box_distance(bounds, px, py) > best + 1e-12 {
+            if py < bounds[2] || py > bounds[3] || px > bounds[1] { continue; }
+            // The whole run lies to the right. Its crossing parity
+            // depends only on whether its endpoints straddle the ray.
+            if px < bounds[0] {
+                inside ^= (ys[edges.start] > py) != (ys[edges.end] > py);
+                continue;
+            }
         }
-        if (ay > py) != (by > py) && px < ax + ((py - ay) * ex) / ey {
-            inside = !inside;
+        for i in edges {
+            let (ax, ay, bx, by) = (xs[i], ys[i], xs[i + 1], ys[i + 1]);
+            let (ex, ey) = (bx - ax, by - ay);
+            let l2 = ex * ex + ey * ey;
+            let mut t = if l2 > 1e-12 { ((px - ax) * ex + (py - ay) * ey) / l2 } else { 0.0 };
+            t = if t < 0.0 {
+                0.0
+            } else if t > 1.0 {
+                1.0
+            } else {
+                t
+            };
+            let (dx, dy) = (px - ax - ex * t, py - ay - ey * t);
+            let d2 = dx * dx + dy * dy;
+            if d2 < best {
+                best = d2;
+            }
+            if (ay > py) != (by > py) && px < ax + ((py - ay) * ex) / ey {
+                inside = !inside;
+            }
         }
     }
     let d = sqrt(best);
@@ -1467,16 +1500,17 @@ fn signed_gap(pl: &Polyline, px: f64, py: f64) -> f64 {
 }
 
 /// Closest approach of a set of tissue points to the roof: signed gap δ (negative = pressed in) and the roof normal there.
-fn closest_approach(pl: &Polyline, cum: &[f64], pts: &[Vec2]) -> (f64, Vec2) {
+fn closest_approach(index: &RayIndex, cum: &[f64], pts: &[Vec2]) -> (f64, Vec2) {
     let mut d = f64::INFINITY;
     let mut seg = 0usize;
     for p in pts {
-        let pr = project_on(pl, cum, p.x, p.y);
+        let pr = project_on(index, cum, p.x, p.y);
         if pr.signed < d {
             d = pr.signed;
             seg = pr.seg;
         }
     }
+    let pl = index.line;
     // inward normal of the roof segment (airway side is to the right of travel: (ey, −ex))
     let (ex, ey) = (pl.xs[seg + 1] - pl.xs[seg], pl.ys[seg + 1] - pl.ys[seg]);
     let l = hypot(ex, ey);
@@ -1492,10 +1526,11 @@ pub fn clamp_to_wall(points: &[Vec2], wall: &[Vec2]) -> Vec<Vec2> {
     for i in 1..wall.len() {
         cum[i] = cum[i - 1] + hypot(wall[i].x - wall[i - 1].x, wall[i].y - wall[i - 1].y);
     }
+    let index = RayIndex::new(&pl);
     points
         .iter()
         .map(|p| {
-            let pr = project_on(&pl, &cum, p.x, p.y);
+            let pr = project_on(&index, &cum, p.x, p.y);
             if pr.signed < 0.0 && pr.dist < 1.5 { v(pr.x, pr.y) } else { *p }
         })
         .collect()

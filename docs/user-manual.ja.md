@@ -963,7 +963,7 @@ Factory LibraryはMGXC13形式の187件（Preset 163＋Kit 24）です。KINDと
 
 ### CHIMERA の声道を演奏する
 
-**SYNTH → ENGINE → PHYSICAL** で CHIMERA を選び、Top5 **DEFAULT SOUND** で確定します。48 kHz の Pi 5 では、各トラック、シーン読み上げ、LAYER の子音色が1声道を共有します。UNISON は1で発音できます。TALK は4スロットまで併用でき、5つ目を有効にすると発音中の CHIMERA と同じ LAYER の子音色が停止します。手動の TALK 編集で発音が止まる場合は、確認画面に対象トラックが表示されます。記録済みのロックやシーンは演奏中にそのまま反映されます。FX の INSERTS または CHAIN で、最後に停止したトラックと TALK 数を確認できます。CHIMERA プリセットの試聴が上限を超える場合は、演奏を続けたままブラウザに理由を表示します。Pi 4B Rev 1.5・8 GB・1.8 GHz では、BESTIARY → SONGBIRD、UNISON 1、TALK 0 スロットで演奏できます。クロックまたは電源に制限がかかると発音が停止します。他の Pi 4 構成では音色編集と TALK が利用できます。PAD では CHIMERA を割り当てたトラックのパッドを押します。KEYBOARD、CHORD、STEP からも発音します。SYNTH と各演奏面の右画面に声道断面と空気圧が表示されます。
+**SYNTH → ENGINE → PHYSICAL** で CHIMERA を選び、Top5 **DEFAULT SOUND** で確定します。48 kHz の Pi 5 では、各トラック、シーン読み上げ、LAYER の子音色が1声道を共有します。UNISON は1で発音できます。TALK は4スロットまで併用でき、5つ目を有効にすると発音中の CHIMERA と同じ LAYER の子音色が停止します。手動の TALK 編集で発音が止まる場合は、確認画面に対象トラックが表示されます。記録済みのロックやシーンは演奏中にそのまま反映されます。FX の INSERTS または CHAIN で、最後に停止したトラックと TALK 数を確認できます。CHIMERA プリセットの試聴が上限を超える場合は、演奏を続けたままブラウザに理由を表示します。Pi 4B Rev 1.5・8 GB・1.8 GHz では、人声 3 種と BESTIARY 4 種の全 7 モデルを演奏できます。UNISON は 1、TALK は 0 スロットに設定します。クロックまたは電源に制限がかかると発音が停止します。他の Pi 4 構成では音色編集と TALK が利用できます。PAD では CHIMERA を割り当てたトラックのパッドを押します。KEYBOARD、CHORD、STEP からも発音します。SYNTH と各演奏面の右画面に声道断面と空気圧が表示されます。
 
 - **GENERATOR** の K1〜K5 は従来どおり TONGUE X、TONGUE Y、JAW、LIP ROUND、BREATH です。
 - **ARTICULATION**（Top3）は2ページです。同じボタンで切り替え、舌先の位置と反り、舌根、唇、唇と歯の接触、軟口蓋、喉頭、喉頭蓋側、仮声帯、舌の側面と背面を調整します。

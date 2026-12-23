@@ -1,4 +1,5 @@
 #include "engine.h"
+#include "chimera_pi4_profile.h"
 #include "project_codec.h"
 #include "note_transform.h"
 #include "ui_renderer.h"
@@ -42,6 +43,15 @@ static uint64_t cutaway_pixels(const UiRenderer& display){
 static void pi4_model_admission(){
  const auto original=hardware::active_profile;
  hardware::set_active_profile(hardware::decode((1u<<23)|(5u<<20)|(0x11u<<4)|5u));
+ static_assert(kPi4ChimeraModels==0x7f);
+ hardware::publish_pi4_chimera_models(kPi4ChimeraModels);
+ for(unsigned i=0;i<7;++i){
+  const unsigned model=1u<<i;
+  assert(chimera_refusal(1,0,true,model)==VoiceRefusal::None);
+  assert(chimera_refusal(2,0,true,model)==VoiceRefusal::Unison);
+  assert(chimera_refusal(1,1,true,model)==VoiceRefusal::Talk);
+ }
+ hardware::publish_pi4_chimera_models(0);
  constexpr unsigned bird=1u<<3;
  assert(chimera_refusal(1,0,true,bird)==VoiceRefusal::Board);
  hardware::publish_pi4_chimera_models(bird);

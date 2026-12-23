@@ -107,12 +107,20 @@ impl Polyline {
 const RUN: usize = 12;
 const MAX_RUNS: usize = 16;
 pub struct RayIndex<'a> {
-    line: &'a Polyline,
+    pub(super) line: &'a Polyline,
     bounds: [[f64; 4]; MAX_RUNS],
     runs: usize,
 }
 
 impl<'a> RayIndex<'a> {
+    pub(super) fn groups(&self) -> impl Iterator<Item = (core::ops::Range<usize>, [f64; 4])> {
+        let edges = self.line.len().saturating_sub(1);
+        self.bounds[..self.runs].iter().enumerate().map(move |(i, b)| {
+            let end = if i + 1 == self.runs { edges } else { (i + 1) * RUN };
+            (i * RUN..end, *b)
+        })
+    }
+
     pub fn new(line: &'a Polyline) -> Self {
         let edges = line.len().saturating_sub(1);
         let runs = edges.div_ceil(RUN).min(MAX_RUNS);
@@ -122,7 +130,7 @@ impl<'a> RayIndex<'a> {
             let start = i * RUN;
             let (x, y) = (line.xs[start], line.ys[start]);
             *b = [x, x, y, y];
-            for j in start+1..=end {
+            for j in start + 1..=end {
                 let (x, y) = (line.xs[j], line.ys[j]);
                 b[0] = b[0].min(x);
                 b[1] = b[1].max(x);
@@ -148,8 +156,8 @@ pub fn ray_polyline(ox: f64, oy: f64, dx: f64, dy: f64, pl: &RayIndex, t_min: f6
     n
 }
 
-/// The next edge starts at the previous edge's endpoint. Carry its side
-/// classification forward so each vertex is classified exactly once.
+/// Each group shares its last point with its neighbour. Check only
+/// groups that can straddle the ray, carrying the side between edges.
 #[allow(clippy::too_many_arguments)]
 #[inline]
 fn visit_crossings(

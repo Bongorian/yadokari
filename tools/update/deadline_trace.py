@@ -1,4 +1,4 @@
-"""Decode native, DSPPEAK and FXSTRESS worker windows. Never accept a partial trace."""
+"""Decode native, DSPPEAK, DSPCHIMERA and FXSTRESS worker windows. Never accept a partial trace."""
 
 import re
 
@@ -46,20 +46,40 @@ def decode(raw, workers):
     return {"events": events, "errors": errors, "complete": bool(workers) and not errors}
 
 
-def decode_peak(raw):
-    """Validate the six DSPPEAK windows against their worker summaries."""
+def _decode_dsp(raw, suite, count):
     pattern = (r"DSP result case (\d+) window-ms \d+ blocks (\d+) avg-us \d+ "
                r"max-us (\d+) over500 (\d+) window-missing (\d+) condition-missing (\d+)")
     keys = ("case", "blocks", "maximum_us", "over_500us", "missing_frames", "condition_missing")
     workers = [dict(zip(keys, map(int, m.groups()))) for m in re.finditer(pattern, raw)]
     trace = decode(raw, workers)
-    if [row["case"] for row in workers] != list(range(6)) or not all(row["blocks"] for row in workers):
-        trace["errors"].append("expected six nonempty DSPPEAK windows")
+    if [row["case"] for row in workers] != list(range(count)) or not all(row["blocks"] for row in workers):
+        trace["errors"].append(f"expected {count} nonempty {suite} windows")
     if not re.search(r"DSP suite revision \d+ completed aborted 0 elapsed-ms \d+ total-missing \d+ restored 1", raw):
-        trace["errors"].append("DSPPEAK did not finish and restore")
+        trace["errors"].append(f"{suite} did not finish and restore")
     trace["workers"] = workers
     trace["complete"] = not trace["errors"]
     return trace
+
+
+def decode_peak(raw):
+    """Validate the six DSPPEAK windows against their worker summaries."""
+    return _decode_dsp(raw, "DSPPEAK", 6)
+
+
+def decode_chimera(raw):
+    """Require all seven bodies to sound in both control passes."""
+    result = _decode_dsp(raw, "DSPCHIMERA", 14)
+    sweep = [tuple(map(int, row)) for row in re.findall(
+        r"DSP CHIMERA case (\d+) model (\d+) edits (\d+)", raw)]
+    if [(i, model, edits > 0) for i, model, edits in sweep] != [
+            (i, i % 7, i >= 7) for i in range(14)]:
+        result["errors"].append("missing or incorrect CHIMERA model or control pass")
+    voices = [tuple(map(int, row)) for row in re.findall(
+        r"DSP case (\d+) active-tracts-peak (\d+)", raw)]
+    if voices != [(i, 1) for i in range(14)]:
+        result["errors"].append("expected one sounding tract in each CHIMERA window")
+    result["complete"] = not result["errors"]
+    return result
 
 
 def decode_fx(raw):
@@ -90,11 +110,13 @@ if __name__ == "__main__":
     import json
     from pathlib import Path
 
-    parser = argparse.ArgumentParser(description="Validate and export a decoded DSPPEAK or FXSTRESS log")
+    parser = argparse.ArgumentParser(description="Validate and export a decoded DSPPEAK, DSPCHIMERA or FXSTRESS log")
     parser.add_argument("log", type=Path)
-    parser.add_argument("--fx-stress", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--fx-stress", action="store_true")
+    mode.add_argument("--chimera", action="store_true")
     args = parser.parse_args()
-    decoder = decode_fx if args.fx_stress else decode_peak
+    decoder = decode_fx if args.fx_stress else decode_chimera if args.chimera else decode_peak
     report = decoder(args.log.read_text(errors="replace"))
     print(json.dumps(report, indent=2))
     raise SystemExit(0 if report["complete"] else 1)

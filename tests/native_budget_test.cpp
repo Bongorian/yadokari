@@ -17,4 +17,17 @@ int main(){using namespace groove;NativeBudget b;float values[15]{};
  b.release(0);b.release(0);b.release(16);
  assert(!b.admit(2,{10,800}) && b.admit(2,{10,799}));
  b.clear();assert(b.count()==0 && b.admit(15,{1,1200}));
+ auto original=hardware::active_profile;
+ hardware::set_active_profile(hardware::decode(0xd03115));
+ assert(NativeBudget::average_limit_scaled()==300);
+ hardware::publish_pi4_chimera_models(127);
+ b.clear();
+ assert(b.admit(0,{200,600}) && b.admit(1,{150,600}));
+ assert(!b.admit(1,{151,600}) && !b.admit(1,{150,601}));
+ hardware::publish_pi4_chimera_models(0);
+ assert(b.admit(0,{190,590}) && !b.admit(0,{191,590}));
+ assert(!b.admit(2,{1,1}) && b.count()==2);
+ b.release(1);
+ assert(b.admit(2,{110,610}));
+ hardware::set_active_profile(original);
 }

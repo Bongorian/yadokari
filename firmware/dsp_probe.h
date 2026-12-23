@@ -12,7 +12,7 @@ class CDspProbe {
  enum Phase {Idle,Onset,Prepare,Warmup,Measure,Closing,Restore,Restoring};Phase phase_=Idle;
  groove::ProjectState* original_=nullptr;groove::ProjectState* candidate_=nullptr;
  groove::WavView original_views_[64]{},views_[64]{};
- uint8_t pcm_[512*2]{};bool optimization_=false,thermal_=false,peak_=false;bool sf_ready_=false,aborted_=false,triggered_=false,measured_=false;unsigned bank_=0,program_=0,case_=0,window_=0,case_missing_=0,suite_missing_=0,last_missing_=0;
+ uint8_t pcm_[512*2]{};bool optimization_=false,thermal_=false,peak_=false,chimera_=false;bool sf_ready_=false,aborted_=false,triggered_=false,measured_=false;unsigned bank_=0,program_=0,case_=0,window_=0,case_missing_=0,suite_missing_=0,last_missing_=0;
  const char* sf_path_="GROOVE/LOADTEST.SF2";
  bool sf_started_=false,sf_done_=false;
  unsigned onset_count_=0,onset_due_=0,onset_target_=0;
@@ -50,9 +50,10 @@ class CDspProbe {
     {C::Chain,I::DrumKit,0,16,1}};
    return cases[case_];
   }
+  if(chimera_)return {groove::DspCondition::Leaf,groove::Instrument::Chimera,case_%7,1,1};
   if(thermal_)return {groove::DspCondition::Insert,groove::Instrument::VirtualAnalog,groove::kTalkFx,16,1,15};
   return optimization_?(case_==0 || case_==2?groove::DspCondition{groove::DspCondition::Voices,groove::Instrument::VirtualAnalog,0,case_==0?4u:2u,8}:groove::DspCondition{groove::DspCondition::Native,groove::Instrument::Texture,0,case_==1?16u:4u,1}):groove::dsp_condition(case_);}
- unsigned end_case()const{return peak_?6:thermal_?12:optimization_?4:groove::dsp_case_count();}
+ unsigned end_case()const{return chimera_?14:peak_?6:thermal_?12:optimization_?4:groove::dsp_case_count();}
  static uint32_t Clock(){uint64_t ticks;asm volatile("isb\n\tmrs %0, cntpct_el0":"=r"(ticks)::"memory");return uint32_t(ticks);}
  static unsigned Frequency(){uint64_t frequency;asm volatile("mrs %0, cntfrq_el0":"=r"(frequency));return unsigned(frequency);}
  static unsigned Millis(){return unsigned(CTimer::GetClockTicks64()/1000);}
@@ -86,7 +87,7 @@ class CDspProbe {
   return true;
  }
 public:
- enum class Suite {Full,Stress,Optimization,Wavetable,Thermal,Peak};
+ enum class Suite {Full,Stress,Optimization,Wavetable,Thermal,Peak,Chimera};
  bool busy()const{return phase_!=Idle;}
  bool start(groove::Engine& engine,groove::ProjectState& project,groove::Performance& ui,groove::SessionFiles& files,CMk3Audio* audio,Suite suite,groove::AudioDeadlineTrace* deadlines=nullptr){
   if(busy() || !audio || !audio->operational() || files.recording_busy())return false;
@@ -96,7 +97,7 @@ public:
   if(!original_ || !candidate_){delete original_;delete candidate_;original_=candidate_=nullptr;return false;}
   files.copy_bindings(original_views_);for(auto& view:views_)view={};for(unsigned i=0;i<512;++i){int16_t value=(i%128)<64?8192:-8192;pcm_[2*i]=uint8_t(value);pcm_[2*i+1]=uint8_t(uint16_t(value)>>8);}views_[0]={pcm_,512,48000,1,16,1};
   views_[1]=groove::dsp_wavetable_fixture();
-  optimization_=suite==Suite::Optimization;thermal_=suite==Suite::Thermal;peak_=suite==Suite::Peak;
+  optimization_=suite==Suite::Optimization;thermal_=suite==Suite::Thermal;peak_=suite==Suite::Peak;chimera_=suite==Suite::Chimera;
   revision_=optimization_?groove::kDspProbeRevision:suite==Suite::Wavetable?groove::kWavetableProbeRevision:groove::kWave4ProbeRevision;original_mode_=ui.mode();
   case_=suite==Suite::Wavetable?groove::dsp_wavetable_start():suite==Suite::Stress?groove::dsp_stress_start():0;aborted_=sf_ready_=sf_started_=sf_done_=false;phase_=Prepare;
   unsigned low=~0u,high=0;uint64_t sum=0;for(unsigned i=0;i<256;++i){unsigned a=Clock(),elapsed=Clock()-a;if(elapsed<low)low=elapsed;if(elapsed>high)high=elapsed;sum+=elapsed;}
@@ -190,20 +191,30 @@ public:
   if(phase_==Warmup || phase_==Measure){const auto condition=this->condition();
    if(!triggered_ && condition.kind==groove::DspCondition::Native && condition.engine==groove::Instrument::Texture){texture_before_trigger_=audio->worker_missing();texture_lead_trigger_=audio->worker_available();}
    if(!triggered_ && condition.kind==groove::DspCondition::WavetableUnison)steal_base_=engine.probe_steals();
+   // Sweep all five macro targets without retriggering or changing
+   // the model. Use the regular command path, including admission.
+   if(chimera_ && case_>=7 && triggered_ && int32_t(ms-next_hit_ms_)>=0){
+    groove::Command edit{groove::CommandType::SetEngineParameter,0,0,0};
+    edit.parameter=sat_round_%5;
+    edit.scalar=float((sat_round_*73)%97)/96.f;
+    if(engine.submit(edit))++sat_round_;
+    next_hit_ms_=ms+8;
+   }
    tone(engine,ms);trigger(engine,condition,ms);
-   if(phase_==Warmup && uint32_t(ms-start_ms_)>=2000){
+   if(phase_==Warmup && uint32_t(ms-start_ms_)>=(chimera_?900u:2000u)){
     if(deadlines_)deadlines_->begin(case_);
     audio->BeginWorkerWindow(deadlines_);audio->BeginTimingWindow();engine.dsp_profile().begin_measurement();if(condition.kind!=groove::DspCondition::WavetableUnison)steal_base_=engine.probe_steals();window_ms_=ms;window_=last_missing_;measured_=true;phase_=Measure;CLogger::Get()->Write("dsp",LogNotice,"DSP case %u warmup-missing %u",case_,last_missing_-case_missing_);}
-   if(phase_==Measure && uint32_t(ms-window_ms_)>=6000){engine.dsp_profile().stop();phase_=Closing;}
+   if(phase_==Measure && uint32_t(ms-window_ms_)>=(chimera_?3000u:6000u)){engine.dsp_profile().stop();phase_=Closing;}
    return;
   }
   if(phase_==Closing){
    if(!engine.dsp_profile().ready()){return;}
    if(!dump_started_){dump_started_=true;dump_position_=0;dump_due_=ms;if(measured_){steal_end_=engine.probe_steals();close_window(engine,audio);measured_ms_=ms-window_ms_;window_missing_=last_missing_-window_;}}
    if(int32_t(ms-dump_due_)<0)return;
-   dump_due_=ms+100;if(!dump(engine,case_,dump_position_))return;
+   dump_due_=ms+(chimera_?30u:100u);if(!dump(engine,case_,dump_position_))return;
    const auto c=condition();
    if(measured_ && c.engine==groove::Instrument::Chimera){
+    if(chimera_)CLogger::Get()->Write("dsp",LogNotice,"DSP CHIMERA case %u model %u edits %u",case_,c.variant,sat_round_);
     unsigned queued,adopted;engine.chimera_geometry_stats(queued,adopted);
     CLogger::Get()->Write("dsp",LogNotice,"DSP geometry case %u core2-submitted %u adopted %u",case_,queued-geometry_queued_,adopted-geometry_adopted_);
    }

@@ -13,12 +13,12 @@ unit prices stay common on all boards.
 - Shared voice budgets, shared slots and per-instrument voice limits in
   `Engine::plan_shared` (shared storage capacity is 16; the Pi 4
   effective slot count stays at the declared 4).
-- Native (Texture / Resonator) admission: the AVERAGE limit scales; the
-  BURST limit does not. The burst reservation protects the 192-frame
-  render-ahead against synchronised work -- a real-time wall, not a
-  throughput budget. Full scaling of both limits was measured to trade
-  refusals for deadline overruns (over500 12 -> 1,828), so only the
-  average limit scales.
+- Native TEXTURE and RESONATOR voices share an average admission budget.
+  On an 8 GB Pi 4B revision 1.5 running at its official 1.8 GHz clock with
+  adequate power, this increases from 300 to 350 cost units. A clock or
+  power limit restores the baseline for new admissions. Held voices can
+  still reduce their cost. The burst limit stays at 1200 to protect the
+  192-frame render-ahead buffer. The audio block deadline remains 500 µs.
 - Layer admission cost gates (layer_track / layer_total) and the shared
   slot/budget gates inside layer admission.
 

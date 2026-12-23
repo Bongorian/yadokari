@@ -49,5 +49,36 @@ int main(){
  unsigned submitted=0,adopted=0;
  yadokari_chimera_geometry_stats(worker.context(),&submitted,&adopted);
  assert(adopted>0 && adopted<submitted);
+ // Move the performer controls throughout the prediction interval. A
+ // mid-interval edit invalidates one prediction without shifting the note.
+ for(unsigned model=0;model<7;++model){
+  ChimeraState patch;
+  if(model<3)patch.values[0]=float(model);
+  else{
+   patch.values[ChimeraProgram-kChimeraMacroCount]=ChimeraBestiary;
+   patch.values[ChimeraSpecies-kChimeraMacroCount]=float(model-3);
+  }
+  reference.stop();assisted.stop();
+  reference.update_model(patch);assisted.update_model(patch);
+  assert(reference.model()==model && assisted.model()==model);
+  reference.trigger();assisted.trigger();
+  float targets[5]={.1f,.8f,.2f,.7f,.4f};
+  unsigned before=adopted;
+  double energy=0;
+  for(unsigned block=0;block<192;++block){
+   worker.process_one();
+   if(block%16==7)for(float& k:targets)k=1.f-k;
+   for(unsigned i=0;i<24;++i){
+    ChimeraVoice::smooth(knobs,targets);
+    float a=reference.next(189.f,.8f,true,knobs,&patch);
+    float b=assisted.next(189.f,.8f,true,knobs,&patch,nullptr,0,0,-1,targets);
+    assert(std::isfinite(a) && std::memcmp(&a,&b,sizeof a)==0);
+    energy+=double(a)*a;
+   }
+  }
+  assert(energy>0);
+  yadokari_chimera_geometry_stats(worker.context(),&submitted,&adopted);
+  if(model<3)assert(adopted-before>=30);
+ }
  std::printf("CHIMERA geometry: %u exact predictions adopted from %u submissions, PCM and display match synchronous render\n",adopted,submitted);
 }
