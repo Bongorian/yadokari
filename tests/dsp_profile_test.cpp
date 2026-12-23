@@ -341,6 +341,8 @@ int main(){
  assert(command==groove::update::SerialCommand::DspPeak);
  for(char c:"!GBX1 DSPCHIMERA\n")if(c)command=serial.feed(uint8_t(c));
  assert(command==groove::update::SerialCommand::DspChimera && unsigned(command)==45);
+ for(char c:"!GBX1 DSPTALK\n")if(c)command=serial.feed(uint8_t(c));
+ assert(command==groove::update::SerialCommand::DspTalk && unsigned(command)==46);
  auto profiler=std::make_unique<groove::DspProfile>();assert(profiler->quiescent());assert(!profiler->begin(nullptr));assert(profiler->begin(clock_now,4));assert(!profiler->begin(clock_now));profiler->block_begin();profiler->control_end(4,true);{groove::DspTimingScope timer(*profiler,groove::DspProfile::voice(2,0));}profiler->cut(groove::DspProfile::Control,24);profiler->block_end(24);profiler->stop();assert(!profiler->ready());profiler->block_begin();assert(profiler->ready());assert(profiler->snapshot().sampled==1 && profiler->snapshot().control_calls==1);assert(profiler->counter(64).frames==1 && profiler->counter(64).ticks==3 && profiler->counter(64).max_voice_q16==3*65536);
  assert(profiler->begin(clock_now,5));profiler->block_begin();profiler->control_end(4,false);{groove::DspTimingScope timer(*profiler,64);}profiler->block_end(24);profiler->stop();profiler->block_begin();assert(profiler->ready() && !profiler->counter(64).calls && profiler->snapshot().control_calls==1);
  auto project=std::make_unique<groove::ProjectState>();

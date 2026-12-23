@@ -2,11 +2,20 @@
 #include <stdint.h>
 #include "visual_model.h"
 namespace groove {
-inline constexpr unsigned kVocoderFx=19,kTalkFx=22,kFxCount=kTalkFx+1;
+inline constexpr unsigned kVocoderFx=19,kTalkFx=22,kTalkModels=7;
+inline constexpr unsigned kTalkInputFx=kTalkFx+kTalkModels,kFxCount=kTalkInputFx+kTalkModels;
+constexpr bool is_talk(unsigned type){return type>=kTalkFx && type<kFxCount;}
+constexpr bool talk_external(unsigned type){return type>=kTalkInputFx && type<kFxCount;}
+constexpr unsigned talk_model(unsigned type){return type-(talk_external(type)?kTalkInputFx:kTalkFx);}
+constexpr unsigned talk_type(unsigned model,bool external){return (external?kTalkInputFx:kTalkFx)+model;}
 // First descriptor-backed FX. Existing slots keep their type/A/B/wet storage.
 // Choices declare the adapter's normalized wire mapping, not continuous values.
 struct FxChoice {const char* name;const char* const* values;uint8_t count;};
 struct FxDescriptor {unsigned type;const char* guid;const char* name;FxChoice controls[2];uint8_t bands,cost;bool external_input;VisualDeclaration visual{};};
+constexpr FxDescriptor talk_descriptor(unsigned id,const char* guid,const char* name){
+ return {id,guid,name,{{"VOWEL X",nullptr,0},{"VOWEL Y",nullptr,0}},0,2,talk_external(id),
+   {VisualElement::Response,VisualSource::Parameters,VisualCadence::Control,VisualFallback::Parameters,ResponseModel::None,"VOCAL TRACT"}};
+}
 inline const FxDescriptor* fx_descriptor(unsigned type){
  static const char* const speeds[]={"SLOW","FAST","BRAKE"};
  static const char* const shifts[]={"-12","-11","-10","-9","-8","-7","-6","-5","-4","-3","-2","-1","+0","+1","+2","+3","+4","+5","+6","+7","+8","+9","+10","+11","+12"};
@@ -35,11 +44,24 @@ inline const FxDescriptor* fx_descriptor(unsigned type){
   {kVocoderFx,"mk3.fx.19","VOCODER",{{"MODULATOR",modulators,3},{"CARRIER",carriers,4}},16,4,true,{VisualElement::Bars,VisualSource::Vocoder,VisualCadence::Audio,VisualFallback::Empty,ResponseModel::None,"VOCODER / 16 ACTUAL FOLLOWERS"}},
   {20,"mk3.fx.pitch-shift","PITCH SHIFT",{{"SHIFT",shifts,25},{"",nullptr,0}},0,2,false,{VisualElement::Response,VisualSource::Parameters,VisualCadence::Control,VisualFallback::Parameters,ResponseModel::None,"SEMITONE SHIFT / ACTIVITY"}},
   {21,"mk3.fx.rotary","ROTARY",{{"SPEED",speeds,3},{"DRIVE",nullptr,0}},0,2,false,{VisualElement::Response,VisualSource::Parameters,VisualCadence::Control,VisualFallback::Parameters,ResponseModel::None,"HORN + DRUM / RAMPED SPEED"}},
-  {kTalkFx,"mk3.fx.talk","TALK",{{"VOWEL X",nullptr,0},{"VOWEL Y",nullptr,0}},0,2,false,{VisualElement::Response,VisualSource::Parameters,VisualCadence::Control,VisualFallback::Parameters,ResponseModel::None,"VOCAL TRACT"}},
- };return type<kFxCount?&effects[type]:nullptr;
+  talk_descriptor(22,"mk3.fx.talk","TALK"),
+  talk_descriptor(23,"mk3.fx.talk.female","TALK FEMALE"),
+  talk_descriptor(24,"mk3.fx.talk.child","TALK CHILD"),
+  talk_descriptor(25,"mk3.fx.talk.songbird","TALK SONGBIRD"),
+  talk_descriptor(26,"mk3.fx.talk.seal","TALK SEAL"),
+  talk_descriptor(27,"mk3.fx.talk.alligator","TALK ALLIGATOR"),
+  talk_descriptor(28,"mk3.fx.talk.elephant","TALK ELEPHANT"),
+  talk_descriptor(29,"mk3.fx.talk.input.male","IN MALE"),
+  talk_descriptor(30,"mk3.fx.talk.input.female","IN FEMALE"),
+  talk_descriptor(31,"mk3.fx.talk.input.child","IN CHILD"),
+  talk_descriptor(32,"mk3.fx.talk.input.songbird","IN SONGBIRD"),
+  talk_descriptor(33,"mk3.fx.talk.input.seal","IN SEAL"),
+  talk_descriptor(34,"mk3.fx.talk.input.alligator","IN ALLIGATOR"),
+  talk_descriptor(35,"mk3.fx.talk.input.elephant","IN ELEPHANT"),
+ };static_assert(sizeof effects/sizeof *effects==kFxCount);return type<kFxCount?&effects[type]:nullptr;
 }
 inline unsigned next_insert_type(unsigned type,int change){
- static constexpr uint8_t order[]={0,19,20,21,7,8,9,16,17,18,10,5,6,1,2,3,4,11,12,13,14,15,kTalkFx};
+ static constexpr uint8_t order[]={0,19,20,21,7,8,9,16,17,18,10,5,6,1,2,3,4,11,12,13,14,15,kTalkFx,23,24,25,26,27,28,29,30,31,32,33,34,35};
  static_assert(sizeof order==kFxCount);
  unsigned row=0;while(row+1<kFxCount && order[row]!=type)++row;
  const int next=int(row)+change;

@@ -597,9 +597,9 @@ __attribute__((noinline,optimize("Os"))) TShutdownMode CKernel::Run() {
    optimization_fluid_pending=false;
    bool ok=audio && audio->operational() && !files.recording_busy() && !updater->active() && !file_transfer->active() && !fx_stress_running && !native_running && !(dsp_probe && dsp_probe->busy()) && !audio_stress_preparing && !wave4_original && !preset_check.busy();
    if(ok && !dsp_probe)dsp_probe=groove::alloc_new<CDspProbe>();
-   const bool trace=request==31 || request==32;
+   const bool trace=request==31 || request==32 || request==33;
    if(ok && trace)ok=reserve_deadlines();
-   if(ok){native_stop_requested=false;ok=dsp_probe && dsp_probe->start(*engine,*project,performance,files,audio,request==32?CDspProbe::Suite::Chimera:request==31?CDspProbe::Suite::Peak:request==30?CDspProbe::Suite::Thermal:request==29?CDspProbe::Suite::Wavetable:request==21?CDspProbe::Suite::Stress:CDspProbe::Suite::Full,trace?&deadlines:nullptr);}
+   if(ok){native_stop_requested=false;ok=dsp_probe && dsp_probe->start(*engine,*project,performance,files,audio,request==33?CDspProbe::Suite::Talk:request==32?CDspProbe::Suite::Chimera:request==31?CDspProbe::Suite::Peak:request==30?CDspProbe::Suite::Thermal:request==29?CDspProbe::Suite::Wavetable:request==21?CDspProbe::Suite::Stress:CDspProbe::Suite::Full,trace?&deadlines:nullptr);}
    m_Logger.Write(FromKernel,ok?LogNotice:LogWarning,"DSP request kind %u accepted %u",request,unsigned(ok));
   }
   if(updater->TakeClockStateRequest()){

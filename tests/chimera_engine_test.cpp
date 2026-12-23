@@ -94,11 +94,16 @@ static void talk_editor(){
  ui->set_mode(UiMode::Perform);assert(ui->open_vocoder() && ui->soft_key(6));
  assert(ui->vowel_voice() && ui->soft_selected(3) && !ui->vowel_target(3));
  assert(ui->soft_key(5) && !ui->vowel_voice() && ui->soft_selected(5));
+ assert(ui->knob(4,6000) && ui->knob_value(4)==6 && t.insert_fx[4]==talk_type(6,false));
+ assert(ui->knob(5,1000) && ui->knob_value(5)==1 && t.insert_fx[4]==talk_type(6,true));
+ assert(ui->vowel_ready() && ui->vowel_target(0)==99 && ui->vowel_target(1)==100);
  assert(ui->vowel_target(3)==101 && !std::strcmp(ui->knob_label(3),"TALK MIX"));
  assert(ui->knob(3,-5000) && std::fabs(t.insert_fx[7]-.6f)<.0001f && t.insert_fx[3]==1);
  assert(ui->soft_key(3) && ui->vowel_voice() && !ui->soft_selected(5) && t.insert_disabled==1);
  assert(ui->soft_key(5) && ui->soft_key(6) && t.insert_disabled==3 && ui->vowel_voice());
  assert(ui->soft_key(5) && t.insert_disabled==1 && std::fabs(t.insert_fx[7]-.6f)<.0001f);
+ assert(t.insert_fx[4]==talk_type(6,true) && ui->vowel_ready());
+ assert(ui->knob(5,-1000) && t.insert_fx[4]==talk_type(6,false));
  assert(ui->select_track(1));
  assert(!ui->vowel_ready() && !ui->knob(3,-1000) && !*ui->knob_label(3));
  auto& other=song->tracks[1];other.instrument=Instrument::DrumKit;

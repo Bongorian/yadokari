@@ -19,7 +19,7 @@ inline bool layer_part_matches(const LayerPart& p,unsigned key,unsigned velocity
 inline unsigned layer_talk_slots(const PresetFxSnapshot& fx){
  unsigned count=0;
  if(fx.present)for(unsigned slot=0;slot<2;++slot)
-  count+=!(fx.disabled&(1u<<slot)) && unsigned(fx.inserts[4*slot])==kTalkFx;
+  count+=!(fx.disabled&(1u<<slot)) && is_talk(unsigned(fx.inserts[4*slot]));
  return count;
 }
 inline unsigned layer_chimera_tracts(const LayerState& layer,unsigned mask,unsigned& talk,unsigned* models=nullptr){

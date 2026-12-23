@@ -1,5 +1,6 @@
 #pragma once
 #include "project_storage.h"
+#include "../src/talk_probe.h"
 #include "../src/session_files.h"
 #include "../src/dsp_probe_workload.h"
 #include "../src/alloc_policy.h"
@@ -64,6 +65,15 @@ public:
   CLogger::Get()->Write("dsp",LogNotice,"RENDERHASH fnv1a64 %016llx frames 96000 blocks 4000 condition saturate-plaits-2 ok %u",(unsigned long long)hash,unsigned(ok));
   engine.submit({groove::CommandType::Panic,0,0,0});
   ProbeOutput();
+  auto* slot=groove::alloc_new<groove::TrackInsertSlot>();
+  auto* memory=groove::alloc_array<float>(groove::TrackInsertSlot::kModFloats);
+  groove::TalkProbeResult talk{};
+  const bool tested=slot && memory && talk.run(*slot,memory);
+  for(unsigned i=0;i<groove::kTalkModels;++i)
+   CLogger::Get()->Write("dsp",LogNotice,"TALK profile %u delay-frames %u peak-ppm %u sources-match %u",
+                        i,talk.delay[i],unsigned(talk.peak[i]*1e6f+.5f),unsigned(tested));
+  delete slot;delete[] memory;
+  ok=ok && tested;
   bool restored=engine.stage_project(*original_,original_views_);
   engine.render(block,0);ui.project_loaded();
   delete original_;delete candidate_;original_=candidate_=nullptr;

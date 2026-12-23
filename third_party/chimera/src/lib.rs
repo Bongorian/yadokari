@@ -230,6 +230,17 @@ fn articulation_patch(params: &[f32; 5], detail: &[f32; DETAIL_COUNT], score: bo
     (articulation, !manual_tip && !score)
 }
 
+// Refresh a pending measurement after an edit. This never advances the
+// source, the score, the live articulators or the control clock.
+#[unsafe(no_mangle)]
+pub extern "C" fn yadokari_chimera_repredict(
+    model: &Dsp, forecast: &[f32; 5], detail: &[f32; DETAIL_COUNT], score: bool,
+) {
+    if let Dsp::Human(voice) = model {
+        voice.predict_geometry(|| Some(articulation_patch(forecast, detail, score).0));
+    }
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn yadokari_chimera_controls(
     model: &mut Dsp, hz: f32, gate: f32, params: &[f32; 5], detail: &[f32; DETAIL_COUNT], score: bool,

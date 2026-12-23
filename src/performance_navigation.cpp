@@ -112,19 +112,21 @@ auto Performance::select_vowel_target() -> void{
  vowel_voice_=state.instrument==Instrument::Chimera;
  // Prefer an audible TALK slot over a bypassed or fully dry one.
  auto score=[&](unsigned s){
-  if(state.insert_fx[4*s]!=kTalkFx)return 0;
+  if(!is_talk(unsigned(state.insert_fx[4*s])))return 0;
   return (state.insert_disabled&(1u<<s))?1:state.insert_fx[4*s+3]>0?3:2;
  };
  vocoder_slot_=score(1)>score(0)?1:0;
 }
 auto Performance::vocoder_ready()const -> bool{
  const auto track=track_const(selected_);
- return unsigned(track.insert_fx[4*vocoder_slot_])==(vowel_page()?kTalkFx:19u) && !(track.insert_disabled&(1u<<vocoder_slot_));
+ const unsigned type=unsigned(track.insert_fx[4*vocoder_slot_]);
+ return (vowel_page()?is_talk(type):type==kVocoderFx) && !(track.insert_disabled&(1u<<vocoder_slot_));
 }
 auto Performance::use_vocoder(unsigned slot,bool confirmed) -> bool{
  const auto track=track_const(selected_);const unsigned base=slot*4;
  if(slot>=2)return false;
- const unsigned type=vowel_page()?kTalkFx:19u;
+ const unsigned current=unsigned(track.insert_fx[base]);
+ const unsigned type=vowel_page()?(is_talk(current)?current:kTalkFx):kVocoderFx;
  const bool installed=unsigned(track.insert_fx[base])==type;
  // Publish the new target only after a successful edit. In particular,
  // cancelling a TALK conflict must keep the previous pad destination.
@@ -136,7 +138,7 @@ auto Performance::use_vocoder(unsigned slot,bool confirmed) -> bool{
  };
  if(installed && !(track.insert_disabled&(1u<<slot)) && track.insert_fx[base+3]>0)return select();
  if(engine_.command_space()<(installed?(track.insert_fx[base+3]>0?1u:2u):5u))return false;
- if(type==kTalkFx && !confirmed){
+ if(is_talk(type) && !confirmed){
   const unsigned owner=talk_edit_owner(94+base,type,true);
   if(owner<kTracks)return confirm_talk(94+base,type,owner,slot);
  }

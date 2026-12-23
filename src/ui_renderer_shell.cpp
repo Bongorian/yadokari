@@ -165,7 +165,7 @@ auto UiRenderer::draw(const ProjectState& p,const Performance& perf,unsigned pea
    if(perf.vowel_page()){
     live_sig=fnv(live_sig,perf.vowel_voice());
     live_sig=fnv(live_sig,perf.vocoder_slot());
-    if(perf.vowel_ready())for(unsigned i=0;i<4;++i)hash_float(perf.knob_normalized(i));
+    if(perf.vowel_ready())for(unsigned i=0;i<6;++i)hash_float(perf.knob_normalized(i));
    }
   }
   if((visual_page || chimera_performance) && (live_sig!=live_signature_ || visual_motion_[0].active(now) || visual_motion_[1].active(now))){body_invalidated_=true;}live_signature_=live_sig;

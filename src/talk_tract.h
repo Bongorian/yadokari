@@ -22,15 +22,30 @@ class TalkShape {
 public:
  // A read-only snapshot for the UI. Keep the pressure wave and all
  // smoothing state on the audio thread.
- static void areas(float x,float y,float (&result)[sections]){
+ static void areas(float x,float y,float (&result)[sections],unsigned model=0){
   const float front_mid=1-__builtin_fabsf(2*y-1);
   for(unsigned i=0;i<sections;++i){
    float back=area[0][i]+y*(area[2][i]-area[0][i]);
    float front=(y<.5f?area[1][i]:area[3][i])*(1-front_mid)+area[4][i]*front_mid;
    result[i]=back+x*(front-back);
   }
+  if(model<3)return;
+  // Radii in cm from CHIMERA's resting tubes. Reduce each branching
+  // airway to a single path, normalized at the inlet. Keep the vowel
+  // gesture as a positive, multiplicative constriction along that path.
+  static constexpr float radius[4][sections]={
+   {.120f,.120f,.120f,.120f,.120f,.120f,.120f,.120f,.120f,.120f,.120f,.120f,.132f,.164f,.191f,.215f},
+   {.977f,.977f,.977f,.977f,.977f,.977f,.977f,.977f,1.070f,1.070f,1.070f,1.070f,1.070f,1.070f,.736f,.736f},
+   {1.493f,1.493f,1.493f,1.493f,1.493f,1.493f,1.493f,1.382f,1.382f,1.382f,1.382f,1.382f,1.382f,1.382f,.304f,.304f},
+   {2.111f,2.111f,1.382f,1.153f,1.129f,1.103f,1.071f,1.010f,.982f,.946f,.916f,.844f,.801f,.765f,.678f,.624f}
+  };
+  const auto& path=radius[model-3];
+  for(unsigned i=0;i<sections;++i){
+   const float r=path[i]/path[0];
+   result[i]=r*r*(.65f+.55f*result[i]);
+  }
  }
- void update(float x,float y,float* reflection,unsigned stride){
+ void update(float x,float y,float* reflection,unsigned stride,unsigned model=0,unsigned count=sections){
   if(!phase_){
    if(x_<0){x_=x;y_=y;}
    const bool update=x!=x_ || y!=y_ || !initialized_;
@@ -38,15 +53,72 @@ public:
     x_=__builtin_fabsf(x-x_)<.0001f?x:x_+.25f*(x-x_);
     y_=__builtin_fabsf(y-y_)<.0001f?y:y_+.25f*(y-y_);
     float a[sections];
-    areas(x_,y_,a);
-    for(unsigned i=1;i<sections;++i)
-     reflection[(i-1)*stride]=(a[i-1]-a[i])/(a[i-1]+a[i]);
+    areas(x_,y_,a,model);
+    float previous=a[0];
+    for(unsigned i=1;i<count;++i){
+     const float next=a[count==sections?i:(i*15+(count-1)/2)/(count-1)];
+     reflection[(i-1)*stride]=(previous-next)/(previous+next);
+     previous=next;
+    }
     initialized_=true;
    }
   }
   phase_=(phase_+1)&31;
  }
 };
+// A uniform-time 16-cell line remains the original TALK path. For the
+// other bodies, distribute the propagation delay over at most 16 cells.
+// Both wave directions reuse the slot's otherwise idle modulation memory.
+class TalkResonance {
+ TalkShape shape_;
+ float reflection_[16]{};
+ unsigned count_=0;
+ unsigned short pos_[16]{},start_[17]{};
+public:
+ static constexpr unsigned capacity=2048; // per direction
+ void reset(unsigned model,unsigned rate,float* line){
+  // Human lengths use the same body scales as the synthesizer. Creature
+  // paths: trachea + beak, pharynx + oral, or pharynx + nasal + trunk.
+  static constexpr float cm[]={11.44f,10.296f,8.4656f,4.9f,23.f,42.f,231.f};
+  const float length=cm[model]*float(rate)/34300.f;
+  const unsigned frames=length<2?2:length>=capacity?capacity:unsigned(length+.5f);
+  count_=frames<16?frames:16;
+  shape_={};
+  for(unsigned i=0;i<count_;++i)pos_[i]=start_[i]=i*frames/count_;
+  start_[count_]=frames;
+  if(line){
+   __builtin_memset(line,0,frames*sizeof(float));
+   __builtin_memset(line+capacity,0,frames*sizeof(float));
+  }
+ }
+ float process(unsigned model,float excitation,float x,float y,float* line){
+  if(!line || count_<2)return 0;
+  shape_.update(x,y,reflection_,1,model,count_);
+  float* back=line+capacity;
+  unsigned p=pos_[0];
+  float forward=.25f*excitation+.70f*back[p];
+  for(unsigned i=0;i+1<count_;++i){
+   const unsigned next=pos_[i+1];
+   const float r=line[p],l=back[next];
+   const float scatter=reflection_[i]*(r+l);
+   back[p]=.989f*(l+scatter);
+   line[p]=forward;
+   forward=.989f*(r-scatter);
+   pos_[i]=p+1==start_[i+1]?start_[i]:p+1;
+   p=next;
+  }
+  const float mouth=line[p];
+  back[p]=-.78f*mouth;
+  line[p]=forward;
+  pos_[count_-1]=p+1==start_[count_]?start_[count_-1]:p+1;
+  // Scattering carries volume flow. Refer the outlet to the inlet
+  // impedance for comparable radiated power across dissimilar openings.
+  // Match the resting radii, independent of the moving vowel gesture.
+  static constexpr float radiation[]={1,1,1,.120f/.215f,.977f/.736f,1.493f/.304f,2.111f/.624f};
+  return mouth*radiation[model];
+ }
+};
+
 class TalkTract {
  static constexpr unsigned sections=16;
  TalkShape shape_;

@@ -50,7 +50,7 @@ int main(){
  yadokari_chimera_geometry_stats(worker.context(),&submitted,&adopted);
  assert(adopted>0 && adopted<submitted);
  // Move the performer controls throughout the prediction interval. A
- // mid-interval edit invalidates one prediction without shifting the note.
+ // late edit every control period must supersede the first forecast.
  for(unsigned model=0;model<7;++model){
   ChimeraState patch;
   if(model<3)patch.values[0]=float(model);
@@ -67,7 +67,7 @@ int main(){
   double energy=0;
   for(unsigned block=0;block<192;++block){
    worker.process_one();
-   if(block%16==7)for(float& k:targets)k=1.f-k;
+   if(block%4==3)for(float& k:targets)k=1.f-k;
    for(unsigned i=0;i<24;++i){
     ChimeraVoice::smooth(knobs,targets);
     float a=reference.next(189.f,.8f,true,knobs,&patch);
@@ -78,7 +78,7 @@ int main(){
   }
   assert(energy>0);
   yadokari_chimera_geometry_stats(worker.context(),&submitted,&adopted);
-  if(model<3)assert(adopted-before>=30);
+  assert(adopted-before==(model<3?47u:0u));
  }
  std::printf("CHIMERA geometry: %u exact predictions adopted from %u submissions, PCM and display match synchronous render\n",adopted,submitted);
 }

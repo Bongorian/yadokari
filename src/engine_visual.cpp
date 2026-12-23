@@ -232,7 +232,7 @@ void Engine::publish_visual_sample(uint64_t clock_period) {
       if (talk_pose_[t].until > sample_count_) {
         auto* fx = frame.track_insert[t];
         for (unsigned slot = 0; slot < 8; slot += 4) {
-          if (fx[slot] != kTalkFx) continue;
+          if (!is_talk(unsigned(fx[slot]))) continue;
           frame.talk_follow |= uint16_t(1u << t);
           fx[slot + 1] = talk_pose_[t].xy[0];
           fx[slot + 2] = talk_pose_[t].xy[1];

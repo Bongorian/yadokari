@@ -10,8 +10,8 @@
  }
  // Parameter-space illustrations share the same meaning for track / pad / group FX.
  void insert_picture(unsigned side,unsigned type,float a,float b,float wet,bool bypass=false,unsigned rate=48000,const float* bands=nullptr,float activity=0,bool measured=false,const Performance* perf=nullptr,uint32_t meter_source=0,bool following=false){
-  if(type==kTalkFx){
-   talk_picture(side,a,b,wet,bypass,following);
+  if(is_talk(type)){
+   talk_picture(side,type,a,b,wet,bypass,following);
    if(measured && !bypass)level_meter(side,24,200,430,2,meter_amount(activity),meter_source?meter_source:theme.teal);
    return;
   }

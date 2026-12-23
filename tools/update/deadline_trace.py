@@ -1,4 +1,4 @@
-"""Decode native, DSPPEAK, DSPCHIMERA and FXSTRESS worker windows. Never accept a partial trace."""
+"""Decode native, DSPPEAK, DSPTALK, DSPCHIMERA and FXSTRESS worker windows. Never accept a partial trace."""
 
 import re
 
@@ -82,6 +82,17 @@ def decode_chimera(raw):
     return result
 
 
+def decode_talk(raw):
+    """Check both density passes in profile order."""
+    result = _decode_dsp(raw, "DSPTALK", 14)
+    rows = [tuple(map(int, row)) for row in re.findall(
+        r"DSP TALK case (\d+) model (\d+) inserts (\d+)", raw)]
+    if rows != [(i, i % 7, 16 if i < 7 else 31) for i in range(14)]:
+        result["errors"].append("missing or incorrect TALK profile or insert count")
+    result["complete"] = not result["errors"]
+    return result
+
+
 def decode_fx(raw):
     """Check both FXSTRESS windows, including the otherwise unreported warmup."""
     pattern = (r"FX (warmup|worker) blocks (\d+) avg-us (\d+) max-us (\d+) "
@@ -110,13 +121,14 @@ if __name__ == "__main__":
     import json
     from pathlib import Path
 
-    parser = argparse.ArgumentParser(description="Validate and export a decoded DSPPEAK, DSPCHIMERA or FXSTRESS log")
+    parser = argparse.ArgumentParser(description="Validate and export a decoded DSPPEAK, DSPTALK, DSPCHIMERA or FXSTRESS log")
     parser.add_argument("log", type=Path)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--fx-stress", action="store_true")
     mode.add_argument("--chimera", action="store_true")
+    mode.add_argument("--talk", action="store_true")
     args = parser.parse_args()
-    decoder = decode_fx if args.fx_stress else decode_chimera if args.chimera else decode_peak
+    decoder = decode_talk if args.talk else decode_fx if args.fx_stress else decode_chimera if args.chimera else decode_peak
     report = decoder(args.log.read_text(errors="replace"))
     print(json.dumps(report, indent=2))
     raise SystemExit(0 if report["complete"] else 1)

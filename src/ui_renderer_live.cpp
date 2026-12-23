@@ -60,23 +60,25 @@ auto UiRenderer::live_tools_page(const ProjectState& p,const Performance& perf) 
     const unsigned type=unsigned(t.insert_fx[4*i]);
     label(0,24,y,i?"TOP 6":"TOP 5",theme.accent,Font::Small,60);
     label(0,96,y,i?"INSERT 2":"INSERT 1",theme.text,Font::Body,96);
-    label(0,196,y,!type?"EMPTY":type==kTalkFx?"ENABLE TALK":"REPLACE",type && type!=kTalkFx?theme.warn:theme.secondary,Font::Small,103);
-    if(type && type!=kTalkFx)label(0,303,y,track_insert_name(type),theme.text,Font::Small,150);
+    label(0,196,y,!type?"EMPTY":is_talk(type)?"ENABLE TALK":"REPLACE",type && !is_talk(type)?theme.warn:theme.secondary,Font::Small,103);
+    if(type && !is_talk(type))label(0,303,y,track_insert_name(type),theme.text,Font::Small,150);
    }
    label(1,24,88,"TRACK AUDIO  >  VOCAL TRACT",theme.text,Font::Body,430);
    label(1,24,122,"PLAY THE TRACK TO HEAR THE EFFECT",theme.secondary,Font::Small,430);
    label(1,24,150,"PADS: VOWELS     PRESSURE: DRIVE",theme.secondary,Font::Small,430);
-   label(1,24,178,"K4: DRY / WET",theme.teal,Font::Small,430);
+   label(1,24,178,"K4: MIX   K5: BODY   K6: TRACK / INPUT",theme.teal,Font::Small,430);
    return;
   }
   const unsigned model=voice?chimera_model(t.chimera):0,slot=perf.vocoder_slot();
   const auto& frame=perf.visual();
   const auto* fx=frame.track_insert[perf.selected_track()]+4*slot;
   const bool follow=!voice && perf.visual_fresh() && frame.pattern[perf.selected_track()]==p.active_pattern &&
-    (frame.talk_follow&(1u<<perf.selected_track())) && fx[0]==kTalkFx;
-  const char* target=animal?kChimeraSpecies[model-3]:voice?kChimeraBodies[model]:slot?"TALK / INSERT 2":"TALK / INSERT 1";
+    (frame.talk_follow&(1u<<perf.selected_track())) && is_talk(unsigned(fx[0]));
+  const unsigned type=perf.vowel_fx();
+  const bool external=!voice && talk_external(type);
+  const char* target=voice?talk_body_name(model):slot?"TALK / INSERT 2":"TALK / INSERT 1";
   label(0,24,83,target,theme.text,Font::Bold,263);
-  aligned_band(0,286,84,168,15,voice?"CHIMERA":follow?"CHIMERA FOLLOW":"TRACK FX",theme.teal,Font::Small,ui::TextAlign::Right);
+  aligned_band(0,286,84,168,15,voice?"CHIMERA":external?"INPUT L+R":"TRACK FX",theme.teal,Font::Small,ui::TextAlign::Right);
   for(unsigned i=0;i<(voice?3u:4u);++i){
    const int y=109+int(i)*19;
    char key[]={'K',char('1'+i),0};
@@ -86,8 +88,13 @@ auto UiRenderer::live_tools_page(const ProjectState& p,const Performance& perf) 
    auto value=formatted_knob(p,perf,i);
    aligned_band(0,374,y-2,80,15,value.text,theme.text,Font::Small,ui::TextAlign::Right);
   }
+  if(!voice){
+   label(1,24,84,"K5  BODY",theme.secondary,Font::Small,79);
+   label(1,107,84,talk_body_name(talk_model(type)),theme.text,Font::Body,140);
+   aligned_band(1,252,82,201,16,external?"K6  EXTERNAL INPUT":"K6  TRACK AUDIO",external?theme.amber:theme.teal,Font::Small,ui::TextAlign::Right);
+  }
   const bool dry=!voice && perf.knob_normalized(3)==0;
-  label(0,24,191,dry?"K4: RAISE MIX TO HEAR TALK":follow?"XY FOLLOWS THE SOUNDING VOICE":"REC + PLAY: WRITE X, Y AND PRESSURE",dry?theme.warn:theme.secondary,Font::Small,430);
+  label(0,24,191,dry?"K4: RAISE MIX TO HEAR TALK":follow?"CHIMERA FOLLOW: LIVE XY":"REC + PLAY: WRITE X, Y AND PRESSURE",dry?theme.warn:theme.secondary,Font::Small,430);
   vowel_map(1,follow?fx[1]:perf.knob_normalized(0),follow?fx[2]:perf.knob_normalized(1),animal,76,314);
   return;
  }

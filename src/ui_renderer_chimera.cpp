@@ -33,18 +33,19 @@ void UiRenderer::vowel_map(unsigned side,float x,float y,bool animal,int left,in
   rounded(side,cx-1,cy-1,3,3,1,theme.text);
 }
 
-void UiRenderer::talk_picture(unsigned side,float x,float y,float wet,bool bypass,bool following){
+void UiRenderer::talk_picture(unsigned side,unsigned type,float x,float y,float wet,bool bypass,bool following){
   x=ui::clamp01(x);y=ui::clamp01(y);
   const auto ink=bypass?theme.dim:theme.teal;
-  label(side,24,83,"TALK",bypass?theme.dim:theme.text,Font::Body,65);
-  label(side,95,85,bypass?"BYPASSED":following?"CHIMERA FOLLOW":"VOWEL XY",ink,Font::Small,145);
+  const unsigned model=talk_model(type);
+  label(side,24,83,talk_body_name(model),bypass?theme.dim:theme.text,Font::Body,100);
+  label(side,127,85,bypass?"BYPASSED":following?"FOLLOW":talk_external(type)?"INPUT L+R":"TRACK FX",ink,Font::Small,110);
   vowel_map(side,x,y,false,48,154);
   label(side,250,85,"TRACT SHAPE",theme.secondary,Font::Small,120);
   KnobValue mix;mix.append("MIX");mix.number(100*wet,0);mix.append("%");
   aligned_band(side,364,82,90,16,mix.text,wet>0?ink:theme.warn,Font::Small,ui::TextAlign::Right);
   // The display uses the same 16 target areas as the scattering junctions.
   // Radius is proportional to sqrt(area), with one scale for every vowel.
-  float area[16];TalkShape::areas(x,y,area);
+  float area[16];TalkShape::areas(x,y,area,model);
   int previous=0;
   for(int i=0;i<16;++i){
     const int x0=250+i*13,r=bounded(int(10*sqrtf(area[i])+.5f),1,34);
@@ -56,7 +57,7 @@ void UiRenderer::talk_picture(unsigned side,float x,float y,float wet,bool bypas
     previous=r;
   }
   label(side,250,181,"THROAT",theme.secondary,Font::Small,76);
-  aligned_band(side,373,179,81,14,"LIPS",theme.secondary,Font::Small,ui::TextAlign::Right);
+  aligned_band(side,373,179,81,14,model==3?"BEAK":model==6?"TRUNK":"LIPS",theme.secondary,Font::Small,ui::TextAlign::Right);
 }
 
 auto UiRenderer::chimera_picture(const Performance& perf) -> void {

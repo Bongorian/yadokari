@@ -10,6 +10,7 @@ namespace groove {
 struct ChimeraDsp;
 extern "C" void yadokari_chimera_geometry_attach(ChimeraDsp*,ChimeraGeometryWorkerContext*);
 extern "C" ChimeraDsp* yadokari_chimera_prepare(unsigned char* arena,size_t bytes,unsigned body,size_t* used);
+extern "C" void yadokari_chimera_repredict(const ChimeraDsp*,const float*,const float*,bool);
 extern "C" void yadokari_chimera_controls(ChimeraDsp*,float hz,float gate,const float* values,const float* detail,bool score,const float* forecast);
 extern "C" unsigned yadokari_chimera_hit(ChimeraDsp*,unsigned note,float velocity);
 extern "C" unsigned yadokari_chimera_speak(ChimeraDsp*,const ChimeraPhrase*,float elapsed,bool timed);
@@ -36,6 +37,15 @@ class ChimeraVoice {
  unsigned phase_=0,control_=0,tail_=0,model_fade_=0;
  unsigned fading_to_=0;
  float previous_=0,current_=0;
+ float predicted_targets_[4]{};
+ bool forecast_active_=false;
+ // Match the audio smoother, including its float rounding at each step.
+ void project(float (&next)[5],const float* values,const float* targets,unsigned frames){
+  __builtin_memcpy(predicted_targets_,targets,sizeof predicted_targets_);
+  __builtin_memcpy(next,values,sizeof next);
+  if(__builtin_memcmp(values,targets,sizeof predicted_targets_))
+   for(unsigned i=0;i<frames;++i)smooth(next,targets);
+ }
  unsigned note_=0,score_frames_=0;
  float sing_time_=0,sing_end_=0;
  bool active_=false,releasing_=false,attack_=false,singing_=false,rendered_=false;
@@ -151,13 +161,20 @@ public:
    constexpr unsigned interval=48;
    float next_values[5];
    const float* forecast=values;
-   if(helper_ && body_<3 && targets && __builtin_memcmp(values,targets,sizeof next_values)){
-    __builtin_memcpy(next_values,values,sizeof next_values);
-    for(unsigned i=0;i<interval;++i)smooth(next_values,targets);
+   forecast_active_=helper_ && body_<3 && targets;
+   if(forecast_active_){
+    project(next_values,values,targets,interval);
     forecast=next_values;
    }
    yadokari_chimera_controls(dsp,hz,gate && !score_frames_?velocity:0.0f,values,detail_.values,score_frames_!=0,forecast);
    control_=interval;
+  }else if(forecast_active_ && targets && control_>=12 && !(control_&3u) &&
+           __builtin_memcmp(predicted_targets_,targets,sizeof predicted_targets_)){
+   // Controls may change between the two 24-frame render blocks. Rebase
+   // on the actual trajectory while the helper still has time to finish.
+   float revised[5];
+   project(revised,values,targets,control_);
+   yadokari_chimera_repredict(dsp,revised,detail_.values,score_frames_!=0);
   }
   --control_;
   // Advance the 32 kHz model by two samples for every three 48 kHz frames.

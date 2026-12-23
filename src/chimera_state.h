@@ -23,6 +23,9 @@ enum ChimeraVoiceModeValue : unsigned { ChimeraPoly, ChimeraMono, ChimeraLegato 
 inline constexpr const char* kChimeraVoiceModes[]={"POLY","MONO","LEGATO"};
 enum ChimeraProgramValue : unsigned { ChimeraPlay, ChimeraBeatbox, ChimeraSpeak, ChimeraSing, ChimeraBestiary };
 inline constexpr const char* kChimeraSpecies[]={"SONGBIRD","SEAL","ALLIGATOR","ELEPHANT"};
+inline const char* talk_body_name(unsigned model){
+ return model<3?kChimeraBodies[model]:model<7?kChimeraSpecies[model-3]:"";
+}
 inline constexpr ParameterDescriptor kChimeraDetails[]={
  {ChimeraBody,"BODY",0,2,0,Interpolation::Discrete,"",0,1},
  {ChimeraVibratoDepth,"VIBRATO DEPTH",0,100,0,Interpolation::Linear,"ct",0,1},

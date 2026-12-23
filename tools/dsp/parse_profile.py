@@ -4,15 +4,21 @@ import argparse,json,re,math,hashlib
 from pathlib import Path
 p=argparse.ArgumentParser();p.add_argument('--log',type=Path,required=True);p.add_argument('--manifest',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--allow-partial',action='store_true');a=p.parse_args()
 text=a.log.read_text(errors='replace');manifest=json.loads(a.manifest.read_text());cases={c['case']:dict(c,bins=[]) for c in manifest['cases']};started=set();skips=[];rejected=[]
-frequency_match=re.search(r'DSP suite revision [1-7] begin .* freq (\d+)',text)
+frequency_match=re.search(r'DSP suite revision [1-8] begin .* freq (\d+)',text)
 assert frequency_match,'missing architectural clock frequency'
 frequency=int(frequency_match[1])
 # Historical full-suite manifests list every insert in numeric order.
 # The four-case optimization probe can share a revision number with a full suite.
 insert_types=[c['variant'] for c in cases.values() if c['kind']==2]
-fx_count=manifest.get('fx_count') or (1+max(insert_types) if insert_types else None)
+declared=re.search(r'DSP suite revision \d+ begin .* fx-count (\d+)',text)
+fx_count=manifest.get('fx_count')
+if declared:
+ assert not fx_count or fx_count==int(declared[1]),'manifest and firmware use different FX counts'
+ fx_count=int(declared[1])
+elif not fx_count and insert_types:
+ fx_count=1+max(insert_types)
 if fx_count is None:
- fx_count=23 if re.search(r'DSP suite revision 6 begin',text) else 20 if re.search(r'DSP suite revision 1 begin',text) else 22
+ fx_count=23 if re.search(r'DSP suite revision [6-8] begin',text) else 20 if re.search(r'DSP suite revision 1 begin',text) else 22
 system_base=1024+5*fx_count
 stage_base=system_base+12
 for m in re.finditer(r'DSP case (\d+) start kind',text):started.add(int(m[1]))

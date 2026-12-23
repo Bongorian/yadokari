@@ -36,7 +36,7 @@ public:
  void bind_talk(TrackTalkGroups& groups,unsigned index){talk_groups_=&groups;talk_index_=index;}
  void talk_pressure(float pressure){talk_pressure_=pressure;}
  void vocoder_levels(float* out)const{if(mode_==kVocoderFx && wet_>.00001f)vocoder_.levels(out);else for(unsigned i=0;i<16;++i)out[i]=0;}
- bool reserves_talk(unsigned requested)const{return requested==kTalkFx || mode_==kTalkFx;}
+ bool reserves_talk(unsigned requested)const{return is_talk(requested) || is_talk(mode_);}
  bool idle()const{return mode_==0 && wet_<0.0001f;}
  __attribute__((always_inline)) inline void process(float& left,float& right,unsigned requested,float a,float b,float mix,float input_l=0,float input_r=0){
   // Exact dry bypass: no coefficient, fade, validation or DSP work.
@@ -158,7 +158,7 @@ private:
  }
  __attribute__((noinline)) void process_extended(float& out_l, float& out_r, float a, float b, float input_l,
                                                  float input_r) {
-  const float safe_l = out_l, safe_r = out_r;
+  float safe_l = out_l, safe_r = out_r;
   if (mode_ == 6) {
    out_l = folder_.Process(safe_l);
    out_r = folder_.Process(safe_r);
@@ -231,9 +231,14 @@ private:
     out_r = carrier == 1 ? input_l : carrier == 2 ? input_r : input_r;
    }
    vocoder_.process(out_l, out_r, input_mod);
-  } else if (mode_ == kTalkFx) {
+  } else if (is_talk(mode_)) {
+   const unsigned model=talk_model(mode_);
+   if(talk_external(mode_)){
+    safe_l=isfinite(input_l)?finite_insert_clip(input_l,4):0;
+    safe_r=isfinite(input_r)?finite_insert_clip(input_r,4):0;
+   }
    const float excitation = (safe_l + safe_r) * (.5f + .35f * talk_pressure_);
-   out_l = out_r =
+   out_l = out_r = model ? resonance_.process(model,excitation,a,b,mod_buffer_) :
        talk_groups_ ? talk_groups_->collect(talk_index_, excitation, a, b) : talk_.process(excitation, a, b);
   } else if (mode_ == 21)
    rotary_.process(mod_buffer_, out_l, out_r, fx_choice_index(a, 3), b);
@@ -332,7 +337,13 @@ private:
   case kVocoderFx:vocoder_.reset();break;
   case 20:pitch_.reset();break;
   case 21:rotary_.reset();break;
-  case kTalkFx:if(talk_groups_)talk_groups_->reset(talk_index_);else talk_.reset();break;
+  default:
+   if(is_talk(mode_)){
+    if(talk_model(mode_))resonance_.reset(talk_model(mode_),rate_,mod_buffer_);
+    else if(talk_groups_)talk_groups_->reset(talk_index_);
+    else talk_.reset();
+   }
+   break;
   }
  }
  float activity_=0,last_a_=0,last_b_=0;
@@ -340,6 +351,8 @@ private:
  float held_l_=0,held_r_=0,low_l_=0,low_r_=0,gate_=0,coefficient_=0,quant_=1,inverse_quant_=1,attack_=0;bool gate_open_=false;
  float* mod_buffer_=nullptr;unsigned mod_write_=0,mod_age_=0;bool mod_needs_clip_=false;float mod_increment_=0,mod_base_=0,mod_depth_=0,mod_depth_parameter_=0;float mod_target_[2]{},mod_coefficient_[2]{},mod_feedback_[2]{},mod_state_[4][2]{};
  daisysp::Svf filter_[2];DaisyTrackDrive drive_;
+ static_assert(kModFrames>=TalkResonance::capacity);
+ TalkResonance resonance_;
  TrackTalkGroups* talk_groups_=nullptr;unsigned talk_index_=0;
  float talk_pressure_=0;TalkTract talk_;Rotary rotary_;PitchShiftStereo pitch_;Vocoder vocoder_;daisysp::Wavefolder folder_;
 };

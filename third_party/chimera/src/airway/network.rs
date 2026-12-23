@@ -216,6 +216,61 @@ pub struct NoiseSource {
     pub level: f64,
 }
 
+// Branch dispatch during one control ramp. Only the first branch of a packed pair carries
+// the pair tag. The following branch is skipped on this control ramp.
+const MOVING: u8 = 0;
+const STATIONARY: u8 = 1;
+#[cfg(target_arch = "aarch64")]
+const PAIR: u8 = 2;
+#[cfg(target_arch = "aarch64")]
+const LINEAR_PAIR: u8 = 3;
+
+// Two successive interior branches can solve flow independently. Pack the
+// stationary loads once per ramp. Junctions and changing boundaries retain
+// the scalar solver and its original accumulation order.
+#[cfg(target_arch = "aarch64")]
+#[derive(Clone, Copy, Default, Debug)]
+struct BranchPair {
+    mass: [f64; 2],
+    impedance: [f64; 2],
+    forward: [f64; 2],
+    backward: [f64; 2],
+}
+
+#[cfg(target_arch = "aarch64")]
+impl BranchPair {
+    #[inline(always)]
+    fn advance(&self, linear: bool, p: &[f64; 3], src: &[f64; 2], mom: &mut [f64; 2],
+               u: &mut [f64; 2], flow: &mut [f64; 3], inv_t: f64) {
+        use core::arch::aarch64::*;
+        // All 128-bit accesses are within the fixed-size slices above.
+        // No FMA or reciprocal approximation: preserve scalar rounding.
+        unsafe {
+            let dp = vsubq_f64(vld1q_f64(p.as_ptr()), vld1q_f64(p.as_ptr().add(1)));
+            let c = vaddq_f64(vaddq_f64(dp, vld1q_f64(src.as_ptr())),
+                              vmulq_n_f64(vld1q_f64(mom.as_ptr()), inv_t));
+            let z = vld1q_f64(self.impedance.as_ptr());
+            let q = if linear {
+                vdivq_f64(c, z)
+            } else {
+                let k = vbslq_f64(vcgezq_f64(c), vld1q_f64(self.forward.as_ptr()),
+                                  vld1q_f64(self.backward.as_ptr()));
+                let d = vaddq_f64(vmulq_f64(z, z), vmulq_f64(k, vabsq_f64(c)));
+                let root = vaddq_f64(z, vsqrtq_f64(d));
+                let nonlinear = vcgtzq_f64(k);
+                vdivq_f64(vbslq_f64(nonlinear, vaddq_f64(c, c), c),
+                                   vbslq_f64(nonlinear, root, z))
+            };
+            vst1q_f64(u.as_mut_ptr(), q);
+            vst1q_f64(mom.as_mut_ptr(), vmulq_f64(q, vld1q_f64(self.mass.as_ptr())));
+        }
+        flow[0] -= u[0];
+        flow[1] += u[0];
+        flow[1] -= u[1];
+        flow[2] += u[1];
+    }
+}
+
 #[derive(Clone, Copy, Default, Debug)]
 struct SeriesLoad {
     l: f64,
@@ -284,7 +339,9 @@ pub struct AirwayNetwork {
     moving_nodes: Vec<usize>,
     node_moves: Vec<bool>,
     series_load: Vec<SeriesLoad>,
-    stationary: Vec<bool>,
+    stationary: Vec<u8>,
+    #[cfg(target_arch = "aarch64")]
+    pairs: Vec<BranchPair>,
     pressure_gain: Vec<f64>,
     pressure_end: Vec<usize>,
     half_l: Vec<f64>,
@@ -407,6 +464,8 @@ impl AirwayNetwork {
             node_moves: Vec::new(),
             series_load: Vec::new(),
             stationary: Vec::new(),
+            #[cfg(target_arch = "aarch64")]
+            pairs: Vec::new(),
             pressure_gain: Vec::new(),
             pressure_end: Vec::new(),
             half_l: Vec::new(),
@@ -549,7 +608,9 @@ impl AirwayNetwork {
         self.moving_nodes = Vec::with_capacity(n);
         self.node_moves = vec![false; n];
         self.series_load = vec![SeriesLoad::default(); b];
-        self.stationary = vec![false; b];
+        self.stationary = vec![MOVING; b];
+        #[cfg(target_arch = "aarch64")]
+        { self.pairs = vec![BranchPair::default(); b / 2]; }
         self.pressure_gain = zf(n);
         self.pressure_end = vec![0; n];
         self.half_l = zf(n);
@@ -1023,12 +1084,24 @@ impl AirwayNetwork {
             let (port_area_step, port_len, port_half, port_slit, port_extra_r, port_kin, port_kex) = (&self.port_area_step[..nb], &self.port_len[..nb], &self.port_half[..nb], &self.port_slit[..nb], &self.port_extra_r[..nb], &self.port_kin[..nb], &self.port_kex[..nb]);
             let loads = &mut self.series_load[..nb];
             let stationary = &mut self.stationary[..nb];
-            for j in 0..nb {
+            let mut cursor = 0;
+            while cursor < nb {
+                let j = cursor;
+                cursor += 1;
                 let a = b_a[j];
                 let b = b_b[j];
                 // Geometry is invariant across the ramp on these branches.
                 // Momentum and turbulence still advance every internal sample.
-                if !self.refresh_geometry && stationary[j] {
+                if !self.refresh_geometry && stationary[j] != MOVING {
+                    #[cfg(target_arch = "aarch64")]
+                    if stationary[j] >= PAIR {
+                        self.pairs[j / 2].advance(stationary[j] == LINEAR_PAIR,
+                            p[a..a+3].try_into().unwrap(), psrc[j..j+2].try_into().unwrap(),
+                            (&mut mom[j..j+2]).try_into().unwrap(), (&mut u_arr[j..j+2]).try_into().unwrap(),
+                            (&mut flow_sum[a..a+3]).try_into().unwrap(), inv_t);
+                        cursor += 1;
+                        continue;
+                    }
                     let load = loads[j];
                     let c = p[a] - p[b] + psrc[j] + mom[j] * inv_t;
                     let u = branch_flow(c, load.impedance, load.forward, load.backward);
@@ -1048,7 +1121,7 @@ impl AirwayNetwork {
                 let mut kb: f64;
                 let a_eff: f64;
                 if b_kind[j] == KIND_SERIES {
-                    stationary[j] = false;
+                    stationary[j] = MOVING;
                     let aa = area[a];
                     let ab = area[b];
                     let ma = amin[a];
@@ -1127,7 +1200,7 @@ impl AirwayNetwork {
                 let c = p[a] - p[b] + psrc[j] + m0 * inv_t;
                 let bq = l * inv_t + r;
                 if self.refresh_geometry && b_kind[j] == KIND_SERIES && !self.node_moves[a] && !self.node_moves[b] {
-                    stationary[j] = true;
+                    stationary[j] = STATIONARY;
                     loads[j] = SeriesLoad {
                         l, impedance: bq, forward: kf, backward: kb,
                         inverse_l: if is_j[a] | is_j[b] { 1.0 / l } else { 0.0 },
@@ -1143,6 +1216,28 @@ impl AirwayNetwork {
                     let il = 1.0 / l;
                     inv_lsum[a] += il;
                     inv_lsum[b] += il;
+                }
+            }
+            #[cfg(target_arch = "aarch64")]
+            if self.refresh_geometry {
+                let mut j = 0;
+                while j + 1 < nb {
+                    let a = b_a[j];
+                    if stationary[j] == STATIONARY && stationary[j+1] == STATIONARY &&
+                        b_b[j] == a+1 && b_a[j+1] == a+1 && b_b[j+1] == a+2 &&
+                        loads[j].inverse_l == 0.0 && loads[j+1].inverse_l == 0.0 {
+                        let (x, y) = (loads[j], loads[j+1]);
+                        self.pairs[j/2] = BranchPair {
+                            mass: [x.l, y.l], impedance: [x.impedance, y.impedance],
+                            forward: [4.0*x.forward, 4.0*y.forward],
+                            backward: [4.0*x.backward, 4.0*y.backward],
+                        };
+                        stationary[j] = if x.forward == 0.0 && y.forward == 0.0 && x.backward == 0.0 && y.backward == 0.0 {
+                            LINEAR_PAIR
+                        } else { PAIR };
+                        j += 1;
+                    }
+                    j += 1;
                 }
             }
         }

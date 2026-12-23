@@ -69,15 +69,15 @@ auto Performance::snap_parameter(uint16_t id,float value)const -> float{if(cente
 unsigned Performance::talk_edit_owner(uint16_t id,float value,bool enable)const{
  const auto state=track_const(selected_);
  unsigned index=selected_,bit=0;
- if((id==94 || id==98) && value==kTalkFx){
+ if((id==94 || id==98) && value>=kTalkFx && value<kFxCount){
   const unsigned slot=(id-94)/4;
   if((!enable && (state.insert_disabled&(1u<<slot))) || state.frozen_asset<kSampleAssets)return kTracks;
   bit=6+slot;
- }else if((id==102 || id==103) && value>.5f && state.insert_fx[4*(id-102)]==kTalkFx && state.frozen_asset>=kSampleAssets){
+ }else if((id==102 || id==103) && value>.5f && is_talk(unsigned(state.insert_fx[4*(id-102)])) && state.frozen_asset>=kSampleAssets){
   bit=6+id-102;
- }else if(id>=384 && id<448 && group_fx_field(id)%4==0 && value==kTalkFx){
+ }else if(id>=384 && id<448 && group_fx_field(id)%4==0 && value>=kTalkFx && value<kFxCount){
   index=group_fx_group(id);bit=8+group_fx_field(id)/4;
- }else if(id>=320 && id<384 && (id-320)%4==0 && value==kTalkFx){
+ }else if(id>=320 && id<384 && (id-320)%4==0 && value>=kTalkFx && value<kFxCount){
   bit=10+(id-320)/4;
  }else return kTracks;
  const uint32_t guard=engine_.live_talk_guard(index);
@@ -200,7 +200,11 @@ auto Performance::knob_label(unsigned index) const  -> const char*{if(scene_pane
   if(mode_==UiMode::Synth && !wave_profile() && instrument_view_==0 && shift && index==0)return "POOL SLOT";
   if(vowel_page()){
    if(!vowel_ready())return "";
-   if(index==3 && !vowel_voice())return "TALK MIX";
+   if(!vowel_voice()){
+    if(index==3)return "TALK MIX";
+    if(index==4)return "BODY";
+    if(index==5)return "SOURCE";
+   }
    if(index<2 && vowel_voice())return parameter_name(vowel_target(index));
    return index==0?"VOWEL X":index==1?"VOWEL Y":index==2?"PRESSURE":"";
   }
@@ -278,7 +282,12 @@ auto Performance::knob_value(unsigned index) const  -> float{if(scene_panel() &&
   if(mode_==UiMode::Synth && instrument_view_==3 && unsigned(t.instrument)>=unsigned(Instrument::WaveSequence) && unsigned(t.instrument)<=unsigned(Instrument::SpectralFreeze)){const auto* d=engine_page_descriptor(unsigned(t.instrument));LabTail lt=d?d->lab_tail:LabTail::None;float tail=shift?project_.tuning[tuning_note_]:lt==LabTail::SampleSlot?float(t.sample_slot+1):lt==LabTail::Fold?track_parameter(t,32):0;const float values[]={float(creative_lane_),float(creative_cell_+1),float(t.creative.value[creative_lane_][creative_cell_]),float(t.creative.length[creative_lane_]),float(t.creative.mutation),float(t.creative.follower_source),shift?float(tuning_note_):float(t.creative.follower_amount),tail};return values[index];}
   if(mode_==UiMode::Synth && wave_clock() && index==1){static const float mhz[]={4,2,1};return mhz[wave_ref_[selected_]];}
   if(mode_==UiMode::Synth && !wave_profile() && instrument_view_==0 && shift && index==0)return sound_slot_+1;
-  if(vowel_page())return vowel_ready() && vowel_target(index)?vowel_value(index):0;
+  if(vowel_page()){
+   if(!vowel_ready())return 0;
+   if(!vowel_voice() && index==4)return float(talk_model(vowel_fx()));
+   if(!vowel_voice() && index==5)return float(talk_external(vowel_fx()));
+   return vowel_target(index)?vowel_value(index):0;
+  }
   if(vocoder_page() && index<3)return track_const(selected_).insert_fx[vocoder_slot_*4+1+index];
   if(recording_page()){const float values[]={float(capture_source()),project_.routing.monitor,float(resample_bars_),float(selected_+1)};return index<4?values[index]:0;}
   if(mode_==UiMode::Perform && performance_page_==4 && index<7){if(index<3)return index==0?performance_fx_amount_:index==1?morph_position():float(live_repeat_rate_)/3;if(index==5)return float(selected_step_+1);if(index==6)return float(selected_+1);uint16_t id=uint16_t(472+index-3);if(shifted())for(const auto& lock:track_const(selected_).steps[selected_step_].locks)if(lock.enabled && lock.id==lock_target(selected_step_,id))return lock.value;return parameter_base(project_,track_const(selected_),id);}
@@ -329,6 +338,7 @@ auto Performance::knob_normalized(unsigned index)const  -> float{if(scene_panel(
 
   if(source_select_ && mode_==UiMode::Synth){if(index==6)return ui::clamp01((knob_value(index)+1)*0.5f);const float hi[]={8,float(instrument_count()-1),float(browser_.library_total?browser_.library_total:1),1,127,1,1,1};return ui::clamp01(knob_value(index)/hi[index]);}
   if(vowel_page()){
+   if(index==4 || index==5)return knob_value(index)/(index==4?float(kTalkModels-1):1.f);
    const auto* range=vowel_ready() && vowel_target(index)?target_descriptor(vowel_target(index)):nullptr;
    return range?ui::clamp01((vowel_value(index)-range->minimum)/(range->maximum-range->minimum)):0;
   }
@@ -408,6 +418,14 @@ auto Performance::knob(unsigned index,int16_t delta)  -> bool{if(help_chord_)ret
   if(mode_==UiMode::Step && tracker_view_)follow_display_=false;
   if(stretch_modal_==1){if(index==0){stretch_ratio_pct_=uint16_t(bounded(int(stretch_ratio_pct_)+change*5,50,200));stretch_format();accum_[index]-=change*1000;dirty_=true;}return true;}if(stretch_modal_==2)return true;if(repeat_mode_){bool handled=false;bool ok=extra_knob(index,change,handled);accum_[index]-=change*1000;dirty_=true;return ok;}
   if(vowel_page()){
+   if(vowel_ready() && !vowel_voice() && (index==4 || index==5)){
+    const unsigned type=vowel_fx();
+    const unsigned model=bounded(int(talk_model(type))+(index==4?change:0),0,int(kTalkModels-1));
+    const bool external=index==5?change>0:talk_external(type);
+    const unsigned next=talk_type(model,external);
+    accum_[index]-=change*1000;
+    return next==type || set_parameter(94+4*vocoder_slot_,float(next));
+   }
    if(!vowel_ready() || !vowel_target(index)){accum_[index]=0;return false;}
    const auto id=vowel_target(index);const auto* d=target_descriptor(id);
    if(!d)return false;

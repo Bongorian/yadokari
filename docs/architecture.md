@@ -210,10 +210,16 @@ The queue measures only one part of pad-to-output latency.
 
 `ResonatorDsp` isolates original resource macros and owns a control-time allocated Part and 32,768-word reverb memory per track. Rendering and reset allocate nothing. The single DSP owner restores per-instance upstream RNG state; this is not a multicore safety guarantee. A native 24-frame quantum runs at 48 kHz. MIDI strums serialize simultaneous notes (four-note chord spread at most 1.5 ms); analog onset detection/debounce is outside this MIDI boundary. Original internal 1/2/4 voice allocation and tails remain. Frequency-knob transpose (0–60 semitones) and FM apply to the original tonic/note fields; the bonus-only chord control is not exposed.
 
-Track TALK inserts collect the current mouth output in track and insert order.
+MALE track TALK inserts collect the current mouth output in track and insert order.
 After the track mix, each group advances up to four independent tracts on
 AArch64 NEON. A mask preserves paused lanes. Kit, Layer and group inserts can
 advance a single tract using four adjacent junctions per vector.
+The other six profiles distribute their propagation delay over up to 16
+scattering sections. Each slot reuses its modulation delay memory for
+the two wave directions. The animal profiles reduce the resting CHIMERA
+geometry to one path and apply the vowel constrictions along that path.
+TALK takes the slot signal or the external stereo sum as excitation.
+The dry path always carries the unprocessed slot signal.
 
 The 30-second `FXSTRESS` diagnostic binds the embedded demo WAV after
 checking its length and CRC. It does not depend on the FACTORY directory
@@ -233,6 +239,14 @@ at 8 ms intervals. Each window lasts three seconds after 900 ms of warmup.
 Run `python3 tools/update/deadline_trace.py --chimera capture.log` on the
 decoded log to check model selection, active tracts, edits and deadline
 records. Compare late blocks with missing audio frames separately.
+
+The USB diagnostic `DSPTALK` runs the same timing windows for each of the
+seven TALK profiles with 16 VA tracks. It uses one insert per track, then
+adds a second insert to the first 15 tracks. Run
+`python3 tools/update/deadline_trace.py --talk capture.log` to verify the
+profile order, insert counts, deadline records and project restoration.
+`RENDERHASH` also compares each profile's impulse response from slot and
+external excitation using a scratch insert.
 
 The USB diagnostic `DSPPEAK` compares VA with 0, 16 and 31 TALK inserts, the
 dense mono-granular TEXTURE setting, and the drum/FX chain. Its last condition
@@ -595,7 +609,9 @@ segments while preserving vertex crossings and their order.
 The CHIMERA geometry worker owns its own three human-body models and point
 buffers. Core 3 advances a copy of the macro smoothers to the next control
 tick and uses those values to predict the articulator posture. It offers the
-prediction to core 2 through one bounded job. The geometry solver skips
+prediction to core 2 through one bounded job. Every four frames, a change
+to an articulation target can replace that prediction when at least 12
+frames remain. The replacement starts from the actual smoother values. The geometry solver skips
 groups of outline edges whose bounds exclude the requested intersection
 or nearest point. At the control
 tick the audio owner compares the full posture, body and area law. A match
@@ -605,7 +621,10 @@ contacts, envelopes and score on the original timeline. At each acoustic control
 boundary it identifies sections with changing areas or lengths. Stationary
 sections reuse their half-section coefficients, series-branch impedance
 and pressure gains. Independent wall velocities update in contiguous arrays
-before radiation is accumulated in section order.
+before radiation is accumulated in section order. On AArch64, pairs of
+adjacent stationary open branches use two double-precision NEON lanes.
+Pairs without kinetic losses skip the quadratic solve. Flow updates
+retain scalar ordering at the shared section.
 Flow, momentum, moving boundaries, radiation and pressure continue at the
 original internal sample rate. Independent raw
 geometry targets permit reuse of an unchanged posture while area slew and

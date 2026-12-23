@@ -1,6 +1,7 @@
 // Unit 17: F-01 insert bypass (ids 102/103 + TrackState.insert_disabled,
 // TCOM optional tail) and the SCR-EDT-07 FX CHAIN page (fx_page 5).
 #include "performance.h"
+#include "talk_probe.h"
 #include "project_codec.h"
 #include <vector>
 #include <memory>
@@ -12,13 +13,13 @@ struct Sink { std::vector<uint8_t> bytes; bool write(const uint8_t* p,size_t n) 
 struct Source { const std::vector<uint8_t>& bytes; size_t pos=0; bool read(uint8_t* p,size_t n) { if(n>bytes.size()-pos) return false; for(size_t i=0;i<n;++i) p[i]=bytes[pos++]; return true; } bool at_end() const { return pos==bytes.size(); } };
 using namespace groove;
 // External carrier and modulator must work before any note opens the strip.
-static void external_vocoder(unsigned slot){
+static void external_carrier(unsigned slot,unsigned type){
  auto project=std::make_unique<ProjectState>();
  make_empty_project(*project);
  auto track=track_at(*project,0,3);
  track.instrument=Instrument::DaisyAnalogDrums;
  auto* fx=track.insert_fx+4*slot;
- fx[0]=kVocoderFx;fx[1]=0;fx[2]=2.f/3;fx[3]=1;
+ fx[0]=float(type);fx[1]=0;fx[2]=2.f/3;fx[3]=1;
  auto engine=std::make_unique<Engine>();
  auto process=[&](){
   float input[48],output[48];
@@ -61,6 +62,7 @@ static void external_vocoder(unsigned slot){
  assert(engine->stage_project(*project));
  assert(process()==0);
  track.insert_disabled=0;fx[2]=0;
+ if(is_talk(type))fx[0]=float(talk_type(talk_model(type),false));
  assert(engine->stage_project(*project));
  assert(process()==0);
 }
@@ -111,7 +113,33 @@ static void bypassed_compressor(){
 int main(){
  bypassed_compressor();
  switch_tail();
- external_vocoder(0);external_vocoder(1);
+ external_carrier(0,kVocoderFx);external_carrier(1,kVocoderFx);
+ {
+  auto slot=std::make_unique<TrackInsertSlot>();
+  std::vector<float> buffer(TrackInsertSlot::kModFloats,1.f);
+  TalkProbeResult result{};
+  assert(result.run(*slot,buffer.data()));
+  auto bank=std::make_unique<ProjectState>();make_empty_project(*bank);
+  auto copy=std::make_unique<ProjectState>();
+  for(unsigned i=0;i<kTalkModels;++i){
+   const unsigned type=talk_type(i,true);
+   assert(fx_descriptor(type)->external_input && !fx_descriptor(talk_type(i,false))->external_input);
+   assert(result.delay[i]>0);
+   std::printf("TALK %u onset %u peak %.6f\n",i,result.delay[i],result.peak[i]);
+   external_carrier(i%2,type);
+   auto t=track_at(*bank,0,i);
+   t.instrument=Instrument::DrumKit;
+   t.insert_fx[0]=float(talk_type(i,false));t.insert_fx[4]=float(type);
+   t.kit.pads[0].insert_fx[0]=float(type);
+  }
+  Sink encoded;assert(encode_project(encoded,*bank));
+  Source source{encoded.bytes};assert(decode_project(source,*copy) && valid_project(*copy));
+  for(unsigned i=0;i<kTalkModels;++i){
+   auto t=track_at(*copy,0,i);
+   assert(t.insert_fx[0]==talk_type(i,false) && t.insert_fx[4]==talk_type(i,true));
+   assert(t.kit.pads[0].insert_fx[0]==talk_type(i,true));
+  }
+ }
  // ENABLE parameters are registered, default to enabled (1).
  assert(parameter_descriptor(102) && parameter_descriptor(103));
  assert(std::strcmp(parameter_descriptor(102)->name,"FX1 ENABLE")==0);

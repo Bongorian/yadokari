@@ -52,7 +52,7 @@ for bad in (summary + one, summary + two + two, summary + two + one,
             raw.replace("650", "640"), raw.replace(" 20 ", " 21 "), raw + one):
     assert not decode(bad, workers)["complete"]
 
-from deadline_trace import decode_chimera, decode_peak
+from deadline_trace import decode_chimera, decode_peak, decode_talk
 
 peak = "".join(f"DSP result case {i} window-ms 6000 blocks 21 avg-us 350 "
                f"max-us {650 if i == 1 else 500} over500 {2 if i == 1 else 0} "
@@ -63,6 +63,11 @@ chimera = peak + "".join(
     f"DSP result case {i} window-ms 3000 blocks 21 avg-us 350 max-us 500 over500 0 "
     f"window-missing 0 condition-missing 0\nDeadline case {i} saved 0 lost 0\n"
     for i in range(6, 14))
+talk = chimera + "".join(
+    f"DSP TALK case {i} model {i % 7} inserts {16 if i < 7 else 31}\n" for i in range(14)) + finish
+assert decode_talk(talk)["complete"]
+for bad in (talk.replace("inserts 31", "inserts 16"), talk.replace("model 3", "model 1"), chimera):
+    assert not decode_talk(bad)["complete"]
 chimera += "".join(
     f"DSP CHIMERA case {i} model {i % 7} edits {300 if i >= 7 else 0}\n"
     f"DSP case {i} active-tracts-peak 1\n" for i in range(14)) + finish

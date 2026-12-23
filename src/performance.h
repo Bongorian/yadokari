@@ -204,6 +204,7 @@ public:
  void select_vowel_target();
  bool vowel_ready()const;
  float vowel_value(unsigned field)const;
+ unsigned vowel_fx()const{return unsigned(track_const(selected_).insert_fx[4*vocoder_slot_]);}
  bool vowel_pad(unsigned pad,unsigned pressure,bool move);
  uint16_t vowel_target(unsigned field)const;
  AudioControl audio_control(unsigned index)const;

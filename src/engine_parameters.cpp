@@ -367,13 +367,14 @@ void Engine::refresh_parameters(unsigned t,const StepState* step) {
  r.compressor_pending=true;
  for(unsigned i=0;i<7;++i)r.compressor_target[i]=strip.values[StripParameters::index(87)+i];
  for(unsigned i=0;i<8;++i)r.insert_target[i]=strip.values[StripParameters::index(94)+i];
- // A vocoder with an external carrier can produce audio without a note.
+ // External TALK and vocoder carriers can produce audio without a note.
  // Resolve both slots at control rate, including locks and live bypass.
  r.external_carrier=false;
  for(unsigned slot=0;slot<2;++slot){
   const auto* fx=r.insert_target+4*slot;
-  if(!(state.insert_disabled&(1u<<slot)) && unsigned(fx[0])==kVocoderFx &&
-     fx_choice_index(fx[2],4) && fx[3]>0)r.external_carrier=true;
+  const unsigned type=unsigned(fx[0]);
+  if(!(state.insert_disabled&(1u<<slot)) && fx[3]>0 &&
+     (talk_external(type) || (type==kVocoderFx && fx_choice_index(fx[2],4))))r.external_carrier=true;
  }
  for(auto& ramp:r.insert_smoothing)ramp.wake();
  r.inserts_settled=false;

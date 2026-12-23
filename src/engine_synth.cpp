@@ -87,7 +87,7 @@ void Engine::process_track_inserts(unsigned t,float& l,float& right,float ext_l,
   r.insert_smoothing[slot].advance<3>(current+1,target+1,checkpoint);
   unsigned type=unsigned(current[0]);
   const float* controls=current+1;
-  if(type==kTalkFx){
+  if(is_talk(type)){
    effect.talk_pressure(r.pressure);
    if(talk_pose_[t].until>sample_count_)controls=talk_pose_[t].xy;
   }
