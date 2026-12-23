@@ -984,11 +984,32 @@ impl AirwayNetwork {
             let src1 = &mut self.vol_src1[..n];
             let src2 = &mut self.vol_src2[..n];
             let flow = &mut self.flow_sum[..n];
-            for k in 0..n {
+            let mut first = 0usize;
+            #[cfg(target_arch = "aarch64")]
+            {
+                use lanes::*;
+                while first + 1 < n {
+                    let a = load(src1, first);
+                    let b = load(src2, first);
+                    let x = load(spill, first);
+                    let y = load(flow, first);
+                    unsafe {
+                        let next = vaddq_f64(a, vmulq_n_f64(vsubq_f64(x, a), c));
+                        let out = vaddq_f64(b, vmulq_n_f64(vsubq_f64(next, b), c));
+                        store(src1, first, next);
+                        store(src2, first, out);
+                        store(flow, first, vaddq_f64(y, out));
+                    }
+                    first += 2;
+                }
+            }
+            while first < n {
+                let k = first;
                 src1[k] += c * (spill[k] - src1[k]);
                 let s1 = src1[k];
                 src2[k] += c * (s1 - src2[k]);
                 flow[k] += src2[k];
+                first += 1;
             }
         }
 
@@ -1176,9 +1197,8 @@ impl AirwayNetwork {
 
         // 4) walls (velocity at half step from p(n), displacement integrates)
         let mut wall_rad_sum = 0.0;
-        // Wall membership is fixed by the tube layout. Separate the
-        // independent updates from the ordered acoustic sum so adjacent
-        // walls can advance in parallel without reassociating the mix.
+        // Adjacent walls advance in parallel. Accumulate their radiation
+        // in scalar section order, including the final unpaired wall.
         for span in &self.wall_spans {
             let keep = &self.wall_keep[span.clone()];
             let damping = &self.wall_damping[span.clone()];
@@ -1189,15 +1209,40 @@ impl AirwayNetwork {
             let flow = &mut self.flow_sum[span.clone()];
             let area = &self.wall_area[span.clone()];
             let u = &mut self.wall_u[span.clone()];
-            for i in 0..span.len() {
+            let rad = &self.wall_rad[span.clone()];
+            let mut first = 0usize;
+            #[cfg(target_arch = "aarch64")]
+            {
+                use lanes::*;
+                while first + 1 < span.len() {
+                    let y = load(position, first);
+                    let f = load(flow, first);
+                    unsafe {
+                        let drive = vmulq_f64(load(keep, first), load(velocity, first));
+                        let spring = vmulq_f64(load(stiffness, first), y);
+                        let force = vsubq_f64(vaddq_f64(drive, load(pressure, first)), spring);
+                        let v = vdivq_f64(force, load(damping, first));
+                        let q = vmulq_f64(load(area, first), v);
+                        let radiation = vmulq_f64(q, load(rad, first));
+                        store(velocity, first, v);
+                        store(position, first, vaddq_f64(y, vmulq_n_f64(v, t)));
+                        store(u, first, q);
+                        store(flow, first, vsubq_f64(f, q));
+                        wall_rad_sum += vgetq_lane_f64(radiation, 0);
+                        wall_rad_sum += vgetq_lane_f64(radiation, 1);
+                    }
+                    first += 2;
+                }
+            }
+            while first < span.len() {
+                let i = first;
                 let v = (keep[i] * velocity[i] + pressure[i] - stiffness[i] * position[i]) / damping[i];
                 velocity[i] = v;
                 position[i] += t * v;
                 u[i] = area[i] * v;
                 flow[i] -= u[i];
-            }
-            for k in span.clone() {
-                wall_rad_sum += self.wall_u[k] * self.wall_rad[k];
+                wall_rad_sum += u[i] * rad[i];
+                first += 1;
             }
         }
 
@@ -1213,8 +1258,21 @@ impl AirwayNetwork {
                 let pressure = &mut self.p[k..end];
                 let flow = &self.flow_sum[k..end];
                 let gain = &self.pressure_gain[k..end];
-                for i in 0..pressure.len() {
+                let mut first = 0usize;
+                #[cfg(target_arch = "aarch64")]
+                {
+                    use lanes::*;
+                    while first + 1 < pressure.len() {
+                        let p = load(pressure, first);
+                        let delta = unsafe { vmulq_f64(load(gain, first), load(flow, first)) };
+                        store(pressure, first, unsafe { vaddq_f64(p, delta) });
+                        first += 2;
+                    }
+                }
+                while first < pressure.len() {
+                    let i = first;
                     pressure[i] += gain[i] * flow[i];
+                    first += 1;
                 }
                 cursor = end;
                 continue;
@@ -1438,6 +1496,39 @@ fn branch_flow(c: f64, bq: f64, kf: f64, kb: f64) -> f64 {
     }
 }
 
+// The bare-metal target has strict alignment enabled. Its generic
+// vector intrinsics can copy each pair through the stack when only
+// element alignment is known. LD1/ST1 operate on two naturally aligned
+// f64 elements in normal RAM. Keep the slice bounds checks in Rust.
+#[cfg(target_arch = "aarch64")]
+mod lanes {
+    pub use core::arch::aarch64::{float64x2_t, vaddq_f64, vsubq_f64, vmulq_f64, vmulq_n_f64,
+                              vdivq_f64, vgetq_lane_f64};
+    use core::arch::asm;
+
+    #[inline(always)]
+    pub fn load(xs: &[f64], i: usize) -> float64x2_t {
+        let pair = xs[i..].first_chunk::<2>().unwrap();
+        let value;
+        // SAFETY: pair is a readable, element-aligned pair, and LD1 has no side effects.
+        unsafe {
+            asm!("ld1 {{ {v:v}.2d }}, [{p}]", p = in(reg) pair.as_ptr(), v = out(vreg) value,
+                 options(pure, readonly, nostack, preserves_flags));
+        }
+        value
+    }
+
+    #[inline(always)]
+    pub fn store(xs: &mut [f64], i: usize, value: float64x2_t) {
+        let pair = xs[i..].first_chunk_mut::<2>().unwrap();
+        // SAFETY: exclusive access to the two elements written by ST1.
+        unsafe {
+            asm!("st1 {{ {v:v}.2d }}, [{p}]", p = in(reg) pair.as_mut_ptr(), v = in(vreg) value,
+                 options(nostack, preserves_flags));
+        }
+    }
+}
+
 // Keep the directional loss test scalar. With mixed branch losses this
 // avoids evaluating a square root for an adjacent linear section. All
 // branches read the old pressures, so their node updates can be batched.
@@ -1459,15 +1550,12 @@ fn advance_series(loads: &[SeriesLoad], p: &[f64], src: &[f64], mom: &mut [f64],
     let mut i = 1;
     #[cfg(target_arch = "aarch64")]
     {
-        use core::arch::aarch64::*;
+        use lanes::*;
         while i + 1 < n {
-            // Both adjacent loads and the store lie in the checked slices.
-            unsafe {
-                let node = flow.as_mut_ptr().add(i);
-                let incoming = vld1q_f64(u.as_ptr().add(i - 1));
-                let outgoing = vld1q_f64(u.as_ptr().add(i));
-                vst1q_f64(node, vsubq_f64(vaddq_f64(vld1q_f64(node), incoming), outgoing));
-            }
+            let incoming = load(u, i - 1);
+            let outgoing = load(u, i);
+            let node = load(flow, i);
+            store(flow, i, unsafe { vsubq_f64(vaddq_f64(node, incoming), outgoing) });
             i += 2;
         }
     }

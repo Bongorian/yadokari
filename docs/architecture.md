@@ -216,7 +216,9 @@ AArch64 NEON. A mask preserves paused lanes. Kit, Layer and group inserts can
 advance a single tract using four adjacent junctions per vector.
 The other six profiles distribute their propagation delay over up to 16
 scattering sections. Each slot reuses its modulation delay memory for
-the two wave directions. The animal profiles reduce the resting CHIMERA
+the two wave directions. A row contains the 16 sections for one sample.
+Each section reads one of two adjacent rows to preserve its propagation
+delay. AArch64 evaluates four scattering junctions at a time. The animal profiles reduce the resting CHIMERA
 geometry to one path and apply the vowel constrictions along that path.
 TALK takes the slot signal or the external stereo sum as excitation.
 The dry path always carries the unprocessed slot signal.
@@ -625,7 +627,10 @@ before radiation is accumulated in section order. Each ramp groups adjacent
 stationary branches into runs that stop at junctions. Pressure and
 momentum are solved with the directional loss of each branch. AArch64
 uses double-precision NEON for the interior flow updates, adding
-incoming flow before subtracting outgoing flow at each node.
+incoming flow before subtracting outgoing flow at each node. The same
+two-lane path advances the volume source filters, walls and pressure
+runs. Element-aligned LD1 and ST1 instructions transfer pairs directly
+between the DSP arrays and registers. The scalar path handles odd tails.
 Flow, momentum, moving boundaries, radiation and pressure continue at the
 original internal sample rate. Independent raw
 geometry targets permit reuse of an unchanged posture while area slew and

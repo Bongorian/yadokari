@@ -36,7 +36,11 @@ struct TalkProbeResult {
    }
    if(!delay[model] || peak[model]<.0001f)return false;
    --delay[model];
-   for(unsigned earlier=0;earlier<model;++earlier)if(delay[earlier]==delay[model])return false;
+   // First arrival must traverse the full path, including the extra
+   // frame in longer cells when the path does not divide evenly.
+   static constexpr unsigned onset48k[]={16,14,12,7,32,59,323};
+   static_assert(sizeof onset48k/sizeof *onset48k==kTalkModels);
+   if(delay[model]!=onset48k[model])return false;
   }
   return true;
  }

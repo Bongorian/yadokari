@@ -73,7 +73,35 @@ class TalkResonance {
  TalkShape shape_;
  float reflection_[16]{};
  unsigned count_=0;
- unsigned short pos_[16]{},start_[17]{};
+ // All section delays are either floor(frames/count) or one frame
+ // longer. Time-major rows keep all 16 sections contiguous. A short
+ // section reads the next row. The others read the row being replaced.
+ unsigned row_=0,size_=0;
+ unsigned short_mask_[16]{};
+ bool split_=false;
+#if defined(__aarch64__)
+ template<bool split>
+ void scatter(float* line,unsigned next,float excitation)const{
+  auto read=[&](unsigned base,unsigned i){
+   const auto old=vld1q_f32(line+base+row_+i);
+   if constexpr(!split)return old;
+   return vbslq_f32(vld1q_u32(short_mask_+i),vld1q_f32(line+base+next+i),old);
+  };
+  auto left=read(capacity,0);
+  auto carry=vdupq_n_f32(.25f*excitation+.70f*vgetq_lane_f32(left,0));
+  for(unsigned i=0;i<16;i+=4){
+   const auto right=read(0,i);
+   const auto ahead=i==12?vdupq_n_f32(0):read(capacity,i+4);
+   const auto reverse=vextq_f32(left,ahead,1);
+   const auto delta=vmulq_f32(vld1q_f32(reflection_+i),vaddq_f32(right,reverse));
+   const auto forward=vmulq_n_f32(vsubq_f32(right,delta),.989f);
+   vst1q_f32(line+capacity+row_+i,vmulq_n_f32(vaddq_f32(reverse,delta),.989f));
+   vst1q_f32(line+row_+i,vextq_f32(carry,forward,3));
+   left=ahead;
+   carry=forward;
+  }
+ }
+#endif
 public:
  static constexpr unsigned capacity=2048; // per direction
  void reset(unsigned model,unsigned rate,float* line){
@@ -84,33 +112,45 @@ public:
   const unsigned frames=length<2?2:length>=capacity?capacity:unsigned(length+.5f);
   count_=frames<16?frames:16;
   shape_={};
-  for(unsigned i=0;i<count_;++i)pos_[i]=start_[i]=i*frames/count_;
-  start_[count_]=frames;
+  row_=0;
+  const unsigned rows=(frames+count_-1)/count_;
+  size_=16*rows;
+  split_=frames%count_!=0;
+  for(unsigned i=0;i<16;++i){
+   reflection_[i]=0;
+   const unsigned delay=(i+1)*frames/count_-i*frames/count_;
+   short_mask_[i]=delay<rows?~0u:0u;
+  }
   if(line){
-   __builtin_memset(line,0,frames*sizeof(float));
-   __builtin_memset(line+capacity,0,frames*sizeof(float));
+   __builtin_memset(line,0,size_*sizeof(float));
+   __builtin_memset(line+capacity,0,size_*sizeof(float));
   }
  }
  float process(unsigned model,float excitation,float x,float y,float* line){
   if(!line || count_<2)return 0;
   shape_.update(x,y,reflection_,1,model,count_);
-  float* back=line+capacity;
-  unsigned p=pos_[0];
-  float forward=.25f*excitation+.70f*back[p];
+  const unsigned next=row_+16==size_?0:row_+16;
+  // The last section always has the longer delay. Its reflection
+  // replaces the unused terminal junction after the vector stores.
+  const unsigned outlet=row_+count_-1;
+  const float mouth=line[outlet];
+#if defined(__aarch64__)
+  if(split_)scatter<true>(line,next,excitation);
+  else scatter<false>(line,next,excitation);
+#else
+  auto read=[&](unsigned i){return i+(short_mask_[i]?next:row_);};
+  float forward=.25f*excitation+.70f*line[capacity+read(0)];
   for(unsigned i=0;i+1<count_;++i){
-   const unsigned next=pos_[i+1];
-   const float r=line[p],l=back[next];
-   const float scatter=reflection_[i]*(r+l);
-   back[p]=.989f*(l+scatter);
-   line[p]=forward;
-   forward=.989f*(r-scatter);
-   pos_[i]=p+1==start_[i+1]?start_[i]:p+1;
-   p=next;
+   const float r=line[read(i)],l=line[capacity+read(i+1)];
+   const float delta=reflection_[i]*(r+l);
+   line[capacity+row_+i]=.989f*(l+delta);
+   line[row_+i]=forward;
+   forward=.989f*(r-delta);
   }
-  const float mouth=line[p];
-  back[p]=-.78f*mouth;
-  line[p]=forward;
-  pos_[count_-1]=p+1==start_[count_]?start_[count_-1]:p+1;
+  line[outlet]=forward;
+#endif
+  line[capacity+outlet]=-.78f*mouth;
+  row_=next;
   // Scattering carries volume flow. Refer the outlet to the inlet
   // impedance for comparable radiated power across dissimilar openings.
   // Match the resting radii, independent of the moving vowel gesture.
