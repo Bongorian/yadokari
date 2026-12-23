@@ -81,8 +81,45 @@ static void retire_queued_voice(){
  assert(!worker->process_one() && !worker->worker_blocks(0));
  for(unsigned i=0;i<RenderBundleSlot::capacity;++i)assert(worker->claim());
 }
+static void wave_tail_priority(){
+ auto project=std::make_unique<ProjectState>();make_empty_project(*project);
+ auto& track=project->tracks[0];track.instrument=Instrument::Wavetable;
+ track.wavetable.values[4]=1.f;
+ auto engine=std::make_unique<Engine>();assert(engine->stage_project(*project));
+ float pcm[256]{};engine->render(pcm,0);
+ auto play=[&](unsigned n){
+  Command cmd{CommandType::Trigger,0,0,100};cmd.parameter=1;cmd.scalar=float(n);
+  assert(engine->submit(cmd));engine->render(pcm,128);
+ };
+ for(unsigned n=60;n<65;++n)play(n);
+ assert(engine->poly_note_count(0)==4 && engine->voice_notice_.issue==VoiceIssue::WaveTrack);
+ auto& first=engine->poly_voices_[0];auto& second=engine->poly_voices_[1];
+ second.sequenced=true;
+ assert(Engine::prefer_victim(second,first));
+ engine->release_poly(first,false);
+ assert(Engine::prefer_victim(first,second));
+ Engine::SharedVoicePlan plan{};
+ auto too_big=first.voice.wt_reserved;too_big.oscillators=5;
+ assert(engine->plan_wave(0,too_big,nullptr,nullptr,plan)==Engine::LayerGate::TrackCost);
+ assert(engine->poly_note_count(0)==4 && first.voice.released);
+ play(65);
+ assert(engine->poly_note_count(0)==4 && first.voice.note==65 && !first.voice.released);
+ assert(engine->poly_owner_masks_valid());
+ Engine::Declick d;d.add(1,-1);
+ float previous=1;
+ for(unsigned i=0;i<64;++i){
+  float l=0,r=0;d.mix(l,r);
+  assert(l==-r && l<=previous && previous-l<.024f);
+  if(i==0)assert(l==1);
+  previous=l;
+ }
+ assert(previous==0 && !d.remaining);
+ d.add(1,-1);d.remaining=32;float level=d.gain();d.add(.5f,.25f);
+ assert(d.l==level+.5f && d.r==.25f-level);
+}
 int main(){
  retire_queued_voice();
+ wave_tail_priority();
  wavetable_admission();
  auto e=std::make_unique<Engine>();
  auto proj=std::make_unique<ProjectState>();make_empty_project(*proj);

@@ -429,6 +429,11 @@ private:
  uint16_t plaits_reset_pending_=0;
  PlaitsVoice* plaits_dsp(unsigned track,Voice& voice);
  struct PolyVoice;
+ static bool prefer_victim(const PolyVoice& candidate,const PolyVoice& current);
+ VoiceNotice voice_notice_{};
+ uint64_t voice_notice_at_=0;
+ void voice_issue(unsigned t,VoiceIssue issue,bool background=false);
+ void refuse_voice(unsigned t,VoiceIssue issue,bool background);
  unsigned module_route_=0,module_route_epoch_=0;bool multitimbral_=false;uint8_t module_bank_[16][16][2]{},module_reason_[16]{};uint16_t module_slot_[16]{};
  bool layer_launching_=false;uint8_t layer_failure_[16]{};
  enum class LayerGate:uint8_t {None,TrackCost,TotalCost,Slots,Shared};
@@ -439,10 +444,31 @@ private:
  void steal_layer_tails(uint32_t victims,unsigned groups);
  // A stolen Layer note is cut at once; its last output decays over 64 samples
  // on the owning track so the cut is not a step (a click).
- struct Declick {float l=0,r=0;uint8_t remaining=0;};Declick declick_[16]{};
+ struct Declick {
+  float l=0,r=0;
+  uint8_t remaining=0;
+  float gain()const{
+   if(!remaining)return 0;
+   const float x=float(remaining-1)*(1.f/63.f);
+   return x*x*(3.f-2.f*x);
+  }
+  void add(float left,float right){
+   const float g=gain();
+   l=l*g+left;r=r*g+right;
+   remaining=64;
+  }
+  void mix(float& left,float& right){
+   const float g=gain();
+   left+=l*g;right+=r*g;
+   --remaining;
+  }
+ };
+ Declick declick_[16]{};
  public: bool declick_active(unsigned t)const{return t<16 && declick_[t].remaining;} private:
  unsigned oldest_shared(VoiceResource resource,unsigned owner,const Voice* protect,uint32_t excluded)const;
  struct SharedVoicePlan {uint8_t indices[kPolyVoiceCapacity],count=0,slots[4]{};};
+ LayerGate plan_wave(unsigned t,WavetableLoad incoming,const Voice* replace,
+                     const Voice* protect,SharedVoicePlan& victims)const;
  bool chimera_load_dirty_=false,talk_guard_active_=false;uint32_t talk_guard_[kTracks]{};
  void publish_talk_guard(const ChimeraMix& mix);
  unsigned chimera_talk_slots(uint32_t victims=0,ChimeraMix* detail=nullptr)const;

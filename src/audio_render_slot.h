@@ -22,9 +22,10 @@ class AudioRenderSlot {
  public:
  using Render=void (*)(void*,float*,float*,unsigned);
  // Start with 4 ms to fill the device before the first interrupt.
- // The render owner can reduce the queue in two 1 ms steps.
+ // Only the lead changes. Rendering always uses full 24-frame quanta.
  static constexpr unsigned capacity=512, target=192, block=24, snapshot_target=384;
- static constexpr unsigned live_target=96, normal_target=144;
+ static constexpr unsigned light_target=84, live_target=96, normal_target=144;
+ static_assert(light_target%6==0 && light_target>=3*block+6,"USB packet alignment and reserve");
  static_assert(live_target%block==0 && normal_target%block==0 && target%block==0,"whole quanta only");
  static_assert(snapshot_target+block<=capacity,"render-ahead must fit the fixed ring");
  // Producer requests a temporary lead while preparing a multi-TEXTURE bank.
@@ -47,13 +48,19 @@ class AudioRenderSlot {
   const unsigned average=cost_/64;
   cost_=count_=0;
   unsigned next=lead_;
+  const bool reference=__atomic_load_n(&reference_,__ATOMIC_RELAXED);
   if(average>=360)next=target;
-  else if(average>=270 && lead_==live_target)next=normal_target;
+  else if(average>=270 && lead_<=live_target)next=normal_target;
+  else if((average>=205 || reference) && lead_==light_target)next=live_target;
   if(next>lead_){quiet_=0;set_target(next);return;}
-  if(average<(lead_==target?325u:235u) && lead_!=live_target){
-   if(++quiet_==4){quiet_=0;set_target(lead_==target?normal_target:live_target);}
-  }else quiet_=0;
+  if(lead_==target && average<325)next=normal_target;
+  else if(lead_==normal_target && average<235)next=live_target;
+  else if(lead_==live_target && average<175 && !reference)next=light_target;
+  if(next==lead_)quiet_=0;
+  else if(++quiet_==4){quiet_=0;set_target(next);}
  }
+ // Diagnostic A/B comparison only. Never bypass the load or reserve guards.
+ void reference_lead(bool enabled){__atomic_store_n(&reference_,enabled,__ATOMIC_RELAXED);}
  unsigned target_frames()const{
   if(__atomic_load_n(&snapshot_,__ATOMIC_ACQUIRE))return target;
   return __atomic_load_n(&published_target_,__ATOMIC_ACQUIRE);
@@ -61,6 +68,7 @@ class AudioRenderSlot {
  bool start(void* context,Render render){
   if(!context || !render || __atomic_load_n(&state_,__ATOMIC_ACQUIRE)!=0)return false;
   __atomic_store_n(&snapshot_,false,__ATOMIC_RELAXED);tail_=0;
+  reference_lead(false);
   cost_=count_=quiet_=start_lead_=0;prefilled_=false;set_target(target);
   context_=context;render_=render;__atomic_store_n(&read_,0u,__ATOMIC_RELAXED);__atomic_store_n(&write_,0u,__ATOMIC_RELAXED);__atomic_store_n(&missing_,0u,__ATOMIC_RELAXED);__atomic_store_n(&state_,1u,__ATOMIC_RELEASE);wake();return true;
  }
@@ -95,7 +103,7 @@ class AudioRenderSlot {
  }
  private:
  unsigned cost_=0,count_=0,quiet_=0,lead_=target,start_lead_=0,published_target_=target;
- bool prefilled_=false;
+ bool prefilled_=false,reference_=false;
  void set_target(unsigned frames){
   lead_=frames;
   __atomic_store_n(&published_target_,frames,__ATOMIC_RELEASE);

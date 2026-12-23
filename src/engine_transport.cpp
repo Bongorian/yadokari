@@ -214,7 +214,7 @@ void Engine::command_panic() {
     freeze_capture_abort();
   }
   kit_midi_release();
-  native_budget_.clear();
+  voice_notice_={};native_budget_.clear();
   for (auto& retry : native_retry_sample_) {
     retry = 0;
   }

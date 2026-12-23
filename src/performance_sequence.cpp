@@ -246,13 +246,6 @@ auto Performance::toggle_step_chord(unsigned note) -> bool{
  }
 auto Performance::set_step_note(unsigned step,unsigned note) -> bool{if(step>=kSteps || note>127)return false;Command after{CommandType::SetStepNote,selected_,uint8_t(step),uint16_t(note)},before=after;before.value=track_const(selected_).steps[step].note;return edit(after,before);}
 auto Performance::step_locked(uint16_t id) const  -> bool{ if(!id) return false; const auto& t=track_const(selected_); if(t.instrument==Instrument::DrumKit) return false; const auto& st=t.steps[selected_step_]; for(unsigned li=0;li<kLocks;++li) if(st.locks[li].enabled && st.locks[li].id==id) return true; return false; }
-auto Performance::trigger_kit_pad(uint8_t hardware,unsigned pad,uint16_t pressure) -> bool{
-  if(pad>=16 || pending_release_[hardware])return false;
-  selected_kit_pad_=uint8_t(pad);refresh_steps();dirty_=true;if(shifted())return true;
-  Command c{CommandType::Trigger,selected_,uint8_t(pad),uint16_t(fixed_velocity_?127:pad_velocity(pressure,device_.velocity))};c.parameter=4;c.scalar=float(hardware);
-  if(!send(c))return false;
-  held_notes_[hardware]=uint8_t(pad);held_tracks_[hardware]=selected_;held_kind_[hardware]=4;notes_held_[hardware]=true;return true;
- }
 auto Performance::set_step(unsigned step,bool enabled)  -> bool{ if(step>=kSteps)return false;if(track_const(selected_).instrument==Instrument::DrumKit){auto hit=track_const(selected_).kit.steps[selected_kit_pad_][step];hit.enabled=enabled;return set_kit_step(selected_kit_pad_,step,hit);}Command after{CommandType::SetStep,selected_,uint8_t(step),uint16_t(enabled)},before=after; before.value=track(selected_).steps[step].enabled; bool ok=edit(after,before); refresh_steps(); return ok; }
 auto Performance::note_assignment_changes(unsigned pattern,const PatternState& before,const PatternState& after,uint16_t mask) -> void{if(pattern>=kPatterns)return;for(unsigned t=0;t<kTracks;++t)if(mask&(1u<<t)){const auto& a=before.tracks[t];const auto& b=after.tracks[t];if(a.instrument!=b.instrument || a.sample_slot!=b.sample_slot)++assignment_revision_[t];}}
 auto Performance::note_assignment_changes(unsigned pattern,const PatternState& after,uint16_t mask) -> void{if(!after.include_settings)return;for(unsigned t=0;t<kTracks;++t)if(mask&(1u<<t)){const auto& a=project_.tracks[t];const auto& b=after.tracks[t];if(a.instrument!=b.instrument || a.sample_slot!=b.sample_slot)++assignment_revision_[t];}}

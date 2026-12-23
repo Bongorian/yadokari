@@ -101,7 +101,34 @@ static void live_surface_regressions(){
  }
  assert(on && off);
 }
+static void test_response(){
+ auto project=std::make_unique<ProjectState>();make_empty_project(*project);
+ project->tracks[0].instrument=Instrument::PolySaw;
+ auto engine=std::make_unique<Engine>();assert(engine->stage_project(*project));
+ float pcm[128]{};engine->render(pcm,0);
+ auto ui=std::make_unique<Performance>(*engine,*project);
+ ui->set_mode(UiMode::Settings);
+ assert(ui->pad(15,0x10,1000) && ui->pad(15,0x20,0));
+ assert(ui->settings_page()==3);
+ assert(ui->pad(0,0x10,2745) && ui->pad(0,0x40,4095));
+ assert(ui->test_pad()==12 && ui->test_strike()==2745 && ui->test_pressure()==127);
+ assert(ui->pad_feedback(12)==LedState::Triggered);
+ assert(ui->pad(0,0x20,0) && ui->test_pressure()==0 && ui->test_strike()==2745);
+ engine->render(pcm,64);assert(!engine->poly_note_count(0));
+ ui->set_mode(UiMode::Pad);
+ assert(ui->pad(12,0x10,2300));
+ for(unsigned i=0;i<4096;++i)assert(ui->pad(12,0x40,2048+i%8));
+ assert(ui->pad(12,0x40,4095) && ui->pad(12,0x20,0));
+ engine->render(pcm,64);
+ for(unsigned m=0;m<=unsigned(UiMode::Library);++m){
+  ui->set_mode(UiMode(m));
+  assert(ui->pad_hint() && *ui->pad_hint());
+  ui::LedFrame leds;ui->led_frame(leds);
+  for(unsigned n=0;n<16;++n)assert(leds.pad_state[mk3::pad_logical(n)]==ui->pad_feedback(n));
+ }
+}
 int main(){
+ test_response();
  auto project=std::make_unique<ProjectState>();make_empty_project(*project);
  auto engine=std::make_unique<Engine>();assert(engine->stage_project(*project));
  float audio[128]{};engine->render(audio,0);Performance ui(*engine,*project);

@@ -55,7 +55,14 @@ auto UiRenderer::draw(const ProjectState& p,const Performance& perf,unsigned pea
    const unsigned indicators[]={perf.performance_fx_bank(),unsigned(perf.performance_fx_mode()),unsigned(perf.performance_fx_latched()),unsigned(perf.fill_active()),unsigned(perf.fx_active()),perf.visual().performance_fx_pending,perf.visual().performance_fx_actual_mode,perf.visual().performance_fx_mode,unsigned(perf.morph_position()*1000),unsigned(perf.visual_fresh())};
    for(unsigned v:indicators)context=(context^v)*1099511628211ull;
   }
-  if(perf.mode()==UiMode::Settings){auto key=[&](uint64_t value){context=(context^value)*1099511628211ull;};key(perf.device_saved());if(perf.settings_page()==4)key(perf.visual().sample);if(perf.settings_page()==5)for(const char* c=perf.network_midi_status();*c;++c)key(uint8_t(*c));if(perf.settings_page()==6){key(perf.storage_valid());key(perf.storage_free());key(perf.storage_total());}}
+  if(perf.mode()==UiMode::Settings){auto key=[&](uint64_t value){context=(context^value)*1099511628211ull;};key(perf.device_saved());
+   if(perf.settings_page()==3){
+    key(perf.test_pad());key(perf.test_strike());key(perf.test_pressure());
+    key(perf.device_settings().velocity);key(perf.velocity_fixed());
+   }
+   if(perf.settings_page()==4)key(perf.visual().sample);
+   if(perf.settings_page()==5)for(const char* c=perf.network_midi_status();*c;++c)key(uint8_t(*c));
+   if(perf.settings_page()==6){key(perf.storage_valid());key(perf.storage_free());key(perf.storage_total());}}
   for(unsigned n=0;n<16;++n)context=(context^unsigned(ui::track_engine_kind(p,n)))*1099511628211ull;
   for(const char* name=t.track_name;*name;++name)context=(context^uint8_t(*name))*1099511628211ull;
   for(const char* name=t.preset_name;*name;++name)context=(context^uint8_t(*name))*1099511628211ull;
@@ -73,6 +80,25 @@ auto UiRenderer::draw(const ProjectState& p,const Performance& perf,unsigned pea
   if(perf.mode()==UiMode::Mixer)context=fnv(context,perf.mixer_view());
   context_matches_=context==last_context_;text_clock(now,!context_matches_);
   const char* toast_text=perf.notice()!=UiNotice::None?perf.notice_text():perf.file_notice_text();
+  KnobValue warning;
+  const auto voice=perf.visual().voice_notice;
+  const bool show_voice=!*toast_text && voice.issue!=VoiceIssue::None;
+  if(show_voice){
+   warning.append("TRACK");warning.number(voice.track+1,0);
+   switch(voice.issue){
+    case VoiceIssue::WaveTrack:warning.append("WAVE LIMIT / LOWER UNISON");break;
+    case VoiceIssue::WaveTotal:warning.append("WAVE LIMIT / FREEZE A TRACK");break;
+    case VoiceIssue::Talk:warning.append("CHECK TALK FX AND UNISON");break;
+    case VoiceIssue::Model:warning.append("TRY ANOTHER VOICE MODEL");break;
+    case VoiceIssue::Asset:warning.append("RELOAD SOUND ASSET");break;
+    case VoiceIssue::Layer:warning.append("CHECK LAYER PARTS AND COST");break;
+    case VoiceIssue::Native:warning.append("DSP FULL / FREEZE A TRACK");break;
+    case VoiceIssue::NativeChange:warning.append("DSP FULL / KEPT PRIOR SOUND");break;
+    case VoiceIssue::Voices:warning.append("VOICE LIMIT / RELEASE KEYS");break;
+    case VoiceIssue::None:break;
+   }
+   toast_text=warning.text;
+  }
   uint32_t toast_hash=2166136261u;for(const char* ch=toast_text;*ch;++ch)toast_hash=(toast_hash^uint8_t(*ch))*16777619u;
   bool toast_active=*toast_text!=0,toast_changed=toast_active!=toast_was_ || toast_hash!=toast_hash_;
   // Partial redraw (SPEC 2.5 / 9-4, Stage 1 prerequisite): the canvas
@@ -119,6 +145,8 @@ auto UiRenderer::draw(const ProjectState& p,const Performance& perf,unsigned pea
   unsigned selected=perf.selected_track();hash_float(perf.visual().voice_level[selected]);hash_float(perf.visual().wavetable_phase[selected]);hash_float(perf.visual().wavetable_position[selected]);hash_float(perf.visual().sample_position[selected]);hash_float(perf.visual().morph_position);for(unsigned slot=0;slot<2;++slot)for(unsigned i=0;i<16;++i)hash_float(perf.visual().vocoder_bands[selected][slot][i]);
   hash_float(perf.visual().compressor_reduction);hash_float(perf.visual().track_compressor_reduction[selected]);for(unsigned i=0;i<6;++i)hash_float(perf.visual().node_activity[selected][i]);if(perf.visual().master_peak>.00001f)hash_float(perf.visual().performance_fx_phase);for(unsigned slot=0;slot<2;++slot)for(unsigned i=0;i<16;++i)hash_float(perf.visual().group_vocoder_bands[perf.group_cursor()][slot][i]);
   if(perf.mode()==UiMode::Mixer){
+   live_sig=fnv(live_sig,perf.visual_fresh()?perf.visual().native_active:0);
+   live_sig=fnv(live_sig,perf.visual_fresh()?perf.visual().native_refused:0);
    for(unsigned t=0;t<kTracks;++t)hash_float(perf.mixer_peak(t));
    if(perf.mixer_master()){
     live_sig=fnv(live_sig,perf.visual_fresh()?perf.visual().sample:0);
@@ -206,6 +234,6 @@ auto UiRenderer::draw(const ProjectState& p,const Performance& perf,unsigned pea
   if(repaint_body_ && overlay)repaint_knobs_=true;
   knob_legend(p,perf);
   if(repaint_body_)for(unsigned side=0;side<2;++side)for(int y=0;y<ui::Layout::overlay_h;++y)for(int x=0;x<480;++x)overlay_underlay_[side][y*480+x]=pixels[side][(ui::Layout::overlay_y+y)*480+x];
-  if(repaint_knobs_){for(unsigned i=0;i<8;++i)if(overlay_mask&(1u<<i)){unsigned side=i/4;int x=int(i%4)*120+4;for(int y=ui::Layout::overlay_y;y<ui::Layout::overlay_y+ui::Layout::overlay_h;++y)for(int j=x;j<x+112;++j)pixels[side][y*480+j]=overlay_underlay_[side][(y-ui::Layout::overlay_y)*480+j];}clip_y(ui::Layout::overlay_y,ui::Layout::overlay_y+ui::Layout::overlay_h);knobs(p,perf,now);clip_y();}if(perf.help_visible() && repaint_body_)hints(perf,t.mod_routes);help_was_=perf.help_visible();last_help_page_=perf.help_page();if(toast_active && !perf.modal_active() && !perf.help_visible() && repaint_body_)toast(toast_text,perf.notice_error()?theme.red:theme.secondary);toast_was_=toast_active;toast_hash_=toast_hash;if(perf.modal_active() && !perf.twin_dialog() && !perf.composition_dialog() && !perf.browser_editing() && !perf.stretch_modal() && !perf.freeze_modal() && perf.pending_project()==Performance::ProjectAction::None)dialog(0,perf.confirmation_heading(),"Top1: Confirm / Top2: Cancel",-1);if(perf.pending_project()!=Performance::ProjectAction::None)dialog(0,perf.pending_project()==Performance::ProjectAction::New?"Create empty project?":perf.pending_project()==Performance::ProjectAction::Recover?"Recover last autosave?":"Load saved project?","Unsaved edits will be replaced. Confirm / Cancel",-1);if(perf.stretch_modal())dialog(0,"TIME STRETCH",perf.stretch_text(),perf.stretch_modal()==2?perf.stretch_progress_pct()/100.0f:-1.0f);if(perf.freeze_modal())dialog(0,"TRACK FREEZE",perf.freeze_text(),perf.freeze_progress_pct()/100.0f);for(unsigned i=0;i<8;++i){previous_[i]=perf.knob_value(i);if(overlay_mask&(1u<<i)){previous_origin_[i]=perf.knob_origin(i).key();previous_live_[i]=perf.knob_display_value(i);}}overlay_mask_was_=overlay_mask;turning_mask_was_=perf.knob_turning_mask();initialized_=true;prev_dialog_=dialog_up;last_ms_=now;last_mode_=int(perf.mode());last_track_=int(perf.selected_track());last_context_=context;
+  if(repaint_knobs_){for(unsigned i=0;i<8;++i)if(overlay_mask&(1u<<i)){unsigned side=i/4;int x=int(i%4)*120+4;for(int y=ui::Layout::overlay_y;y<ui::Layout::overlay_y+ui::Layout::overlay_h;++y)for(int j=x;j<x+112;++j)pixels[side][y*480+j]=overlay_underlay_[side][(y-ui::Layout::overlay_y)*480+j];}clip_y(ui::Layout::overlay_y,ui::Layout::overlay_y+ui::Layout::overlay_h);knobs(p,perf,now);clip_y();}if(perf.help_visible() && repaint_body_)hints(perf,t.mod_routes);help_was_=perf.help_visible();last_help_page_=perf.help_page();if(toast_active && !perf.modal_active() && !perf.help_visible() && repaint_body_)toast(toast_text,show_voice?theme.warn:perf.notice_error()?theme.red:theme.secondary);toast_was_=toast_active;toast_hash_=toast_hash;if(perf.modal_active() && !perf.twin_dialog() && !perf.composition_dialog() && !perf.browser_editing() && !perf.stretch_modal() && !perf.freeze_modal() && perf.pending_project()==Performance::ProjectAction::None)dialog(0,perf.confirmation_heading(),"Top1: Confirm / Top2: Cancel",-1);if(perf.pending_project()!=Performance::ProjectAction::None)dialog(0,perf.pending_project()==Performance::ProjectAction::New?"Create empty project?":perf.pending_project()==Performance::ProjectAction::Recover?"Recover last autosave?":"Load saved project?","Unsaved edits will be replaced. Confirm / Cancel",-1);if(perf.stretch_modal())dialog(0,"TIME STRETCH",perf.stretch_text(),perf.stretch_modal()==2?perf.stretch_progress_pct()/100.0f:-1.0f);if(perf.freeze_modal())dialog(0,"TRACK FREEZE",perf.freeze_text(),perf.freeze_progress_pct()/100.0f);for(unsigned i=0;i<8;++i){previous_[i]=perf.knob_value(i);if(overlay_mask&(1u<<i)){previous_origin_[i]=perf.knob_origin(i).key();previous_live_[i]=perf.knob_display_value(i);}}overlay_mask_was_=overlay_mask;turning_mask_was_=perf.knob_turning_mask();initialized_=true;prev_dialog_=dialog_up;last_ms_=now;last_mode_=int(perf.mode());last_track_=int(perf.selected_track());last_context_=context;
  }
 }

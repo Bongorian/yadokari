@@ -14,6 +14,14 @@ public:
  ~CMk3Audio(){if(m_WorkerStarted){m_RenderSlot->request_stop();while(!m_RenderSlot->stopped()){} }}
  bool start() override {if(m_RenderSlot){m_WorkerStarted=m_RenderSlot->start(this,[](void* ctx,float* main,float* cue,unsigned n){static_cast<CMk3Audio*>(ctx)->RenderOnWorker(main,cue,n);});if(!m_WorkerStarted)return false;unsigned t=CTimer::GetClockTicks();while(m_RenderSlot->available()<groove::AudioRenderSlot::target && uint32_t(CTimer::GetClockTicks()-t)<500000u){} if(m_RenderSlot->available()<groove::AudioRenderSlot::block)return false;}m_Started=Start();return m_Started;}
  void EfficiencyMeter(groove::EfficiencyAudioMeter* meter){__atomic_store_n(&m_Efficiency,meter,__ATOMIC_RELEASE);}
+ void ReferenceLead(bool enabled){if(m_WorkerStarted)m_RenderSlot->reference_lead(enabled);}
+ unsigned LeadTarget()const{return m_WorkerStarted?m_RenderSlot->target_frames():0;}
+ // Upper word distinguishes a pending timestamp from a completed duration.
+ void ArmOnset(){__atomic_store_n(&m_Onset,(u64(1)<<32)|u32(CTimer::GetClockTicks()),__ATOMIC_RELEASE);}
+ unsigned FinishOnset(){
+  const auto result=__atomic_exchange_n(&m_Onset,u64(0),__ATOMIC_ACQ_REL);
+  return result>>32?0:unsigned(result);
+ }
  unsigned worker_available()const{return m_WorkerStarted?m_RenderSlot->available():0;}
  unsigned worker_missing()const{return m_WorkerStarted?m_RenderSlot->missing():0;}
  struct WorkerWindow {u64 total_us;u32 blocks,max_us,over500,debt_max_us,sampled,sampled_over500,other_over500,other_max_us;u64 lead_sum;u32 lead_min,lead_max;};
@@ -63,6 +71,17 @@ protected:
 private:
  void Record(unsigned start,unsigned frames,bool bad);
  u64 m_LeadSum=0;u32 m_LeadMin=0,m_LeadMax=0;
+ u64 m_Onset=0;
+ void CheckOnset(const float* main,unsigned frames){
+  auto armed=__atomic_load_n(&m_Onset,__ATOMIC_ACQUIRE);
+  if(!(armed>>32))return;
+  for(unsigned i=0;i<frames*2;++i){
+   if(main[i]<.0001f && main[i]>-.0001f)continue;
+   const u64 elapsed=u32(CTimer::GetClockTicks()-u32(armed));
+   __atomic_compare_exchange_n(&m_Onset,&armed,elapsed,false,__ATOMIC_RELEASE,__ATOMIC_RELAXED);
+   break;
+  }
+ }
  void RenderOnWorker(float* main,float* cue,unsigned n){
   const bool measured=m_WorkerGate.enter();
   if(measured && m_Late && !__atomic_load_n(&m_WorkerWindowBlocks,__ATOMIC_RELAXED)){

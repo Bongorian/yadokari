@@ -37,7 +37,10 @@ bool Engine::admit_native(unsigned t,Instrument engine,const float* values){
  if(!native_budget_.admit(t,engine_native_cost(engine,values))){
   native_retry_sample_[t]=sample_count_+48;
   layer_failure_[t]=uint8_t(LayerReason::Cost);
-  if(!refused)__atomic_fetch_or(&native_refused_,mask,__ATOMIC_RELEASE);
+  if(!refused){
+   voice_issue(t,held?VoiceIssue::NativeChange:VoiceIssue::Native,true);
+   __atomic_fetch_or(&native_refused_,mask,__ATOMIC_RELEASE);
+  }
   return false;
  }
  for(unsigned i=0;i<(engine==Instrument::Texture?15u:8u);++i)native_values_[t][i]=values[i];

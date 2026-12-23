@@ -18,6 +18,7 @@ unsigned CMk3Audio::GetChunk(s16* buffer,unsigned words) {
  unsigned remaining=words/channels; unsigned cursor=0; float data[128],cue[128];
  while(remaining) {
   unsigned n=remaining<64?remaining:64; if(m_WorkerStarted)m_RenderSlot->read(data,cue,n);else m_Engine.render_ports(data,cue,nullptr,n);
+  CheckOnset(data,n);
   if(__atomic_load_n(&m_ProbeEnabled,__ATOMIC_RELAXED)){u32 main_peak=0,phones_peak=0;for(unsigned i=0;i<2*n;++i){u32 a=ProbeMagnitude(data[i]),b=ProbeMagnitude(cue[i]);if(a>main_peak)main_peak=a;if(b>phones_peak)phones_peak=b;}ProbeMaximum(m_MainPeak,main_peak);ProbeMaximum(m_PhonesPeak,phones_peak);}
   for(unsigned i=0;i<n;++i) for(unsigned c=0;c<channels;++c) {
    float sample=c<2?data[2*i+c]:c<4?cue[2*i+c-2]:0.0f;
@@ -33,6 +34,7 @@ unsigned CMk3Audio::GetChunk(u32* raw,unsigned words) {
  unsigned remaining=words/channels; unsigned cursor=0; float data[128],cue[128];
  while(remaining) {
   unsigned n=remaining<64?remaining:64; if(m_WorkerStarted)m_RenderSlot->read(data,cue,n);else m_Engine.render_ports(data,cue,nullptr,n);
+  CheckOnset(data,n);
   if(__atomic_load_n(&m_ProbeEnabled,__ATOMIC_RELAXED)){u32 main_peak=0,phones_peak=0;for(unsigned i=0;i<2*n;++i){u32 a=ProbeMagnitude(data[i]),b=ProbeMagnitude(cue[i]);if(a>main_peak)main_peak=a;if(b>phones_peak)phones_peak=b;}ProbeMaximum(m_MainPeak,main_peak);ProbeMaximum(m_PhonesPeak,phones_peak);}
   for(unsigned i=0;i<n;++i) for(unsigned c=0;c<channels;++c) {
    float sample=c<2?data[2*i+c]:c<4?cue[2*i+c-2]:0.0f;

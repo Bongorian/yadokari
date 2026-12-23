@@ -184,7 +184,7 @@ void Engine::command_apply_snapshot() {
         bind_sample(i, staged_samples_[i]);
       }
     }
-    native_budget_.clear();
+    voice_notice_={};native_budget_.clear();
     for (auto& retry : native_retry_sample_) {
       retry = 0;
     }

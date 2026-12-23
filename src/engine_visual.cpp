@@ -68,6 +68,9 @@ void Engine::publish_visual_sample(uint64_t clock_period) {
       frame.delay_input = visual_delay_input_;
       visual_delay_input_ = 0;
       frame.sample = sample_count_;
+      frame.native_active=uint16_t(native_active_mask());
+      frame.native_refused=uint16_t(native_refused_mask());
+      frame.voice_notice = sample_count_-voice_notice_at_<rate_+rate_/2 ? voice_notice_ : VoiceNotice{};
       frame.taps.sample = sample_count_;
       frame.taps.generation = generation_;
       frame.taps.track = visual_tap_track_;

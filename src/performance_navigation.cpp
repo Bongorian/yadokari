@@ -698,13 +698,15 @@ auto Performance::toggle_source_select() -> bool{
   return select_source(current<instrument_count() && current!=unsigned(Instrument::Empty)?current:0);
  }
 auto Performance::pad_hint()const -> const char*{
-  if(keyboard_pinned() && pad_role()==ui::PadRole::Notes)return "PADS: PINNED KEYS";
-  if(pad_role()==ui::PadRole::Clips)return select_held()?"PADS: EDIT PATTERN":shifted()?"PADS: STOP CLIP":"PADS: LAUNCH CLIP";
-  if(scene_panel())return "PADS: SELECT TRACKS";
-  if(pad_role()==ui::PadRole::Scenes)return select_held()?"PADS: STORE SCENE":shifted()?"PADS: APPEND CHAIN":"PADS: LAUNCH SCENE";
-  if(pad_role()==ui::PadRole::Steps && (shifted() || select_held() || mode_==UiMode::Routing))return "PADS: SELECT STEP";
-  if(pad_role()==ui::PadRole::Vowels && vowel_target(2)==engine_target(Instrument::Chimera,ChimeraBreath))return "PADS: SPECIES MACROS";
-  return ui::pad_role_label(pad_role());
+  const auto role=pad_role();
+  if(role==ui::PadRole::Settings && settings_page_==3)return "PADS 9-16: TEST";
+  if(keyboard_pinned() && role==ui::PadRole::Notes)return "PADS: PINNED KEYS";
+  if(role==ui::PadRole::Clips)return select_held()?"PADS: EDIT PATTERN":shifted()?"PADS: STOP CLIP":"PADS: LAUNCH CLIP";
+  if(role==ui::PadRole::Scenes && scene_panel())return "PADS: SELECT TRACKS";
+  if(role==ui::PadRole::Scenes)return select_held()?"PADS: STORE SCENE":shifted()?"PADS: APPEND CHAIN":"PADS: LAUNCH SCENE";
+  if(role==ui::PadRole::Steps && (shifted() || select_held() || mode_==UiMode::Routing))return "PADS: SELECT STEP";
+  if(role==ui::PadRole::Vowels && vowel_target(2)==engine_target(Instrument::Chimera,ChimeraBreath))return "PADS: SPECIES MACROS";
+  return ui::pad_role_label(role);
  }
 auto Performance::keyboard_pad_state(unsigned n)const -> ui::LedState{
   using S=ui::LedState;const auto t=keyboard_pinned()?track_views_.at(project_.clips[keyboard_track()].pattern,keyboard_track()):track_const(keyboard_track());int input=keyboard_note(n);

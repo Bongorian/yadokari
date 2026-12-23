@@ -9,12 +9,14 @@
 #include <circle/timer.h>
 // Primary/task owner only. The audio core only sees Engine's fixed profiler.
 class CDspProbe {
- enum Phase {Idle,Prepare,Warmup,Measure,Closing,Restore,Restoring};Phase phase_=Idle;
+ enum Phase {Idle,Onset,Prepare,Warmup,Measure,Closing,Restore,Restoring};Phase phase_=Idle;
  groove::ProjectState* original_=nullptr;groove::ProjectState* candidate_=nullptr;
  groove::WavView original_views_[64]{},views_[64]{};
  uint8_t pcm_[512*2]{};bool optimization_=false,thermal_=false,peak_=false;bool sf_ready_=false,aborted_=false,triggered_=false,measured_=false;unsigned bank_=0,program_=0,case_=0,window_=0,case_missing_=0,suite_missing_=0,last_missing_=0;
  const char* sf_path_="GROOVE/LOADTEST.SF2";
  bool sf_started_=false,sf_done_=false;
+ unsigned onset_count_=0,onset_due_=0,onset_target_=0;
+ bool onset_down_=false;
  unsigned texture_lead_before_=0,texture_lead_after_=0,texture_lead_trigger_=0;
  unsigned texture_before_stage_=0,texture_after_stage_=0,texture_before_trigger_=0;
  unsigned revision_=groove::kWave4ProbeRevision;
@@ -99,14 +101,52 @@ public:
   case_=suite==Suite::Wavetable?groove::dsp_wavetable_start():suite==Suite::Stress?groove::dsp_stress_start():0;aborted_=sf_ready_=sf_started_=sf_done_=false;phase_=Prepare;
   unsigned low=~0u,high=0;uint64_t sum=0;for(unsigned i=0;i<256;++i){unsigned a=Clock(),elapsed=Clock()-a;if(elapsed<low)low=elapsed;if(elapsed>high)high=elapsed;sum+=elapsed;}
   CLogger::Get()->Write("dsp",LogNotice,"DSP suite revision %u begin first %u end %u freq %u clock-pair-min %u avg %u max %u deadline-us 500 seed 0x57313001",revision_,case_,end_case(),Frequency(),low,unsigned(sum/256),high);
-  ui.panic();return true;
+  ui.panic();
+  if(peak_){
+   // Use a quiet, finite resident sample before starting any DSP windows.
+   using C=groove::DspCondition;
+   groove::make_dsp_probe_project(*candidate_,{C::Voices,groove::Instrument::Sampler,0,1,1});
+   auto& track=candidate_->tracks[0];
+   track.sample_slot=0;track.sample_loop=false;track.level=.25f;
+   auto& asset=candidate_->assets[0];
+   groove::copy_text(asset.path,96,"GROOVE/DSP-RESIDENT.WAV");
+   asset.metadata.frames=512;asset.metadata.rate=48000;asset.metadata.channels=1;asset.metadata.bits=16;
+   if(!engine.stage_project(*candidate_,views_)){aborted_=true;phase_=Restore;return true;}
+   project=*candidate_;files.set_bindings(views_);ui.project_loaded();ui.set_mode(groove::UiMode::Pad);
+   audio->ReferenceLead(true);onset_due_=Millis()+550;
+   onset_count_=0;onset_down_=false;phase_=Onset;
+  }
+  return true;
  }
  void service(groove::Engine& engine,groove::ProjectState& project,groove::Performance& ui,groove::SessionFiles& files,CProjectStorage& storage,CMk3Audio* audio,bool stop){
   if(!busy()){return;}unsigned ms=Millis();
   if(audio==audio_ && audio)last_missing_=audio->worker_missing();
   if((stop || audio!=audio_ || !audio || !audio->operational()) && phase_!=Restore && phase_!=Restoring){
    if(phase_==Measure || (phase_==Closing && measured_ && !dump_started_))close_window(engine,audio);
+   if(phase_==Onset){
+    if(audio && audio==audio_){audio->ReferenceLead(false);audio->FinishOnset();}
+    if(onset_down_)ui.pad(12,0x20,0);
+   }
    aborted_=true;if(sf_started_ && !sf_done_)storage.cancel_incremental_load();engine.dsp_profile().stop();phase_=Restore;CLogger::Get()->Write("dsp",LogWarning,"DSP suite abort: STOP or audio binding changed");}
+  if(phase_==Onset){
+   if(int32_t(ms-onset_due_)<0)return;
+   if(!onset_down_){
+    onset_target_=audio->LeadTarget();
+    audio->ArmOnset();
+    onset_down_=ui.pad(12,0x10,3072);
+    if(!onset_down_){audio->FinishOnset();audio->ReferenceLead(false);aborted_=true;phase_=Restore;}
+    onset_due_=ms+20;
+   }else{
+    const unsigned elapsed=audio->FinishOnset();
+    ui.pad(12,0x20,0);onset_down_=false;
+    CLogger::Get()->Write("dsp",LogNotice,"DSP pad onset index %u target %u usb-us %u",onset_count_,onset_target_,elapsed);
+    ++onset_count_;
+    onset_due_=ms+37+(onset_count_%5);
+    if(onset_count_==12){audio->ReferenceLead(false);onset_due_=ms+250;}
+    if(onset_count_==24)phase_=Prepare;
+   }
+   return;
+  }
   if(phase_==Prepare){
    if(case_>=end_case()){phase_=Restore;return;}
    const auto condition=this->condition();case_missing_=last_missing_;measured_=dump_started_=false;window_=window_ms_=0;

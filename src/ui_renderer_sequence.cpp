@@ -200,11 +200,20 @@ auto UiRenderer::mixer(const ProjectState& p,const Performance& perf) -> void{
   const auto* params=v.track_parameters[t];
   const float level=audio?lane.gain:live?params[0]:tr.level;
   const float pan=audio?lane.pan:live?params[1]:tr.pan;
-  const char* state=perf.mixer_muted(t)?"MUTE":perf.mixer_solo(t)?"SOLO":"LIVE";
+  const bool limited=fresh && (v.native_refused&(1u<<t));
+  const char* state=perf.mixer_muted(t)?"MUTE":perf.mixer_solo(t)?"SOLO":
+                    limited?(v.native_active&(1u<<t)?"HELD":"FULL"):"LIVE";
   mixer_strip(0,10+int(t-first)*58,79,52,128,name,audio?level*.5f:level,pan,
               meter_amount(meters_[t].live),state,focus,color,meter_amount(meters_[t].held));
   if(!focus || perf.mixer_view())continue;
-  label(1,24,85,"Track signal path",theme.secondary,Font::Small,240);
+  label(1,24,85,"Track signal path",theme.secondary,Font::Small,190);
+  if(fresh && (v.native_active || v.native_refused)){
+   KnobValue load;
+   load.append("NATIVE");load.number(__builtin_popcount(v.native_active),0);
+   load.append("LIMIT");load.number(__builtin_popcount(v.native_refused),0);
+   aligned_band(1,218,83,235,16,load.text,v.native_refused?theme.warn:theme.secondary,
+                Font::Small,ui::TextAlign::Right);
+  }
   static const char* stages[]={"FILTER","DRIVE","CRUSH","COMP","INSERTS","FADER"};
   const bool bypass=tr.frozen_asset<kSampleAssets;
   const auto* inserts=live?v.track_insert[t]:tr.insert_fx;

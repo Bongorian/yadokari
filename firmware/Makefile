@@ -21,7 +21,7 @@ kernel.o file_transfer.o project_storage.o: CFLAGS += -fstack-usage
 # Engine and kernel units use the shared Circle target profile.
 # These owners dispatch panel edits, maintain history, or service storage/updates.
 # Keep the display rasterizer, USB/audio drivers and synthesis on their tuned profiles.
-CONTROL_SIZE_OBJECTS := performance_navigation.o performance_files.o performance_transport.o \
+CONTROL_SIZE_OBJECTS := performance_navigation.o performance_files.o performance_transport.o performance_pads.o performance_lights.o performance_mirror.o \
     performance_sequence.o performance_parameters.o performance_history.o performance_composition.o \
     project_storage.o file_transfer.o update_runtime.o
 $(CONTROL_SIZE_OBJECTS): CPPFLAGS += -Os

@@ -218,7 +218,8 @@ void Engine::render_ports(float* output,float* cue,const float* input,size_t fra
      set_poly_owner(p,255);
     }
    }
-   if(declick_[t].remaining){auto& d=declick_[t];l+=d.l;rr+=d.r;d.l*=.92f;d.r*=.92f;if(!--d.remaining)d.l=d.r=0;}const bool measure_node=t==visual_tap_track_ && !(sample_count_&31);auto node=[&](unsigned n){if(measure_node)visual_nodes_[n]=fmaxf(visual_nodes_[n],fmaxf(fabsf(l),fabsf(rr)));};const float dry_l=l,dry_r=rr;texture_next[19+t]={l,rr};
+   if(declick_[t].remaining)declick_[t].mix(l,rr);
+   const bool measure_node=t==visual_tap_track_ && !(sample_count_&31);auto node=[&](unsigned n){if(measure_node)visual_nodes_[n]=fmaxf(visual_nodes_[n],fmaxf(fabsf(l),fabsf(rr)));};const float dry_l=l,dry_r=rr;texture_next[19+t]={l,rr};
    if(r.scene_glide.remaining)r.scene_glide.advance(r.current,r.target);
    else r.strip_smoothing.advance<kTrackParameters+1>(r.current,r.target,i==0);
    r.lfo_phase=r.tempo_lfo.next(r.lfo_phase,r.current[7],inverse_rate_,playing_,lfo_transport_beat_,lfo_transport_fraction_,clock_period);

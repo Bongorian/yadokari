@@ -17,7 +17,16 @@ struct StereoEnergy {
  unsigned frames=0;
  void add(float l,float r){left+=l*l;right+=r*r;cross+=l*r;++frames;}
 };
+enum class VoiceIssue : uint8_t {
+ None, Voices, WaveTrack, WaveTotal, Talk, Model, Asset, Layer, Native, NativeChange
+};
+struct VoiceNotice {
+ VoiceIssue issue=VoiceIssue::None;
+ uint8_t track=0;
+};
 struct AudioVisualFrame {
+ VoiceNotice voice_notice{};
+ uint16_t native_active=0,native_refused=0;
  StereoEnergy stereo{};
  uint8_t blend_scene=16;float blend_amount=0;bool blend_running=false;
  ChimeraMix chimera_mix{};

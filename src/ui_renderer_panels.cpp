@@ -148,7 +148,22 @@ auto UiRenderer::settings(const Performance& perf) -> void{
    ui::LedFrame leds;perf.led_frame(leds);for(unsigned i=0;i<16;++i)fill(0,24+int(i)*26,170,20,6,leds.pad_rgb[mk3::pad_logical(i)]);
   }
 
-  else if(page==3){label(1,24,85,"Strike pressure > velocity",theme.text,Font::Heading,430);graph_grid(1,40,112,390,67);for(unsigned n=1;n<=64;++n)line(1,40+(n-1)*390.f/64,179-pad_velocity((n-1)*4095/64,perf.device_settings().velocity)*67.f/127,40+n*390.f/64,179-pad_velocity(n*4095/64,perf.device_settings().velocity)*67.f/127,theme.accent,2);label(1,24,191,"Initial strike only / FIXED VEL takes priority",theme.secondary,Font::Small,430);}
+  else if(page==3){
+   label(1,24,85,perf.velocity_fixed()?"FIXED VEL 127":"Strike pressure > velocity",theme.text,Font::Heading,430);
+   graph_grid(1,40,112,390,67);
+   for(unsigned n=1;n<=64;++n)
+    line(1,40+(n-1)*390.f/64,179-perf.strike_velocity((n-1)*4095/64)*67.f/127,
+         40+n*390.f/64,179-perf.strike_velocity(n*4095/64)*67.f/127,theme.accent,2);
+   if(perf.test_pad()<16){
+    const unsigned raw=perf.test_strike(),velocity=perf.strike_velocity(raw);
+    fill(1,37+int(raw*390/4095),176-int(velocity*67/127),7,7,theme.warn);
+    KnobValue info;
+    info.append("PAD");info.number(perf.test_pad()+1,0);
+    info.append("RAW");info.number(raw,0);info.append("VEL");info.number(velocity,0);
+    info.append("PRESS");info.number(perf.test_pressure(),0);
+    label(1,24,191,info.text,theme.text,Font::Small,430);
+   }else label(1,24,191,"Test pads 9-16 / silent",theme.secondary,Font::Small,430);
+  }
   else if(page==4){label(0,24,165,"L",theme.secondary,Font::Small,16);level_meter(0,50,166,174,5,meter_amount(perf.visual().input_lr[0]),theme.teal);label(0,246,165,"R",theme.secondary,Font::Small,16);level_meter(0,270,166,174,5,meter_amount(perf.visual().input_lr[1]),theme.teal);const auto& t=perf.tuner();label(1,24,85,"TUNER / A4 = 440 Hz",theme.secondary,Font::Small,420);if(t.note<0)label(1,24,118,"Play a steady single note",theme.text,Font::Heading,420);else{static const char* pitches[]={"C","C#","D","D#","E","F","F#","G","G#","A","A#","B"};char note[8];copy_text(note,sizeof note,pitches[t.note%12]);unsigned n=unsigned(__builtin_strlen(note));note[n++]=char('0'+t.note/12-1);note[n]=0;label(1,24,112,note,theme.text,Font::Number,90);value(1,145,115,100,t.hz,theme.text,Font::Body,1);label_band(1,252,115,25,16,"Hz",theme.secondary,Font::Small);number_band(1,295,115,88,16,t.cents,fabsf(t.cents)<5?theme.teal:theme.amber,Font::Body,1);label(1,390,118,"ct",theme.secondary,Font::Small,28);}line(1,40,161,440,161,theme.border);for(int ct=-50;ct<=50;ct+=25){int x=240+ct*4;line(1,x,155,x,167,ct?theme.secondary:theme.accent);}if(t.note>=0){float x=240+t.cents*4;line(1,x,149,x,173,theme.accent,2);}label(1,26,174,"-50",theme.secondary,Font::Small,38);label(1,235,174,"0",theme.secondary,Font::Small,20);label(1,421,174,"+50",theme.secondary,Font::Small,38);label(1,24,191,"Digital gain / tuner does not enable monitoring",theme.secondary,Font::Small,430);}
   else if(page==5){label(1,24,85,perf.device_settings().local?"PADS > INTERNAL SOUND":"PADS > MIDI OUT",theme.text,Font::Heading,430);label(1,24,122,"MIDI IN > TRACKS / always received",theme.secondary,Font::Body,430);label(1,24,150,perf.multitimbral()?"Module: Ch1-16 > Track1-16":"Normal: configured input routes",theme.accent,Font::Body,430);label(1,24,170,"NETWORK MIDI",theme.secondary,Font::Small,150);scrolling_label(1,24,186,perf.device_settings().network_midi?(perf.network_midi_status()[0]?perf.network_midi_status():"Starting"):"Off",perf.device_settings().network_midi?theme.text:theme.dim,Font::Body,430);advice("Top6: routes / Module exit stays stopped");}
   else{label(1,24,85,"DATA FREE",theme.text,Font::Heading,430);if(perf.storage_valid()){value(1,24,119,280,float(double(perf.storage_free())/(perf.system_space_unit()?1048576.:1073741824.)),theme.text,Font::Number,2);label(1,330,132,perf.system_space_unit()?"MiB":"GiB",theme.secondary,Font::Body,110);progress(1,24,165,420,10,perf.storage_total()?float(double(perf.storage_free())/perf.storage_total()):0,theme.accent);}else label(1,24,119,"Unavailable",theme.warn,Font::Body,420);label(1,24,191,"No format / no automatic media erase",theme.secondary,Font::Small,430);advice("Top7: diagnostics / Top8: update");}

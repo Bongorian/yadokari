@@ -46,6 +46,24 @@ static void test_adaptive_lead(){
  };
  play(200,150);assert(slot.available()==Slot::target);
  play(400,150);assert(slot.available()==Slot::live_target);
+ // Six-frame USB reads can drain half a quantum without dropping a sample.
+ auto packets=[&](unsigned blocks,unsigned us){
+  src.us=us;
+  for(unsigned i=0;i<4*blocks;++i){
+   float out[12],cue[12];slot.read(out,cue,6);
+   for(unsigned f=0;f<6;++f){
+    const float v=float(++expected);
+    assert(out[2*f]==v && out[2*f+1]==-v && cue[2*f]==v+1 && cue[2*f+1]==-v-1);
+   }
+   while(slot.process_one()){}
+   assert(slot.available()>=Slot::block*2);
+  }
+ };
+ packets(300,150);assert(slot.target_frames()==Slot::light_target);
+ packets(100,190);assert(slot.target_frames()==Slot::light_target);
+ slot.reference_lead(true);packets(100,120);assert(slot.target_frames()==Slot::live_target);
+ slot.reference_lead(false);packets(300,120);assert(slot.target_frames()==Slot::light_target);
+ packets(100,220);assert(slot.target_frames()==Slot::live_target);
  play(150,290);assert(slot.available()==Slot::normal_target);
  play(150,390);assert(slot.available()==Slot::target);
  play(650,100);assert(slot.available()==Slot::live_target);
