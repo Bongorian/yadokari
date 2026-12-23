@@ -321,9 +321,14 @@ bool Engine::refresh_parameters_step(unsigned t, const StepState* step, bool con
   // Physical voices resolve their patch at each DSP boundary. The strip
   // is independent of grid position while its sources are static.
   const auto& voice = voices_[t];
+  // An unadmitted Rings track has no main voice to refresh. Its strip
+  // still follows edits, modulation and locks. Invalidate on admission.
+  const bool waiting = state.instrument == Instrument::Resonator &&
+                       voice.instrument == unsigned(Instrument::Empty) &&
+                       (native_refused_mask() & (1u << t));
   const bool native = (state.instrument == Instrument::Resonator || state.instrument == Instrument::Texture) &&
                       !poly_track_mask_[t] && !voice.sound_locked &&
-                      voice.instrument == unsigned(state.instrument) && !project_->morph_enabled &&
+                      (waiting || voice.instrument == unsigned(state.instrument)) && !project_->morph_enabled &&
                       !control_all_ && t != live_record_restart_track_;
   // A single Plaits voice with a stable patch has no cell-local strip
   // state. Trigger still resolves the note, model and patch on every hit.
@@ -378,6 +383,7 @@ bool Engine::refresh_parameters_step(unsigned t, const StepState* step, bool con
   mix(state.pitch_bend);
   mix(state.pressure);
   mix(native);
+  mix(waiting);
   mix(plaits);
   if (!cell_dependent) {
     // A control refresh retains the current locks. Silent cells clear

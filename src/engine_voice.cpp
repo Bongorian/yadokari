@@ -23,11 +23,26 @@ Engine::Voice* Engine::trigger(unsigned t,unsigned velocity,int note,const StepS
  RenderEventScope audit(render_audit_,event_work_,RenderAudit::TriggerWork);
  if(t>=16 || (audio_lane_mask_&(1u<<t)))return nullptr;
  if((t==twin_prepare_track_ || (twin_isolated_ && t==freeze_track_)) && !twin_capture_triggering_)return nullptr;
- runtime_[t].last_velocity=velocity>127?1.0f:float(velocity)/127.0f;ModRuntime mod=mod_runtime(t);
+ runtime_[t].last_velocity=velocity>127?1.0f:float(velocity)/127.0f;
  const int original_note=note;const unsigned original_velocity=velocity;
  // Borrow the bound track. Ordinary hits only need one read-only view.
  const auto& base=source?*source:track(t);
  const bool step_sound=step && step->sound<kPresetSlots;
+ const auto& rt=runtime_[t];
+ const auto& plan=attacks_[t];
+ const bool ready=(prepared_attacks_&(1u<<t)) && !gesture_playing_ && !gesture_overlay_.count &&
+    !gesture_overlay_.morph_active && plan.serial==rt.step_serial && plan.pattern==rt.pattern &&
+    plan.position==rt.last_step && !layer_part && !step_sound && !anticipatory && !scene_blend_.includes(t);
+ const bool prepared_step=ready && plan.due==sample_count_ && step==&rt.effective_step && !source &&
+    plan.instrument==base.instrument;
+ // A refused track retries at the actual onset, in track order. Its
+ // prepared patch is sufficient for admission, before materializing
+ // the sound view or evaluating the modulation sources.
+ const bool reserved=prepared_step && !step->slide() && !audition_triggering_ &&
+    ((base.instrument==Instrument::Resonator && resonators_) ||
+     (base.instrument==Instrument::Texture && textures_));
+ if(reserved && !admit_native(t,base.instrument,plan.patch))return nullptr;
+ ModRuntime mod=mod_runtime(t);
  const ConstTrackView state=layer_part?ConstTrackView(base,layer_part->sound):
    step_sound?ConstTrackView(base,project_->sounds[step->sound]):ConstTrackView(base);
  int kit_input_note=note;if(state.instrument==Instrument::DrumKit && kit_pad<0){if(note>=int(state.root_note) && note<int(state.root_note)+16)kit_pad=note-state.root_note;else if(note>=36 && note<52)kit_pad=note-36;else kit_pad=0;}
@@ -64,16 +79,10 @@ Engine::Voice* Engine::trigger(unsigned t,unsigned velocity,int note,const StepS
  if(actual==Instrument::Granular && (!granular_ || !samples_[state.sample_slot].frames)){layer_failure_[t]=uint8_t(LayerReason::Assets);voice_issue(t,VoiceIssue::Asset,background);return nullptr;}
  if(actual==Instrument::Texture && !textures_)return nullptr;
  if(actual==Instrument::Resonator && (!resonators_ || (audition_triggering_ && !resonators_[t].can_trigger())))return nullptr;
- const auto& rt=runtime_[t];
- const auto& plan=attacks_[t];
- const bool prepared=(prepared_attacks_&(1u<<t)) && (kit ? plan.due<=sample_count_ : plan.due==sample_count_) &&
-    !gesture_playing_ && !gesture_overlay_.count && !gesture_overlay_.morph_active &&
-    plan.serial==rt.step_serial && plan.pattern==rt.pattern && plan.position==rt.last_step &&
-    !layer_part && !step_sound && !anticipatory && !scene_blend_.includes(t) &&
-    (kit ? plan.instrument==Instrument::DrumKit && plan.pad<16 && kit_pad==plan.pad &&
-           kit_step==&state.kit.steps[plan.pad][plan.position] && source==&track(t)
-         : plan.instrument==actual && step==&rt.effective_step && !source);
- if(actual==Instrument::Texture || actual==Instrument::Resonator){
+ const bool prepared=kit ? ready && plan.due<=sample_count_ && plan.instrument==Instrument::DrumKit &&
+    plan.pad<16 && kit_pad==plan.pad && kit_step==&state.kit.steps[plan.pad][plan.position] && source==&track(t)
+    : prepared_step && plan.instrument==actual;
+ if(!reserved && (actual==Instrument::Texture || actual==Instrument::Resonator)){
   float values[15]{};
   if(!prepared)resolve_voice_bank(t,actual,actual==Instrument::Texture?state.texture.values:
                                  state.resonator.values,values,routes);

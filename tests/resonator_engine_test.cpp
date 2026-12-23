@@ -1,5 +1,6 @@
 #include "engine.h"
 #include "performance.h"
+#include "native_stress_project.h"
 #include "project_codec.h"
 #include "voice_seed.h"
 #include <cassert>
@@ -142,7 +143,32 @@ static void compare_chord_paths(){
  assert(fast==general);
 }
 
+// A refused track still owns strip controls. It must retry on the
+// grid and take the first free reservation in normal track order.
+static void retry_chord(){
+ auto p=std::make_unique<ProjectState>();
+ make_native_stress_project(*p,1);
+ for(unsigned t=0;t<16;++t)track_at(*p,0,t).length=1;
+ auto e=std::make_unique<Engine>(48000);
+ assert(e->stage_project(*p));
+ assert(e->submit({CommandType::Start,0,0,0}));
+ float pcm[48];
+ auto step=[&](){
+  for(unsigned i=0;i<100;++i)e->render(pcm,24);
+  EngineEvent ev;
+  unsigned notes=0;
+  while(e->pop_event(ev))if(ev.type==EngineEventType::Note && ev.track==9)++notes;
+  return notes;
+ };
+ assert(step()==0 && e->native_active_mask()==511 && e->native_refused_mask()==65024);
+ assert(step()==0 && e->native_active_mask()==511);
+ assert(e->submit({CommandType::SetInstrument,0,0,uint16_t(Instrument::Empty)}));
+ step();
+ assert(step()==4 && e->native_active_mask()==1022 && e->native_refused_mask()==64512);
+}
+
 int main(){
+ retry_chord();
  compare_chord_paths();
  silent_external_input();
  independent_resonators();
