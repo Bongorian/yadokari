@@ -1,5 +1,5 @@
 {
-  "renderer_source_sha256": "3faad34d01bcbe8f6057f5c43ec6c589b097eb1578ee207683026a2a8a0674a6",
+  "renderer_source_sha256": "39d6e371d4f94670539a86af2ce5772d2f95c42990821544d5a889db30b4840a",
   "physical_capture": false,
   "status": "Current display captures and theme previews",
   "generator": "tools/manual_render.cpp",
@@ -847,7 +847,7 @@
     },
     {
       "file": "settings-pad.png",
-      "sha256": "4b799e5655c72853a605e9024d0dc8d28df010b916e6c89490f5a0cb20ca7b60"
+      "sha256": "55f2496cb01f0d8eaa66f2af97fcdc7fc63d70f1ae89eee9c136cb03827f3d31"
     },
     {
       "file": "settings-system.png",
