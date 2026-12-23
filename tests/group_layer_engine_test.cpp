@@ -94,7 +94,29 @@ static void check_shared_sources(){
   }
  }
 }
-int main(){check_group_morph_replacement();check_shared_sources();using namespace groove;auto p=std::make_unique<ProjectState>();make_empty_project(*p);p->routing.groups[0].members=1;p->routing.groups[0].insert_fx[0]=1;p->routing.groups[0].insert_fx[1]=.2f;p->morph_enabled=true;p->morph_position=.5f;for(unsigned t=0;t<16;++t){p->morph_a[t].values[morph_index(385)]=.2f;p->morph_b[t].values[morph_index(385)]=.8f;}auto track=track_at(*p,0,0);track.steps[0].enabled=true;track.steps[0].locks[0]={385,.3f,true};track.steps[1].enabled=true;
+// A silent drum column can change only a bus lock, or release one,
+// while the channel strip remains cached across the whole pattern.
+static void check_kit_bus_locks(){
+ using namespace groove;
+ auto p=std::make_unique<ProjectState>();make_empty_project(*p);
+ auto e=std::make_unique<Engine>(8000);
+ p->tempo=300;p->routing.groups[0].parallel=.125f;
+ auto tr=track_at(*p,0,0);
+ tr.instrument=Instrument::DrumKit;tr.length=4;
+ for(unsigned i:{1u,2u}){
+  auto& lock=tr.steps[i].locks[0];
+  lock.enabled=true;lock.id=group_parallel_id(0);lock.value=i*.25f;
+ }
+ assert(e->stage_project(*p));
+ assert(e->submit({CommandType::Start,0,0,0}));
+ float pcm[800]{};
+ for(unsigned cycle=0;cycle<2;++cycle)
+  for(float expected:{.125f,.25f,.5f,.125f}){
+   e->render(pcm,400);
+   assert(e->group_effect_target(0,10)==expected);
+  }
+}
+int main(){check_kit_bus_locks();check_group_morph_replacement();check_shared_sources();using namespace groove;auto p=std::make_unique<ProjectState>();make_empty_project(*p);p->routing.groups[0].members=1;p->routing.groups[0].insert_fx[0]=1;p->routing.groups[0].insert_fx[1]=.2f;p->morph_enabled=true;p->morph_position=.5f;for(unsigned t=0;t<16;++t){p->morph_a[t].values[morph_index(385)]=.2f;p->morph_b[t].values[morph_index(385)]=.8f;}auto track=track_at(*p,0,0);track.steps[0].enabled=true;track.steps[0].locks[0]={385,.3f,true};track.steps[1].enabled=true;
  auto e=std::make_unique<Engine>(8000);float audio[128];assert(e->stage_project(*p));e->render(audio,0);e->render(audio,64);assert(fabsf(e->group_effect_target(0,1)-.5f)<.001f);e->visual_control(0,4,385);assert(e->submit({CommandType::Start,0,0,0}));e->render(audio,64);assert(fabsf(e->group_effect_target(0,1)-.3f)<.001f);bool saw_shared_lock=false;AudioVisualFrame visual;
  for(unsigned i=0;i<18;++i){
   e->render(audio,64);

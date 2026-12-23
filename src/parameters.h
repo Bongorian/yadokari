@@ -102,6 +102,11 @@ inline unsigned parameter_index(uint16_t id){if(id==102 || id==103 || (id>=104 &
 inline uint16_t group_parallel_id(unsigned group){return uint16_t(464+group);}
 inline uint16_t group_send_id(unsigned group,unsigned bus){return uint16_t(448+group*2+bus);}
 inline uint16_t group_fx_id(unsigned group,unsigned field){return uint16_t(384+(field/4)*32+group*4+(field%4));}
+// These locks are resolved by the bus and master passes. They never
+// change the sound of a pad or the targets of a kit's channel strip.
+inline bool bus_or_master_parameter(unsigned id){
+ return (id>=64 && id<=76) || (id>=384 && id<=473);
+}
 inline unsigned group_fx_group(uint16_t id){return ((id-384)%32)/4;}
 inline unsigned group_fx_field(uint16_t id){return ((id-384)/32)*4+(id-384)%4;}
 enum class LayerMode:uint8_t { Replace,Add,Multiply };

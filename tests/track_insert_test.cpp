@@ -7,20 +7,22 @@
 
 static void compare_common_inserts(){
  groove::TrackInsertSlot reference,fast;
+ float xmem[groove::TrackInsertSlot::kModFloats]{},ymem[groove::TrackInsertSlot::kModFloats]{};
+ reference.bind_modulation(xmem);fast.bind_modulation(ymem);
  reference.init(48000);fast.init(48000);
  unsigned hits=0;
- for(unsigned mode:{1u,5u,0u,5u,6u,1u,0u}){
+ for(unsigned mode:{1u,5u,0u,5u,6u,1u,16u,17u,18u,16u,0u}){
   for(unsigned i=0;i<2500;++i){
    const float a=float(i%37)/37,b=float(i%109)/109,mix=i<350?0:0.8f;
    float l=std::sin(i*.17f)*5,r=std::cos(i*.23f),x=l,y=r;
    reference.process(l,r,mode,a,b,mix);
-   if(fast.process_common(x,y,mode,a,b,mix))++hits;
+   if(fast.process_common(x,y,mode,a,b,mix) || fast.process_pad_modulation(x,y,mode,a,b,mix))++hits;
    else fast.process(x,y,mode,a,b,mix);
    assert(!std::memcmp(&l,&x,sizeof l) && !std::memcmp(&r,&y,sizeof r));
    assert(fast.idle()==reference.idle() && fast.activity()==reference.activity());
   }
  }
- assert(hits>8000);
+ assert(hits>16000);
 }
 
 int main(){

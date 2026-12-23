@@ -334,6 +334,10 @@ private:
  struct LayerVoiceRuntime {CreativeVoice creative;TrackInsertSlot inserts[2];PresetFxSnapshot fx{};};
  LayerVoiceRuntime* leaf_runtime_=nullptr;
  struct Voice {
+  // Keep the polyphonic drum working set together. Cold synth state and
+  // captured patches are much larger than the sampler and its mix controls.
+  WavVoice sampler;
+  uint8_t input_note=60,kit_pad=255,kit_watch_lane=255;float kit_mix_target[5]={0.8f,0,1,0,0};uint8_t kit_hit_locks[9]{};KitVoiceMix kit_mix{};MixerSmoothing kit_fx_smoothing;float kit_speed_bend=0,kit_speed_tuning=0,kit_speed_value=1;float kit_insert_target[4]={0,0.5f,0.25f,1},kit_insert_current[3]={0.5f,0.25f,1};
   LayerVoiceRuntime* leaf=nullptr;
   uint8_t shared_slot=255,tract_count=1,tract_slots[4]{};bool scene_speech=false;float tract_pitch[4]={1,1,1,1};
   const ChimeraPhrase* voice_score=nullptr;
@@ -341,6 +345,13 @@ private:
   bool score_before_step=false;
   float last_l=0,last_r=0; // last mixed output, for the steal declick
   Voice* layer_peer=nullptr;bool composite=false;uint8_t layer_cost=0;WavetableLoad wt_reserved{};float layer_gain=1,layer_pan=0,layer_detune=0;
+  StepPitchSlide step_pitch{};bool step_mono=false,step_accent=false,tie_pending=false;uint16_t step_sound=kNoPreset;
+  float a=0,env=0,frequency=261.6256f,pitch_bend=0;
+  float acid_filter_env=0;
+  WavView sample{};
+  uint8_t instrument=unsigned(Instrument::Empty),channel=0,note=60,source_pattern=0,model=0,sample_slot=0,sample_root=60,choke_group=0;float sample_origin=0,sample_extent=1; float locked_sample_parameters[7]={1,0,1,2,4,0,8};float sample_speed=1;uint32_t sampler_source_epoch=0;SampleMode sample_mode=SampleMode::OneShot;bool midi_note=false,capture_note=false,released=false,looping=false;uint8_t capture_channel=0,capture_pitch=60; uint16_t received_channel=65535; uint64_t off_at=0;
+
+  TrackInsertSlot kit_insert{};
   // The active instrument owns the captured patch until this slot is stolen.
   // Texture also runs continuously without a note and keeps its own input state.
   union {
@@ -357,9 +368,6 @@ private:
    WavetableState wavetable_base;
   };
   Voice():creative_state{}{}
-  StepPitchSlide step_pitch{};bool step_mono=false,step_accent=false,tie_pending=false;uint16_t step_sound=kNoPreset;
-  float a=0,env=0,frequency=261.6256f,pitch_bend=0;
-  float acid_filter_env=0;
   TextureState texture_state{};float texture_values[15]{};
   SoundModRoutes locked_routes{};
   const SoundModRoutes* route_override()const{return sound_locked?&locked_routes:nullptr;}
@@ -368,9 +376,6 @@ private:
   AdditiveVoice additive;PhaseDistVoice phase_dist;FormantVoice formant;SoundFontVoice soundfont;
   OscillatorVoice oscillator;
   WavetableVoice wavetable;WavetableUnison wt_unison;
-  WavView sample{}; WavVoice sampler;
-  uint8_t instrument=unsigned(Instrument::Empty),channel=0,note=60,source_pattern=0,model=0,sample_slot=0,sample_root=60,choke_group=0;float sample_origin=0,sample_extent=1; float locked_sample_parameters[7]={1,0,1,2,4,0,8};float sample_speed=1;uint32_t sampler_source_epoch=0;SampleMode sample_mode=SampleMode::OneShot;bool midi_note=false,capture_note=false,released=false,looping=false;uint8_t capture_channel=0,capture_pitch=60; uint8_t input_note=60,kit_pad=255,kit_watch_lane=255;float kit_mix_target[5]={0.8f,0,1,0,0};uint8_t kit_hit_locks[9]{};KitVoiceMix kit_mix{};MixerSmoothing kit_fx_smoothing;float kit_speed_bend=0,kit_speed_tuning=0,kit_speed_value=1;float kit_insert_target[4]={0,0.5f,0.25f,1},kit_insert_current[3]={0.5f,0.25f,1};uint16_t received_channel=65535; uint64_t off_at=0;
-  TrackInsertSlot kit_insert{};
   uint32_t voice_epoch=0,voice_instance=0; // W2 bundle invalidation stamps (runtime only)
  };
  static constexpr unsigned kReverbSmoother=kTrackParameters;

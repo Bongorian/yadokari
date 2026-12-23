@@ -133,8 +133,10 @@ void Engine::render_kit_voice(Voice& voice,float& l,float& r,float ext_l,float e
  if(target[0]!=0 || !voice.kit_insert.idle()){
   auto* current=voice.kit_insert_current;
   voice.kit_fx_smoothing.advance<3>(current,target+1,checkpoint,kit_mix_alpha_);
-  process_profiled_insert(voice.kit_insert,l,r,unsigned(target[0]),current[0],current[1],current[2],
-                          ext_l,ext_r,4);
+  const unsigned type=unsigned(target[0]);
+  if(dsp_profile_.timing_inserts())timed_insert(dsp_profile_,voice.kit_insert,l,r,type,current[0],current[1],current[2],ext_l,ext_r,4);
+  else if(!voice.kit_insert.process_pad_modulation(l,r,type,current[0],current[1],current[2]))
+   render_insert(voice.kit_insert,l,r,type,current[0],current[1],current[2],ext_l,ext_r);
  }
  const auto* mix=voice.kit_mix_target;
  voice.kit_mix.render(l,r,mix[2],mix[0],mix[1],mix[3],mix[4],kit_mix_alpha_,checkpoint,dl,dr,rl,rr);

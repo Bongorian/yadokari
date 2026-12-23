@@ -60,16 +60,26 @@ public:
  }
  // Keep mode changes, bypass and the tail of the previous effect on
  // process(). In steady state the common pair needs no extended dispatch.
- inline bool process_common(float& left,float& right,unsigned requested,float a,float b,float mix){
+ __attribute__((always_inline)) inline bool process_common(float& left,float& right,unsigned requested,float a,float b,float mix){
   if(requested!=mode_ || (requested!=5 && requested!=1))return false;
-  last_a_=a;last_b_=b;
-  wet_+=(mix-wet_)*0.01f;
-  if(wet_<0.00001f)return true;
+  if(!advance_wet(a,b,mix))return true;
   if(requested==5)process_wet<5>(left,right,a,b,0,0);
   else process_wet<1>(left,right,a,b,0,0);
   return true;
  }
+ // Pad modulation runs at voice rate, before the polyphonic mix. Keep
+ // the sampler, wet processor and sends in the same inner loop.
+ __attribute__((always_inline)) inline bool process_pad_modulation(float& l,float& r,unsigned type,float a,float b,float mix){
+  if(type!=mode_ || type<16 || type>18)return false;
+  if(advance_wet(a,b,mix))process_wet<16>(l,r,a,b,0,0);
+  return true;
+ }
 private:
+ bool advance_wet(float a,float b,float mix){
+  last_a_=a;last_b_=b;
+  wet_+=(mix-wet_)*0.01f;
+  return !(wet_<0.00001f);
+ }
  template<unsigned Fixed>
  __attribute__((always_inline)) inline void process_wet(float& left,float& right,float a,float b,float input_l,float input_r){
   // Keep the common stereo filter/drive path independent of the
@@ -84,6 +94,7 @@ private:
   const unsigned mode=Fixed?Fixed:mode_;
   if(mode<=4){out_l=filter_[0].ProcessMode(safe_l,mode);out_r=filter_[1].ProcessMode(safe_r,mode);}
   else if(mode==5)drive_.process_stereo(out_l,out_r,a);
+  else if constexpr(Fixed==16)modulate(safe_l,safe_r,out_l,out_r);
   else if(mode>=16 && mode<=18)process_modulation(safe_l,safe_r,out_l,out_r);
   else process_extended(out_l,out_r,a,b,input_l,input_r);
   if(!isfinite(out_l) || !isfinite(out_r)){for(auto& f:filter_)f.Init(float(rate_));counter_=0;cached_a_=cached_b_=-1;out_l=out_r=0;}
@@ -243,6 +254,9 @@ private:
   return a+(b-a)*frac;
  }
  __attribute__((noinline)) void process_modulation(float l,float r,float& out_l,float& out_r){
+  modulate(l,r,out_l,out_r);
+ }
+ __attribute__((always_inline)) inline void modulate(float l,float r,float& out_l,float& out_r){
   phase_+=mod_increment_;if(phase_>=1)phase_-=1;
   if(mode_<=17){
    if(!mod_buffer_)return;
@@ -325,8 +339,9 @@ private:
  unsigned rate_=48000,mode_=0,counter_=0,hold_count_=0,hold_period_=1;float inverse_rate_=1.0f/48000,wet_=0,phase_=0,cached_a_=-1,cached_b_=-1;
  float held_l_=0,held_r_=0,low_l_=0,low_r_=0,gate_=0,coefficient_=0,quant_=1,inverse_quant_=1,attack_=0;bool gate_open_=false;
  float* mod_buffer_=nullptr;unsigned mod_write_=0,mod_age_=0;bool mod_needs_clip_=false;float mod_increment_=0,mod_base_=0,mod_depth_=0,mod_depth_parameter_=0;float mod_target_[2]{},mod_coefficient_[2]{},mod_feedback_[2]{},mod_state_[4][2]{};
+ daisysp::Svf filter_[2];DaisyTrackDrive drive_;
  TrackTalkGroups* talk_groups_=nullptr;unsigned talk_index_=0;
- float talk_pressure_=0;TalkTract talk_;Rotary rotary_;PitchShiftStereo pitch_;Vocoder vocoder_;daisysp::Svf filter_[2];daisysp::Wavefolder folder_;DaisyTrackDrive drive_;
+ float talk_pressure_=0;TalkTract talk_;Rotary rotary_;PitchShiftStereo pitch_;Vocoder vocoder_;daisysp::Wavefolder folder_;
 };
 inline const char* track_insert_name(unsigned type){
  const auto* d=fx_descriptor(type);

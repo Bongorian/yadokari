@@ -42,9 +42,7 @@ void Engine::prepare_attack(size_t frames) {
       (!kit && (!step.enabled || step.sound < kPresetSlots || step.slide())))
     return;
   for (const auto& lock : step.locks)
-    // Group and master locks never target a drum pad.
-    if (lock.enabled && !(kit && ((lock.id >= 64 && lock.id <= 76) ||
-                                  (lock.id >= 384 && lock.id <= 473)))) return;
+    if (lock.enabled && !(kit && bus_or_master_parameter(lock.id))) return;
   for (const auto& lane : base.automation)
     if (lane.enabled) return;
   for (unsigned i = 0; i < 8; ++i) {

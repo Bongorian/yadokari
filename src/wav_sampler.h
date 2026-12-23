@@ -172,21 +172,27 @@ public:
  __attribute__((always_inline)) inline void next(float& left,float& right){
   left=right=0;
   if(!active_)return;
+  // Resident mono one-shots avoid the resampler and stretch stack.
+  if(direct_pcm_){
+   const auto frame=uint32_t(position_);
+   const float sample=float(int16_t(wav_u16(view_.data+size_t(frame)*2)))/32768;
+   float gain=1;
+   if(fade_){
+    const unsigned start=frame-first_,end=last_-1-frame;
+    const unsigned edge=start<end?start:end;
+    if(edge<fade_)gain=float(double(edge)/fade_);
+   }
+   if(releasing_ || envelope_!=1)advance_envelope();
+   left=right=sample*gain*envelope_;
+   position_+=1;
+   if(position_>=last_)active_=false;
+   return;
+  }
   float gain=1;
   if(!loop_ && fade_){
    const double start=position_-first_,end=last_-1-position_;
    const double edge=start<end?start:end;
    if(edge<fade_)gain=edge<0?0:float(edge/fade_);
-  }
-  // Resident mono one-shots avoid the resampler and stretch stack.
-  if(direct_pcm_){
-   const auto frame=uint32_t(position_);
-   const float sample=float(int16_t(wav_u16(view_.data+size_t(frame)*2)))/32768;
-   advance_envelope();
-   left=right=sample*gain*envelope_;
-   position_+=1;
-   if(position_>=last_)active_=false;
-   return;
   }
   next_resampled(left,right,gain);
  }

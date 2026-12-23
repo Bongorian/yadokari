@@ -391,7 +391,8 @@ bool Engine::refresh_parameters_step(unsigned t, const StepState* step, bool con
     const ParameterLock* locks = control ? r.active_locks : step ? step->locks : nullptr;
     for (unsigned i = 0; locks && i < kLocks; ++i) {
       const auto& lock = locks[i];
-      if (!lock.enabled) continue;
+      if (!lock.enabled || (state.instrument == Instrument::DrumKit && bus_or_master_parameter(lock.id)))
+        continue;
       mix(i);
       mix(lock.id);
       mixf(lock.value);
@@ -407,6 +408,14 @@ bool Engine::refresh_parameters_step(unsigned t, const StepState* step, bool con
     mix(0x9e3779b97f4a7c15ULL);
   }
   if (!control && r.step_fp_valid && h == r.step_fp) {
+    // Bus-only lock changes must still reach refresh_effects on this
+    // sample, including the release on a silent or untriggered step.
+    if (!cell_dependent && state.instrument == Instrument::DrumKit) {
+      if (step)
+        __builtin_memcpy(r.active_locks, step->locks, sizeof r.active_locks);
+      else
+        for (auto& lock : r.active_locks) lock.enabled = false;
+    }
     return false;
   }
   apply();
