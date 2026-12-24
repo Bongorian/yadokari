@@ -220,9 +220,25 @@ pub struct NoiseSource {
 struct SeriesLoad {
     l: f64,
     impedance: f64,
+    admittance: f64,
     inverse_l: f64,
     forward: f64,
     backward: f64,
+}
+
+impl SeriesLoad {
+    // In a stationary section only flow direction can change the loss law.
+    // Keep the nonlinear root at constrictions and cache the linear slope.
+    #[inline(always)]
+    fn flow(self, c: f64) -> f64 {
+        let loss = if c >= 0.0 { self.forward } else { self.backward };
+        if loss > 0.0 {
+            let b = self.impedance;
+            (2.0 * c) / (b + sqrt(b * b + 4.0 * loss * c.abs()))
+        } else {
+            c * self.admittance
+        }
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -290,7 +306,6 @@ pub struct AirwayNetwork {
     pressure_end: Vec<usize>,
     half_l: Vec<f64>,
     half_r: Vec<f64>,
-    sqrt_a: Vec<f64>,
     flow_sum: Vec<f64>,
     /// external volume-velocity injection per node for the next step (cleared after use)
     pub ext_flow: Vec<f64>,
@@ -303,7 +318,7 @@ pub struct AirwayNetwork {
     wall_rad: Vec<f64>,
     wall_spans: Vec<core::ops::Range<usize>>,
     wall_keep: Vec<f64>,
-    wall_damping: Vec<f64>,
+    wall_inv_damping: Vec<f64>,
     wall_area: Vec<f64>,
     pub wall_y: Vec<f64>,
     wall_v: Vec<f64>,
@@ -412,7 +427,6 @@ impl AirwayNetwork {
             pressure_end: Vec::new(),
             half_l: Vec::new(),
             half_r: Vec::new(),
-            sqrt_a: Vec::new(),
             flow_sum: Vec::new(),
             ext_flow: Vec::new(),
             fixed: Vec::new(),
@@ -423,7 +437,7 @@ impl AirwayNetwork {
             wall_rad: Vec::new(),
             wall_spans: Vec::new(),
             wall_keep: Vec::new(),
-            wall_damping: Vec::new(),
+            wall_inv_damping: Vec::new(),
             wall_area: Vec::new(),
             wall_y: Vec::new(),
             wall_v: Vec::new(),
@@ -555,7 +569,6 @@ impl AirwayNetwork {
         self.pressure_end = vec![0; n];
         self.half_l = zf(n);
         self.half_r = zf(n);
-        self.sqrt_a = zf(n);
         self.flow_sum = zf(n);
         self.ext_flow = zf(n);
         self.fixed = vec![false; n];
@@ -565,7 +578,7 @@ impl AirwayNetwork {
         self.wall_perim = zf(n);
         self.wall_rad = zf(n);
         self.wall_keep = zf(n);
-        self.wall_damping = zf(n);
+        self.wall_inv_damping = zf(n);
         self.wall_area = zf(n);
         self.wall_spans = Vec::with_capacity(self.tubes.len());
         self.wall_y = zf(n);
@@ -599,7 +612,8 @@ impl AirwayNetwork {
                         self.wall_spans.push(k..k + 1);
                     }
                     self.wall_keep[k] = w.mass * self.inv_t - 0.5 * w.resistance;
-                    self.wall_damping[k] = w.mass * self.inv_t + 0.5 * w.resistance;
+                    // Wall mass and resistance are fixed for this network.
+                    self.wall_inv_damping[k] = 1.0 / (w.mass * self.inv_t + 0.5 * w.resistance);
                     self.wall_m[k] = w.mass;
                     self.wall_r[k] = w.resistance;
                     self.wall_k[k] = w.stiffness;
@@ -892,6 +906,7 @@ impl AirwayNetwork {
         //    derivative of flow, so unfiltered steps would radiate as clicks. Linear filtering after
         //    the split keeps mass conserved.
         let sq = self.squeeze_area;
+        let pressure_scale = t * RHO_C2;
         let vol_on = self.enable_volume_source;
         if vol_on {
             self.spill.fill(0.0);
@@ -923,9 +938,8 @@ impl AirwayNetwork {
                 let d = dx[k];
                 let ia = 1.0 / (if a > 1e-6 { a } else { 1e-6 });
                 self.inv_a[k] = ia;
-                self.inv_amin[k] = 1.0 / (if amk > 1e-6 { amk } else { 1e-6 });
+                self.inv_amin[k] = if amk == a { ia } else { 1.0 / amk.max(1e-6) };
                 let sa = sqrt(a);
-                self.sqrt_a[k] = sa;
                 self.half_l[k] = d * ia;
                 self.half_r[k] = self.wall_perim[k] * d * sa * ia * ia * self.visc_f[k];
                 let v = (if a > min_a { a } else { min_a }) * d;
@@ -960,7 +974,7 @@ impl AirwayNetwork {
                 }
                 self.wall_area[k] = self.wall_perim[k] * (if a > min_a { sa } else { sqrt(min_a) }) * d;
                 self.vol[k] = v;
-                self.pressure_gain[k] = t / (v / RHO_C2);
+                self.pressure_gain[k] = pressure_scale / v;
             }
             if first {
                 // Batch only open, stationary interior cells. A sealed neighbour
@@ -1064,7 +1078,7 @@ impl AirwayNetwork {
                     }
                     let load = loads[j];
                     let c = p[a] - p[b] + psrc[j] + mom[j] * inv_t;
-                    let u = branch_flow(c, load.impedance, load.forward, load.backward);
+                    let u = load.flow(c);
                     u_arr[j] = u;
                     mom[j] = load.l * u;
                     flow_sum[a] -= u;
@@ -1162,7 +1176,7 @@ impl AirwayNetwork {
                 if self.refresh_geometry && b_kind[j] == KIND_SERIES && !self.node_moves[a] && !self.node_moves[b] {
                     stationary[j] = j + 1;
                     loads[j] = SeriesLoad {
-                        l, impedance: bq, forward: kf, backward: kb,
+                        l, impedance: bq, admittance: 1.0 / bq, forward: kf, backward: kb,
                         inverse_l: if is_j[a] | is_j[b] { 1.0 / l } else { 0.0 },
                     };
                 }
@@ -1201,7 +1215,7 @@ impl AirwayNetwork {
         // in scalar section order, including the final unpaired wall.
         for span in &self.wall_spans {
             let keep = &self.wall_keep[span.clone()];
-            let damping = &self.wall_damping[span.clone()];
+            let inv_damping = &self.wall_inv_damping[span.clone()];
             let stiffness = &self.wall_k[span.clone()];
             let pressure = &self.p[span.clone()];
             let velocity = &mut self.wall_v[span.clone()];
@@ -1221,7 +1235,7 @@ impl AirwayNetwork {
                         let drive = vmulq_f64(load(keep, first), load(velocity, first));
                         let spring = vmulq_f64(load(stiffness, first), y);
                         let force = vsubq_f64(vaddq_f64(drive, load(pressure, first)), spring);
-                        let v = vdivq_f64(force, load(damping, first));
+                        let v = vmulq_f64(force, load(inv_damping, first));
                         let q = vmulq_f64(load(area, first), v);
                         let radiation = vmulq_f64(q, load(rad, first));
                         store(velocity, first, v);
@@ -1236,7 +1250,7 @@ impl AirwayNetwork {
             }
             while first < span.len() {
                 let i = first;
-                let v = (keep[i] * velocity[i] + pressure[i] - stiffness[i] * position[i]) / damping[i];
+                let v = (keep[i] * velocity[i] + pressure[i] - stiffness[i] * position[i]) * inv_damping[i];
                 velocity[i] = v;
                 position[i] += t * v;
                 u[i] = area[i] * v;
@@ -1503,7 +1517,7 @@ fn branch_flow(c: f64, bq: f64, kf: f64, kb: f64) -> f64 {
 #[cfg(target_arch = "aarch64")]
 mod lanes {
     pub use core::arch::aarch64::{float64x2_t, vaddq_f64, vsubq_f64, vmulq_f64, vmulq_n_f64,
-                              vdivq_f64, vgetq_lane_f64};
+                              vgetq_lane_f64};
     use core::arch::asm;
 
     #[inline(always)]
@@ -1540,7 +1554,7 @@ fn advance_series(loads: &[SeriesLoad], p: &[f64], src: &[f64], mom: &mut [f64],
     for i in 0..n {
         let load = loads[i];
         let c = p[i] - p[i + 1] + src[i] + mom[i] * inv_t;
-        let q = branch_flow(c, load.impedance, load.forward, load.backward);
+        let q = load.flow(c);
         u[i] = q;
         mom[i] = load.l * q;
     }

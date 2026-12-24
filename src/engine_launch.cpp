@@ -63,7 +63,9 @@ void Engine::cancel_step_anticipation(unsigned t){
   release_poly(poly,true);
   poly.voice.score_before_step=false;
  }
- step_anticipation_[t]={};
+ // Inactive cues are overwritten by the planner. Avoid clearing a
+ // complete StepState on every rest of an unrelated instrument.
+ step_anticipation_[t].started=false;
  step_anticipation_mask_&=~(1u<<t);
 }
 bool Engine::service_step_events(unsigned t){

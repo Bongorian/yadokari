@@ -93,6 +93,7 @@ void Engine::process_track_inserts(unsigned t,float& l,float& right,float ext_l,
   }
   if(disabled&(1u<<slot))type=0;
   if(measure)timed_insert(dsp_profile_,effect,l,right,type,controls[0],controls[1],current[3],ext_l,ext_r,slot);
+  else if(type>=16 && type<=18 && effect.process_pad_modulation(l,right,type,controls[0],controls[1],current[3]))continue;
   else if(!effect.process_common(l,right,type,controls[0],controls[1],current[3]))
    render_insert(effect,l,right,type,controls[0],controls[1],current[3],ext_l,ext_r);
  }
@@ -102,7 +103,15 @@ void Engine::process_track_inserts(unsigned t,float& l,float& right,float ext_l,
 // frame. Both paths preserve the same control prelude and profiling boundary.
 inline __attribute__((always_inline)) void Engine::advance_legacy_voice(Voice& v){
  if(v.step_pitch.remaining){v.frequency=v.step_pitch.next(v.frequency);float hz=fminf(v.frequency,float(rate_)*.45f);v.oscillator.saw_pitch(hz);}
- if(v.kit_pad>=16)for(unsigned p=0;p<5;++p)v.parameters[p]+=(v.targets[p]-v.parameters[p])*0.005f;
+ if(v.kit_pad>=16){
+  using Quad=float __attribute__((vector_size(16)));
+  Quad value,target;
+  __builtin_memcpy(&value,v.parameters,sizeof value);
+  __builtin_memcpy(&target,v.targets,sizeof target);
+  value+=(target-value)*.005f;
+  __builtin_memcpy(v.parameters,&value,sizeof value);
+  v.parameters[4]+=(v.targets[4]-v.parameters[4])*.005f;
+ }
 }
 __attribute__((noinline)) void Engine::render_sampler_voice(Voice& v,float& l,float& rr){
  // On unsampled blocks neither the bin nor activity metadata is needed.
@@ -148,7 +157,7 @@ void Engine::render_plaits_voice(unsigned t,Voice& v,float& l,float& r,unsigned 
  DspTimingScope timer(dsp_profile_,DspProfile::voice(v.instrument,v.model),v.env>=.00001f);
  l=r=0;
  // Retire any pending job left behind when the slot changed instruments.
- if(bundle_helper_ && bundle_take(t,v,key,l,r))return;
+ if(bundle_helper_ && bundle_tracking_ready_ && bundle_job_[key]>=0 && bundle_take(t,v,key,l,r))return;
  advance_legacy_voice(v);
  auto* dsp=plaits_dsp(t,v);
  if(!dsp)return;

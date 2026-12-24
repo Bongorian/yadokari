@@ -293,16 +293,25 @@ void Engine::render_ports(float* output,float* cue,const float* input,size_t fra
    const float trim=state.output_trim;
    if(trim!=1){l*=trim;rr*=trim;kit_delay_l*=trim;kit_delay_r*=trim;kit_reverb_l*=trim;kit_reverb_r*=trim;}
    const float pan=r.current[1],level=r.current[0]*r.audible_gain,pan_l=pan>0?1-pan:1,pan_r=pan<0?1+pan:1;
-   // Pad and composite-voice sends remain independent of the strip send.
-   // Keep the pre/post fader smoothers running while a return is silent.
-   auto send=[&](unsigned bus,float amount,float pad_l,float pad_r)->InputAudio{
-    if(amount==0 && pad_l==0 && pad_r==0)return {0,0};
-    const float gain=r.audible_gain*(r.current[0]+(1-r.current[0])*r.send_pre[bus]);
-    return {(l*pan_l*gain)*amount+pad_l*(gain*pan_l),(rr*pan_r*gain)*amount+pad_r*(gain*pan_r)};
-   };
-   const InputAudio delay=send(0,r.current[4],kit_delay_l,kit_delay_r);
-   const InputAudio reverb=send(1,r.current[kReverbSmoother],kit_reverb_l,kit_reverb_r);
-   l*=level*pan_l;rr*=level*pan_r;node(5);
+   const float gain_l=level*pan_l,gain_r=level*pan_r;
+   const float post_l=l*gain_l,post_r=rr*gain_r;
+   InputAudio delay,reverb;
+   if(r.send_pre[0]==0 && r.send_pre[1]==0){
+    // Both post-fader taps reuse the main mix. Pad and Layer sends
+    // already carry their own send amounts, but follow the strip gain.
+    delay={post_l*r.current[4]+kit_delay_l*gain_l,post_r*r.current[4]+kit_delay_r*gain_r};
+    reverb={post_l*r.current[kReverbSmoother]+kit_reverb_l*gain_l,
+            post_r*r.current[kReverbSmoother]+kit_reverb_r*gain_r};
+   }else{
+    auto send=[&](unsigned bus,float amount,float pad_l,float pad_r)->InputAudio{
+     if(amount==0 && pad_l==0 && pad_r==0)return {0,0};
+     const float gain=r.audible_gain*(r.current[0]+(1-r.current[0])*r.send_pre[bus]);
+     return {(l*pan_l*gain)*amount+pad_l*(gain*pan_l),(rr*pan_r*gain)*amount+pad_r*(gain*pan_r)};
+    };
+    delay=send(0,r.current[4],kit_delay_l,kit_delay_r);
+    reverb=send(1,r.current[kReverbSmoother],kit_reverb_l,kit_reverb_r);
+   }
+   l=post_l;rr=post_r;node(5);
    if(t==twin_prepare_track_ || (twin_isolated_ && t==freeze_track_)){if(twin_isolated_ && t==freeze_track_)twin_capture_frame(dry_l,dry_r);texture_next[3+t]=texture_next[19+t]=texture_next[35+t]={0,0};follower_next_[t]=0;continue;}
    if(twin_fade_[t]){float old=float(twin_fade_[t]--)/64; l=l*(1-old)+twin_tail_l_[t]*old;rr=rr*(1-old)+twin_tail_r_[t]*old;}twin_last_l_[t]=l;twin_last_r_[t]=rr;
    texture_next[3+t]={l,rr};texture_next[35+t]={insert_l,insert_r};
