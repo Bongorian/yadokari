@@ -176,6 +176,7 @@ public:
   for(const auto& p:poly_voices_)if(p.owner<16){++out.owned;out.released+=p.voice.released;if(p.voice.env>=.00001f){++out.poly;if(p.voice.instrument==unsigned(Instrument::VirtualAnalog)){++out.va;++out.va_poly;}out.sampler+=p.voice.instrument==unsigned(Instrument::Sampler) && p.voice.sampler.active();}}
   return out;
  }
+ void observe_native_cost(unsigned us,unsigned lead){native_budget_.observe(us,lead);}
  unsigned native_refused_mask()const{return __atomic_load_n(&native_refused_,__ATOMIC_ACQUIRE);}
  unsigned native_active_mask()const{return __atomic_load_n(&native_active_,__ATOMIC_ACQUIRE);}
  void stop_kit_watch(){__atomic_store_n(&kit_watch_active_,0,__ATOMIC_RELEASE);}
@@ -396,7 +397,7 @@ private:
   uint64_t period_q32=1,due=0;uint16_t timing_bpm=0;uint8_t timing_num=0,timing_den=0;uint32_t timing_tempo_q16=0;
   int64_t grid=0,last_grid=0;uint64_t last_period_q32=0,step_serial=0; uint32_t fraction=0;
   SceneGlide<kTrackParameters+1> scene_glide;
-  MixerSmoothing strip_smoothing,insert_smoothing[2];bool inserts_settled=false,external_carrier=false,compressor_active=false,compressor_pending=false;float compressor_target[7]={0.5f,4,10,120,0,0,0},compressor_current[7]={0.5f,4,10,120,0,0,0};
+  MixerSmoothing strip_smoothing,insert_smoothing[2];uint8_t insert_mask=0,insert_type[2]{};bool external_carrier=false,compressor_active=false,compressor_pending=false;float compressor_target[7]={0.5f,4,10,120,0,0,0},compressor_current[7]={0.5f,4,10,120,0,0,0};
   float target[kTrackParameters+1]={0.8f,0,1,0,0,0,0,1,0},current[kTrackParameters+1]={0.8f,0,1,0,0,0,0,1,0};
   ParameterLock active_locks[kLocks]{};uint64_t step_fp=0;bool step_fp_valid=false;float crush_amount=-1,crush_steps=0;
   TempoLfo tempo_lfo{};
@@ -699,6 +700,7 @@ void resolve_voice_bank(unsigned track,Instrument engine,const float* bases,floa
  unsigned visual_requested_track_=0xff00,visual_tap_track_=0,visual_tap_source_=255;uint32_t visual_tap_generation_=0;float visual_taps_[3][512]{},visual_nodes_[6]{};
  SpscQueue<AudioVisualFrame,3> visual_frames_;AudioVisualFrame* visual_build_=nullptr;unsigned visual_build_track_=0;
  uint64_t visual_row_due_=0;
+ unsigned render_span_=1;
  struct TimedMidi {MidiPacket packet{};uint8_t track=0;uint32_t generation=0,epoch=0;};SpscQueue<TimedMidi,257> timed_midi_;uint64_t last_timed_=0;uint32_t midi_epoch_=0,last_timed_generation_=0,last_timed_epoch_=0;
  SpscQueue<LiveMix,5> live_mixes_;
  SpscQueue<CommandState,256>* commands_;SpscQueue<SoundState,65>* sound_commands_;SoundState* sound_command_consumer_;SpscQueue<TrackMorphState,65>* morph_commands_;TrackMorphState* morph_command_consumer_; SpscQueue<ClockEvent,256> clock_events_; SpscQueue<MidiEvent,2048> midi_events_;SpscQueue<MidiCaptureEvent,2049>* midi_capture_events_;bool midi_capture_active_=false,midi_capture_internal_=false;uint16_t capture_bend_[16]{};uint8_t capture_pressure_[16]{};uint32_t midi_capture_failed_=0; SpscQueue<QueuedEngineEvent,1024> events_;

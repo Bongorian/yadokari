@@ -5,7 +5,7 @@
 namespace groove {
 // Pi 5 DSPTEST, 24 frames: 385 us peak for a tract, 334 us for the
 // 16-carrier TALK workload. Price the entire slot, including a fading tail.
-// 48 kHz, 24-frame windows on the 1.8 GHz Pi 4B. Two TALK
+// 48 kHz, 24-frame windows on the 1.8 GHz Pi 4B. Four TALK
 // slots can accompany one tract with the full model profile. Human bodies form one group
 // because BODY can be modulated on a held note.
 inline bool chimera_models_supported(unsigned models){
@@ -15,7 +15,7 @@ inline unsigned chimera_capacity(unsigned talk){
  if(hardware::active_profile.board==hardware::Board::Pi4B)
   {
    const unsigned models=hardware::pi4_chimera_models();
-   return models && (!talk || (models==0x7f && hardware::pi4_audio_clock_ready() && talk<=2))?1u:0u;
+   return models && (!talk || (models==0x7f && hardware::pi4_audio_clock_ready() && talk<=4))?1u:0u;
   }
  const unsigned budget=VoiceBudget::deadline_us*hardware::active_profile.budget_scale_permille/hardware::kPi5BudgetScale;
  return budget>22*talk?(budget-22*talk)/400:0;

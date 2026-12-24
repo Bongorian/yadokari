@@ -217,9 +217,9 @@ inline NativeCost engine_native_cost(Instrument engine,const float* values){
  // Only calibrated combinations can use extra throughput. The aggregate
  // average and synchronous burst limits stay in force for mixed projects.
  if(hardware::pi4_audio_clock_ready()){
-  if(engine==Instrument::Resonator && model==1)return {29,80};
+  if(engine==Instrument::Resonator && model==1)return {29,80,ElasticBank::Strings};
   if(engine==Instrument::Texture && model==0){
-   if(quality==0)return {29,90};
+   if(quality==0)return {29,75,ElasticBank::Granular};
    if(quality==1)return {21,75};
   }
  }

@@ -71,33 +71,29 @@ void Engine::process_profiled_insert(TrackInsertSlot& effect,float& l,float& r,u
 // profiler mode, so a single timing check covers both slots.
 void Engine::process_track_inserts(unsigned t,float& l,float& right,float ext_l,float ext_r,bool checkpoint){
  auto& r=runtime_[t];
- const unsigned disabled=track(t).insert_disabled;
  const bool measure=dsp_profile_.timing_inserts();
- bool settled=true;
- for(unsigned slot=0;slot<2;++slot){
+ for(unsigned mask=r.insert_mask;mask;mask&=mask-1){
+  const unsigned slot=unsigned(__builtin_ctz(mask));
   auto& effect=r.insert[slot];
   auto* current=r.insert_current+slot*4;
   const auto* target=r.insert_target+slot*4;
   current[0]=target[0];
-  if(current[0]==0 && effect.idle()){
-   for(unsigned p=1;p<4;++p)current[p]=target[p];
-   continue;
-  }
-  settled=false;
   r.insert_smoothing[slot].advance<3>(current+1,target+1,checkpoint);
-  unsigned type=unsigned(current[0]);
+  const unsigned type=r.insert_type[slot];
   const float* controls=current+1;
   if(is_talk(type)){
    effect.talk_pressure(r.pressure);
    if(talk_pose_[t].until>sample_count_)controls=talk_pose_[t].xy;
   }
-  if(disabled&(1u<<slot))type=0;
   if(measure)timed_insert(dsp_profile_,effect,l,right,type,controls[0],controls[1],current[3],ext_l,ext_r,slot);
   else if(type>=16 && type<=18 && effect.process_pad_modulation(l,right,type,controls[0],controls[1],current[3]))continue;
   else if(!effect.process_common(l,right,type,controls[0],controls[1],current[3]))
    render_insert(effect,l,right,type,controls[0],controls[1],current[3],ext_l,ext_r);
+  if(!type && effect.idle()){
+   r.insert_mask&=uint8_t(~(1u<<slot));
+   __builtin_memcpy(current,target,4*sizeof(float));
+  }
  }
- r.inserts_settled=settled;
 }
 // Keep the resident/paged Sampler path out of the 1120-byte general synth
 // frame. Both paths preserve the same control prelude and profiling boundary.
@@ -245,14 +241,19 @@ __attribute__((noinline)) void Engine::render_non_sampler_voice(unsigned t,Voice
   const bool update=dsp->control_due();
   ChimeraState detail;
   if(update){
-   const auto state=track(t);const auto mod=mod_runtime(t);
+   const auto state=track(t);
    detail=v.sound_locked?v.chimera_base:state.chimera;
-   for(unsigned i=0;i<kChimeraDetailCount;++i){
-    const unsigned local=kChimeraMacroCount+i;
-    if(chimera_sound_attribute(local))continue;
-    detail.values[i]=resolve_target_value(*project_,state,t,engine_target(Instrument::Chimera,local),
-      detail.values[i],runtime.active_locks,unsigned(runtime.automation_cell),control_all_,control_all_id_,
-      control_all_delta_,runtime.automation_live,&gesture_overlay_,runtime.pattern,nullptr,&mod,v.route_override()).value;
+   // Validated patch values are already final on unmodulated controls.
+   const bool layered=!unmodulated_track(t) || (v.route_override() && v.route_override()->count);
+   if(layered){
+    const auto mod=mod_runtime(t);
+    for(unsigned i=0;i<kChimeraDetailCount;++i){
+     const unsigned local=kChimeraMacroCount+i;
+     if(chimera_sound_attribute(local))continue;
+     detail.values[i]=resolve_target_value(*project_,state,t,engine_target(Instrument::Chimera,local),
+       detail.values[i],runtime.active_locks,unsigned(runtime.automation_cell),control_all_,control_all_id_,
+       control_all_delta_,runtime.automation_live,&gesture_overlay_,runtime.pattern,nullptr,&mod,v.route_override()).value;
+    }
    }
    // Keep the program and species that were admitted for this note. An
    // active voice cannot switch to a differently priced creature in place.
@@ -275,7 +276,8 @@ __attribute__((noinline)) void Engine::render_non_sampler_voice(unsigned t,Voice
     }else v.tract_pitch[n]=1;
    }
    l+=member.next(v.frequency*v.tract_pitch[n],v.a,!v.released,v.parameters,update?&detail:nullptr,
-                  update?v.voice_score:nullptr,initial,increment,aligned,v.targets);
+                  update?v.voice_score:nullptr,initial,increment,aligned,v.targets,
+                  v.off_at || v.voice_score || v.scene_speech?1:render_span_);
   }
   if(update)v.model=uint8_t(dsp->model());
   rr=l=l/v.tract_count;

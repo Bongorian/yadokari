@@ -778,7 +778,13 @@ impl AirwayNetwork {
             self.area_step[k] = (self.area_target[k] - self.area[k]) * inv;
             self.amin_step[k] = (self.amin_target[k] - self.amin[k]) * inv;
             self.dx_step[k] = (self.dx_target[k] - self.dx[k]) * inv;
-            self.node_moves[k] = self.area_step[k] != 0.0 || self.amin_step[k] != 0.0 || self.dx_step[k] != 0.0;
+            // A residual smaller than half an ulp never advances an
+            // accumulator. Classify by the actual next state, including
+            // minimum-area clamping, to keep settled tubes on the batch path.
+            let next_area = self.area[k] + self.area_step[k];
+            let next_min = (self.amin[k] + self.amin_step[k]).min(next_area);
+            self.node_moves[k] = next_area != self.area[k] || next_min != self.amin[k]
+                || self.dx[k] + self.dx_step[k] != self.dx[k];
             if self.node_moves[k] { self.moving_nodes.push(k); }
             if !self.fixed[k] {
                 let ap = self.p[k].abs();

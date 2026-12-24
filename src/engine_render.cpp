@@ -43,6 +43,14 @@ void Engine::render_ports(float* output,float* cue,const float* input,size_t fra
   {uint32_t acc=tempo_dither_+(tempo_q16_&0xffff);tempo_eff_=(tempo_q16_>>16)+(acc>>16);tempo_dither_=acc&0xffff;}
   TimedMidi incoming;for(unsigned budget=0;budget<256 && timed_midi_.peek(incoming);++budget){if(incoming.generation!=generation_ || incoming.epoch!=__atomic_load_n(&midi_epoch_,__ATOMIC_ACQUIRE)){timed_midi_.pop(incoming);continue;}if(incoming.packet.sample>sample_count_)break;timed_midi_.pop(incoming);CommandState midi_command{CommandType::MidiInput,incoming.track,incoming.packet.bytes[1],incoming.packet.bytes[0]};midi_command.scalar=incoming.packet.length==3?incoming.packet.bytes[2]:0;midi_command.parameter=incoming.packet.cable;command(midi_command);next_step_scan=0;}
   repeat_tick();kit_midi_tick();
+  // Only batch up to a known event boundary. During transport,
+  // follow/retrigger, scene and score events retain single-frame timing.
+  render_span_=1;
+  if(!playing_ && !counting_ && !gesture_playing_ && !kit_repeat_tracks_ && !kit_early_tracks_){
+   render_span_=frames-i<24?unsigned(frames-i):24;
+   if(timed_midi_.peek(incoming) && incoming.packet.sample<sample_count_+render_span_)
+    render_span_=incoming.packet.sample>sample_count_?unsigned(incoming.packet.sample-sample_count_):1;
+  }
   if(counting_ && count_phase_>=clock_period){count_phase_-=clock_period;if(count_beat_>=4)command({CommandType::Start,0,0,0});else{++count_beat_;start_click(false);event(EngineEventType::CountInState,0,count_beat_);}}
   if(playing_) {
    if(restart_pending_ && !first_ && bar_phase_+uint64_t(tempo_eff_)*4>=bar_period)command({CommandType::Start,0,0,0});
@@ -241,7 +249,7 @@ void Engine::render_ports(float* output,float* cue,const float* input,size_t fra
    const bool chain_live=l!=0 || rr!=0 ||
        __builtin_fabsf(r.filter_l)>0.000001f || __builtin_fabsf(r.filter_r)>0.000001f ||
        (r.external_carrier && (fx_input.l!=0 || fx_input.r!=0)) ||
-       (!r.inserts_settled && (!r.insert[0].idle() || !r.insert[1].idle())) ||
+       (r.insert_mask && (!r.insert[0].idle() || !r.insert[1].idle())) ||
        r.compressor_target[5]>0.000001f || r.compressor_current[5]>0.000001f;
    const bool frozen_chain=state.frozen_asset<kSampleAssets;
    // The voice and controls have already advanced. Silent instruments can
@@ -285,7 +293,7 @@ void Engine::render_ports(float* output,float* cue,const float* input,size_t fra
    }
    else{for(unsigned p=0;p<7;++p)if(p==6)comp[p]=r.compressor_target[p];else comp[p]+=(r.compressor_target[p]-comp[p])*0.005f;unsigned key_track=unsigned(comp[6]+0.5f);if(key_track>16)key_track=16;float detector=key_track?follower_[key_track-1]:-1;{DspTimingScope timer(dsp_profile_,DspProfile::system_base+DspProfile::TrackCompressor);track_compressors_[t].process(l,rr,detector,comp[0],comp[1],comp[2],comp[3],comp[4],comp[5]);}r.compressor_active=true;}
    node(3);
-   if(!r.inserts_settled)process_track_inserts(t,l,rr,fx_input.l,fx_input.r,i==0);
+   if(r.insert_mask)process_track_inserts(t,l,rr,fx_input.l,fx_input.r,i==0);
    }
    if(frozen_chain){r.filter_l=l;r.filter_r=rr;for(unsigned slot=0;slot<2;++slot){unsigned base=slot*4;r.insert_current[base]=0;for(unsigned p=1;p<4;++p)r.insert_current[base+p]=r.insert_target[base+p];}}if(t!=speaker_track_){l*=speech_duck_;rr*=speech_duck_;}node(4);const float insert_l=l,insert_r=rr;if((!chain_live || frozen_chain) && r.compressor_active){track_compressors_[t].reset();r.compressor_active=false;}
    // Keep freeze and POST INSERT taps before the trim: a frozen track retains

@@ -14,6 +14,7 @@ extern "C" void yadokari_chimera_repredict(const ChimeraDsp*,const float*,const 
 extern "C" void yadokari_chimera_controls(ChimeraDsp*,float hz,float gate,const float* values,const float* detail,bool score,const float* forecast);
 extern "C" unsigned yadokari_chimera_hit(ChimeraDsp*,unsigned note,float velocity);
 extern "C" unsigned yadokari_chimera_speak(ChimeraDsp*,const ChimeraPhrase*,float elapsed,bool timed);
+extern "C" void yadokari_chimera_block(ChimeraDsp*,float*,unsigned);
 extern "C" float yadokari_chimera_sample(ChimeraDsp*,float score_time);
 extern "C" void yadokari_chimera_reset(ChimeraDsp*);
 extern "C" void yadokari_chimera_geometry(const ChimeraDsp*,ChimeraGeometry*);
@@ -37,6 +38,8 @@ class ChimeraVoice {
  unsigned phase_=0,control_=0,tail_=0,model_fade_=0;
  unsigned fading_to_=0;
  float previous_=0,current_=0;
+ float block_[16]{};
+ unsigned cursor_=0,end_=0;
  float predicted_targets_[4]{};
  bool forecast_active_=false;
  // Match the audio smoother, including its float rounding at each step.
@@ -107,10 +110,12 @@ public:
  float sing_time()const{return singing_?sing_time_:-1;}
 #endif
  void trigger(unsigned note=60,bool keep_score=false){
+  cursor_=end_=0;
   active_=true;note_=note;control_=0;tail_=0;releasing_=false;attack_=!keep_score;
  }
  void stop(){
   if(active_ && dsp_)yadokari_chimera_reset(dsp_);
+  cursor_=end_=0;
   active_=rendered_=false;phase_=0;control_=0;previous_=current_=0;
   score_frames_=model_fade_=0;attack_=singing_=false;current_phrase_=nullptr;
   held_count_=0;fading_to_=body_;
@@ -120,6 +125,7 @@ public:
   if(selected==body_){model_fade_=0;fading_to_=body_;return;}
   if(rendered_ && fading_to_!=selected){fading_to_=selected;model_fade_=48;return;}
   if(model_fade_)return;
+  cursor_=end_=0;
   const auto& image=initial_[selected];
   if(!ready() || !image.bytes)return;
   __builtin_memcpy(arena_,image.bytes,image.used);
@@ -134,7 +140,7 @@ public:
  }
  bool control_due()const{return control_==0;}
  float next(float hz,float velocity,bool gate,const float* values,const ChimeraState* detail=nullptr,const ChimeraPhrase* phrase=nullptr,
-            float initial_sing_time=0,float sing_increment=0,float aligned_sing_time=-1,const float* targets=nullptr){
+            float initial_sing_time=0,float sing_increment=0,float aligned_sing_time=-1,const float* targets=nullptr,unsigned span=1){
   if(detail)detail_=*detail;
   if(!active_ || !dsp_)return 0;
   auto* dsp=dsp_;
@@ -154,7 +160,7 @@ public:
    }
   }
   if(singing_ && aligned_sing_time>=0)sing_time_=aligned_sing_time;
-  if(!gate && !score_frames_ && !releasing_){releasing_=true;tail_=release_frames;control_=0;}
+  if(!gate && !score_frames_ && !releasing_){releasing_=true;tail_=release_frames;control_=0;cursor_=end_=0;}
   if(!control_){
    // Human geometry advances every two control ticks. Halfway through
    // the interval, predict exactly the macro values at the next tick.
@@ -180,7 +186,18 @@ public:
   // Advance the 32 kHz model by two samples for every three 48 kHz frames.
   phase_+=2;
   if(phase_>=3){
-   phase_-=3;previous_=current_;current_=yadokari_chimera_sample(dsp,singing_?sing_time_:-1);
+   phase_-=3;previous_=current_;
+   if(cursor_==end_ && span>1 && !score_frames_ && !singing_ && !releasing_ && !model_fade_){
+    // Phase is the remainder after this tick. Stop before the next
+    // control update or event, and never cross the render callback.
+    unsigned remaining=span-1;
+    if(remaining>control_)remaining=control_;
+    if(remaining>22)remaining=22;
+    end_=1+(phase_+remaining*2)/3;
+    cursor_=0;
+    yadokari_chimera_block(dsp,block_,end_);
+   }
+   current_=cursor_<end_?block_[cursor_++]:yadokari_chimera_sample(dsp,singing_?sing_time_:-1);
    if(!__builtin_isfinite(current_)){stop();return 0;}
   }
   float result=previous_+(current_-previous_)*(float(phase_)/3);

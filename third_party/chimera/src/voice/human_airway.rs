@@ -203,11 +203,12 @@ impl HumanAirway {
         let mut f = self.frame.take().unwrap_or_else(|| core::mem::take(&mut self.scratch_frame));
         let key = (*a, self.tract.body, self.tract.area_law);
         if self.last_geometry.as_ref() != Some(&key) {
-            if !self.helper.is_some_and(|w| w.collect(a, &mut self.tract, &mut f)) {
+            if !self.helper.is_some_and(|w| w.collect(a, &mut self.tract, &mut f,
+                                                      &mut self.raw_sections, &mut self.raw_lengths)) {
                 self.tract.compute(a, &mut f);
+                let [ph, oral, ph_min, or_min] = &mut self.raw_sections;
+                self.raw_lengths = self.tract.resample(a, &f, ph, oral, Some(ph_min), Some(or_min));
             }
-            let [ph, oral, ph_min, or_min] = &mut self.raw_sections;
-            self.raw_lengths = self.tract.resample(a, &f, ph, oral, Some(ph_min), Some(or_min));
             self.last_geometry = Some(key);
         }
         let (ph_len, or_len) = self.raw_lengths;

@@ -28,6 +28,17 @@ int main(){using namespace groove;NativeBudget b;float values[15]{};
   return count;
  };
  assert(capacity(Instrument::Texture,0,0)==12);
+ const auto stereo=engine_native_cost(Instrument::Texture,values);
+ auto stable=[&](unsigned us=300){for(unsigned i=0;i<256;++i)b.observe(us,118);};
+ stable(318);assert(!b.admit(12,stereo));
+ stable();b.observe(490,118);assert(!b.admit(12,stereo));
+ stable();b.observe(280,48);assert(!b.admit(12,stereo));
+ stable();assert(!b.admit(12,{29,75,ElasticBank::Strings}));
+ assert(b.admit(12,stereo) && !b.admit(13,stereo));
+ for(unsigned t=13;t<16;++t){stable();assert(b.admit(t,stereo));}
+ hardware::publish_pi4_chimera_models(0);
+ b.release(15);stable();assert(!b.admit(15,stereo) && b.admit(0,stereo));
+ hardware::publish_pi4_chimera_models(127);
  assert(capacity(Instrument::Texture,0,1)==16);
  assert(capacity(Instrument::Resonator,1,0)==12);
  assert(capacity(Instrument::Resonator,2,0)==15);

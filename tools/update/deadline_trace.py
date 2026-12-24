@@ -72,8 +72,11 @@ def decode_chimera(raw, *, blend=False):
     if blend:
         slots = [tuple(map(int, row)) for row in re.findall(
             r"DSP BLEND case (\d+) inserts (\d+)", raw)]
-        if slots != [(i, 2) for i in range(14)]:
-            result["errors"].append("expected two active TALK inserts in each window")
+        # A previous diagnostic used just the two track slots. Reject
+        # mixed passes and expose the density for comparisons.
+        result["talk_slots"] = slots[0][1] if slots else 0
+        if result["talk_slots"] not in (2, 4) or slots != [(i, result["talk_slots"]) for i in range(14)]:
+            result["errors"].append("expected a consistent two- or four-slot TALK sweep")
     sweep = [tuple(map(int, row)) for row in re.findall(
         r"DSP CHIMERA case (\d+) model (\d+) edits (\d+)", raw)]
     if [(i, model, edits > 0) for i, model, edits in sweep] != [

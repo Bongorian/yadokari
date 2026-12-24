@@ -301,6 +301,19 @@ pub extern "C" fn yadokari_chimera_hit(model: &mut Dsp, note: u32, velocity: f32
     ((end + 0.05) * 48000.0) as u32
 }
 
+/// Render only within a stable control interval. Speech and singing
+/// retain their per-sample score clock in yadokari_chimera_sample.
+#[unsafe(no_mangle)]
+pub extern "C" fn yadokari_chimera_block(model: &mut Dsp, output: &mut [f32; 16], count: u32) {
+    let dst = &mut output[..(count as usize).min(16)];
+    match model {
+        Dsp::Human(voice) => voice.render(dst),
+        Dsp::Creature(voice) => {
+            for sample in dst { *sample = voice.sample(); }
+        }
+    }
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn yadokari_chimera_sample(model: &mut Dsp, score_time: f32) -> f32 {
     let voice = match model {

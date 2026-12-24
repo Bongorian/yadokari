@@ -381,7 +381,8 @@ impl HumanVoice {
             next.step(dt, Some(&blend), 0.05);
         }
         if next.x != self.artic.x {
-            worker.submit(self.airway.body, self.airway.tract.area_law, next.x);
+            worker.submit(self.airway.body, self.airway.tract.area_law, next.x,
+                          [self.airway.n_ph, self.airway.n_or]);
         }
     }
 

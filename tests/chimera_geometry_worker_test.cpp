@@ -71,7 +71,7 @@ int main(){
    for(unsigned i=0;i<24;++i){
     ChimeraVoice::smooth(knobs,targets);
     float a=reference.next(189.f,.8f,true,knobs,&patch);
-    float b=assisted.next(189.f,.8f,true,knobs,&patch,nullptr,0,0,-1,targets);
+    float b=assisted.next(189.f,.8f,true,knobs,&patch,nullptr,0,0,-1,targets,24-i);
     assert(std::isfinite(a) && std::memcmp(&a,&b,sizeof a)==0);
     energy+=double(a)*a;
    }

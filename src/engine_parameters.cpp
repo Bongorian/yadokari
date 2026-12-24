@@ -370,18 +370,26 @@ void Engine::refresh_parameters(unsigned t,const StepState* step) {
   if(v.kit_pad<16 && v.instrument==unsigned(Instrument::Sampler) && v.sampler.active()){float speed=!v.sound_locked && v.sampler_source_epoch==sampler_source_epoch_[t]?track(t).kit.pads[v.kit_pad].edit.speed:v.kit_speed_value,tuning=project_->tuning[v.note%12];if(v.pitch_bend!=v.kit_speed_bend || tuning!=v.kit_speed_tuning || speed!=v.kit_speed_value){float pitch=powf(2,(float(v.note)+tuning/100+v.pitch_bend-v.sample_root)/12);v.sampler.speed(float(v.sample.rate)/rate_*pitch*speed);v.kit_speed_bend=v.pitch_bend;v.kit_speed_tuning=tuning;v.kit_speed_value=speed;}}else if(v.kit_pad>=16 && v.instrument==unsigned(Instrument::Sampler) && v.sampler.active()){float speed=sampler_speed(t,v,mod);float pitch=powf(2,(float(v.note)+project_->tuning[v.note%12]/100+v.pitch_bend-v.sample_root)/12);v.sampler.speed(float(v.sample.rate)/rate_*pitch*speed);}}
  r.compressor_pending=true;
  for(unsigned i=0;i<7;++i)r.compressor_target[i]=strip.values[StripParameters::index(87)+i];
- for(unsigned i=0;i<8;++i)r.insert_target[i]=strip.values[StripParameters::index(94)+i];
+ // Compile the two-slot chain when a lock or a control changes. A dry
+ // replacement still runs until the outgoing wet path reaches idle.
+ r.insert_mask=0;
  // External TALK and vocoder carriers can produce audio without a note.
  // Resolve both slots at control rate, including locks and live bypass.
  r.external_carrier=false;
  for(unsigned slot=0;slot<2;++slot){
-  const auto* fx=r.insert_target+4*slot;
-  const unsigned type=unsigned(fx[0]);
-  if(!(state.insert_disabled&(1u<<slot)) && fx[3]>0 &&
+  auto* fx=r.insert_target+4*slot;
+  const auto* controls=strip.values+StripParameters::index(94)+4*slot;
+  if(__builtin_memcmp(fx,controls,4*sizeof(float))){
+   __builtin_memcpy(fx,controls,4*sizeof(float));
+   r.insert_smoothing[slot].wake();
+  }
+  const unsigned type=state.insert_disabled&(1u<<slot)?0:unsigned(fx[0]);
+  r.insert_type[slot]=uint8_t(type);
+  if(type || !r.insert[slot].idle())r.insert_mask|=uint8_t(1u<<slot);
+  else __builtin_memcpy(r.insert_current+4*slot,fx,4*sizeof(float));
+  if(fx[3]>0 &&
      (talk_external(type) || (type==kVocoderFx && fx_choice_index(fx[2],4))))r.external_carrier=true;
  }
- for(auto& ramp:r.insert_smoothing)ramp.wake();
- r.inserts_settled=false;
  if(state.instrument==Instrument::DaisySynth){const auto& descriptor=*engine_descriptor(unsigned(Instrument::DaisySynth));float values[4],adsr[4];for(unsigned i=0;i<4;++i)values[i]=resolve_target_value(*project_,state,t,engine_target(Instrument::DaisySynth,i),engine_parameter_value(state,i),r.active_locks,unsigned(r.automation_cell),control_all_,control_all_id_,control_all_delta_,r.automation_live,&gesture_overlay_,r.pattern,nullptr,&mod).value;descriptor.bind(descriptor.parameters,values,4,{nullptr,nullptr,nullptr,adsr});if(!voices_[t].sound_locked)voices_[t].oscillator.daisy_adsr(adsr[0],adsr[1],adsr[2],adsr[3]);for(auto& p:poly_voices_)if(p.owner==t && !p.voice.sound_locked)p.voice.oscillator.daisy_adsr(adsr[0],adsr[1],adsr[2],adsr[3]);}
  chimera_load_dirty_=true;
 }

@@ -242,10 +242,11 @@ Run `python3 tools/update/deadline_trace.py --chimera capture.log` on the
 decoded log to check model selection, active tracts, edits and deadline
 records. Compare late blocks with missing audio frames separately.
 
-`DSPBLEND` repeats the same sweep with two TALK inserts in series.
+`DSPBLEND` repeats the sweep with four TALK inserts in series. Both
+track slots feed a group with both insert slots active.
 Use `python3 tools/update/deadline_trace.py --blend capture.log` to check
-that the engine reported two occupied slots and one sounding tract in
-every window.
+the reported slot count and one sounding tract in every window.
+The decoder identifies the density in `talk_slots`.
 
 The USB diagnostic `DSPTALK` runs the same timing windows for each of the
 seven TALK profiles with 16 VA tracks. It uses one insert per track, then
@@ -339,8 +340,10 @@ The texture boundary FIR uses the original 193 coefficients and tap order,
 mirrored history and AArch64 NEON FMAs. The converter groups input history
 by phase so each coefficient feeds eight stereo outputs in the same tap order.
 A scalar loop handles the remainder of a partial tile. The fixed 48/32-frame interface and latency apply throughout.
-On a two-helper configuration, voice and FIR jobs prefer the shorter
-pending queue. Ties use slot parity. Voice bundles can end on a complete
+On a two-helper configuration, voice jobs prefer the worker with fewer
+remaining quanta. Ties use slot parity. Single-pass FIR windows share a
+deadline queue. Either worker can claim a window by removing its bit
+atomically before reading the job. Voice bundles can end on a complete
 24-frame checkpoint before a gate end, retrigger, grid or clip change. One worker owns
 each publication until retirement. Downsampling publishes 16 encoded stereo
 PCM frames together. If the deadline arrives first, the audio owner repeats
@@ -617,6 +620,12 @@ arena retained for the instrument editor on boards without playback capacity.
 The anatomical solver reuses the shared endpoint between consecutive contour
 segments while preserving vertex crossings and their order.
 
+A held CHIMERA note outside transport can render up to 16 internal samples
+per call. Control ticks, pending MIDI timestamps and the end of the audio
+callback bound each batch. Score playback, count-in, release and sequencer
+events retain single-frame timing. A strip parameter update computes the
+active insert mask. A fading slot stays scheduled until its wet path is idle.
+
 The CHIMERA geometry worker owns its own three human-body models and point
 buffers. Core 3 advances a copy of the macro smoothers to the next control
 tick and uses those values to predict the articulator posture. It offers the
@@ -625,8 +634,9 @@ to an articulation target can replace that prediction when at least 12
 frames remain. The replacement starts from the actual smoother values. The geometry solver skips
 groups of outline edges whose bounds exclude the requested intersection
 or nearest point. At the control
-tick the audio owner compares the full posture, body and area law. A match
-supplies the contour, grid and contact normals. A miss runs the original
+tick the audio owner compares posture, body, area law and section counts.
+A match supplies the contour, grid, contact normals and the resampled
+pharyngeal and oral cross sections. A miss runs the original
 geometry solver immediately. Core 3 always advances the acoustic network,
 contacts, envelopes and score on the original timeline. At each acoustic control
 boundary it identifies sections with changing areas or lengths. Stationary

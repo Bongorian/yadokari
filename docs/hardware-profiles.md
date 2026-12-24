@@ -19,10 +19,15 @@ unit prices stay common on all boards.
   power limit restores the baseline for new admissions. Held voices can
   still reduce their cost. The burst limit stays at 1200 to protect the
   192-frame render-ahead buffer. The audio block deadline remains 500 µs.
-  On this qualified profile, a project using only RESONATOR sympathetic
-  strings can admit 12 tracks. TEXTURE granular mode can admit 12 stereo
-  or 16 mono tracks at full rate. These are admission limits. Routing,
-  effects and recording also consume time within each block.
+  On this qualified profile, the initial limit for RESONATOR sympathetic
+  strings and full-rate stereo TEXTURE granular is 12 tracks each. A bank
+  using just one of these configurations can admit one more track after
+  each 256-block observation with a mean of at most 317 µs, no block at or
+  above 475 µs and at least 54 queued frames throughout. A new admission
+  consumes that measurement. Mixed banks keep the standard limit. A spike
+  cancels unused capacity without cutting held notes. The burst ceiling
+  allows at most 15 sympathetic or 16 stereo granular tracks. Full-rate
+  mono granular retains its 16-track limit.
 - Layer admission cost gates (layer_track / layer_total) and the shared
   slot/budget gates inside layer admission.
 

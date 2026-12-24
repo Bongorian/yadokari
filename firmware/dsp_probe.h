@@ -180,10 +180,14 @@ public:
    engine.chimera_geometry_stats(geometry_queued_,geometry_adopted_);
    groove::make_dsp_probe_project(*candidate_,condition);
    if(blend_){
-    auto& fx=candidate_->tracks[0].insert_fx;
-    for(unsigned i=0;i<2;++i){
-     fx[4*i]=float(groove::talk_type((case_+i)%groove::kTalkModels,false));
-     fx[4*i+1]=.7f;fx[4*i+2]=.4f;fx[4*i+3]=.6f;
+    auto& group=candidate_->routing.groups[0];
+    group.members=1;group.output=1;group.gain=1;
+    candidate_->tracks[0].output_bus=1;
+    for(unsigned i=0;i<4;++i){
+     auto* fx=i<2?&candidate_->tracks[0].insert_fx[0]:&group.insert_fx[0];
+     const unsigned base=4*(i%2);
+     fx[base]=float(groove::talk_type((case_+i)%groove::kTalkModels,false));
+     fx[base+1]=.7f;fx[base+2]=.4f;fx[base+3]=.6f;
     }
    }
    groove::copy_text(candidate_->assets[0].path,96,"GROOVE/DSP-RESIDENT.WAV");candidate_->assets[0].metadata.frames=512;candidate_->assets[0].metadata.rate=48000;candidate_->assets[0].metadata.channels=1;candidate_->assets[0].metadata.bits=16;

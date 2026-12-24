@@ -403,7 +403,35 @@ static void mixed_lengths(){
  assert(!slot->process_one(0) && !slot->queued_quanta(0));
  assert(slot->process_one(1) && slot->process_one(1) && !slot->queued_quanta(1));
 }
+static void shared_fir(){
+ auto slot=std::make_unique<RenderBundleSlot>(true);
+ slot->worker_ready(0);slot->worker_ready(1);
+ slot->set_render([](RenderBundleJob& j){
+  assert(j.fir.direction==TextureFirWork::Direction::Upsample);
+  assert(!j.progress);j.progress=1;return false;
+ });
+ for(unsigned round=0;round<12;++round){
+  for(unsigned i=0;i<RenderBundleSlot::capacity;++i){
+   auto* job=slot->claim();assert(job);
+   job->start_sample=500-i;
+   job->fir.direction=TextureFirWork::Direction::Upsample;
+   slot->publish(*job);
+  }
+  slot->retire(slot->at(0));
+  assert(slot->process_one(round%2));
+  assert(slot->at(RenderBundleSlot::capacity-1).state==RenderBundleSlot::Complete);
+  std::thread other([&]{while(slot->process_one(1)){}});
+  while(slot->process_one(0)){}
+  other.join();
+  assert(slot->at(0).state==RenderBundleSlot::Empty);
+  for(unsigned i=1;i<RenderBundleSlot::capacity;++i){
+   assert(slot->at(i).state==RenderBundleSlot::Complete && slot->at(i).progress==1);
+   slot->retire(slot->at(i));
+  }
+ }
+}
 int main(){
+ shared_fir();
  mixed_lengths();
  uneven_queues();
  saturated_pool();

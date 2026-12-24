@@ -74,6 +74,10 @@ chimera += "".join(
 assert decode_chimera(chimera)["complete"]
 blend = chimera + "".join(f"DSP BLEND case {i} inserts 2\n" for i in range(14))
 assert decode_chimera(blend, blend=True)["complete"]
+dense = blend.replace("inserts 2", "inserts 4")
+assert decode_chimera(dense, blend=True)["complete"]
+assert decode_chimera(dense, blend=True)["talk_slots"] == 4
+assert not decode_chimera(dense.replace("inserts 4", "inserts 2", 1), blend=True)["complete"]
 assert not decode_chimera(blend.replace("inserts 2", "inserts 1"), blend=True)["complete"]
 for bad in (chimera.replace("edits 300", "edits 0"), chimera.replace("peak 1", "peak 0"),
             chimera.replace("model 3", "model 1"), chimera.replace(one, ""), peak + finish):

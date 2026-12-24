@@ -109,6 +109,14 @@ public:
   ++counts_.submitted;
   __atomic_store_n(&job.state,unsigned(Queued),__ATOMIC_RELEASE);
   const unsigned i=index(job);
+  // FIR jobs finish in one dispatch. Both workers can claim these,
+  // even when a display transfer or a long voice pins the other lane.
+  if(workers_==2 && job.fir.direction!=TextureFirWork::Direction::None){
+   __atomic_store_n(&fir_deadline_[i],job.start_sample,__ATOMIC_RELAXED);
+   __atomic_fetch_or(&fir_ready_,uint64_t(1)<<i,__ATOMIC_RELEASE);
+   wake();
+   return;
+  }
   unsigned lane=i % workers_;
   // FIR windows take one dispatch. Voice jobs yield every 24 frames.
   // No producer reads worker-owned state when balancing queues.
@@ -136,7 +144,8 @@ public:
   if(!render_ || lane>=workers_)return false;
   auto& worker=lanes_[lane];
   uint64_t pending=__atomic_load_n(&worker.pending,__ATOMIC_ACQUIRE);
-  if(!pending)return false;
+  const uint64_t shared=workers_==2?__atomic_load_n(&fir_ready_,__ATOMIC_ACQUIRE):0;
+  if(!(pending|shared))return false;
   unsigned chosen=capacity;
   uint64_t earliest=UINT64_MAX;
   for(;pending;pending&=pending-1){
@@ -153,6 +162,31 @@ public:
    // the publisher cannot reclaim its inputs until this consumer stores Empty.
    const uint64_t due=job.start_sample+job.next_sub*RenderBundleJob::kSubFrames;
    if(chosen==capacity || due<earliest){earliest=due;chosen=i;}
+  }
+  // The pending mask alone is not ownership. Inspect only the atomic
+  // priority mirror until a successful claim. A stale read on reuse can
+  // affect priority but cannot expose a previous job's payload.
+  unsigned fir=capacity;
+  for(uint64_t mask=shared;mask;mask&=mask-1){
+   const unsigned i=unsigned(__builtin_ctzll(mask));
+   const uint64_t due=__atomic_load_n(&fir_deadline_[i],__ATOMIC_RELAXED);
+   if(due<earliest || (due==earliest && fir==capacity)){earliest=due;fir=i;}
+  }
+  if(fir!=capacity){
+   const uint64_t bit=uint64_t(1)<<fir;
+   if(!(__atomic_fetch_and(&fir_ready_,~bit,__ATOMIC_ACQ_REL)&bit))return true;
+   auto& task=jobs_[fir];
+   unsigned state=Queued;
+   if(__atomic_compare_exchange_n(&task.state,&state,unsigned(Running),false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE)){
+    render_(task); // FIR kernels always complete in one pass.
+    __atomic_store_n(&worker.blocks,__atomic_load_n(&worker.blocks,__ATOMIC_RELAXED)+1u,__ATOMIC_RELAXED);
+    state=Running;
+    if(__atomic_compare_exchange_n(&task.state,&state,unsigned(Complete),false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))return true;
+   }
+   // A queued or running job was retired. No consumer can access
+   // its payload after this release, including across slot reuse.
+   __atomic_store_n(&task.state,unsigned(Empty),__ATOMIC_RELEASE);
+   return true;
   }
   if(chosen==capacity)return false;
   auto& job=jobs_[chosen];
@@ -196,6 +230,8 @@ private:
  struct alignas(64) Lane {uint64_t fpcr=0,pending=0;unsigned ready=0,blocks=0,work=0;};
  static_assert(capacity<=64 && __atomic_always_lock_free(sizeof(uint64_t),nullptr));
  Lane lanes_[2]{};
+ alignas(64) uint64_t fir_ready_=0;
+ uint64_t fir_deadline_[capacity]{};
  const unsigned workers_;
  bool fpcr_checked_=false,disabled_=false;
  static uint64_t fpcr(){
