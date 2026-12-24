@@ -63,11 +63,15 @@ class AudioRenderSlot {
   if(hold_windows_){--hold_windows_;return;}
   unsigned next=lead_;
   const bool reference=__atomic_load_n(&reference_,__ATOMIC_RELAXED);
-  if(average>=360)next=target;
+  // Rebuild the reserve between synchronized insert attacks, before
+  // the first late block. Keep a separate release threshold so a
+  // fluctuating chain cannot toggle the lead on every cost window.
+  const bool dense_playback=dense_ && playing;
+  if(average>=(dense_playback?325u:360u))next=target;
   else if(average>=270 && lead_<=live_target)next=normal_target;
   else if((average>=205 || reference) && lead_==light_target)next=live_target;
   if(next>lead_){quiet_=0;set_target(next);return;}
-  if(lead_==target && average<325)next=normal_target;
+  if(lead_==target && average<(dense_playback?315u:325u))next=normal_target;
   else if(lead_==normal_target && !staging && average<235)next=live_target;
   else if(lead_==live_target && average<175 && !reference)next=light_target;
   if(next==lead_)quiet_=0;

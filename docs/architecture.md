@@ -428,8 +428,10 @@ quanta. It starts at 192 queued frames. Every 64 quanta it reviews render
 cost and selects a target of 84, 96, 144 or 192 frames (1.75, 2, 3 or
 4 ms at 48 kHz). If a project loads with at least 16 enabled track
 insert slots on unfrozen tracks, the stopped transport retains at least
-144 frames for the first chord. During playback on these projects, a
-block over 500 µs restores 192 frames. The worker waits twelve cost
+144 frames for the first chord. During playback on these projects,
+a 64-quantum mean of at least 325 µs restores 192 frames. A reduction
+requires four quiet windows below 315 µs. A single block over 500 µs
+also restores 192 frames. After such a block the worker waits twelve cost
 windows before counting quiet windows again. This leaves at least
 512 ms between the overrun and the next reduction at 48 kHz. Stopping
 or replacing the project clears the hold.

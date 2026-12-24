@@ -64,7 +64,14 @@ static void test_adaptive_lead(){
  slot.project_inserts(15);packets(300,100);assert(slot.target_frames()==Slot::light_target);
  slot.project_inserts(16);packets(1,100);assert(slot.target_frames()==Slot::normal_target);
  packets(300,100);assert(slot.target_frames()==Slot::normal_target);
- src.playing=true;packets(150,385);assert(slot.target_frames()==Slot::target);
+ // Dense playback restores its reserve without a missed deadline.
+ packets(150,346);assert(slot.target_frames()==Slot::normal_target);
+ src.playing=true;slot.project_inserts(15);
+ packets(150,346);assert(slot.target_frames()==Slot::normal_target);
+ packets(150,385);assert(slot.target_frames()==Slot::target);
+ packets(350,320);assert(slot.target_frames()==Slot::normal_target);
+ slot.project_inserts(16);packets(150,325);assert(slot.target_frames()==Slot::target);
+ packets(350,320);assert(slot.target_frames()==Slot::target);
  packets(300,310);assert(slot.target_frames()==Slot::normal_target);
  packets(1,501);assert(slot.target_frames()==Slot::target);
  packets(860,310);assert(slot.target_frames()==Slot::target);
