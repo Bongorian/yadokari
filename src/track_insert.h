@@ -289,7 +289,7 @@ private:
    pitch_.process(out_l, out_r, int(fx_choice_index(a, 25)) - 12);
  }
  template<bool full>
- float mod_read(unsigned channel,float distance)const{
+ __attribute__((always_inline)) inline float mod_read(unsigned channel,float distance)const{
   if(mod_needs_clip_){
    if(distance<1)distance=1;
    if(distance>kModFrames-2)distance=kModFrames-2;

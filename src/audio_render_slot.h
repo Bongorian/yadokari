@@ -25,6 +25,11 @@ class AudioRenderSlot {
  // Only the lead changes. Rendering always uses full 24-frame quanta.
  static constexpr unsigned capacity=512, target=192, block=24, snapshot_target=384;
  static constexpr unsigned light_target=84, live_target=96, normal_target=144;
+ // A 144-frame target starts work near 120 frames. At 48 kHz a
+ // 600 us attack would leave 1.9 ms. Keep one more quantum in reserve
+ // when a busy insert chain leaves the high-load tier.
+ static constexpr unsigned dense_target=normal_target+block;
+ static_assert(dense_target<target && (dense_target-block)*1000/48>=2000+750);
  static_assert(light_target%6==0 && light_target>=3*block+6,"USB packet alignment and reserve");
  static_assert(live_target%block==0 && normal_target%block==0 && target%block==0,"whole quanta only");
  static_assert(snapshot_target+block<=capacity,"render-ahead must fit the fixed ring");
@@ -68,10 +73,13 @@ class AudioRenderSlot {
   // fluctuating chain cannot toggle the lead on every cost window.
   const bool dense_playback=dense_ && playing;
   if(average>=(dense_playback?325u:360u))next=target;
+  else if(dense_playback && average>=270 && lead_<dense_target)next=dense_target;
   else if(average>=270 && lead_<=live_target)next=normal_target;
   else if((average>=205 || reference) && lead_==light_target)next=live_target;
   if(next>lead_){quiet_=0;set_target(next);return;}
-  if(lead_==target && average<(dense_playback?315u:325u))next=normal_target;
+  if(lead_==target && average<(dense_playback?315u:325u))
+   next=dense_playback && average>=250?dense_target:normal_target;
+  else if(lead_==dense_target && (!dense_playback || average<250))next=normal_target;
   else if(lead_==normal_target && !staging && average<235)next=live_target;
   else if(lead_==live_target && average<175 && !reference)next=light_target;
   if(next==lead_)quiet_=0;

@@ -60,8 +60,14 @@ public:
  static float next(float value,float target){return value+(target-value)*.005f;}
  static bool changed(float previous,float value){return __builtin_memcmp(&previous,&value,sizeof(value))!=0;}
  void wake(){moving_=true;}
- template<unsigned N> void advance(float* current,const float* target,bool checkpoint,float alpha=.005f){
-  if(!moving_)return;
+ // Most pad and insert parameters remain fixed after note-on. Keep
+ // the single flag test at the call site even in size-tuned builds.
+ template<unsigned N> __attribute__((always_inline)) inline void advance(
+     float* current,const float* target,bool checkpoint,float alpha=.005f){
+  if(moving_)advance_moving<N>(current,target,checkpoint,alpha);
+ }
+private:
+ template<unsigned N> void advance_moving(float* current,const float* target,bool checkpoint,float alpha){
   if(!checkpoint){step<N>(current,target,alpha);return;}
   float previous[N];
   __builtin_memcpy(previous,current,sizeof(previous));

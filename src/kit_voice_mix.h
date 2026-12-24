@@ -19,8 +19,9 @@ struct KitVoiceMix {
  }
  // The engine wakes the ramps on every target edit. Only control values
  // can settle. Filter history and both sends still run for every sample.
- void render(float& l,float& r,float target_cutoff,float target_level,float target_pan,float target_delay,float target_reverb,float alpha,bool checkpoint,float& delay_l,float& delay_r,float& reverb_l,float& reverb_r){
-  if(moving){
+ // Keep the large control ramp off the settled per-voice path.
+ void advance_mix(float target_cutoff,float target_level,float target_pan,
+                  float target_delay,float target_reverb,float alpha,bool checkpoint){
    bool changed=false;
    auto ramp=[&](float& v,float target){
     const float old=v;
@@ -42,13 +43,17 @@ struct KitVoiceMix {
    coefficient=0.001f+cutoff*cutoff*0.95f;
    left_gain=level*(pan>0?1-pan:1);
    right_gain=level*(pan<0?1+pan:1);
-  }
+ }
+ __attribute__((always_inline)) inline void render(float& l,float& r,float target_cutoff,float target_level,float target_pan,float target_delay,float target_reverb,float alpha,bool checkpoint,float& delay_l,float& delay_r,float& reverb_l,float& reverb_r){
+  if(moving)advance_mix(target_cutoff,target_level,target_pan,target_delay,target_reverb,alpha,checkpoint);
   if(cutoff<0.999f){
    filter_l+=(l-filter_l)*coefficient;filter_r+=(r-filter_r)*coefficient;
    l=filter_l;r=filter_r;
   }else{filter_l=l;filter_r=r;}
-  l*=left_gain;r*=right_gain;
-  delay_l+=l*delay;delay_r+=r*delay;reverb_l+=l*reverb;reverb_r+=r*reverb;
+  const float left=l*left_gain,right=r*right_gain;
+  l=left;r=right;
+  delay_l+=left*delay;delay_r+=right*delay;
+  reverb_l+=left*reverb;reverb_r+=right*reverb;
  }
 };
 }

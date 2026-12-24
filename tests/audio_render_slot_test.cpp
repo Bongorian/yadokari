@@ -72,10 +72,19 @@ static void test_adaptive_lead(){
  packets(350,320);assert(slot.target_frames()==Slot::normal_target);
  slot.project_inserts(16);packets(150,325);assert(slot.target_frames()==Slot::target);
  packets(350,320);assert(slot.target_frames()==Slot::target);
- packets(300,310);assert(slot.target_frames()==Slot::normal_target);
+ packets(300,310);assert(slot.target_frames()==Slot::dense_target);
  packets(1,501);assert(slot.target_frames()==Slot::target);
  packets(860,310);assert(slot.target_frames()==Slot::target);
- packets(200,310);assert(slot.target_frames()==Slot::normal_target);
+ packets(200,310);assert(slot.target_frames()==Slot::dense_target);
+ // A recurring attack after the hold expires must still have headroom.
+ packets(1200,270);assert(slot.target_frames()==Slot::dense_target);
+ packets(1,600);assert(slot.target_frames()==Slot::target);
+ packets(1200,260);assert(slot.target_frames()==Slot::dense_target);
+ packets(350,249);assert(slot.target_frames()==Slot::normal_target);
+ packets(150,270);assert(slot.target_frames()==Slot::dense_target);
+ src.playing=false;
+ packets(350,280);assert(slot.target_frames()==Slot::normal_target);
+ src.playing=true;
  packets(1,558);assert(slot.target_frames()==Slot::target);
  slot.project_inserts(0);packets(850,145);assert(slot.target_frames()==Slot::light_target);
  packets(100,190);assert(slot.target_frames()==Slot::light_target);
