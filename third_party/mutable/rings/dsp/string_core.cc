@@ -201,6 +201,66 @@ void String::ProcessInternal(
     return;
   }
 
+  // Sympathetic strings have no dispersive allpass. For fixed pitch the
+  // 24 feedback reads often lie entirely in already-written history.
+  // Evaluate the Hermite polynomial across time, then retain the scalar
+  // feedback order, moving pickup and phase history for the next block.
+  if constexpr (!enable_dispersion) {
+    if (size == 24 && src_ratio == 1.0f &&
+        delay_modulation.subsample(1.0f) == delay_ &&
+        damping_compensation_modulation.subsample(1.0f) == previous_damping_compensation_) {
+      float tap = delay_;
+#ifndef MIC_W
+      tap *= previous_damping_compensation_;
+#endif
+      tap -= 1.0f;
+      const int whole = static_cast<int>(tap);
+      const float* history = string_.HermiteHistory(whole, size);
+      if (history && in != out && in != aux) {
+        using Four = float __attribute__((vector_size(16)));
+        const auto load = [](const float* p) {
+          Four v;
+          __builtin_memcpy(&v, p, sizeof v);
+          return v;
+        };
+        const float f = tap - whole;
+        alignas(16) float feedback[24];
+        for (unsigned i = 0; i < 24; i += 4) {
+          const float* p = history - i - 3;
+          const Four xm1 = load(p - 1), x0 = load(p), x1 = load(p + 1), x2 = load(p + 2);
+          const Four c = (x1 - xm1) * 0.5f;
+          const Four v = x0 - x1;
+          const Four w = c + v;
+          const Four a = w + v + (x2 - x0) * 0.5f;
+          const Four h = (((a * f) - (w + a)) * f + c) * f + x0;
+          const Four forward = __builtin_shufflevector(h, h, 3, 2, 1, 0) + load(in + i);
+          __builtin_memcpy(feedback + i, &forward, sizeof forward);
+        }
+        float last = out_sample_[0], pickup = aux_sample_[0];
+        for (unsigned i = 0; i < 24; ++i) {
+          const float comb = delay_ * position_modulation.Next();
+          float s = fir_damping_filter_.Process(feedback[i]);
+#ifndef MIC_W
+          s = iir_damping_filter_.Process<FILTER_MODE_LOW_PASS>(s);
+#endif
+          string_.Write(s);
+          const float next = string_.Read(comb);
+          out[i] += Crossfade(last, s, 1.0f);
+          aux[i] += Crossfade(pickup, next, 1.0f);
+          if (i == 23) {
+            out_sample_[1] = last;
+            aux_sample_[1] = pickup;
+          }
+          last = s;
+          pickup = next;
+        }
+        out_sample_[0] = last;
+        aux_sample_[0] = pickup;
+        return;
+      }
+    }
+  }
+
   const float first_dispersion = dispersion_modulation.subsample(1.0f);
   const bool steady_dispersion = first_dispersion == previous_dispersion_;
   const DispersionShape fixed_shape = enable_dispersion && steady_dispersion

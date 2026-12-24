@@ -385,7 +385,7 @@ void Engine::refresh_parameters(unsigned t,const StepState* step) {
   }
   const unsigned type=state.insert_disabled&(1u<<slot)?0:unsigned(fx[0]);
   r.insert_type[slot]=uint8_t(type);
-  if(type || !r.insert[slot].idle())r.insert_mask|=uint8_t(1u<<slot);
+  if(type || !track_inserts_[t][slot].idle())r.insert_mask|=uint8_t(1u<<slot);
   else __builtin_memcpy(r.insert_current+4*slot,fx,4*sizeof(float));
   if(fx[3]>0 &&
      (talk_external(type) || (type==kVocoderFx && fx_choice_index(fx[2],4))))r.external_carrier=true;

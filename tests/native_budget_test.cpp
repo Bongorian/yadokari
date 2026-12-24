@@ -41,6 +41,13 @@ int main(){using namespace groove;NativeBudget b;float values[15]{};
  hardware::publish_pi4_chimera_models(127);
  assert(capacity(Instrument::Texture,0,1)==16);
  assert(capacity(Instrument::Resonator,1,0)==12);
+ const auto strings=engine_native_cost(Instrument::Resonator,values);
+ assert(strings.burst_us*16==NativeBudget::burst_limit);
+ for(unsigned t=12;t<16;++t){
+  assert(!b.admit(t,strings));
+  stable();assert(b.admit(t,strings));
+ }
+ assert(b.count()==16 && !b.admit(0,{29,76,ElasticBank::Strings}));
  assert(capacity(Instrument::Resonator,2,0)==15);
  b.clear();
  assert(b.admit(0,{200,600}) && b.admit(1,{150,600}));

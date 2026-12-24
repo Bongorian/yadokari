@@ -161,15 +161,18 @@ void Engine::prepare_attack(size_t frames) {
     if (!resolve_unlayered_engine(*project_, base, t, engine, step.locks, true, &gesture_overlay_, r.pattern,
                                   false, 0, values, plan.patch))
       return;
-    // Spread the exponential conversion across the preparation sweep.
-    // Only held voices can take the prepared retrigger path.
-    if (engine == Instrument::Texture && plan.chord.root_pitch < 128) {
-      plan.texture_hz = 0;
-      if (native_budget_.held(t)) {
-        const auto note = plan.chord.root_pitch;
-        plan.texture_pitch = float(note) + project_->tuning[note % 12] / 100 + voices_[t].pitch_bend;
-        plan.texture_hz = 440.0f * powf(2.0f, (plan.texture_pitch - 69.0f) / 12.0f);
-      }
+  }
+  // Resolve the last sounding pitch once per preparation slot. The
+  // sympathetic bank queues the other chord members before this note.
+  plan.prepared_hz = 0;
+  if (!kit && plan.chord.root_pitch < 128 &&
+      (engine == Instrument::PlaitsMacro || native_budget_.held(t))) {
+    const auto& chord = plan.chord;
+    const unsigned note = engine == Instrument::Resonator && chord.count
+                              ? chord.pitches[chord.count - 1] : chord.root_pitch;
+    if (note < 128) {
+      plan.prepared_pitch = float(note) + project_->tuning[note % 12] / 100 + voices_[t].pitch_bend;
+      plan.prepared_hz = 440.0f * powf(2.0f, (plan.prepared_pitch - 69.0f) / 12.0f);
     }
   }
   prepared_attacks_ |= bit;

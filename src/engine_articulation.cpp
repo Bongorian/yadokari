@@ -180,8 +180,8 @@ bool Engine::retrigger_prepared(unsigned t, unsigned velocity, const StepState& 
   }
   // Bend and tuning may change between preparation and the actual onset.
   const float sounding = pitch + v.pitch_bend;
-  v.frequency = engine == Instrument::Texture && attack.texture_hz && attack.texture_pitch == sounding
-                    ? attack.texture_hz
+  v.frequency = attack.prepared_hz && attack.prepared_pitch == sounding
+                    ? attack.prepared_hz
                     : 440.0f * powf(2.0f, (sounding - 69.0f) / 12.0f);
   return true;
 }

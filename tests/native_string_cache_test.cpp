@@ -48,7 +48,30 @@ static void check_external_delay_access(bool dispersion) {
  }
 }
 
+// Exercise both seams, the feedback boundary, and reversed vector lanes
+// independently of the string's note and pickup interpolation.
+static void check_history_span() {
+ stmlib::DelayLine<float, 64> line;
+ line.Init();
+ for (unsigned i = 0; i < 64; ++i) line.Write(float(i+1));
+ unsigned windows = 0;
+ for (unsigned i = 0; i < 64; ++i) {
+  assert(!line.HermiteHistory(24,24));
+  assert(!line.HermiteHistory(62,24));
+  for (unsigned tap : {25u, 33u, 61u}) {
+   const auto* history = line.HermiteHistory(tap,24);
+   if (!history) continue;
+   ++windows;
+   auto copy = [&] (int offset) { return line.Read(size_t(int(tap)+offset)); };
+   for (int offset = -24; offset <= 2; ++offset) assert(history[offset] == copy(offset));
+  }
+  line.Write(float(i+65));
+ }
+ assert(windows == 3 * (64-26));
+}
+
 int main(){
+ check_history_span();
  for(bool dispersion:{false,true}){
   check_external_delay_access(dispersion);
   auto cached=std::make_unique<rings::String>();auto reference=std::make_unique<rings::ReferenceString>();std::memset(cached.get(),0,sizeof *cached);std::memset(reference.get(),0,sizeof *reference);cached->Init(dispersion);reference->Init(dispersion);

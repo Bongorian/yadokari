@@ -121,7 +121,15 @@ private:
    counter_=64;
   }
   --counter_;
-  float in_l=left,in_r=right;float safe_l=isfinite(left)?finite_insert_clip(left,4):0,safe_r=isfinite(right)?finite_insert_clip(right,4):0;float out_l=safe_l,out_r=safe_r;
+  const float in_l=left,in_r=right;
+  float safe_l=left,safe_r=right;
+  // Most samples are already inside both guard rails. An unordered
+  // comparison must still enter the per-channel repair path.
+  if(__builtin_expect(!(__builtin_fabsf(left)<=4 && __builtin_fabsf(right)<=4),0)){
+   safe_l=isfinite(left)?finite_insert_clip(left,4):0;
+   safe_r=isfinite(right)?finite_insert_clip(right,4):0;
+  }
+  float out_l=safe_l,out_r=safe_r;
   const unsigned mode=Fixed?Fixed:mode_;
   if(mode<=4){
    filter_.process(out_l,out_r,mode);
@@ -130,9 +138,11 @@ private:
   else if constexpr(Fixed==16)modulate(safe_l,safe_r,out_l,out_r);
   else if(mode>=16 && mode<=18)process_modulation(safe_l,safe_r,out_l,out_r);
   else process_extended(out_l,out_r,a,b,input_l,input_r);
-  if(!isfinite(out_l) || !isfinite(out_r)){filter_.init(float(rate_));counter_=0;cached_a_=cached_b_=-1;out_l=out_r=0;}
-  out_l=finite_insert_clip(out_l,2);out_r=finite_insert_clip(out_r,2);
-  left=in_l+(out_l-in_l)*wet_;right=in_r+(out_r-in_r)*wet_;if(!counter_)activity_=fmaxf(fabsf(left),fabsf(right));
+  if(__builtin_expect(!(__builtin_fabsf(out_l)<=2 && __builtin_fabsf(out_r)<=2),0)){
+   if(!isfinite(out_l) || !isfinite(out_r)){filter_.init(float(rate_));counter_=0;cached_a_=cached_b_=-1;out_l=out_r=0;}
+   out_l=finite_insert_clip(out_l,2);out_r=finite_insert_clip(out_r,2);
+  }
+  left=in_l+(out_l-in_l)*wet_;right=in_r+(out_r-in_r)*wet_;if(!counter_)activity_=__builtin_fmaxf(__builtin_fabsf(left),__builtin_fabsf(right));
  }
  __attribute__((noinline)) void update_controls(float a, float b) {
   if (mode_ <= 4) {

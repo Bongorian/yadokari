@@ -240,16 +240,27 @@ void Engine::render_ports(float* output,float* cue,const float* input,size_t fra
     }
    }
    if(declick_[t].remaining)declick_[t].mix(l,rr);
-   const bool measure_node=t==visual_tap_track_ && !(sample_count_&31);auto node=[&](unsigned n){if(measure_node)visual_nodes_[n]=fmaxf(visual_nodes_[n],fmaxf(fabsf(l),fabsf(rr)));};const float dry_l=l,dry_r=rr;texture_next[19+t]={l,rr};
+   // Only one selected strip feeds these meters every 32 frames. Keep
+   // the guard at the tap so the other strips never call a meter helper.
+   const bool measure_node=t==visual_tap_track_ && !(sample_count_&31);
+   auto node=[&](unsigned n) __attribute__((always_inline)) {
+    if(__builtin_expect(measure_node,0))
+     visual_nodes_[n]=__builtin_fmaxf(visual_nodes_[n],__builtin_fmaxf(__builtin_fabsf(l),__builtin_fabsf(rr)));
+   };
+   const float dry_l=l,dry_r=rr;
+   texture_next[19+t]={l,rr};
    if(r.scene_glide.remaining)r.scene_glide.advance(r.current,r.target);
    else r.strip_smoothing.advance<kTrackParameters+1>(r.current,r.target,i==0);
    r.lfo_phase=r.tempo_lfo.next(r.lfo_phase,r.current[7],inverse_rate_,playing_,lfo_transport_beat_,lfo_transport_fraction_,clock_period,&lfo_frame);
    const bool audible=!audio_muted(t) && (!solo || audio_solo_track(t)) && (!(audio_lane_mask_&(1u<<t)) || !(song_mute_mask_&(1u<<t)));r.audible_gain+=((audible?1.0f:0.0f)-r.audible_gain)*0.01f;
-   for(unsigned bus=0;bus<2;++bus)r.send_pre[bus]+=((state.send_prefader&(1u<<bus)?1.0f:0.0f)-r.send_pre[bus])*0.005f;
+   // A post-fader send at zero is already at its fixed point. Let a
+   // previous pre-fader tap run its full release, including subnormals.
+   if(state.send_prefader || r.send_pre[0]!=0 || r.send_pre[1]!=0)
+    for(unsigned bus=0;bus<2;++bus)r.send_pre[bus]+=((state.send_prefader&(1u<<bus)?1.0f:0.0f)-r.send_pre[bus])*0.005f;
    const bool chain_live=l!=0 || rr!=0 ||
        __builtin_fabsf(r.filter_l)>0.000001f || __builtin_fabsf(r.filter_r)>0.000001f ||
        (r.external_carrier && (fx_input.l!=0 || fx_input.r!=0)) ||
-       (r.insert_mask && (!r.insert[0].idle() || !r.insert[1].idle())) ||
+       (r.insert_mask && (!track_inserts_[t][0].idle() || !track_inserts_[t][1].idle())) ||
        r.compressor_target[5]>0.000001f || r.compressor_current[5]>0.000001f;
    const bool frozen_chain=state.frozen_asset<kSampleAssets;
    // The voice and controls have already advanced. Silent instruments can
@@ -324,7 +335,7 @@ void Engine::render_ports(float* output,float* cue,const float* input,size_t fra
    if(twin_fade_[t]){float old=float(twin_fade_[t]--)/64; l=l*(1-old)+twin_tail_l_[t]*old;rr=rr*(1-old)+twin_tail_r_[t]*old;}twin_last_l_[t]=l;twin_last_r_[t]=rr;
    texture_next[3+t]={l,rr};texture_next[35+t]={insert_l,insert_r};
    if(capture_track_index==t){track_capture_l=capture_tap==1?dry_l:capture_tap==2?insert_l:l;track_capture_r=capture_tap==1?dry_r:capture_tap==2?insert_r:rr;}if(record_track_index==t){track_record_l=record_tap==1?dry_l:record_tap==2?insert_l:l;track_record_r=record_tap==1?dry_r:record_tap==2?insert_r:rr;}if(!twin_capture_request_ && freeze_write_ && freeze_state_==2 && t==freeze_track_){if(freeze_frames_<freeze_capacity_){freeze_buffer_[freeze_frames_*2]=pcm16(insert_l);freeze_buffer_[freeze_frames_*2+1]=pcm16(insert_r);++freeze_frames_;}else freeze_state_=4;}
-   float magnitude=__builtin_fabsf(l)>__builtin_fabsf(rr)?__builtin_fabsf(l):fabsf(rr);if(magnitude>visual_peak_[t])visual_peak_[t]=magnitude;
+   float magnitude=__builtin_fabsf(l)>__builtin_fabsf(rr)?__builtin_fabsf(l):__builtin_fabsf(rr);if(magnitude>visual_peak_[t])visual_peak_[t]=magnitude;
    if(t==visual_tap_track_){visual_taps_[1][sample_count_&511]=(l+rr)*.5f;}follower_next_[t]=magnitude;visual_wave_[t][sample_count_%64]=(l+rr)*0.5f;
    unsigned group=group_for[t];if(group<8){if(state.output_bus){group_l[group]+=l;group_r[group]+=rr;group_send_l[group]+=delay.l;group_send_r[group]+=delay.r;group_reverb_l[group]+=reverb.l;group_reverb_r[group]+=reverb.r;}}else{if(state.output_bus&1){left+=l;right+=rr;send_l+=delay.l;send_r+=delay.r;reverb_l+=reverb.l;reverb_r+=reverb.r;}if(state.output_bus&2){cue_l+=l;cue_r+=rr;}}
   }

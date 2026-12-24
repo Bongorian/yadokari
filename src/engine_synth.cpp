@@ -59,6 +59,10 @@ static __attribute__((noinline)) void timed_insert(DspProfile& profile,TrackInse
  float& l,float& r,unsigned type,float a,float b,float wet,float ext_l,float ext_r,unsigned path){
  auto insert_time=profile.insert_time(path);
  DspTimingScope timer(profile,DspProfile::fx(path,type));
+ // Measure the same specialized processors as the uninstrumented
+ // track and pad paths. Both scopes still enclose every wet sample.
+ if(path<2 && effect.process_common(l,r,type,a,b,wet))return;
+ if((path<2 || path==4) && effect.process_pad_modulation(l,r,type,a,b,wet))return;
  render_insert(effect,l,r,type,a,b,wet,ext_l,ext_r);
 }
 void Engine::process_profiled_insert(TrackInsertSlot& effect,float& l,float& r,unsigned type,
@@ -76,7 +80,7 @@ void Engine::process_track_inserts(unsigned t,float& l,float& right,float ext_l,
  // branches over a dependent bit scan on every stereo sample.
  for(unsigned slot=0;slot<2;++slot){
   if(!(r.insert_mask&(1u<<slot)))continue;
-  auto& effect=r.insert[slot];
+  auto& effect=track_inserts_[t][slot];
   auto* current=r.insert_current+slot*4;
   const auto* target=r.insert_target+slot*4;
   current[0]=target[0];

@@ -391,19 +391,23 @@ private:
    for(auto& value:nrpn_sent)value=65535;
    expression_sent_bend=65535;expression_sent_pressure=255;
   }
-  DaisyTrackDrive drive;TrackInsertSlot insert[2];float insert_target[8]={0,0.5f,0.25f,1,0,0.5f,0.25f,1},insert_current[8]={0,0.5f,0.25f,1,0,0.5f,0.25f,1};float send_pre[2]{};
+  // Keep the per-sample strip together. The MIDI ledger, sequencer and
+  // dormant insert processors must not set the stride of mixer controls.
+  float strip_mod=0,strip_mod_current=0;
   uint8_t pattern=0; uint16_t position=0; bool playing=true,backward=false,automation_live=false; uint32_t cycle=0;bool follow_due=false;
-  uint64_t automation_cell=0,automation_tick=0;uint16_t nrpn_sent[4]={65535,65535,65535,65535},nrpn_number[4]={65535,65535,65535,65535};uint8_t nrpn_channel=255,nrpn_type[4]={255,255,255,255};int16_t strip_pitch=0;float strip_mod=0,strip_mod_current=0;bool strip_pitch_active=false,strip_mod_active=false;uint16_t expression_bend=65535,expression_sent_bend=65535;uint8_t expression_sent_pressure=255,expression_channel=255;bool expression_held_bend=false,expression_held_pressure=false;uint8_t program_channel=255,program_sent=255,cc_channel=255,cc_sent[128]{};bool cc_held[128]{};uint64_t cc_hash=0;bool cc_primed=false,cc_dirty=true;uint64_t lane_triggers=0; StepState effective_step{}; int16_t accumulator_offset=0; bool accumulator_degrees=false;
-  uint64_t period_q32=1,due=0;uint16_t timing_bpm=0;uint8_t timing_num=0,timing_den=0;uint32_t timing_tempo_q16=0;
-  int64_t grid=0,last_grid=0;uint64_t last_period_q32=0,step_serial=0; uint32_t fraction=0;
+  TempoLfo tempo_lfo{};
+  bool pressure_from_pad=false;float last_velocity=0,pressure=0,pressure_target=0,pressure_depth=0,pressure_depth_target=0,filter_l=0,filter_r=0,lfo_phase=0,audible_gain=1; int16_t retrigger_note=60; uint8_t retriggers=0,retrigger_velocity=0,last_step=0;
   SceneGlide<kTrackParameters+1> scene_glide;
   MixerSmoothing strip_smoothing,insert_smoothing[2];uint8_t insert_mask=0,insert_type[2]{};bool external_carrier=false,compressor_active=false,compressor_pending=false;float compressor_target[7]={0.5f,4,10,120,0,0,0},compressor_current[7]={0.5f,4,10,120,0,0,0};
   float target[kTrackParameters+1]={0.8f,0,1,0,0,0,0,1,0},current[kTrackParameters+1]={0.8f,0,1,0,0,0,0,1,0};
+  DaisyTrackDrive drive;float insert_target[8]={0,0.5f,0.25f,1,0,0.5f,0.25f,1},insert_current[8]={0,0.5f,0.25f,1,0,0.5f,0.25f,1};float send_pre[2]{};
   ParameterLock active_locks[kLocks]{};uint64_t step_fp=0;bool step_fp_valid=false;float crush_amount=-1,crush_steps=0;
-  TempoLfo tempo_lfo{};
-  bool pressure_from_pad=false;float last_velocity=0,pressure=0,pressure_target=0,pressure_depth=0,pressure_depth_target=0,filter_l=0,filter_r=0,lfo_phase=0,audible_gain=1; int16_t retrigger_note=60; uint8_t retriggers=0,retrigger_velocity=0,last_step=0;
+  uint64_t period_q32=1,due=0;uint16_t timing_bpm=0;uint8_t timing_num=0,timing_den=0;uint32_t timing_tempo_q16=0;
+  int64_t grid=0,last_grid=0;uint64_t last_period_q32=0,step_serial=0; uint32_t fraction=0;
   uint64_t retrigger_at=0,retrigger_period=1;int64_t retrigger_origin=0;uint32_t retrigger_fraction=0;uint8_t retrigger_index=1,retrigger_count=1;uint32_t arp_random=1;
+  uint64_t automation_cell=0,automation_tick=0;uint16_t nrpn_sent[4]={65535,65535,65535,65535},nrpn_number[4]={65535,65535,65535,65535};uint8_t nrpn_channel=255,nrpn_type[4]={255,255,255,255};int16_t strip_pitch=0;bool strip_pitch_active=false,strip_mod_active=false;uint16_t expression_bend=65535,expression_sent_bend=65535;uint8_t expression_sent_pressure=255,expression_channel=255;bool expression_held_bend=false,expression_held_pressure=false;uint8_t program_channel=255,program_sent=255,cc_channel=255,cc_sent[128]{};bool cc_held[128]{};uint64_t cc_hash=0;bool cc_primed=false,cc_dirty=true;uint64_t lane_triggers=0; StepState effective_step{}; int16_t accumulator_offset=0; bool accumulator_degrees=false;
  };
+ TrackInsertSlot track_inserts_[kTracks][2];
  TrackView& track(unsigned t) { return track_views_.at(runtime_[t].pattern,t); }
  TrackView& edit_track(const CommandState& c) { return track_views_.at(c.pattern<kPatterns?c.pattern:runtime_[c.track].pattern,c.track); }
  void prepare_render_control(size_t frames,unsigned& attacks,bool& snapshot_applied);
@@ -770,7 +774,7 @@ void resolve_voice_bank(unsigned track,Instrument engine,const float* bases,floa
   uint8_t pattern=0,position=0,pad=255;
   Instrument instrument=Instrument::Empty;
   float patch[15]{},insert[4]{},mix[5]{};
-  float texture_pitch=0,texture_hz=0;
+  float prepared_pitch=0,prepared_hz=0;
   ChordPlan chord{};
   uint64_t period=0;
   uint16_t repeats=0;

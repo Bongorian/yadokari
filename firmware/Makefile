@@ -26,6 +26,13 @@ CONTROL_SIZE_OBJECTS := performance_navigation.o performance_files.o performance
     project_storage.o file_transfer.o update_runtime.o
 $(CONTROL_SIZE_OBJECTS): CPPFLAGS += -Os
 $(CONTROL_SIZE_OBJECTS): Makefile
+# Circle is freestanding. Restore compiler intrinsics only in the audio
+# kernels: bounded copies, absolute values and rounding then use AArch64
+# instructions instead of out-of-line libc calls. Keep IEEE comparisons,
+# non-finite checks, signed zero and the existing contraction settings.
+AUDIO_KERNELS := engine_render.o engine_synth.o engine_parameters.o engine_launch.o \
+    engine_control.o engine_attack.o engine_articulation.o engine_sequence.o engine_voice.o
+$(AUDIO_KERNELS): CPPFLAGS += -fbuiltin -fno-math-errno
 # The third-party DSP units below preserve the qualified audio build:
 # they are pinned to -O2, the profile the shipped firmware was
 # qualified with on hardware. The shared profile's aggressive

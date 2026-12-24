@@ -175,7 +175,7 @@ void Engine::command_stop(const CommandState& c) {
     runtime_[t].filter_l = runtime_[t].filter_r = 0;
     {
       RenderResetScope audit_scope(render_audit_, RenderAudit::TrackReset);
-      for (auto& slot : runtime_[t].insert) {
+      for (auto& slot : track_inserts_[t]) {
         slot.reset();
       }
     }

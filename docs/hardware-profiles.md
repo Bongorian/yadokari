@@ -26,7 +26,7 @@ unit prices stay common on all boards.
   above 475 µs and at least 54 queued frames throughout. A new admission
   consumes that measurement. Mixed banks keep the standard limit. A spike
   cancels unused capacity without cutting held notes. The burst ceiling
-  allows at most 15 sympathetic or 16 stereo granular tracks. Full-rate
+  allows up to 16 tracks for either bank at 75 µs per track. Full-rate
   mono granular retains its 16-track limit.
 - Layer admission cost gates (layer_track / layer_total) and the shared
   slot/budget gates inside layer admission.

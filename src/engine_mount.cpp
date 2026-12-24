@@ -210,7 +210,7 @@ void Engine::command_apply_snapshot() {
       strip.filter_l = strip.filter_r = 0;
       {
         RenderResetScope audit_scope(render_audit_, RenderAudit::TrackReset);
-        for (auto& slot : strip.insert) {
+        for (auto& slot : track_inserts_[t]) {
           slot.reset();
         }
       }

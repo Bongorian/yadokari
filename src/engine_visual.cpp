@@ -225,7 +225,7 @@ void Engine::publish_visual_sample(uint64_t clock_period) {
                         .value;
       }
       for (unsigned i = 0; i < 8; ++i) {
-        frame.track_insert[t][i] = r.insert[i / 4].idle() ? r.insert_target[i] : r.insert_current[i];
+        frame.track_insert[t][i] = track_inserts_[t][i / 4].idle() ? r.insert_target[i] : r.insert_current[i];
       }
       // Publish the same XY target as the track insert, including a
       // routed human voice. Leave the stored knobs and locks untouched.
@@ -254,8 +254,8 @@ void Engine::publish_visual_sample(uint64_t clock_period) {
       frame.wavetable_position[t] = v.wavetable.position();
       frame.wavetable_phase[t] = v.wavetable.scan_phase();
       for (unsigned slot = 0; slot < 2; ++slot) {
-        r.insert[slot].vocoder_levels(frame.vocoder_bands[t][slot]);
-        frame.insert_activity[t][slot] = r.insert[slot].activity();
+        track_inserts_[t][slot].vocoder_levels(frame.vocoder_bands[t][slot]);
+        frame.insert_activity[t][slot] = track_inserts_[t][slot].activity();
         if (t < 8) {
           group_inserts_[t][slot].vocoder_levels(frame.group_vocoder_bands[t][slot]);
           frame.group_insert_activity[t][slot] = group_inserts_[t][slot].activity();

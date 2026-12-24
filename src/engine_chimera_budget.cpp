@@ -20,7 +20,7 @@ unsigned Engine::chimera_talk_slots(uint32_t victims, ChimeraMix* detail) const 
     for (unsigned s = 0; s < 2; ++s) {
       const unsigned type =
           (project_->tracks[t].insert_disabled & (1u << s)) ? 0 : unsigned(r.insert_target[4 * s]);
-      if (r.insert[s].reserves_talk(type)) {
+      if (track_inserts_[t][s].reserves_talk(type)) {
         ++talk;
         if (detail) detail->track_slots |= uint32_t(1) << (2 * t + s);
       }

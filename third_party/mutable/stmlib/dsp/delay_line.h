@@ -88,6 +88,16 @@ class DelayLine {
     return a + (b - a) * delay_fractional;
   }
   
+  // Contiguous four-tap interpolation history for a block of descending
+  // reads. The caller may advance the writer once per frame. Refuse short
+  // delays (feedback within this block) and spans crossing the ring seam.
+  inline const T* HermiteHistory(size_t delay, size_t frames) const {
+    if (!frames || delay <= frames || delay >= max_delay - 2) return nullptr;
+    const size_t start = (write_ptr_ + delay) % max_delay;
+    if (start < frames || start + 2 >= max_delay) return nullptr;
+    return &line_[start];
+  }
+
   inline const T ReadHermite(float delay) const {
     MAKE_INTEGRAL_FRACTIONAL(delay)
     int32_t t = (write_ptr_ + delay_integral + max_delay);
