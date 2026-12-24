@@ -27,6 +27,24 @@ static void compare_common_inserts(){
 
 int main(){
  compare_common_inserts();
+ for(unsigned mode=1;mode<=4;++mode){
+  groove::StereoInsertFilter stereo;stereo.init(48000);
+  daisysp::Svf left,right;left.Init(48000);right.Init(48000);
+  for(unsigned i=0;i<12000;++i){
+   if(!(i%64)){
+    for(auto* filter:{&left,&right,&stereo.coefficients}){
+     filter->SetFreq(float(30+(i*97)%14000));
+     filter->SetRes(float(i%850)*.001f);
+     filter->SetDrive(0);
+    }
+    stereo.update();
+   }
+   float l=.27f*std::sin(float(i)*.03f),r=i<512 || i>9600?l:.25f*std::cos(float(i)*.11f);
+   const float a=left.ProcessMode(l,mode),b=right.ProcessMode(r,mode);
+   stereo.process(l,r,mode);
+   assert(std::abs(l-a)<.00001f && std::abs(r-b)<.00001f);
+  }
+ }
  // Compare bits, including +/-0, subnormals, and both sides of each limit.
  for(float limit:{2.0f,4.0f})for(unsigned i=0;i<100000;++i){uint32_t bits=i*2654435761u;float x;std::memcpy(&x,&bits,4);if(!std::isfinite(x))continue;float expected=std::fmax(-limit,std::fmin(limit,x)),actual=groove::finite_insert_clip(x,limit);assert(std::memcmp(&expected,&actual,4)==0);}
  for(float x:{-0.0f,0.0f,-4.0f,4.0f,-2.0f,2.0f}){float expected=std::fmax(-2.0f,std::fmin(2.0f,x)),actual=groove::finite_insert_clip(x,2);assert(std::memcmp(&expected,&actual,4)==0);}

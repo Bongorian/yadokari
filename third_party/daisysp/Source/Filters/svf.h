@@ -58,6 +58,10 @@ class Svf
         return 0.5f * first + 0.5f * second;
     }
 
+    // The stereo insert uses the same coefficient designer at zero drive.
+    float FrequencyCoefficient() const { return freq_; }
+    float DampingCoefficient() const { return damp_; }
+
     // Copy coefficients only; delay state remains independent per channel.
     inline void CopyCoefficientsFrom(const Svf& other)
     {

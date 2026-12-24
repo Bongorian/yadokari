@@ -72,8 +72,10 @@ void Engine::process_profiled_insert(TrackInsertSlot& effect,float& l,float& r,u
 void Engine::process_track_inserts(unsigned t,float& l,float& right,float ext_l,float ext_r,bool checkpoint){
  auto& r=runtime_[t];
  const bool measure=dsp_profile_.timing_inserts();
- for(unsigned mask=r.insert_mask;mask;mask&=mask-1){
-  const unsigned slot=unsigned(__builtin_ctz(mask));
+ // There are exactly two serial stages. Prefer predictable slot
+ // branches over a dependent bit scan on every stereo sample.
+ for(unsigned slot=0;slot<2;++slot){
+  if(!(r.insert_mask&(1u<<slot)))continue;
   auto& effect=r.insert[slot];
   auto* current=r.insert_current+slot*4;
   const auto* target=r.insert_target+slot*4;
@@ -81,14 +83,14 @@ void Engine::process_track_inserts(unsigned t,float& l,float& right,float ext_l,
   r.insert_smoothing[slot].advance<3>(current+1,target+1,checkpoint);
   const unsigned type=r.insert_type[slot];
   const float* controls=current+1;
+  if(!measure && effect.process_common(l,right,type,controls[0],controls[1],current[3]))continue;
   if(is_talk(type)){
    effect.talk_pressure(r.pressure);
    if(talk_pose_[t].until>sample_count_)controls=talk_pose_[t].xy;
   }
   if(measure)timed_insert(dsp_profile_,effect,l,right,type,controls[0],controls[1],current[3],ext_l,ext_r,slot);
   else if(type>=16 && type<=18 && effect.process_pad_modulation(l,right,type,controls[0],controls[1],current[3]))continue;
-  else if(!effect.process_common(l,right,type,controls[0],controls[1],current[3]))
-   render_insert(effect,l,right,type,controls[0],controls[1],current[3],ext_l,ext_r);
+  else render_insert(effect,l,right,type,controls[0],controls[1],current[3],ext_l,ext_r);
   if(!type && effect.idle()){
    r.insert_mask&=uint8_t(~(1u<<slot));
    __builtin_memcpy(current,target,4*sizeof(float));

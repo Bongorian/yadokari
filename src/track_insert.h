@@ -22,6 +22,37 @@ inline float modulation_decay(float x){if(x>1)return expf(-x);float x2=x*x,x3=x2
 // Finite inputs only: preserve signed zero and exact clamp values without
 // out-of-line libm calls in every pad/track/group sample.
 inline float finite_insert_clip(float value,float limit){return __builtin_fmaxf(-limit,__builtin_fminf(limit,value));}
+// Track inserts run the double-sampled SVF with drive fixed at zero.
+// Both channels use a single coefficient design and independent histories.
+// With drive off the cubic term vanishes in both integration steps.
+class StereoInsertFilter {
+ using Pair=float __attribute__((vector_size(8)));
+ Pair low_{},band_{};
+ float freq_=0,damp_=0;
+public:
+ daisysp::Svf coefficients;
+ void init(float rate){
+  coefficients.Init(rate);
+  low_=Pair{};band_=Pair{};
+ }
+ void update(){
+  freq_=coefficients.FrequencyCoefficient();
+  damp_=coefficients.DampingCoefficient();
+ }
+ __attribute__((always_inline)) inline void process(float& l,float& r,unsigned mode){
+  const Pair input={l,r};
+  auto step=[&]() __attribute__((always_inline)){
+   const Pair notch=input-damp_*band_;
+   low_+=freq_*band_;
+   const Pair high=notch-low_;
+   band_+=freq_*high;
+   return mode==1?low_:mode==2?high:mode==3?band_:notch;
+  };
+  const Pair first=step();
+  const Pair out=first*.5f+step()*.5f;
+  l=out[0];r=out[1];
+ }
+};
 // One audio-owned stereo slot. Type changes fade down before the processor
 // state is reset and fade back in; bypass is exactly dry when idle.
 class TrackInsertSlot {
@@ -93,20 +124,13 @@ private:
   float in_l=left,in_r=right;float safe_l=isfinite(left)?finite_insert_clip(left,4):0,safe_r=isfinite(right)?finite_insert_clip(right,4):0;float out_l=safe_l,out_r=safe_r;
   const unsigned mode=Fixed?Fixed:mode_;
   if(mode<=4){
-   // Keep one history for identical channels until the first stereo
-   // frame. Diverged filters must keep independent tails even in mono.
-   if(mono_filter_ && __builtin_memcmp(&safe_l,&safe_r,sizeof(float))){
-    filter_[1]=filter_[0];
-    mono_filter_=false;
-   }
-   out_l=filter_[0].ProcessMode(safe_l,mode);
-   out_r=mono_filter_?out_l:filter_[1].ProcessMode(safe_r,mode);
+   filter_.process(out_l,out_r,mode);
   }
   else if(mode==5)drive_.process_stereo(out_l,out_r,a);
   else if constexpr(Fixed==16)modulate(safe_l,safe_r,out_l,out_r);
   else if(mode>=16 && mode<=18)process_modulation(safe_l,safe_r,out_l,out_r);
   else process_extended(out_l,out_r,a,b,input_l,input_r);
-  if(!isfinite(out_l) || !isfinite(out_r)){for(auto& f:filter_)f.Init(float(rate_));counter_=0;cached_a_=cached_b_=-1;out_l=out_r=0;}
+  if(!isfinite(out_l) || !isfinite(out_r)){filter_.init(float(rate_));counter_=0;cached_a_=cached_b_=-1;out_l=out_r=0;}
   out_l=finite_insert_clip(out_l,2);out_r=finite_insert_clip(out_r,2);
   left=in_l+(out_l-in_l)*wet_;right=in_r+(out_r-in_r)*wet_;if(!counter_)activity_=fmaxf(fabsf(left),fabsf(right));
  }
@@ -115,14 +139,14 @@ private:
    bool change_a = a != cached_a_, change_b = b != cached_b_, first = cached_a_ < 0;
    if (change_a || change_b || first) {
     float hz = 20 + (float(rate_) * 0.30f - 20) * a * a;
-    auto& f = filter_[0];
+    auto& f = filter_.coefficients;
     if (change_a)
      f.SetFreq(hz);
     if (change_b)
      f.SetRes(b * 0.85f);
     if (first)
      f.SetDrive(0);
-    filter_[1].CopyCoefficientsFrom(f);
+    filter_.update();
     cached_a_ = a;
     cached_b_ = b;
    }
@@ -331,8 +355,7 @@ private:
  void reset_mode(){
   switch(mode_){
   case 1:case 2:case 3:case 4:
-   mono_filter_=true;
-   for(auto& f:filter_)f.Init(float(rate_));
+   filter_.init(float(rate_));
    break;
   case 10:hold_count_=0;break;
   case 12:gate_=0;gate_open_=false;break;
@@ -360,8 +383,7 @@ private:
  unsigned rate_=48000,mode_=0,counter_=0,hold_count_=0,hold_period_=1;float inverse_rate_=1.0f/48000,wet_=0,phase_=0,cached_a_=-1,cached_b_=-1;
  float held_l_=0,held_r_=0,low_l_=0,low_r_=0,gate_=0,coefficient_=0,quant_=1,inverse_quant_=1,attack_=0;bool gate_open_=false;
  float* mod_buffer_=nullptr;unsigned mod_write_=0,mod_age_=0;bool mod_needs_clip_=false;float mod_increment_=0,mod_base_=0,mod_depth_=0,mod_depth_parameter_=0;float mod_target_[2]{},mod_coefficient_[2]{},mod_feedback_[2]{},mod_state_[4][2]{};
- bool mono_filter_=true;
- daisysp::Svf filter_[2];DaisyTrackDrive drive_;
+ StereoInsertFilter filter_;DaisyTrackDrive drive_;
  static_assert(kModFrames>=TalkResonance::capacity);
  TalkResonance resonance_;
  TrackTalkGroups* talk_groups_=nullptr;unsigned talk_index_=0;
