@@ -48,8 +48,8 @@ void Engine::start_preset_preview(const CommandState& c){
      *project_,current,t,id,p.staged.fx.inserts[offset],rt.active_locks,unsigned(rt.automation_cell),
      control_all_,control_all_id_,control_all_delta_,rt.automation_live,&gesture_overlay_,rt.pattern,
      nullptr,&mod,&p.staged.mod_routes).value);
-    talk-=rt.insert[slot].reserves_talk(old_type);
-    talk+=rt.insert[slot].reserves_talk(type);
+    talk-=track_inserts_[t][slot].reserves_talk(old_type);
+    talk+=track_inserts_[t][slot].reserves_talk(type);
    }
   }
   refusal=chimera_refusal(tracts,talk,chimera_slots_!=0,models);
