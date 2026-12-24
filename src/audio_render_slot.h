@@ -45,7 +45,13 @@ class AudioRenderSlot {
    set_target(normal_target);
    cost_=count_=quiet_=0;
   }
-  if(us>=750 || (prefilled_ && start_lead_<block*2)){
+  // Dense chains can fall below the mean threshold between attacks.
+  // Hold the full lead for twelve windows after a late quantum. The
+  // four quiet windows below then cover half a second in total at 48 kHz.
+  const bool late_chain=dense_ && playing && us>500;
+  if(!playing)hold_windows_=0;
+  if(late_chain)hold_windows_=12;
+  if(late_chain || us>=750 || (prefilled_ && start_lead_<block*2)){
    set_target(target);
    cost_=count_=quiet_=0;
    return;
@@ -54,6 +60,7 @@ class AudioRenderSlot {
   if(++count_<64)return;
   const unsigned average=cost_/64;
   cost_=count_=0;
+  if(hold_windows_){--hold_windows_;return;}
   unsigned next=lead_;
   const bool reference=__atomic_load_n(&reference_,__ATOMIC_RELAXED);
   if(average>=360)next=target;
@@ -68,7 +75,7 @@ class AudioRenderSlot {
  }
  // Set by the audio owner when adopting a project. Keep the control
  // thread out of the lead controller, even on a cancelled project load.
- void project_inserts(unsigned active){dense_=active>=16;}
+ void project_inserts(unsigned active){dense_=active>=16;hold_windows_=0;}
  // Diagnostic A/B comparison only. Never bypass the load or reserve guards.
  void reference_lead(bool enabled){__atomic_store_n(&reference_,enabled,__ATOMIC_RELAXED);}
  unsigned target_frames()const{
@@ -78,7 +85,7 @@ class AudioRenderSlot {
  bool start(void* context,Render render){
   if(!context || !render || __atomic_load_n(&state_,__ATOMIC_ACQUIRE)!=0)return false;
   __atomic_store_n(&snapshot_,false,__ATOMIC_RELAXED);tail_=0;
-  reference_lead(false);dense_=false;
+  reference_lead(false);dense_=false;hold_windows_=0;
   cost_=count_=quiet_=start_lead_=0;prefilled_=false;set_target(target);
   context_=context;render_=render;__atomic_store_n(&read_,0u,__ATOMIC_RELAXED);__atomic_store_n(&write_,0u,__ATOMIC_RELAXED);__atomic_store_n(&missing_,0u,__ATOMIC_RELAXED);__atomic_store_n(&state_,1u,__ATOMIC_RELEASE);wake();return true;
  }
@@ -112,7 +119,7 @@ class AudioRenderSlot {
   __atomic_store_n(&read_,r+count,__ATOMIC_RELEASE);wake();
  }
  private:
- unsigned cost_=0,count_=0,quiet_=0,lead_=target,start_lead_=0,published_target_=target;
+ unsigned hold_windows_=0,cost_=0,count_=0,quiet_=0,lead_=target,start_lead_=0,published_target_=target;
  bool prefilled_=false,reference_=false,dense_=false;
  void set_target(unsigned frames){
   lead_=frames;

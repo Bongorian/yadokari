@@ -425,7 +425,11 @@ quanta. It starts at 192 queued frames. Every 64 quanta it reviews render
 cost and selects a target of 84, 96, 144 or 192 frames (1.75, 2, 3 or
 4 ms at 48 kHz). If a project loads with at least 16 enabled track
 insert slots on unfrozen tracks, the stopped transport retains at least
-144 frames for the first chord. Playback resumes adaptive control.
+144 frames for the first chord. During playback on these projects, a
+block over 500 µs restores 192 frames. The worker waits twelve cost
+windows before counting quiet windows again. This leaves at least
+512 ms between the overrun and the next reduction at 48 kHz. Stopping
+or replacing the project clears the hold.
 The 84-frame target uses the six-frame USB packet
 boundary. It requires a mean below 175 µs and exits at 205 µs. It waits for four quiet windows before reducing the target by
 one step. A render of at least 750 µs or a reserve below two blocks
