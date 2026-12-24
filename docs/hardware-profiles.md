@@ -19,6 +19,10 @@ unit prices stay common on all boards.
   power limit restores the baseline for new admissions. Held voices can
   still reduce their cost. The burst limit stays at 1200 to protect the
   192-frame render-ahead buffer. The audio block deadline remains 500 µs.
+  On this qualified profile, a project using only RESONATOR sympathetic
+  strings can admit 12 tracks. TEXTURE granular mode can admit 12 stereo
+  or 16 mono tracks at full rate. These are admission limits. Routing,
+  effects and recording also consume time within each block.
 - Layer admission cost gates (layer_track / layer_total) and the shared
   slot/budget gates inside layer admission.
 

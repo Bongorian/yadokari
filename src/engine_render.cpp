@@ -75,7 +75,7 @@ void Engine::render_ports(float* output,float* cue,const float* input,size_t fra
    bool parameter_boundary=boundary;
    // Only a transport edit, song tick, anticipated hit or scheduled deadline
    // can change the set of due track events within this render callback.
-   if(boundary || musical_tick || step_anticipation_mask_ || sample_count_>=next_step_scan){
+   if(boundary || musical_tick || sample_count_>=next_step_scan){
     next_step_scan=UINT64_MAX;
     for(unsigned t=0;t<16;++t){
      if(audio_lane_mask_&(1u<<t))continue;
@@ -90,6 +90,9 @@ void Engine::render_ports(float* output,float* cue,const float* input,size_t fra
       if(follow<next_step_scan)next_step_scan=follow;
      }
     }
+   }else{
+    for(unsigned mask=step_anticipation_mask_&~audio_lane_mask_;mask;mask&=mask-1)
+     service_step_anticipation(unsigned(__builtin_ctz(mask)));
    }
    freeze_write_=freeze_state_==2;if(parameter_boundary){
     refresh_effects();
@@ -99,9 +102,19 @@ void Engine::render_ports(float* output,float* cue,const float* input,size_t fra
    arrangement_dirty_=false;arrangement_restarts_=0;
    }
   }
-  for(uint32_t tracks=kit_early_tracks_;tracks;tracks&=tracks-1){unsigned t=unsigned(__builtin_ctz(tracks));const auto& state=track(t);for(uint32_t pads=kit_early_pads_[t];pads;pads&=pads-1){unsigned pad=unsigned(__builtin_ctz(pads));auto& early=kit_early_[t][pad];if(sample_count_>=early.due){const auto& ks=state.kit.steps[pad][early.step];bool audible=playing_ && runtime_[t].playing && state.instrument==Instrument::DrumKit && !audio_muted(t) && (!audio_has_solo() || audio_solo_track(t)) && !state.kit.pads[pad].muted && (!state.kit.solo_mask || (state.kit.solo_mask&(1u<<pad))) && ks.enabled;if(audible){kit_early_started_[t]|=uint16_t(1u<<pad);trigger(t,early.velocity,-1,nullptr,&state,0,false,true,-1,int(pad),&ks);}if(!audible || !--early.remaining){early.remaining=0;kit_early_pads_[t]&=uint16_t(~(1u<<pad));}else early.due+=early.period;}}if(!kit_early_pads_[t])kit_early_tracks_&=uint16_t(~(1u<<t));}
+  if(kit_early_tracks_ && sample_count_>=next_kit_early_)fire_kit_early();
   if(kit_repeat_tracks_ && sample_count_>=next_kit_repeat_)fire_kit_repeats();
-  gesture_tick();for(unsigned t=0;t<16;++t)follower_[t]+=(follower_next_[t]-follower_[t])*(follower_next_[t]>follower_[t]?0.01f:0.0005f);float master_magnitude=__builtin_fabsf(feedback_input_);follower_master_+=(master_magnitude-follower_master_)*(master_magnitude>follower_master_?0.01f:0.0005f);
+  gesture_tick();
+  TempoLfoFrame lfo_frame;
+  for(unsigned t=0;t<16;t+=4){
+   using Quad=float __attribute__((vector_size(16)));
+   Quad current,target;
+   __builtin_memcpy(&current,follower_+t,sizeof current);
+   __builtin_memcpy(&target,follower_next_+t,sizeof target);
+   current+=(target-current)*(target>current?Quad{.01f,.01f,.01f,.01f}:Quad{.0005f,.0005f,.0005f,.0005f});
+   __builtin_memcpy(follower_+t,&current,sizeof current);
+  }
+  float master_magnitude=__builtin_fabsf(feedback_input_);follower_master_+=(master_magnitude-follower_master_)*(master_magnitude>follower_master_?0.01f:0.0005f);
   if(profile_clock){uint32_t now=profile_clock();profile_events+=now-profile_mark;profile_mark=now;}
 #if GROOVE_DETAILED_RENDER_ATTRIBUTION
   render_audit_.cut(0);
@@ -222,7 +235,7 @@ void Engine::render_ports(float* output,float* cue,const float* input,size_t fra
    const bool measure_node=t==visual_tap_track_ && !(sample_count_&31);auto node=[&](unsigned n){if(measure_node)visual_nodes_[n]=fmaxf(visual_nodes_[n],fmaxf(fabsf(l),fabsf(rr)));};const float dry_l=l,dry_r=rr;texture_next[19+t]={l,rr};
    if(r.scene_glide.remaining)r.scene_glide.advance(r.current,r.target);
    else r.strip_smoothing.advance<kTrackParameters+1>(r.current,r.target,i==0);
-   r.lfo_phase=r.tempo_lfo.next(r.lfo_phase,r.current[7],inverse_rate_,playing_,lfo_transport_beat_,lfo_transport_fraction_,clock_period);
+   r.lfo_phase=r.tempo_lfo.next(r.lfo_phase,r.current[7],inverse_rate_,playing_,lfo_transport_beat_,lfo_transport_fraction_,clock_period,&lfo_frame);
    const bool audible=!audio_muted(t) && (!solo || audio_solo_track(t)) && (!(audio_lane_mask_&(1u<<t)) || !(song_mute_mask_&(1u<<t)));r.audible_gain+=((audible?1.0f:0.0f)-r.audible_gain)*0.01f;
    for(unsigned bus=0;bus<2;++bus)r.send_pre[bus]+=((state.send_prefader&(1u<<bus)?1.0f:0.0f)-r.send_pre[bus])*0.005f;
    const bool chain_live=l!=0 || rr!=0 ||

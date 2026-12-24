@@ -49,7 +49,7 @@ struct RenderBundleJob {
  BundleVoiceState live{};
  BundleVoiceState checkpoint[kSubBlocks]{};
  float out[kFrames]{};float env[kFrames]{};
- float env_live=0;unsigned next_sub=0;
+ float env_live=0;unsigned next_sub=0,remaining_work=0;
  alignas(64) unsigned progress=0; // completed sub-blocks, release-published
  unsigned state=0; // RenderBundleSlot::JobState, atomic
 };
@@ -71,6 +71,9 @@ public:
   if(lane>=workers_)return;
   lanes_[lane].fpcr=fpcr();
   __atomic_store_n(&lanes_[lane].ready,1u,__ATOMIC_RELEASE);
+ }
+ unsigned queued_quanta(unsigned lane)const{
+  return lane<workers_?__atomic_load_n(&lanes_[lane].work,__ATOMIC_RELAXED):0;
  }
  unsigned worker_blocks(unsigned lane)const{
   return lane<workers_?__atomic_load_n(&lanes_[lane].blocks,__ATOMIC_RELAXED):0;
@@ -107,17 +110,12 @@ public:
   __atomic_store_n(&job.state,unsigned(Queued),__ATOMIC_RELEASE);
   const unsigned i=index(job);
   unsigned lane=i % workers_;
-  // Compare the pending sets without reading any worker-owned job.
-  // When a burst ends unevenly, slot parity no longer reflects the
-  // queue lengths. Keep parity on ties and publish on exactly one lane.
-  if(workers_==2){
-   uint64_t home=__atomic_load_n(&lanes_[lane].pending,__ATOMIC_RELAXED);
-   if(home){
-    uint64_t other=__atomic_load_n(&lanes_[lane^1].pending,__ATOMIC_RELAXED);
-    while(home && other){home&=home-1;other&=other-1;}
-    if(home)lane^=1;
-   }
-  }
+  // FIR windows take one dispatch. Voice jobs yield every 24 frames.
+  // No producer reads worker-owned state when balancing queues.
+  if(workers_==2 && queued_quanta(lane)>queued_quanta(lane^1))lane^=1;
+  job.remaining_work=job.fir.direction==TextureFirWork::Direction::None && job.frames?
+   1+(job.frames-1)/RenderBundleJob::kSubFrames:1;
+  __atomic_fetch_add(&lanes_[lane].work,job.remaining_work,__ATOMIC_RELAXED);
   __atomic_fetch_or(&lanes_[lane].pending,uint64_t(1)<<i,__ATOMIC_RELEASE);
   wake();
  }
@@ -146,6 +144,7 @@ public:
    auto& job=jobs_[i];
    const unsigned state=__atomic_load_n(&job.state,__ATOMIC_ACQUIRE);
    if(state==Dead){
+    __atomic_fetch_sub(&worker.work,job.remaining_work,__ATOMIC_RELAXED);
     __atomic_fetch_and(&worker.pending,~(uint64_t(1)<<i),__ATOMIC_RELAXED);
     __atomic_store_n(&job.state,unsigned(Empty),__ATOMIC_RELEASE);
     continue;
@@ -161,6 +160,9 @@ public:
   if(!__atomic_compare_exchange_n(&job.state,&state,unsigned(Running),false,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE)
      && state!=Running)return true;
   const bool more=render_(job);
+  const unsigned done=more && job.remaining_work>1?1u:more?0u:job.remaining_work;
+  job.remaining_work-=done;
+  __atomic_fetch_sub(&worker.work,done,__ATOMIC_RELAXED);
   __atomic_store_n(&worker.blocks,__atomic_load_n(&worker.blocks,__ATOMIC_RELAXED)+1u,__ATOMIC_RELAXED);
   if(!more){
    // Clear the old publication before allowing the producer to reuse its bit.
@@ -191,7 +193,7 @@ private:
  Render render_=nullptr;
  BundleCounts counts_{};
  uint64_t candidates_=UINT64_MAX>>(64-capacity);
- struct alignas(64) Lane {uint64_t fpcr=0,pending=0;unsigned ready=0,blocks=0;};
+ struct alignas(64) Lane {uint64_t fpcr=0,pending=0;unsigned ready=0,blocks=0,work=0;};
  static_assert(capacity<=64 && __atomic_always_lock_free(sizeof(uint64_t),nullptr));
  Lane lanes_[2]{};
  const unsigned workers_;

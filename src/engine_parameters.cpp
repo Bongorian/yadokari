@@ -343,11 +343,15 @@ void Engine::refresh_parameters(unsigned t,const StepState* step) {
  StripParameters strip(state);
  if(layered)resolve_strip_parameters(strip,strip_morph_[t],*project_,state,t,r.active_locks,
    unsigned(r.automation_cell),r.automation_live,gesture_overlay_,r.pattern,mod,control_all_,control_all_id_,control_all_delta_);
- for(unsigned i=0;i<kTrackParameters;++i)r.target[i]=strip.values[i];
- if(audio_lane_mask_&(1u<<t)){r.target[0]=project_->audio[t].gain;r.target[1]=project_->audio[t].pan;}
+ if(audio_lane_mask_&(1u<<t)){strip.values[0]=project_->audio[t].gain;strip.values[1]=project_->audio[t].pan;}
  r.tempo_lfo.request(strip.values[StripParameters::index(11)],strip.values[StripParameters::index(12)]);
- r.target[kReverbSmoother]=strip.values[StripParameters::index(10)];
- r.strip_smoothing.wake();
+ const float reverb=strip.values[StripParameters::index(10)];
+ if(__builtin_memcmp(r.target,strip.values,kTrackParameters*sizeof(float)) ||
+    MixerSmoothing::changed(r.target[kReverbSmoother],reverb)){
+  __builtin_memcpy(r.target,strip.values,kTrackParameters*sizeof(float));
+  r.target[kReverbSmoother]=reverb;
+  r.strip_smoothing.wake();
+ }
  r.pressure_depth_target=strip.values[StripParameters::index(9)];
  auto& voice=voices_[t];if(state.instrument!=Instrument::DrumKit || voice.instrument!=unsigned(Instrument::Empty) || voice.env>0){if(!voice.sound_locked)for(unsigned i=0;i<5;++i)voice.base_parameters[i]=state.engine_parameters[i];
  for(unsigned i=0;i<5;++i){voice.targets[i]=(i<macro_controls(voice.instrument)?resolve_target_value(*project_,state,t,engine_target(Instrument(voice.instrument),i),voice.base_parameters[i],r.active_locks,unsigned(r.automation_cell),control_all_,control_all_id_,control_all_delta_,r.automation_live,&gesture_overlay_,r.pattern,nullptr,&mod,voice.route_override()).value:voice.base_parameters[i]);if(plaits_ && voice.instrument==unsigned(Instrument::PlaitsMacro))plaits_[t].set_parameter(i,voice.targets[i]);}}

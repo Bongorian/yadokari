@@ -780,6 +780,8 @@ void resolve_voice_bank(unsigned track,Instrument engine,const float* bases,floa
  unsigned texture_attack_pending_=0;
  void publish_texture_attack(uint64_t next_step);
  void prepare_attack(size_t frames);
+ uint64_t next_kit_early_=UINT64_MAX;
+ void fire_kit_early();
  uint64_t next_kit_repeat_=0;
  void fire_kit_repeats();
  void process_track_inserts(unsigned t,float& l,float& r,float ext_l,float ext_r,bool checkpoint);

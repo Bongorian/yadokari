@@ -242,6 +242,11 @@ Run `python3 tools/update/deadline_trace.py --chimera capture.log` on the
 decoded log to check model selection, active tracts, edits and deadline
 records. Compare late blocks with missing audio frames separately.
 
+`DSPBLEND` repeats the same sweep with two TALK inserts in series.
+Use `python3 tools/update/deadline_trace.py --blend capture.log` to check
+that the engine reported two occupied slots and one sounding tract in
+every window.
+
 The USB diagnostic `DSPTALK` runs the same timing windows for each of the
 seven TALK profiles with 16 VA tracks. It uses one insert per track, then
 adds a second insert to the first 15 tracks. Run

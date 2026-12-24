@@ -188,6 +188,11 @@ class Svf {
     state_1_ = state_2_ = 0.0f;
   }
   
+  // YADOKARI: exchange integrator state at a modal block boundary.
+  inline float band_state() const { return state_1_; }
+  inline float low_state() const { return state_2_; }
+  inline void restore_state(float a, float b) { state_1_ = a; state_2_ = b; }
+
   inline bool silent() const {
     return state_1_ == 0.0f && state_2_ == 0.0f;
   }

@@ -209,7 +209,23 @@ inline EngineParameterReference engine_core_reference(Instrument instrument,unsi
 inline uint16_t engine_legacy_reference(Instrument instrument,EngineParameterReference ref){if(ref.scope==EngineParameterScope::Track)return ref.index;if(ref.scope==EngineParameterScope::Engine){const auto* p=engine_parameter(instrument,ref.index);if(p)return p->legacy_id;}return 0;}
 inline bool live_poly_capable(Instrument i){const auto* d=engine_descriptor(unsigned(i));return d && d->polyphony.live;}
 inline VoiceResource engine_voice_resource(unsigned engine){const auto* d=engine_descriptor(engine);return d?d->polyphony.resource:VoiceResource::None;}
-inline NativeCost engine_native_cost(Instrument engine,const float* values){const auto* d=engine_descriptor(unsigned(engine));if(!d || !d->runtime_cost.values)return {};auto table=d->runtime_cost;unsigned model=unsigned(values[0]),quality=table.qualities>1?unsigned(values[11]):0,index=model*table.qualities+quality;return table.values[index<table.count?index:table.count-1];}
+inline NativeCost engine_native_cost(Instrument engine,const float* values){
+ const auto* d=engine_descriptor(unsigned(engine));
+ if(!d || !d->runtime_cost.values)return {};
+ const auto table=d->runtime_cost;
+ const unsigned model=unsigned(values[0]),quality=table.qualities>1?unsigned(values[11]):0;
+ // Only calibrated combinations can use extra throughput. The aggregate
+ // average and synchronous burst limits stay in force for mixed projects.
+ if(hardware::pi4_audio_clock_ready()){
+  if(engine==Instrument::Resonator && model==1)return {29,80};
+  if(engine==Instrument::Texture && model==0){
+   if(quality==0)return {29,90};
+   if(quality==1)return {21,75};
+  }
+ }
+ const unsigned index=model*table.qualities+quality;
+ return table.values[index<table.count?index:table.count-1];
+}
 inline unsigned engine_voice_cost(Instrument engine,unsigned model){const auto* d=engine_descriptor(unsigned(engine));return d && d->polyphony.model_cost && model<d->polyphony.model_count?d->polyphony.model_cost[model]:d?d->polyphony.base_cost:1;}
 inline unsigned instrument_voice_limit(Instrument i,unsigned model=0){const auto* d=engine_descriptor(unsigned(i));if(!d)return 1;unsigned cost=engine_voice_cost(i,model);return cost?d->polyphony.voices/cost:0;}
 inline unsigned chord_voice_limit(Instrument i,unsigned model){

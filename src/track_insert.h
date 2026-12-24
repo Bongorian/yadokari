@@ -92,7 +92,16 @@ private:
   --counter_;
   float in_l=left,in_r=right;float safe_l=isfinite(left)?finite_insert_clip(left,4):0,safe_r=isfinite(right)?finite_insert_clip(right,4):0;float out_l=safe_l,out_r=safe_r;
   const unsigned mode=Fixed?Fixed:mode_;
-  if(mode<=4){out_l=filter_[0].ProcessMode(safe_l,mode);out_r=filter_[1].ProcessMode(safe_r,mode);}
+  if(mode<=4){
+   // Keep one history for identical channels until the first stereo
+   // frame. Diverged filters must keep independent tails even in mono.
+   if(mono_filter_ && __builtin_memcmp(&safe_l,&safe_r,sizeof(float))){
+    filter_[1]=filter_[0];
+    mono_filter_=false;
+   }
+   out_l=filter_[0].ProcessMode(safe_l,mode);
+   out_r=mono_filter_?out_l:filter_[1].ProcessMode(safe_r,mode);
+  }
   else if(mode==5)drive_.process_stereo(out_l,out_r,a);
   else if constexpr(Fixed==16)modulate(safe_l,safe_r,out_l,out_r);
   else if(mode>=16 && mode<=18)process_modulation(safe_l,safe_r,out_l,out_r);
@@ -322,6 +331,7 @@ private:
  void reset_mode(){
   switch(mode_){
   case 1:case 2:case 3:case 4:
+   mono_filter_=true;
    for(auto& f:filter_)f.Init(float(rate_));
    break;
   case 10:hold_count_=0;break;
@@ -350,6 +360,7 @@ private:
  unsigned rate_=48000,mode_=0,counter_=0,hold_count_=0,hold_period_=1;float inverse_rate_=1.0f/48000,wet_=0,phase_=0,cached_a_=-1,cached_b_=-1;
  float held_l_=0,held_r_=0,low_l_=0,low_r_=0,gate_=0,coefficient_=0,quant_=1,inverse_quant_=1,attack_=0;bool gate_open_=false;
  float* mod_buffer_=nullptr;unsigned mod_write_=0,mod_age_=0;bool mod_needs_clip_=false;float mod_increment_=0,mod_base_=0,mod_depth_=0,mod_depth_parameter_=0;float mod_target_[2]{},mod_coefficient_[2]{},mod_feedback_[2]{},mod_state_[4][2]{};
+ bool mono_filter_=true;
  daisysp::Svf filter_[2];DaisyTrackDrive drive_;
  static_assert(kModFrames>=TalkResonance::capacity);
  TalkResonance resonance_;

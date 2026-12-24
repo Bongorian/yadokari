@@ -115,7 +115,7 @@ uint64_t Engine::step_due(unsigned t) const {
 void Engine::clear_kit_early(unsigned t){kit_plan_[t].pattern=255;kit_early_planned_[t]=kit_early_pads_[t]=kit_early_started_[t]=0;kit_early_tracks_&=uint16_t(~(1u<<t));}
 // Before the first hit, keep lookahead aligned with tempo/swing edits. Once
 // a ratchet has sounded, preserve its established spacing like normal hits.
-void Engine::retime_kit_early(unsigned t){const auto& r=runtime_[t];const auto& state=track(t);uint64_t period=step_period(t)>>32;if(!period)period=1;for(uint32_t pads=kit_early_pads_[t]&~kit_early_started_[t];pads;pads&=pads-1){unsigned pad=unsigned(__builtin_ctz(pads));auto& early=kit_early_[t][pad];const auto& ks=state.kit.steps[pad][early.step];if(ks.microtiming>=0)continue;uint64_t lead=uint64_t(-int(ks.microtiming))*period/96;early.due=r.due>lead?r.due-lead:0;if(early.due<sample_count_)early.due=sample_count_;early.period=period/ks.ratchet;if(!early.period)early.period=1;}}
+void Engine::retime_kit_early(unsigned t){const auto& r=runtime_[t];const auto& state=track(t);uint64_t period=step_period(t)>>32;if(!period)period=1;for(uint32_t pads=kit_early_pads_[t]&~kit_early_started_[t];pads;pads&=pads-1){unsigned pad=unsigned(__builtin_ctz(pads));auto& early=kit_early_[t][pad];const auto& ks=state.kit.steps[pad][early.step];if(ks.microtiming>=0)continue;uint64_t lead=uint64_t(-int(ks.microtiming))*period/96;early.due=r.due>lead?r.due-lead:0;if(early.due<sample_count_)early.due=sample_count_;if(early.due<next_kit_early_)next_kit_early_=early.due;early.period=period/ks.ratchet;if(!early.period)early.period=1;}}
 // Prepare only the next grid step. Two bounded banks keep its early hits and
 // the previous step's ratchets independent until the next grid boundary.
 void Engine::plan_kit_early_pad(unsigned t,unsigned pad){
@@ -123,11 +123,42 @@ void Engine::plan_kit_early_pad(unsigned t,unsigned pad){
  kit_early_planned_[t]&=uint16_t(~bit);kit_early_pads_[t]&=uint16_t(~bit);kit_early_[t][pad]=KitRepeat{};
  const auto& r=runtime_[t];const auto& state=track(t);const auto& ks=state.kit.steps[pad][r.position];
  if(r.playing && state.instrument==Instrument::DrumKit && ks.enabled && ks.microtiming<0){kit_early_planned_[t]|=bit;if(ks.velocity && ks.probability && step_probability_draw(project_->random_seed,t*16+pad,r.pattern,r.automation_tick)<ks.probability){
-  uint64_t period=step_period(t)>>32;if(!period)period=1;auto& early=kit_early_[t][pad];early.step=uint8_t(r.position);early.velocity=ks.velocity;early.remaining=ks.ratchet;early.period=period/ks.ratchet;if(!early.period)early.period=1;uint64_t lead=uint64_t(-int(ks.microtiming))*period/96;early.due=r.due>lead?r.due-lead:0;if(early.due<sample_count_)early.due=sample_count_;kit_early_pads_[t]|=bit;
+  uint64_t period=step_period(t)>>32;if(!period)period=1;auto& early=kit_early_[t][pad];early.step=uint8_t(r.position);early.velocity=ks.velocity;early.remaining=ks.ratchet;early.period=period/ks.ratchet;if(!early.period)early.period=1;uint64_t lead=uint64_t(-int(ks.microtiming))*period/96;early.due=r.due>lead?r.due-lead:0;if(early.due<sample_count_)early.due=sample_count_;if(early.due<next_kit_early_)next_kit_early_=early.due;kit_early_pads_[t]|=bit;
  }}if(kit_early_pads_[t])kit_early_tracks_|=uint16_t(1u<<t);else kit_early_tracks_&=uint16_t(~(1u<<t));
 }
 // A new grid invalidates the cached minimum. Cancellation can only
 // postpone it, so an obsolete early wake is harmless.
+// A cancellation can leave one early wake-up. Insertions and tempo
+// changes always bring the deadline forward before the next sample.
+void Engine::fire_kit_early(){
+ next_kit_early_=UINT64_MAX;
+ for(uint32_t tracks=kit_early_tracks_;tracks;tracks&=tracks-1){
+  const unsigned t=unsigned(__builtin_ctz(tracks));
+  const auto& state=track(t);
+  for(uint32_t pads=kit_early_pads_[t];pads;pads&=pads-1){
+   const unsigned pad=unsigned(__builtin_ctz(pads)),bit=1u<<pad;
+   auto& early=kit_early_[t][pad];
+   if(sample_count_>=early.due){
+    const auto& ks=state.kit.steps[pad][early.step];
+    const bool audible=playing_ && runtime_[t].playing && state.instrument==Instrument::DrumKit &&
+     !audio_muted(t) && (!audio_has_solo() || audio_solo_track(t)) && !state.kit.pads[pad].muted &&
+     (!state.kit.solo_mask || (state.kit.solo_mask&bit)) && ks.enabled;
+    if(audible){
+     kit_early_started_[t]|=uint16_t(bit);
+     trigger(t,early.velocity,-1,nullptr,&state,0,false,true,-1,int(pad),&ks);
+    }
+    if(!audible || !--early.remaining){
+     early.remaining=0;
+     kit_early_pads_[t]&=uint16_t(~bit);
+     continue;
+    }
+    early.due+=early.period;
+   }
+   if(early.due<next_kit_early_)next_kit_early_=early.due;
+  }
+  if(!kit_early_pads_[t])kit_early_tracks_&=uint16_t(~(1u<<t));
+ }
+}
 void Engine::fire_kit_repeats(){
  next_kit_repeat_=UINT64_MAX;
  for(unsigned tracks=kit_repeat_tracks_;tracks;tracks&=tracks-1){

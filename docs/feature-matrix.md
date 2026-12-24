@@ -73,7 +73,7 @@ What the instrument does, area by area. File formats are specified in
   At 48 kHz, admission is priced from measured cost per board:
   Pi 5 sounds one tract with up to four TALK inserts alongside, and
   the 8 GB Pi 4B revision 1.5 at its official 1.8 GHz clock sounds
-  one tract from any of the seven models with no TALK. Other Pi 4 profiles
+  one tract from any of the seven models with up to two TALK slots. Other Pi 4 profiles
   offer editing and TALK only. Voice modes are
   Poly, Mono and Legato. Presets carry optional IPA text, with a Song
   track assignment taking priority.

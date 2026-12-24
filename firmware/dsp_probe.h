@@ -12,7 +12,7 @@ class CDspProbe {
  enum Phase {Idle,Onset,Prepare,Warmup,Measure,Closing,Restore,Restoring};Phase phase_=Idle;
  groove::ProjectState* original_=nullptr;groove::ProjectState* candidate_=nullptr;
  groove::WavView original_views_[64]{},views_[64]{};
- uint8_t pcm_[512*2]{};bool optimization_=false,thermal_=false,peak_=false,chimera_=false,talk_=false;bool sf_ready_=false,aborted_=false,triggered_=false,measured_=false;unsigned bank_=0,program_=0,case_=0,window_=0,case_missing_=0,suite_missing_=0,last_missing_=0;
+ uint8_t pcm_[512*2]{};bool optimization_=false,thermal_=false,peak_=false,chimera_=false,blend_=false,talk_=false;bool sf_ready_=false,aborted_=false,triggered_=false,measured_=false;unsigned bank_=0,program_=0,case_=0,window_=0,case_missing_=0,suite_missing_=0,last_missing_=0;
  const char* sf_path_="GROOVE/LOADTEST.SF2";
  bool sf_started_=false,sf_done_=false;
  unsigned onset_count_=0,onset_due_=0,onset_target_=0;
@@ -89,7 +89,7 @@ class CDspProbe {
   return true;
  }
 public:
- enum class Suite {Full,Stress,Optimization,Wavetable,Thermal,Peak,Chimera,Talk};
+ enum class Suite {Full,Stress,Optimization,Wavetable,Thermal,Peak,Chimera,Talk,Blend};
  bool busy()const{return phase_!=Idle;}
  bool start(groove::Engine& engine,groove::ProjectState& project,groove::Performance& ui,groove::SessionFiles& files,CMk3Audio* audio,Suite suite,groove::AudioDeadlineTrace* deadlines=nullptr){
   if(busy() || !audio || !audio->operational() || files.recording_busy())return false;
@@ -99,7 +99,7 @@ public:
   if(!original_ || !candidate_){delete original_;delete candidate_;original_=candidate_=nullptr;return false;}
   files.copy_bindings(original_views_);for(auto& view:views_)view={};for(unsigned i=0;i<512;++i){int16_t value=(i%128)<64?8192:-8192;pcm_[2*i]=uint8_t(value);pcm_[2*i+1]=uint8_t(uint16_t(value)>>8);}views_[0]={pcm_,512,48000,1,16,1};
   views_[1]=groove::dsp_wavetable_fixture();
-  optimization_=suite==Suite::Optimization;thermal_=suite==Suite::Thermal;peak_=suite==Suite::Peak;chimera_=suite==Suite::Chimera;talk_=suite==Suite::Talk;
+  optimization_=suite==Suite::Optimization;thermal_=suite==Suite::Thermal;peak_=suite==Suite::Peak;blend_=suite==Suite::Blend;chimera_=blend_ || suite==Suite::Chimera;talk_=suite==Suite::Talk;
   revision_=optimization_?groove::kDspProbeRevision:suite==Suite::Wavetable?groove::kWavetableProbeRevision:groove::kWave4ProbeRevision;original_mode_=ui.mode();
   case_=suite==Suite::Wavetable?groove::dsp_wavetable_start():suite==Suite::Stress?groove::dsp_stress_start():0;aborted_=sf_ready_=sf_started_=sf_done_=false;phase_=Prepare;
   unsigned low=~0u,high=0;uint64_t sum=0;for(unsigned i=0;i<256;++i){unsigned a=Clock(),elapsed=Clock()-a;if(elapsed<low)low=elapsed;if(elapsed>high)high=elapsed;sum+=elapsed;}
@@ -179,6 +179,13 @@ public:
    if(!engine.dsp_profile().begin(Clock,engine.staged_generation()+1,peak_ && case_==5)){CLogger::Get()->Write("dsp",LogError,"DSP profiler busy case %u",case_);aborted_=true;phase_=Restore;return;}
    engine.chimera_geometry_stats(geometry_queued_,geometry_adopted_);
    groove::make_dsp_probe_project(*candidate_,condition);
+   if(blend_){
+    auto& fx=candidate_->tracks[0].insert_fx;
+    for(unsigned i=0;i<2;++i){
+     fx[4*i]=float(groove::talk_type((case_+i)%groove::kTalkModels,false));
+     fx[4*i+1]=.7f;fx[4*i+2]=.4f;fx[4*i+3]=.6f;
+    }
+   }
    groove::copy_text(candidate_->assets[0].path,96,"GROOVE/DSP-RESIDENT.WAV");candidate_->assets[0].metadata.frames=512;candidate_->assets[0].metadata.rate=48000;candidate_->assets[0].metadata.channels=1;candidate_->assets[0].metadata.bits=16;
    if(condition.engine==groove::Instrument::SoundFont){if(!sf_ready_){engine.dsp_profile().stop();phase_=Closing;window_=0;CLogger::Get()->Write("dsp",LogWarning,"DSP case %u SKIPPED missing valid SoundFont",case_);return;}for(auto& t:candidate_->tracks)if(t.instrument==groove::Instrument::SoundFont){t.soundfont.values[0]=float(bank_);t.soundfont.values[1]=float(program_);}groove::copy_text(candidate_->assets[4].path,96,sf_path_);}
    bool texture=condition.kind==groove::DspCondition::Native && condition.engine==groove::Instrument::Texture;
@@ -218,6 +225,7 @@ public:
    if(measured_ && talk_)CLogger::Get()->Write("dsp",LogNotice,"DSP TALK case %u model %u inserts %u",
      case_,groove::talk_model(c.variant),c.tracks+c.second_inserts);
    if(measured_ && c.engine==groove::Instrument::Chimera){
+    if(blend_)CLogger::Get()->Write("dsp",LogNotice,"DSP BLEND case %u inserts %u",case_,unsigned(ui.visual().chimera_mix.talk));
     if(chimera_)CLogger::Get()->Write("dsp",LogNotice,"DSP CHIMERA case %u model %u edits %u",case_,c.variant,sat_round_);
     unsigned queued,adopted;engine.chimera_geometry_stats(queued,adopted);
     CLogger::Get()->Write("dsp",LogNotice,"DSP geometry case %u core2-submitted %u adopted %u",case_,queued-geometry_queued_,adopted-geometry_adopted_);

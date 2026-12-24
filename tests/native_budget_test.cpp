@@ -21,6 +21,16 @@ int main(){using namespace groove;NativeBudget b;float values[15]{};
  hardware::set_active_profile(hardware::decode(0xd03115));
  assert(NativeBudget::average_limit_scaled()==300);
  hardware::publish_pi4_chimera_models(127);
+ auto capacity=[&](Instrument instrument,unsigned model,unsigned quality){
+  b.clear();values[0]=float(model);values[11]=float(quality);
+  unsigned count=0;
+  for(unsigned i=0;i<16;++i)count+=b.admit(i,engine_native_cost(instrument,values));
+  return count;
+ };
+ assert(capacity(Instrument::Texture,0,0)==12);
+ assert(capacity(Instrument::Texture,0,1)==16);
+ assert(capacity(Instrument::Resonator,1,0)==12);
+ assert(capacity(Instrument::Resonator,2,0)==15);
  b.clear();
  assert(b.admit(0,{200,600}) && b.admit(1,{150,600}));
  assert(!b.admit(1,{151,600}) && !b.admit(1,{150,601}));

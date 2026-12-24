@@ -49,7 +49,8 @@ static void pi4_model_admission(){
   const unsigned model=1u<<i;
   assert(chimera_refusal(1,0,true,model)==VoiceRefusal::None);
   assert(chimera_refusal(2,0,true,model)==VoiceRefusal::Unison);
-  assert(chimera_refusal(1,1,true,model)==VoiceRefusal::Talk);
+  assert(chimera_refusal(1,2,true,model)==VoiceRefusal::None);
+  assert(chimera_refusal(1,3,true,model)==VoiceRefusal::Talk);
  }
  hardware::publish_pi4_chimera_models(0);
  constexpr unsigned bird=1u<<3;

@@ -388,7 +388,23 @@ static void uneven_queues(){
  assert(!slot->process_one(0));
  for(unsigned i=0;i<5;++i)assert(slot->at(i).state==RenderBundleSlot::Empty);
 }
+static void mixed_lengths(){
+ auto slot=std::make_unique<RenderBundleSlot>(true);
+ slot->worker_ready(0);slot->worker_ready(1);
+ slot->set_render([](RenderBundleJob& job){return ++job.next_sub<job.frames/24;});
+ for(unsigned i=0;i<3;++i){
+  auto* job=slot->claim();assert(job);
+  job->frames=i?24:192;
+  slot->publish(*job);
+ }
+ assert(slot->queued_quanta(0)==8 && slot->queued_quanta(1)==2);
+ assert(slot->process_one(0) && slot->queued_quanta(0)==7);
+ slot->retire(slot->at(0));
+ assert(!slot->process_one(0) && !slot->queued_quanta(0));
+ assert(slot->process_one(1) && slot->process_one(1) && !slot->queued_quanta(1));
+}
 int main(){
+ mixed_lengths();
  uneven_queues();
  saturated_pool();
  earliest_deadline();

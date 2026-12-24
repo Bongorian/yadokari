@@ -18,5 +18,10 @@ for old,new in [
 ]:
     assert s.count(old) == 1
     s=s.replace(old,new)
+s='#include "resonator_bank.h"\n'+s.replace('int32_t num_modes = ActiveModes();', """int32_t num_modes = ActiveModes();
+  if (size && size <= 24 && position_ == previous_position_) {
+    groove::render_fixed_modes(f_, num_modes, position_, in, out, aux, size);
+    return;
+  }""")
 a.output.parent.mkdir(parents=True,exist_ok=True)
 if not a.output.exists() or a.output.read_text()!=s:a.output.write_text(s)

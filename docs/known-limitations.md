@@ -121,7 +121,7 @@ controller and display can differ in hue and apparent brightness.
   retire CHIMERA and its Layer siblings. With a sounding CHIMERA and four
   TALK carriers, a multi-track scene restart can exceed the 500 µs audio
   worker deadline. Pi 4B revision 1.5 with 8 GB and the official 1.8 GHz clock
-  admits any one of the seven models with UNISON 1 and zero TALK slots.
+  admits any one of the seven models with UNISON 1 and up to two TALK slots.
   A clock or power limit withdraws this reservation, including a sounding
   Layer. The 500 µs worker deadline can still be exceeded, particularly
   when moving human articulators or playing ALLIGATOR. Additional tracks

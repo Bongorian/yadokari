@@ -1,4 +1,4 @@
-"""Decode native, DSPPEAK, DSPTALK, DSPCHIMERA and FXSTRESS worker windows. Never accept a partial trace."""
+"""Decode native, DSPPEAK, DSPTALK, DSPBLEND, DSPCHIMERA and FXSTRESS worker windows. Never accept a partial trace."""
 
 import re
 
@@ -66,9 +66,14 @@ def decode_peak(raw):
     return _decode_dsp(raw, "DSPPEAK", 6)
 
 
-def decode_chimera(raw):
+def decode_chimera(raw, *, blend=False):
     """Require all seven bodies to sound in both control passes."""
-    result = _decode_dsp(raw, "DSPCHIMERA", 14)
+    result = _decode_dsp(raw, "DSPBLEND" if blend else "DSPCHIMERA", 14)
+    if blend:
+        slots = [tuple(map(int, row)) for row in re.findall(
+            r"DSP BLEND case (\d+) inserts (\d+)", raw)]
+        if slots != [(i, 2) for i in range(14)]:
+            result["errors"].append("expected two active TALK inserts in each window")
     sweep = [tuple(map(int, row)) for row in re.findall(
         r"DSP CHIMERA case (\d+) model (\d+) edits (\d+)", raw)]
     if [(i, model, edits > 0) for i, model, edits in sweep] != [
@@ -121,14 +126,15 @@ if __name__ == "__main__":
     import json
     from pathlib import Path
 
-    parser = argparse.ArgumentParser(description="Validate and export a decoded DSPPEAK, DSPTALK, DSPCHIMERA or FXSTRESS log")
+    parser = argparse.ArgumentParser(description="Validate and export a decoded DSPPEAK, DSPTALK, DSPBLEND, DSPCHIMERA or FXSTRESS log")
     parser.add_argument("log", type=Path)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--fx-stress", action="store_true")
     mode.add_argument("--chimera", action="store_true")
+    mode.add_argument("--blend", action="store_true")
     mode.add_argument("--talk", action="store_true")
     args = parser.parse_args()
-    decoder = decode_talk if args.talk else decode_fx if args.fx_stress else decode_chimera if args.chimera else decode_peak
+    decoder = (lambda raw: decode_chimera(raw, blend=True)) if args.blend else decode_talk if args.talk else decode_fx if args.fx_stress else decode_chimera if args.chimera else decode_peak
     report = decoder(args.log.read_text(errors="replace"))
     print(json.dumps(report, indent=2))
     raise SystemExit(0 if report["complete"] else 1)

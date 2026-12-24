@@ -82,6 +82,6 @@
     "rings/dsp/plucker.h": "18959f32b6ae448a6ddbea591162815b5dddffedd4e3630226280980cf589522",
     "rings/dsp/resonator.h": "21d162085bbd621cf623014ab1ecfbc1a58105e4a162d5f1d0935ea0519d8043",
     "clouds/dsp/wsola_sample_player.h": "cf3ded8552a33ad2490670f7369d200e5f9ee92d07a4c79133a3bb7937576c36",
-    "stmlib/dsp/filter.h": "c81965766920a11630c5a53d174b46dc976d08b2a33c60b5540fdd0768475b9a"
+    "stmlib/dsp/filter.h": "a04f9bd9f7d653f117e1dbbc4b36cfb06a653ed3e95dc6a91988b65319e54268"
   }
 }

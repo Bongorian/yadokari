@@ -22,7 +22,14 @@ public:
  // The oldest samples remain valid until the next append wraps the ring.
  const TextureStereo* append(const TextureStereo* input,unsigned count){
   unsigned first=(head_+1)&255;
-  for(unsigned i=0;i<count;++i){head_=(head_+1)&255;history_[head_]=history_[head_+256]=input[i];}
+  // Two contiguous spans at most, even when crossing the ring boundary.
+  unsigned at=first;
+  while(count){
+   const unsigned span=count<256-at?count:256-at;
+   for(unsigned i=0;i<span;++i)history_[at+i]=history_[at+256+i]=input[i];
+   head_=at+span-1;
+   at=0;input+=span;count-=span;
+  }
   if(first<kHistory)first+=256;
   return history_+first;
  }
