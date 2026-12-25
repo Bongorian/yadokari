@@ -1,4 +1,3 @@
-// Shared UI implementation: ordinary translation-unit boundaries, uniform -O3.
 #include "ui_renderer.h"
 #include "layer_controls.h"
 namespace groove {

@@ -1,5 +1,6 @@
 // Shared UI implementation: ordinary translation-unit boundaries, uniform -O3.
 #include "ui_renderer.h"
+#include "ui/route_display.h"
 #include "layer_controls.h"
 namespace groove {
 auto UiRenderer::draw_visual(unsigned side,const VisualDeclaration& declaration,const VisualData& data,const Performance& perf,uint64_t token,int x,int y,int w,int h) -> void{unsigned key=(unsigned(declaration.element)<<12)|(unsigned(declaration.source)<<6)|unsigned(declaration.model);key^=(perf.selected_track()<<16)^unsigned(perf.visual().generation*16777619u)^(perf.editing_pattern()<<24);key^=perf.visual_source()<<20;auto shown=visual_motion_[side].update(key,token,perf.ui_time(),data,perf.visual_settings().motion!=ui::Motion::Off && data.live,declaration.element==VisualElement::Ring || declaration.source==VisualSource::WavetableScan);visual_element(side,x,y,w,h,declaration,shown,theme.accent);}
@@ -158,16 +159,21 @@ auto UiRenderer::knob_legend(const ProjectState& p,const Performance& perf) -> v
   for(unsigned i=0;i<8;++i){
    const unsigned side=i/4;
    const int x=int(i%4)*L::cell_pitch+L::gutter;
-   // Inter-cell gutters and empty controls stay on the chassis plane.
-   fill(side,x-L::gutter,y,L::gutter,L::legend_h,theme.background);
-   fill(side,x+w,y,L::gutter,L::legend_h,theme.background);
-   if(mask&(1u<<i)){
+   // The footer is isolated from page transitions. Clear a vacated slot
+   // once, and leave unassigned slots and gutters untouched on later frames.
+   const uint8_t bit=uint8_t(1u<<i);
+   const char* name=perf.knob_label(i);
+   if(!*name && !(mask&bit)){
+    if(!(blank_knobs_&bit))fill(side,x,y,w,L::legend_h,theme.background);
+    blank_knobs_|=bit;
+    continue;
+   }
+   blank_knobs_&=uint8_t(~bit);
+   if(mask&bit){
     fill(side,x,y+L::overlay_h,w,L::legend_h-L::overlay_h,theme.background);
     continue;
    }
-   const char* name=perf.knob_label(i);
-   fill(side,x,y,w,L::legend_h,*name?face:theme.background);
-   if(!*name)continue;
+   fill(side,x,y,w,L::legend_h,face);
    aligned_band(side,x,y,w,17,name,theme.secondary,Font::Small,ui::TextAlign::Center,ui::TextKind::Cell,false,true);
    const auto shown=formatted_knob(p,perf,i);
    const auto font=ui::text_width(shown.text,Font::Knob)<=w-4?Font::Knob:
@@ -334,7 +340,7 @@ auto UiRenderer::formatted_knob(const ProjectState& p,const Performance& perf,un
    else if(perf.mode()==UiMode::Perform && perf.performance_page()==4){normalized=i==0 || i==1 || i==4;unit=normalized?"%":"";}
    else if(perf.mode()==UiMode::Perform && perf.performance_page()==1){normalized=true;unit="%";}
    else if(perf.mode()==UiMode::Perform && perf.performance_page()==3 && i==0)unit="%";
-   else if(perf.mode()==UiMode::Modulation && perf.modulation_page()){unsigned page=perf.modulation_page();if((page==1 && i==3) || (page==2 && (i==3 || i==4))){uint16_t id=page==1?track_at(p,p.active_pattern,perf.selected_track()).automation[perf.automation_lane()].parameter:p.macros[perf.macro_index()].routes[perf.macro_route()].parameter;auto mode=page==1?track_at(p,p.active_pattern,perf.selected_track()).automation[perf.automation_lane()].mode:p.macros[perf.macro_index()].routes[perf.macro_route()].mode;const auto* d=target_descriptor(id);unit=mode==LayerMode::Multiply?"x":d->unit;precision=mode==LayerMode::Multiply?2:d->precision;normalized=mode!=LayerMode::Multiply && id<128 && id!=8 && id!=66;}if(page==3 && i==4){normalized=true;unit="%";}}
+   else if(perf.mode()==UiMode::Modulation && perf.modulation_page()){unsigned page=perf.modulation_page();if((page==1 && i==3) || (page==2 && (i==3 || i==4))){uint16_t id=page==1?track_at(p,p.active_pattern,perf.selected_track()).automation[perf.automation_lane()].parameter:p.macros[perf.macro_index()].routes[perf.macro_route()].parameter;auto mode=page==1?track_at(p,p.active_pattern,perf.selected_track()).automation[perf.automation_lane()].mode:p.macros[perf.macro_index()].routes[perf.macro_route()].mode;const auto d=ui::route_display(id,mode,raw);displayed=d.value;unit=d.unit;precision=d.precision;normalized=false;}if(page==3 && i==4){normalized=true;unit="%";}}
    else if(perf.mode()==UiMode::Sampler && perf.sampler_page()==1){unit=i==0 || i==1?"%":i==2?"x":i<7?"ms":"";normalized=i<2;precision=i<3?2:0;}
    else if(perf.mode()==UiMode::Sampler && perf.sampler_page()==2){normalized=track_at(p,p.active_pattern,perf.selected_track()).instrument!=Instrument::DrumKit && (i==1 || i==2);unit=normalized?"%":"";}    else if(perf.mode()==UiMode::Sampler && perf.sampler_page()==3){unit=i==0 || i==1 || i==4 || i==5?"%":i==3?"x":i>=6?"ms":"";normalized=i==0 || i==1 || i==4 || i==5;precision=i<2 || i==3?2:0;}    else if(perf.mode()==UiMode::Sampler && perf.sampler_page()==4){normalized=i==1 || i==2;unit=normalized?"%":"";}
    else if(perf.mode()==UiMode::Routing || (perf.mode()==UiMode::Browser && i>=4 && i<=6)){normalized=perf.mode()==UiMode::Browser || (perf.routing_fx_page()?(perf.group_send_page()?(i==1 || i==2 || i==3 || i==7):(i>=2 && i<=5)):(perf.shifted()?i==1:i<4));unit=normalized?"%":"";}

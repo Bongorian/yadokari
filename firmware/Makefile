@@ -24,6 +24,10 @@ kernel.o file_transfer.o project_storage.o: CFLAGS += -fstack-usage
 CONTROL_SIZE_OBJECTS := performance_navigation.o performance_files.o performance_transport.o performance_pads.o performance_lights.o performance_mirror.o \
     performance_sequence.o performance_parameters.o performance_history.o performance_composition.o \
     project_storage.o file_transfer.o update_runtime.o
+# Avoid unrolling each per-note, grid and graph loop in the page owners.
+# The pixel primitives, frame scheduler and DSP retain their own profiles.
+CONTROL_SIZE_OBJECTS += ui_renderer_phrase.o ui_renderer_response.o ui_renderer_sequence.o \
+    ui_renderer_sound.o ui_renderer_panels.o ui_renderer_live.o
 $(CONTROL_SIZE_OBJECTS): CPPFLAGS += -Os
 $(CONTROL_SIZE_OBJECTS): Makefile
 # Circle is freestanding. Restore compiler intrinsics only in the audio

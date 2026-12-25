@@ -197,6 +197,10 @@ EMPTYの16トラックはすべて **EMPTY**（無音・音源未割当）。テ
 ![ENGINE](manual/source.png)
 ![STEP：K1 TEMPO、K2 NOTE、K3 VELOCITY、K4 GATE、K5 CHANCE、K6 RATCHET、K7 MICRO、K8 LENGTH](manual/step.png)
 
+**PAD → CLIP RHYTHM** では選択トラックを含む8トラックのクリップを縦に比較できます。同じ縦列が同じステップ番号です。発音位置と強弱を見比べ、キックとベースが重なる位置を探せます。
+
+**STEP → NOTE ROLL** では高さが音程、横幅がゲートです。K6で連打を分け、K7で発音位置を前後にずらせます。背景の帯が編集位置、細い縦線が再生位置です。ロールには確率判定や演奏時の変化を加える前の入力内容を表示します。キット、サンプル、CHIMERAでは専用画面を表示します。
+
 パッドを押し続けた状態のノブは、音色Lockなど別の編集になることがあります。<strong>普通の音符値を編集する場合は、Stepを選んだあとパッドを離す</strong>と迷いにくくなります。もう一度同じStep Padを押すとON/OFFが切り替わります。
 
 ### 3-2. ベースと和音
@@ -229,6 +233,8 @@ ORIGINのMY VERSIONSはUser優先で、User版のない音色はFactoryを表示
 ![CHORDS](manual/chords.png)
 
 ![和音を鳴らしているパッド](manual/chords-held.png)
+
+鍵盤の数字はパッド番号です。CHORDSでは手を離すと **PAD 1 PREVIEW**、押している間は **HELD PADS** に切り替わります。下線付きの鍵が和音の構成音です。転回形を変えて最低音を確認できます。CHORD EDITでは選択ステップに記録した音を表示します。
 
 ![ステップに和音を入力する](manual/step-chord-edit.png)
 
@@ -509,6 +515,10 @@ RECORDINGでFILEを押すと録音フォルダーが開きます。LOOPERとTIME
 
 メーター本体の色はトラックの種類を示します。ピーク保持は緑、警告域はアンバー、クリップは赤です。MONOではトラックの種類をグレーの濃淡で示します。MASTERと入力のメーターは共通色です。
 ![SEND FX](manual/fx.png)
+
+**DELAY** の縦線は拍とその4分割です。明るい部分がミックスを反映した反復音の相対レベルです。**REVERB** は低域と8 kHzが60 dB減衰するまでの時間を、残響回路のフィードバックとダンピングから推定します。DAMPを上げると高域が先に減衰します。
+
+**MASTER COMP / TRACK COMP** では検出レベルに重ねた白い線がしきい値です。下段のメーターは右端の0 dBから左へ伸び、実際のゲイン低減量を示します。右画面はメイクアップとミックスを適用する前の圧縮特性です。
 ![TRACK INSERTS](manual/inserts.png)
 
 <strong>MIXER</strong>でレベル、<strong>CHANNELでFXへ</strong>移ってDelay／ReverbのSend、Master／Track Compressor、INSERTSを調整します。ラベルは選択ページで変わるため、K番号だけを暗記せず名称を見てください。FX INSERTSは2slot、Kit padやGroupにも専用編集があります。任意の配線を自由に作るFXグラフではありません。
@@ -517,6 +527,8 @@ RECORDINGでFILEを押すと録音フォルダーが開きます。LOOPERとTIME
 
 ![AUTOMATION](manual/automation.png)
 ![MACRO MAP](manual/macro-map.png)
+
+**ROUTES** ではLFOの1周期でカットオフが動く範囲を確認できます。帯はパッドの押し込みによる変化幅です。**MACRO MAP** は選択した経路の入力と変換後の値を示します。BYPASS中もカーブを確認できます。
 
 | 目的 | 手順 |
 |---|---|
@@ -592,7 +604,11 @@ PROJECT → RECALL POOL では読み込み前にスロットの音色が持つ�
 ![FM編集](manual/synth-fm.png)
 ![Tone編集](manual/synth-tone.png)
 ![ADSR編集](manual/synth-adsr.png)
+
+エンベロープの図はサステイン部分を300 msで表示します。ノブに触れると対応する区間を強調します。無音時のPLAITSでは前後のモデルと発音コスト、WEST COASTではウェーブフォルダーの入出力特性とLPGの減衰、ドラムでは各ステップのベロシティに対するアクセントの強さを確認できます。空のドラムパターンでは弱打から強打までの変化を表示します。
 ![Fold編集](manual/synth-folder.png)
+
+ACID BASSのENVELOPEは、通常音とアクセントでフィルターの開き方がどう変わるかを最初の500 msで比較します。TAPE / MICROでは上段の帯が読み出し範囲、下段の2本の曲線が各読み出しヘッドの重みです。K3で位置、K4で重なり方を調整できます。
 
 | Top | 割当と使い分け |
 |---|---|

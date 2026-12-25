@@ -37,10 +37,13 @@ class StereoReverb {
  static float comb(Line& l,float input,float feedback,float damping){float output=l.age>=l.length?l.data[l.pos]:0;if(l.age<l.length)++l.age;l.filtered=output*(1-damping)+l.filtered*damping;l.data[l.pos]=input+l.filtered*feedback;if(++l.pos==l.length)l.pos=0;return output;}
  static float diffuse(Line& l,float input){float delayed=l.age>=l.length?l.data[l.pos]:0;if(l.age<l.length)++l.age;float output=delayed-input*0.5f;l.data[l.pos]=input+delayed*0.5f;if(++l.pos==l.length)l.pos=0;return output;}
 public:
- explicit StereoReverb(unsigned rate):freeze_alpha_(1-expf(-1.0f/(float(rate?rate:48000)*0.02f))){const unsigned comb_us[]={29700,37100,41100,43700},diff_us[]={5000,1700};for(unsigned c=0;c<2;++c){for(unsigned i=0;i<4;++i)init(comb_[c][i],rate,comb_us[i]+c*700);for(unsigned i=0;i<2;++i)init(diffuser_[c][i],rate,diff_us[i]+c*200);}}
+ static constexpr unsigned comb_us[]={29700,37100,41100,43700};
+ static constexpr float comb_feedback(float decay){return 0.2f+decay*0.75f;}
+ static constexpr float comb_damping(float damping){return damping*0.9f;}
+ explicit StereoReverb(unsigned rate):freeze_alpha_(1-expf(-1.0f/(float(rate?rate:48000)*0.02f))){const unsigned diff_us[]={5000,1700};for(unsigned c=0;c<2;++c){for(unsigned i=0;i<4;++i)init(comb_[c][i],rate,comb_us[i]+c*700);for(unsigned i=0;i<2;++i)init(diffuser_[c][i],rate,diff_us[i]+c*200);}}
  ~StereoReverb(){for(auto& channel:comb_)for(auto& line:channel)delete[] line.data;for(auto& channel:diffuser_)for(auto& line:channel)delete[] line.data;}
  void reset(){freeze_=0;for(auto& channel:comb_)for(auto& line:channel){line.pos=line.age=0;line.filtered=0;}for(auto& channel:diffuser_)for(auto& line:channel){line.pos=line.age=0;line.filtered=0;}}
- void process(float l,float r,float decay,float damping,float& out_l,float& out_r,bool freeze=false){float feedback=0.2f+decay*0.75f,damp=damping*0.9f;float inputs[]={l,r},out[2]{};if(freeze || freeze_>0.000001f){freeze_+=((freeze?1.0f:0.0f)-freeze_)*freeze_alpha_;if(freeze && freeze_>0.99999f)freeze_=1;feedback+=(0.9995f-feedback)*freeze_;damp*=1-freeze_;inputs[0]*=1-freeze_;inputs[1]*=1-freeze_;}else freeze_=0;for(unsigned c=0;c<2;++c){for(auto& line:comb_[c])out[c]+=comb(line,inputs[c]*0.25f,feedback,damp);for(auto& line:diffuser_[c])out[c]=diffuse(line,out[c]);}out_l=out[0];out_r=out[1];}
+ void process(float l,float r,float decay,float damping,float& out_l,float& out_r,bool freeze=false){float feedback=comb_feedback(decay),damp=comb_damping(damping);float inputs[]={l,r},out[2]{};if(freeze || freeze_>0.000001f){freeze_+=((freeze?1.0f:0.0f)-freeze_)*freeze_alpha_;if(freeze && freeze_>0.99999f)freeze_=1;feedback+=(0.9995f-feedback)*freeze_;damp*=1-freeze_;inputs[0]*=1-freeze_;inputs[1]*=1-freeze_;}else freeze_=0;for(unsigned c=0;c<2;++c){for(auto& line:comb_[c])out[c]+=comb(line,inputs[c]*0.25f,feedback,damp);for(auto& line:diffuser_[c])out[c]=diffuse(line,out[c]);}out_l=out[0];out_r=out[1];}
  StereoReverb(const StereoReverb&)=delete;StereoReverb& operator=(const StereoReverb&)=delete;
 private:float freeze_alpha_,freeze_=0;
 };

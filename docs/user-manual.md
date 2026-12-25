@@ -186,6 +186,10 @@ If you want everything on one Track, use <strong>FILE → FACTORY → KITS → V
 ![ENGINE](manual/source.png)
 ![STEP: K1 TEMPO, K2 NOTE, K3 VELOCITY, K4 GATE, K5 CHANCE, K6 RATCHET, K7 MICRO, K8 LENGTH](manual/step.png)
 
+**PAD → CLIP RHYTHM** lines up the current clips from the selected bank of eight tracks. Compare columns to find where kick and bass triggers coincide.
+
+**STEP → NOTE ROLL** shows pitch vertically and gate length horizontally. K6 divides repeats and K7 shifts the onset. A shaded column marks the edit position and a thin line marks playback. The roll shows programmed events before probability and live transformations. Kits, samples and CHIMERA have dedicated views.
+
 Knobs operated while you keep a pad held down may become a different kind of editing, such as a sound Lock. **To edit ordinary note values, release the pad after selecting the Step** — this avoids confusion. Pressing the same Step Pad again toggles it ON/OFF.
 
 ### 3-2. Bass and chords
@@ -218,6 +222,8 @@ The save format is MGXC13. Files in older formats are not migrated; an error is 
 ![CHORDS](manual/chords.png)
 
 ![Holding a chord on the pad grid](manual/chords-held.png)
+
+The keys show pad numbers. CHORDS switches between **PAD 1 PREVIEW** at rest and **HELD PADS** as you play. Underlined keys show chord tones. Change the inversion and watch the lowest note move. CHORD EDIT shows the notes stored on the selected step.
 
 ![Editing notes in a step chord](manual/step-chord-edit.png)
 
@@ -497,6 +503,10 @@ The bottom row shows the last eight tracks reaching 0 dBFS post-fader, newest fi
 
 The meter body identifies the track type. Green marks the held peak, amber indicates the warning zone and red indicates clipping. MONO shows track types in grey. MASTER and input meters use neutral colours.
 ![SEND FX](manual/fx.png)
+
+**DELAY** marks each beat and its four subdivisions. The brighter part of each repeat includes the return mix. **REVERB** estimates the time to decay by 60 dB at low frequencies and 8 kHz using the feedback and damping coefficients. Raise DAMP to shorten the high-frequency tail.
+
+On **MASTER COMP / TRACK COMP**, compare the detector with its white threshold marker. The gain reduction meter extends left from 0 dB. The right display shows the compression curve before makeup and mix.
 ![TRACK INSERTS](manual/inserts.png)
 
 Use <strong>MIXER</strong> for levels, and move to FX with <strong>CHANNEL</strong> to adjust the Delay/Reverb Sends, the Master/Track Compressors, and INSERTS. Labels change with the selected page, so look at the names rather than memorizing K numbers alone. FX INSERTS has 2 slots, and Kit pads and Groups have their own dedicated editing. This is not an FX graph where you can wire anything freely.
@@ -505,6 +515,8 @@ Use <strong>MIXER</strong> for levels, and move to FX with <strong>CHANNEL</stro
 
 ![AUTOMATION](manual/automation.png)
 ![MACRO MAP](manual/macro-map.png)
+
+**ROUTES** shows the cutoff range over one LFO cycle. The band represents the effect of pressure. **MACRO MAP** plots the input against the mapped value for the selected route. You can preview the curve while bypassed.
 
 | Purpose | Procedure |
 |---|---|
@@ -578,7 +590,11 @@ The left LCD lists K1–K4 and K5–K8 in two columns. Touch or turn one knob to
 ![FM editing](manual/synth-fm.png)
 ![Tone editing](manual/synth-tone.png)
 ![ADSR editing](manual/synth-adsr.png)
+
+The envelope model shows a 300 ms sustain segment and highlights the stage under the touched knob. With a silent scope, PLAITS lists nearby models and their relative voice costs. WEST COAST shows the folder transfer function and LPG decay. Drum voices show the accent response to each programmed velocity, or a sweep from soft to hard if the page is empty.
 ![Fold editing](manual/synth-folder.png)
+
+The ACID BASS envelope compares normal and accented filter sweeps over the first 500 ms. On TAPE / MICRO, the top strip marks the read window. The curves below show each read head’s weight before normalization. Use K3 to move the window and K4 to adjust the overlap.
 
 | Top | Assignment and use |
 |---|---|

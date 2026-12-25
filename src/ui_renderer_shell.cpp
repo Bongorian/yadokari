@@ -46,7 +46,7 @@ auto UiRenderer::draw(const ProjectState& p,const Performance& perf,unsigned pea
        (perf.mode()==UiMode::Pad || perf.mode()==UiMode::Chord ||
         (perf.mode()==UiMode::Step && !perf.tracker_view()) ||
         (perf.mode()==UiMode::Keyboard && !perf.step_chord_editor()));
-  if(perf.mode()==UiMode::Sampler || perf.mode()==UiMode::Browser || (t.instrument==Instrument::Sampler && (perf.mode()==UiMode::Synth || perf.mode()==UiMode::Pad || perf.mode()==UiMode::Step || perf.mode()==UiMode::Keyboard || perf.mode()==UiMode::Chord))){
+  if(perf.mode()==UiMode::Sampler || perf.mode()==UiMode::Browser || (t.instrument==Instrument::Sampler && (perf.mode()==UiMode::Synth || perf.mode()==UiMode::Pad || perf.mode()==UiMode::Step))){
    WavView source=perf.mode()==UiMode::Browser?perf.browser().preview:sample;
    if(wave_cache_.update(source,perf.browser(),perf.visual().generation) || wave_cache_.pending())body_invalidated_=true;
   }
@@ -120,7 +120,7 @@ auto UiRenderer::draw(const ProjectState& p,const Performance& perf,unsigned pea
   for(unsigned i=0;i<16;++i){pad_changed|=last_pad_output_[i]!=pad_output.pads[i];last_pad_output_[i]=pad_output.pads[i];}
   const bool pad_body=perf.mode()==UiMode::Pad || perf.mode()==UiMode::Keyboard || perf.mode()==UiMode::Step || perf.mode()==UiMode::Clip || perf.mode()==UiMode::Scene || (perf.mode()==UiMode::Synth && t.instrument==Instrument::DrumKit) || (perf.mode()==UiMode::Settings && perf.settings_page()==2);
   bool theme_changed=!theme_seen_ || theme.background!=last_theme_bg_ || last_brightness_!=perf.device_settings().screen;last_brightness_=perf.device_settings().screen; theme_seen_=true; last_theme_bg_=theme.background;
-  const bool visual_page=(perf.mode()==UiMode::Synth && !perf.source_select()) || perf.mode()==UiMode::Sampler || perf.mode()==UiMode::Browser || perf.mode()==UiMode::Library || perf.mode()==UiMode::Mixer || perf.mode()==UiMode::Effects || perf.mode()==UiMode::Perform || (perf.mode()==UiMode::Routing && perf.routing_fx_page());
+  const bool visual_page=perf.mode()==UiMode::Modulation || (perf.mode()==UiMode::Synth && !perf.source_select()) || perf.mode()==UiMode::Sampler || perf.mode()==UiMode::Browser || perf.mode()==UiMode::Library || perf.mode()==UiMode::Mixer || perf.mode()==UiMode::Effects || perf.mode()==UiMode::Perform || (perf.mode()==UiMode::Routing && perf.routing_fx_page());
   uint64_t live_sig=1469598103934665603ull;auto hash_float=[&](float value){uint32_t bits;__builtin_memcpy(&bits,&value,sizeof bits);live_sig=fnv(live_sig,bits);};const auto* measured=perf.analysis();live_sig=fnv(live_sig,measured?1:0);
   if(visual_page)for(unsigned i=0;i<8;++i)hash_float(perf.knob_display_value(i));
   if(perf.synth_monitor()==Performance::SynthMonitor::Scope){
@@ -162,6 +162,32 @@ auto UiRenderer::draw(const ProjectState& p,const Performance& perf,unsigned pea
     for(unsigned i=0;i<8;++i)live_sig=fnv(live_sig,perf.recent_clip(i));
    }
   }
+  if(perf.mode()==UiMode::Synth){
+   live_sig=fnv(live_sig,perf.visual_fresh());
+   if(t.instrument==Instrument::DaisyAnalogDrums || t.instrument==Instrument::DaisySyntheticDrums){
+    live_sig=fnv(live_sig,t.length);
+    const unsigned first=perf.page()*16;
+    for(unsigned i=first;i<first+16 && i<t.length;++i)live_sig=fnv(live_sig,t.steps[i].enabled?t.steps[i].velocity:0);
+   }
+  }
+  if(perf.mode()==UiMode::Modulation || perf.mode()==UiMode::Effects){
+   const auto& v=perf.visual();
+   live_sig=fnv(live_sig,perf.visual_fresh());
+   if(perf.mode()==UiMode::Effects){
+    hash_float(v.delay_input);hash_float(v.compressor_input);hash_float(v.track_compressor_input[selected]);
+    live_sig=fnv(live_sig,p.tempo);
+    for(float parameter:v.effects)hash_float(parameter);
+   }else if(perf.modulation_page()==0){
+    hash_float(v.lfo_phase[selected]);hash_float(v.pressure_depth[selected]);
+    live_sig=fnv(live_sig,v.expression_pressure[selected]);
+    for(float parameter:v.track_parameters[selected])hash_float(parameter);
+   }else if(perf.modulation_page()==2){
+    const auto& macro=p.macros[perf.macro_index()];
+    const auto& route=macro.routes[perf.macro_route()];
+    hash_float(macro.value);hash_float(v.macro_value[perf.macro_index()]);
+    live_sig=fnv(live_sig,route.tracks);live_sig=fnv(live_sig,unsigned(route.curve));live_sig=fnv(live_sig,unsigned(route.source));
+   }
+  }
   if(perf.vowel_page() || perf.mode()==UiMode::Effects){
    live_sig=fnv(live_sig,perf.visual().talk_follow&(1u<<selected));
    for(float v:perf.visual().track_insert[selected])hash_float(v);
@@ -178,10 +204,10 @@ auto UiRenderer::draw(const ProjectState& p,const Performance& perf,unsigned pea
   bool controls_changed=false;for(unsigned i=0;i<8;++i)if(perf.knob_value(i)!=previous_[i])controls_changed=true;
   // Phrase attributes may change without a note/velocity/LED change (Undo,
   // paste, or a SHIFT gesture completed between display frames).
-  uint64_t attributes=1469598103934665603ull;
+  uint64_t attributes=phrase_signature(p,perf);
   if(perf.mode()==UiMode::Step){
    if(perf.tracker_view())for(unsigned column=0;column<8;++column){unsigned ti=perf.selected_track()/8*8+column;const auto phrase=track_at(p,p.active_pattern,ti);if(p.audio[ti].kind!=TrackKind::Instrument || phrase.instrument==Instrument::DrumKit)continue;bool following=perf.playing() && perf.follow_display() && p.clips[ti].playing && p.clips[ti].pattern==p.active_pattern;unsigned center=following?perf.position(ti):perf.selected_step();for(int row=0;row<ui::Layout::tracker_rows;++row)attributes=fnv(attributes,phrase.steps[tracker_row(center,row-ui::Layout::tracker_rows/2,phrase.length)].attributes);}
-   else if(t.instrument!=Instrument::DrumKit){unsigned first=perf.step_overview()?(perf.page()/4)*64:perf.page()*16,count=perf.step_overview()?64:16;for(unsigned i=0;i<count;++i)attributes=fnv(attributes,t.steps[first+i].attributes);}
+
   }
   const bool attributes_changed=attributes!=phrase_attributes_;phrase_attributes_=attributes;
   const bool static_body=(perf.mode()==UiMode::Settings && perf.settings_page()!=4 && perf.settings_page()!=6) || perf.mode()==UiMode::Project || (perf.mode()==UiMode::Synth && perf.source_select());
@@ -208,7 +234,14 @@ auto UiRenderer::draw(const ProjectState& p,const Performance& perf,unsigned pea
   header(0,perf.twin_dialog()?"TWIN":perf.composition_dialog()==3?"BLOCK EDIT":perf.composition_dialog()?"DUPLICATE":perf.page_title(),perf,p);header(1,perf.twin_dialog()?"Prepare instrument":perf.composition_dialog()==3?"Destination":perf.composition_dialog()==2?"Scene destination":perf.composition_dialog()?"Pattern variation":right,perf,p);
   layout_band(76,131,ui::Layout::body_y,ui::Layout::content_h);clip_y(ui::Layout::body_y,ui::Layout::content_end);
   if(repaint_body_)page_advice.clear();
-  auto performance_visual=[&](){if(chimera_performance)chimera_picture(perf);else source_visual(t,perf);};
+  auto performance_visual=[&](){
+   if(chimera_performance){chimera_picture(perf);return;}
+   if(t.instrument==Instrument::Sampler && (perf.mode()==UiMode::Pad || perf.mode()==UiMode::Step)){sample_picture(t,perf);return;}
+   layout_reset();
+   if(perf.mode()==UiMode::Pad)clip_rhythm(p,perf);
+   else if(perf.mode()==UiMode::Step)note_roll(p,perf);
+   else key_map(p,perf);
+  };
   if(repaint_body_)switch(perf.mode()){
    case UiMode::Clip:clips(p,perf);break;    case UiMode::Song:song(p,perf);break;
    case UiMode::Scene:scenes(p,perf);break;
@@ -226,7 +259,7 @@ auto UiRenderer::draw(const ProjectState& p,const Performance& perf,unsigned pea
    case UiMode::Settings:settings(perf);break;
    case UiMode::Step:if(perf.tracker_view()){layout_reset();tracker(p,perf);break;}pattern(p,perf);if(t.instrument==Instrument::DrumKit)kit_panel(p,perf);else performance_visual();break;
    case UiMode::Chord:chords(p,perf);performance_visual();break;
-   case UiMode::Keyboard:pads(p,perf);if(perf.step_chord_editor())step_chord_detail(p,perf);else performance_visual();break;
+   case UiMode::Keyboard:pads(p,perf);performance_visual();break;
    case UiMode::Synth:{
     if(perf.source_select()){source_list(p,perf);source_detail(p,perf);break;}
     const bool monitor=perf.synth_monitor()!=Performance::SynthMonitor::Engine;
@@ -266,6 +299,10 @@ auto UiRenderer::draw(const ProjectState& p,const Performance& perf,unsigned pea
   // Body and footer have disjoint clipping regions. No snapshot or
   // restoration of body pixels is required while touching multiple knobs.
   clip_y(ui::Layout::legend_y,ui::Layout::height);
+  if(!initialized_ || theme_changed){
+   for(unsigned side=0;side<2;++side)fill(side,0,ui::Layout::legend_y,ui::Layout::width,ui::Layout::legend_h,theme.background);
+   blank_knobs_=0xff;
+  }
   knob_legend(p,perf);
   if(repaint_knobs_)knobs(p,perf,now);
   clip_y();

@@ -29,6 +29,11 @@ A scope carries a zero reference and a response curve uses a quiet reference axi
 
 ## Meaning of the diagrams
 
+- [Performance views](../src/ui_renderer_phrase.cpp) distinguish programmed events from measured audio. CLIP RHYTHM reads the assigned clip for each track in the selected bank of eight. Each row has its own playhead. NOTE ROLL reads the edited pattern on the visible 16 or 64 steps. The rectangle begins at the programmed offset, each repeat divides the gate and velocity changes the fill. The shaded column marks selection. The thin line marks playback. The roll precedes probability, groove, mutation and voice allocation.
+- White and black keys follow MIDI pitch. Numbers identify mapped pads. A mark on the key identifies the highlighted tones even in MONO. CHORDS previews pad 1 while idle. HELD PADS shows the union of the pressed pad voicings. The step chord editor reads the stored chord. CHIMERA retains its cutaway. PAD and STEP retain dedicated kit and sample views.
+- [Effect views](../src/ui_renderer_response.cpp) use the delay period and project tempo to place echoes on a beat grid. Reverb plots two slopes down to −60 dB from the mean comb duration and the damping filter response at DC and 8 kHz. These are analytical estimates before the diffusers. The compressor detector and gain reduction are live meters. The static knee curve precedes makeup and wet mix.
+- The cutoff plot spans one LFO cycle. The band covers zero to full pressure. The cursor uses fresh phase data for the edited pattern. MACRO MAP plots the selected route before combining it with other layers. The [shared unit formatter](../src/ui/route_display.h) keeps mapped values, automation and knob legends in the same units. The envelope preview uses a 300 ms sustain segment.
+
 - Routing draws the fixed paths of Track/Group, Send/Return and Main/Cue. It is not a freely connectable patcher.
 - FX chooses a diagram that fits the effect: Filter response, Compressor input/output, Delay repeats, Reverb decay, and so on. The computational model and the measured meter are distinguished.
 - Synth displays ENGINE → TONE → OUTPUT plus FM / ADSR / LPG / Fold and similar, corresponding to the sound engine. A symbolic wavy line is not called a measured waveform.
@@ -68,14 +73,16 @@ On the Synth left side, the existing knob assignments are projected onto a 2-col
 
 ## Visualization declarations and vocabulary
 
-[VisualDeclaration](../src/visual_model.h) declares the element, data source, update class, fallback, model and caption. It is held by [EngineDescriptor](../src/engine_registry.h) and [FxDescriptor](../src/fx_registry.h); the [adapters](../src/ui/visual_adapters.h) resolve real snapshots / parameters into values, and only the [6 widget elements](../src/ui/visual_widgets.h) draw. The renderer is not branched by sound-engine name.
+[VisualDeclaration](../src/visual_model.h) specifies the data source, element, update cadence and fallback for each engine and effect. The [adapters](../src/ui/visual_adapters.h) resolve snapshots and parameters. The [shared elements](../src/ui/visual_widgets.h) draw measured scopes and spectra. [Instrument views](../src/ui_renderer_sound.cpp) and [response views](../src/ui_renderer_response.cpp) combine these with the pad grid, scales, curves and captions.
+
+While a scope has no signal, PLAITS shows the adjacent models and their relative voice costs. WEST COAST shows the transfer function and low-pass gate decay. ACID BASS compares the first 500 ms of the normal and accented filter envelopes. TAPE / MICRO marks the read window on its reel and shows the two overlapping window weights before normalization. The drum engines show the selected voice and map programmed step velocity to accent drive. With an empty page they use a velocity sweep. Other control-only scope fallbacks summarize channel gain and sends. A new PCM signal restores the scope.
 
 Scope = silhouette of peak / real PCM; Spectrum = surface of a real FFT; Bars = N values; Ring = real phase, intervals and takes; Curve = the declared shape and the real current point; Response = the computed response and measured points. PARAMETER MODEL / RECIPE / LIVE PCM / MEASURED FFT / not-acquired is stated explicitly, and an explanatory diagram is not called a measurement. Spectrum analyzes 3-point mono `(L+R)/2` with 512 samples / Hann. It is a mono display in which opposite phases cancel, and is separate from the stereo-wide peak meter.
 
 Interpolation uses only the two acquired endpoints of the same source, generation and target, and never extrapolates into the future. If core2 is busy, analysis is thinned from 50→100→200ms and never makes the audio wait. The source sound, audio quality and voice count are unchanged, and analysis is limited to memory only.
 
 
-When adding a sound engine, register EngineDescriptor.visual (including the default from the existing page.hero); when adding an FX, register FxDescriptor.visual. If the source's measured values are not published, choose Empty or an explicitly stated Parameters fallback, and do not add an engine-specific diagram to the renderer. Cyclic phase interpolates toward the shorter side; the Morph linear position interpolates linearly. At identical endpoints, animation is not restarted, and silent PCM / idle recipes stay still. A Loop's inner ring is the current / Undo take, not the number of independent overdub layers before flattening.
+When adding a sound engine, register EngineDescriptor.visual (including the default from the existing page.hero); when adding an FX, register FxDescriptor.visual. Choose Empty or a labeled parameter view for a source without measurements. Reuse the signal path definitions and control mappings when drawing the response. Cyclic phase interpolates toward the shorter side; the Morph linear position interpolates linearly. At identical endpoints, animation is not restarted, and silent PCM / idle recipes stay still. A Loop's inner ring is the current / Undo take, not the number of independent overdub layers before flattening.
 
 
 ## Alignment discipline
@@ -83,7 +90,7 @@ When adding a sound engine, register EngineDescriptor.visual (including the defa
 - The fixed regions and physical assignments of Header / Top / the always-on K1–K8 legend are maintained. The body's main heading is placed on a common leading band, and both sides use the same cap center.
 - Text inside a cell aligns the glyph cap center and the cell's vertical center within ±1 native pixel. y is not changed by string length. Labels use the field's left edge, numbers the field's right edge, and center captions align the field center on integer pixels.
 - A value row places label/value on the same cap center, and rows of the same role share the same baseline. Different roles align their glyph cap centers. Each column uses a fixed label left edge / value right edge.
-- The Hero caption is center-aligned, and the main diagram uses the surface of the declared model / measurement. A control recipe during silence is labeled as a model and is not treated as if it had generated PCM.
+- A single scope caption is centered. In split views the subject aligns left and the status or value aligns right. A control recipe during silence is labeled as a model and is not treated as if it had generated PCM.
 - The bounds/align of semantic fields are recorded in TextPlacement and audited. The final pack, covering all 20 pages, mechanically checks cap centers, left/right edges, caption centers and the heading band, and does not include the header marquee / clock in image differences.
 
 
@@ -98,7 +105,7 @@ Types are defined by the work, not by the entrance. The [machine-readable types 
 
 | Type | Screens | Left LCD | Right LCD |
 |---|---|---|---|
-| Instrument | PAD / KEYBOARD / CHORDS | Performance monitor | Sound monitor |
+| Instrument | PAD / KEYBOARD / CHORDS | Performance pads | Clip rhythm, key map or dedicated instrument |
 | Writing | STEP / TRACKER | Time axis on both LCDs | Time axis on both LCDs |
 | Sound design | SYNTH / MODULATION / INSERT / GENERATE | Parameter values | The shape of the parameters |
 | Material editing | All SAMPLER pages | Material waveform / work surface | The shape and values of playback |

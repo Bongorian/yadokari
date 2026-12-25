@@ -112,8 +112,20 @@ int main(int argc,char** argv) {
  shot("master");
  ui.soft_key(0);ui.stop();advance();
  ui.set_mode(UiMode::Effects);shot("fx");ui.soft_key(3);shot("inserts");
- for(unsigned type=0;type<20;++type){ui.set_parameter(94,float(type));ui.set_parameter(95,0.6f);ui.set_parameter(96,0.5f);char name[32];std::snprintf(name,sizeof name,"insert-%u",type);shot(name);}ui.soft_key(1);shot("compressor");
- ui.set_mode(UiMode::Modulation);ui.soft_key(1);shot("automation");ui.soft_key(2);shot("macro-map");ui.soft_key(3);shot("midi");ui.set_shift(true);shot("midi-input");ui.soft_key(3);ui.set_shift(false);shot("nrpn");
+ for(unsigned type=0;type<20;++type){ui.set_parameter(94,float(type));ui.set_parameter(95,0.6f);ui.set_parameter(96,0.5f);char name[32];std::snprintf(name,sizeof name,"insert-%u",type);shot(name);}ui.soft_key(1);
+ ui.set_parameter(70,.08f);ui.set_parameter(75,1);ui.play();advance(14400);
+ shot("compressor");
+ ui.stop();ui.set_parameter(70,.5f);ui.set_parameter(75,0);advance();
+ ui.set_mode(UiMode::Modulation);ui.soft_key(1);shot("automation");ui.soft_key(2);
+ {
+  const unsigned index=ui.macro_index(),slot=ui.macro_route();
+  auto saved=p->macros[index];auto route=saved.routes[slot];
+  route.curve=MacroCurve::Smooth;route.low=.15f;route.high=.88f;
+  if(!ui.macro_route(index,slot,route) || !ui.macro_value(index,.6f,true))return 1;
+  advance(4800);shot("macro-map");
+  if(!ui.macro_route(index,slot,saved.routes[slot]) || !ui.macro_value(index,saved.value,saved.active))return 1;
+ }
+ ui.soft_key(3);shot("midi");ui.set_shift(true);shot("midi-input");ui.soft_key(3);ui.set_shift(false);shot("nrpn");
  ui.set_mode(UiMode::Perform);shot("perform");ui.soft_key(1);shot("macros");ui.soft_key(6);shot("live-fx");ui.soft_key(4);shot("live-fx-bank-2");ui.pad(mk3::pad_logical(2),0x10,3000);advance(4800);shot("live-fx-pitch");ui.pad(mk3::pad_logical(2),0x20,0);ui.soft_key(4);ui.soft_key(2);shot("gesture");ui.soft_key(3);shot("mutation");
  ui.soft_key(0);const auto morph=ui.navigation();ui.soft_key(5);
  if(!ui.on_perform_page(PerformVocoder))return 1;
@@ -132,7 +144,10 @@ int main(int argc,char** argv) {
  }
  ui.restore_navigation(morph);
  ui.set_mode(UiMode::Generate);shot("generate");ui.soft_key(2);ui.set_shift(true);shot("groove-apply-all");ui.set_shift(false);ui.soft_key(0);
- ui.set_mode(UiMode::Modulation);ui.soft_key(0);shot("modulation");ui.set_parameter(11,1);ui.set_parameter(12,4);advance(30000);shot("modulation-sync");ui.set_parameter(11,0);
+ ui.set_mode(UiMode::Modulation);ui.soft_key(0);shot("modulation");
+ ui.set_parameter(3,.68f);ui.set_parameter(7,.72f);ui.set_parameter(9,.21f);
+ ui.set_parameter(11,1);ui.set_parameter(12,4);advance(30000);shot("modulation-sync");ui.set_parameter(11,0);
+ ui.set_parameter(3,1);ui.set_parameter(7,0);ui.set_parameter(9,0);
  for(unsigned mode: {unsigned(UiMode::Generate),unsigned(UiMode::Perform)}){ui.set_mode(UiMode(mode));for(unsigned i=0;i<6;++i)ui.encoder_direction(0x20);unsigned last=5;for(unsigned page=0;page<=last;++page){char name[64];std::snprintf(name,sizeof name,"%s-page-%u",mode_name(UiMode(mode)),page);shot(name);ui.encoder_direction(0x08);}}
  ui.set_mode(UiMode::Synth);ui.set_instrument(Instrument::DrumKit);advance();ui.set_mode(UiMode::Effects);for(unsigned i=0;i<6;++i)ui.encoder_direction(0x20);for(unsigned page=0;page<6;++page){char name[64];std::snprintf(name,sizeof name,"effects-page-%u",page);shot(name);ui.encoder_direction(0x08);}ui.set_mode(UiMode::Pad);shot("kit-pads");{auto prior=track_at(*p,p->active_pattern,ui.selected_track()).kit.steps[0][0];auto hit=prior;hit.enabled=true;if(!ui.set_kit_step(0,0,hit))throw std::runtime_error("kit clip fixture failed");advance();ui.set_mode(UiMode::Clip);shot("clip-kit");ui.set_mode(UiMode::Pad);ui.set_kit_step(0,0,prior);advance();}
  {auto lane=p->audio[ui.selected_track()];ui.set_mode(UiMode::Perform);for(unsigned i=0;i<5;++i)ui.encoder_direction(0x08);lane.kind=TrackKind::Looper;ui.set_audio_lane(ui.selected_track(),lane);advance();shot("looper");lane.kind=TrackKind::Audio;ui.set_audio_lane(ui.selected_track(),lane);advance();ui.soft_key(1);if(!ui.on_perform_page(PerformTimeline))return 1;shot("audio-timeline");lane.kind=TrackKind::Instrument;ui.set_audio_lane(ui.selected_track(),lane);advance();}

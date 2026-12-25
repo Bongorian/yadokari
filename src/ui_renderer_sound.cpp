@@ -1,7 +1,160 @@
-// Shared UI implementation: ordinary translation-unit boundaries, uniform -O3.
 #include "ui_renderer.h"
 #include "wavetable_warp.h"
+#include "Effects/wavefolder.h"
 namespace groove {
+namespace {
+// Idle instruments have no PCM to draw. Show the selected engine's actual
+// mapping, or the channel's output balance, until the audio tap is active.
+void instrument_standby(ui::Widgets& c,ConstTrackView t,const Performance& perf){
+ using Font=ui::FontRole;
+ const auto& theme=c.theme;
+ c.layout_reset();
+ auto param=[&](unsigned local){return ui::recipe_value(t,local,&perf);};
+ if(t.instrument==Instrument::TapeMicrosound){
+  // Project both heads onto the same 4096-frame reel. The two Hann
+  // weights are shown before their common normalization.
+  const int frames=32+int(param(1)*1984);
+  const int start=int(param(2)*(4096-frames));
+  const int x=10+start*460/4096;
+  const int w=frames*460/4096;
+  c.label_band(1,10,68,225,21,"REEL / 4096 FRAMES",theme.secondary);
+  c.aligned_band(1,237,68,232,21,param(0)<.5f?"REVERSE":param(0)>.5f?"FORWARD":"HOLD",theme.accent,Font::Small,ui::TextAlign::Right);
+  c.fill(1,10,93,460,16,theme.raised);
+  for(int n=0;n<16;++n)c.fill(1,10+n*460/16,93,1,16,theme.border);
+  c.fill(1,x,93,w,16,theme.accent);c.fill(1,x,93,1,16,theme.text);
+  c.line(1,x,110,10,133,theme.border,1);
+  c.line(1,x+w-1,110,469,133,theme.border,1);
+  c.fill(1,10,133,460,57,theme.surface);
+  const float amount=param(3);
+  for(int i=0;i<230;++i){
+   const float weight=.5f-.5f*cosf(6.283185307f*i/229);
+   const int a=int(weight*54),b=int((1-weight)*amount*54);
+   if(a)c.fill(1,10+i*2,189-a,2,a,ui::mix(theme.surface,theme.accent,99));
+   c.fill(1,10+i*2,188-a,2,2,theme.accent);
+   c.fill(1,10+i*2,188-b,2,2,theme.mod);
+  }
+  c.label_band(1,10,195,157,20,"HEAD A",theme.accent);
+  c.label_band(1,256,195,142,20,"HEAD B / OVERLAP",theme.mod);
+  char value[24];SoftwareCanvas::format_value(value,amount*100,0);
+  const unsigned end=unsigned(__builtin_strlen(value));value[end]='%';value[end+1]=0;
+  c.aligned_band(1,399,195,71,20,value,theme.text,Font::Body,ui::TextAlign::Right);
+  return;
+ }
+ if(t.instrument==Instrument::Acid){
+  const float parameters[]={param(0),param(1),param(2),param(3)};
+  const float max_cutoff=acid_cutoff(parameters,1)+3100;
+  c.label_band(1,11,68,255,21,"FILTER ENVELOPE MODEL",theme.secondary);
+  c.aligned_band(1,268,68,198,21,"FIRST 500 ms",theme.secondary,Font::Small,ui::TextAlign::Right);
+  c.fill(1,10,95,460,94,theme.surface);
+  for(int n=1;n<5;++n)c.fill(1,10+n*92,95,1,94,theme.border);
+  for(int n=0;n<2;++n){
+   const float rate=perf.visual().rate?float(perf.visual().rate):48000;
+   const float factor=powf(acid_filter_decay(parameters[3],n!=0,1/rate),rate*.5f/153);
+   const auto ink=n?theme.warn:theme.accent;
+   float env=1;
+   int prev=0;
+   for(int i=0;i<=153;++i){
+    const float hz=acid_cutoff(parameters,env)+(n?600+2500*env:0);
+    const int y=187-int(hz/max_cutoff*90);
+    if(!n)c.fill(1,10+i*3,y,i==153?1:3,188-y,ui::mix(theme.surface,ink,82));
+    if(i)c.line(1,7+i*3,prev,10+i*3,y,ink,2);
+    prev=y;env*=factor;
+   }
+   const int x=10+n*235;
+   c.label_band(1,x,195,114,20,n?"ACCENT PEAK":"NORMAL PEAK",ink);
+   c.number_band(1,x+114,195,70,20,max_cutoff-(n?0:3100),theme.text,Font::Body,0);
+   c.label_band(1,x+190,195,28,20,"Hz",theme.secondary);
+  }
+  return;
+ }
+ if(t.instrument==Instrument::PlaitsMacro){
+  const int focus=bounded(int(param(5)),0,23);
+  const int first=bounded(focus-2,0,19);
+  c.label_band(1,12,68,249,20,"MODEL BANK",theme.secondary);
+  c.aligned_band(1,271,68,194,20,"VOICE COST",theme.secondary,Font::Small,ui::TextAlign::Right);
+  for(int row=0;row<5;++row){
+   const int i=first+row,y=90+25*row;
+   const bool active=i==focus;
+   const auto ink=active?theme.background:theme.text;
+   c.fill(1,10,y,460,22,active?theme.accent:theme.surface);
+   c.number_band(1,15,y,29,22,i+1,active?ink:theme.secondary,Font::Small,0);
+   c.label_band(1,60,y,304,22,ui::plaits_model_name(i),ink,Font::Body);
+   const auto cost=engine_voice_cost(t.instrument,i);
+   for(unsigned n=0;n<3;++n)c.fill(1,395+int(n)*23,y+8,19,6,n<cost?ink:active?ui::mix(ink,theme.accent,165):theme.border);
+  }
+  return;
+ }
+ if(t.instrument==Instrument::WestCoast){
+  c.label_band(1,12,68,248,22,"WAVEFOLDER / INPUT TO OUTPUT",theme.secondary);
+  c.label_band(1,287,68,183,22,"LPG / DECAY MODEL",theme.secondary);
+  c.fill(1,10,96,252,96,theme.surface);c.fill(1,285,96,185,96,theme.surface);
+  c.fill(1,136,96,1,96,theme.border);c.fill(1,10,143,252,1,theme.border);
+  daisysp::Wavefolder fold;fold.Init();fold.SetGain(1+param(0)*7);
+  const float decay=.015f+param(3)*1.8f;
+  float prev=0;
+  for(int i=0;i<=125;++i){
+   const float y=143-45*fold.Process(i/62.5f-1);
+   if(i)c.line(1,9+i*2,prev,11+i*2,y,theme.accent,2);
+   prev=y;
+  }
+  const float factor=expf(-2.f/(184*decay));
+  float value=1;
+  for(int i=0;i<=184;++i){
+   const int h=int(92*value);
+   if(h)c.fill(1,285+i,191-h,1,h,ui::mix(theme.surface,theme.mod,93));
+   c.fill(1,285+i,190-h,1,2,theme.mod);value*=factor;
+  }
+  c.label_band(1,10,196,50,19,"-1",theme.secondary);
+  c.centered_label(1,110,196,52,19,"0",theme.secondary);
+  c.aligned_band(1,200,196,62,19,"+1",theme.secondary,Font::Small,ui::TextAlign::Right);
+  c.label_band(1,285,196,60,19,"0 s",theme.secondary);
+  c.aligned_band(1,400,196,70,19,"2 s",theme.secondary,Font::Small,ui::TextAlign::Right);
+  return;
+ }
+ if(t.instrument==Instrument::DaisyAnalogDrums || t.instrument==Instrument::DaisySyntheticDrums){
+  const int voice=int(ui::clamp01(param(0))*2.999f);
+  const char* sounds[]={"KICK","SNARE","HI-HAT"};
+  for(int i=0;i<3;++i){
+   const int x=10+154*i;
+   c.fill(1,x,73,151,24,voice==i?theme.accent:theme.surface);
+   c.centered_label(1,x,73,151,24,sounds[i],voice==i?theme.background:theme.secondary,Font::Body);
+  }
+  const unsigned first=perf.page()*16;
+  bool has_hits=false;
+  for(unsigned i=first;i<first+16 && i<t.length;++i)has_hits|=t.steps[i].enabled;
+  c.label_band(1,10,102,460,20,has_hits?"STEP VELOCITY / ACCENT DRIVE":"VELOCITY TO ACCENT / RESPONSE",theme.secondary);
+  const float accent=.25f+.75f*ui::clamp01(param(4));
+  for(int n=0;n<16;++n){
+   const int x=10+n*29;
+   const auto& step=t.steps[first+n];
+   const int velocity=has_hits?(first+n<t.length && step.enabled?step.velocity:0):(n+1)*127/16;
+   const int h=velocity*68/127;
+   c.fill(1,x,124,24,68,theme.surface);
+   if(h){
+    c.fill(1,x,192-h,24,h,theme.border);
+    const int fill=int(h*accent);
+    if(fill)c.fill(1,x,192-fill,24,fill,theme.accent);
+    c.fill(1,x,192-h,24,2,theme.text);
+   }else c.fill(1,x,190,24,2,theme.border);
+   char text[12];SoftwareCanvas::format_value(text,float(has_hits?first+n+1:velocity),0);
+   c.centered_label(1,x,197,24,17,text,theme.secondary);
+  }
+  return;
+ }
+ c.label_band(1,12,68,444,23,"CHANNEL / OUTPUT SETTINGS",theme.secondary);
+ const float level=ui::recipe_channel(t,1,&perf),pan=ui::recipe_channel(t,2,&perf);
+ const char* labels[]={"LEFT","RIGHT","DELAY SEND","REVERB SEND"};
+ const float levels[]={level*fminf(1,1-pan),level*fminf(1,1+pan),t.delay_send,t.reverb_send};
+ for(int n=0;n<4;++n){
+  const int y=94+24*n;
+  c.label_band(1,12,y,112,21,labels[n],theme.text);
+  c.progress(1,128,y+8,268,6,ui::clamp01(levels[n]),n<2?theme.accent:theme.mod);
+  c.number_band(1,402,y,45,21,levels[n]*100,theme.text,Font::Body,0);
+  c.label_band(1,451,y,19,21,"%",theme.secondary);
+ }
+ c.label_band(1,12,195,454,19,"PLAY TO VIEW THE OUTPUT WAVEFORM",theme.secondary);
+}
+}
 unsigned UiRenderer::synth_edit_knobs(const Performance& perf){
  unsigned touched=0;
  for(unsigned i=0;i<8;++i)if(perf.knob_touched(i) && *perf.knob_label(i))touched|=1u<<i;
@@ -97,7 +250,8 @@ auto UiRenderer::synth(ConstTrackView t,const Performance& perf) -> void{
   const auto* engine=engine_descriptor(unsigned(t.instrument));if(!engine)return;auto declaration=engine->visual;
   if(perf.instrument_view()==1 && !perf.wave_profile()){tone_picture(1,t,perf.visual().rate,&perf);return;}
   if(engine->page.hero==HeroVisual::VocalTract){chimera_picture(perf);return;}
-  if(perf.instrument_view()==2 && (engine->instrument.envelope&EnvelopeEditable))declaration={VisualElement::Curve,VisualSource::Envelope,VisualCadence::Audio,VisualFallback::Parameters,ResponseModel::None,"AMPLITUDE ENVELOPE"};
+  if(t.instrument==Instrument::Acid && perf.instrument_view()==2){instrument_standby(*this,t,perf);return;}
+  if(perf.instrument_view()==2 && (engine->instrument.envelope&EnvelopeEditable)){layout_reset();envelope_picture(t,perf);return;}
   if(t.instrument==Instrument::Fm6 && (perf.instrument_view()==0 || synth_detail_bank(t.instrument,perf.instrument_view()))){
    const auto* bank=synth_detail_bank(t.instrument,perf.instrument_view());
    const bool detune=bank && bank->locals[0]==11;
@@ -205,7 +359,11 @@ auto UiRenderer::synth(ConstTrackView t,const Performance& perf) -> void{
     return;
    }
   }
-  auto data=ui::engine_visual_data(declaration,t,perf);draw_visual(1,declaration,data,perf,perf.analysis()?perf.analysis()->sample:perf.visual().sample);
+  auto data=ui::engine_visual_data(declaration,t,perf);
+  if(data.presentation==VisualElement::Bars && declaration.element==VisualElement::Scope && !data.live){
+   instrument_standby(*this,t,perf);return;
+  }
+  draw_visual(1,declaration,data,perf,perf.analysis()?perf.analysis()->sample:perf.visual().sample);
 
  }
 

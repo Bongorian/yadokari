@@ -4,8 +4,8 @@
 
 | Page | Main edit targets / entry points |
 |---|---|
-| PAD / KEYBOARD / CHORDS | Playing Tracks, Kits, scales and chords |
-| STEP | Step selection, notes, the 256-Step pages, Locks |
+| PAD / KEYBOARD / CHORDS | Playing tracks, kits, scales and chords. CLIP RHYTHM compares tracks. The keyboard shows pad assignments and chord tones. |
+| STEP | Step selection, notes, 256-step pages and locks. NOTE ROLL shows pitch and gate timing in the edited window. |
 | CLIP | Starting/stopping Patterns per Track, Follow |
 | SCENE | Saving/recalling Clip configurations, Chains, Top4 GLIDE, SHIFT+Top6 MORPH, Top8 PEAKS |
 | SONG | Scene configuration / Arrangement takes |

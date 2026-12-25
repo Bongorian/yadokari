@@ -22,7 +22,7 @@ class UiRenderer:public ui::Widgets {
  ui::VisualMotion visual_motion_[2];uint64_t live_signature_=0;
  bool toast_was_=false;uint32_t toast_hash_=0;
  bool help_was_=false;int last_help_page_=0;
- uint8_t overlay_mask_was_=0,turning_mask_was_=0;uint32_t body_snapshot_[2][480*ui::Layout::body_h]{};uint32_t body_scratch_[480]{};ui::PageTransition transition_;bool transition_pending_=false;uint64_t last_subpage_sig_=0,last_selection_sig_=0;bool signatures_valid_=false;static constexpr unsigned subpage_fields=14;unsigned last_sub_values_[subpage_fields]{};uint64_t last_context_=~uint64_t(0);bool context_matches_=false;
+ uint8_t overlay_mask_was_=0,turning_mask_was_=0,blank_knobs_=0;uint32_t body_snapshot_[2][480*ui::Layout::body_h]{};uint32_t body_scratch_[480]{};ui::PageTransition transition_;bool transition_pending_=false;uint64_t last_subpage_sig_=0,last_selection_sig_=0;bool signatures_valid_=false;static constexpr unsigned subpage_fields=14;unsigned last_sub_values_[subpage_fields]{};uint64_t last_context_=~uint64_t(0);bool context_matches_=false;
  ui::SampleWaveCache wave_cache_;ui::MeterBallistics meters_[16]{};uint32_t meter_generation_=~0u;
  static const char* capture_name(unsigned source){static const char* names[]={"Main","Input","Cue","Fader","Dry","Insert","Returns","Perform","Group"};return names[capture_kind(source)];}
  static const char* audio_input_name(unsigned source,char* out);
@@ -34,7 +34,10 @@ class UiRenderer:public ui::Widgets {
  void pads(const ProjectState& p,const Performance& perf);
  void kit_panel(const ProjectState& p,const Performance& perf);
  void note_grid(const ProjectState& p,const Performance& perf,bool chord);
- void step_chord_detail(const ProjectState& p,const Performance& perf);
+ void key_map(const ProjectState&,const Performance&);
+ void note_roll(const ProjectState&,const Performance&);
+ void clip_rhythm(const ProjectState&,const Performance&);
+ static uint64_t phrase_signature(const ProjectState&,const Performance&);
  void chords(const ProjectState& p,const Performance& perf){note_grid(p,perf,true);}
  void scenes(const ProjectState& p,const Performance& perf);
  void song(const ProjectState& p,const Performance& perf);
@@ -53,6 +56,11 @@ class UiRenderer:public ui::Widgets {
  void twin_panel(const Performance& perf);
  void composition_panel(const ProjectState&,const Performance&);
  void modulation(const ProjectState& p,const Performance& perf);
+ void macro_transfer(const MacroState&,const MacroRoute&,const Performance&);
+ void envelope_picture(ConstTrackView,const Performance&);
+ void send_returns(const ProjectState&,const Performance&);
+ void compressor_meters(bool track,const float* c,float reduction,float detector);
+ void compressor_picture(unsigned side,const float* c,float reduction,float detector=-1);
  void live_tools_page(const ProjectState&,const Performance&);
  void audio_lane_page(const ProjectState& p,const Performance& perf);
  void performance(const ProjectState& p,const Performance& perf);
@@ -78,7 +86,6 @@ class UiRenderer:public ui::Widgets {
  void chimera_picture(const Performance& perf);
  void talk_picture(unsigned side,unsigned type,float x,float y,float wet,bool bypass,bool following);
  void vowel_map(unsigned side,float x,float y,bool animal,int left,int width);
- void source_visual(ConstTrackView t,const Performance& perf){if(t.instrument==Instrument::Sampler)sample_picture(t,perf);else ui::InstrumentVisualizer::draw(*this,t,perf);}
  void synth(ConstTrackView t,const Performance& perf);
  void draw_visual(unsigned side,const VisualDeclaration& declaration,const VisualData& data,const Performance& perf,uint64_t token,int x=24,int y=82,int w=430,int h=118);
  void toast(const char* text,uint32_t color);

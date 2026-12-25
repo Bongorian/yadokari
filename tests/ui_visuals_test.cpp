@@ -1,5 +1,8 @@
 #include "page_descriptors.h"
 #include "ui_renderer.h"
+#include "ui/phrase_view.h"
+#include "ui/response_models.h"
+#include "ui/route_display.h"
 #include "ui/text_alignment.h"
 #include "future_factory_presets.h"
 #include <cassert>
@@ -8,7 +11,94 @@
 #include <cstdio>
 using namespace groove;
 static uint64_t roi(const ui::Widgets& w,unsigned side){uint64_t h=1469598103934665603ull;for(int y=80;y<ui::Layout::content_end;++y)for(int x=20;x<460;++x)h=(h^w.pixels[side][y*480+x])*1099511628211ull;return h;}
+static void response_views(){
+ assert(ui::route_display(3,LayerMode::Replace,.25f).value==25);
+ assert(ui::route_display(72,LayerMode::Replace,10).value==10);
+ assert(ui::route_display(3,LayerMode::Multiply,.25f).value==.25f);
+ const auto dry=ui::CombTail::estimate(.5f,0,48000);
+ const auto damped=ui::CombTail::estimate(.5f,.7f,48000);
+ assert(fabsf(dry.low_seconds-dry.high_seconds)<.00001f);
+ assert(damped.low_seconds==dry.low_seconds && damped.high_seconds<dry.high_seconds);
+ assert(ui::CombTail::estimate(1,.7f,48000).low_seconds>damped.low_seconds);
+ assert(ui::compressor_out_db(-30,-18,4)==-30);
+ assert(ui::compressor_out_db(-2,-18,4)==-14);
+ assert(fabsf(ui::reduction_db(.5f)-6.0206f)<.001f);
+ auto p=std::make_unique<ProjectState>();
+ p->ui.motion=0;p->tracks[0].instrument=Instrument::DaisySynth;
+ auto e=std::make_unique<Engine>();
+ auto u=std::make_unique<Performance>(*e,*p);
+ auto view=std::make_unique<UiRenderer>();
+ assert(e->stage_project(*p));u->project_loaded();u->animate(2000);
+ auto draw=[&](int side){view->draw(*p,*u);return roi(*view,side);};
+ u->set_mode(UiMode::Effects);
+ assert(u->soft_key(0));auto echoes=draw(0);auto tail=draw(1);
+ p->tempo=96;assert(draw(0)!=echoes && draw(1)==tail);
+ p->effects.reverb_damp=.87f;assert(draw(1)!=tail);
+ u->set_mode(UiMode::Modulation);
+ assert(u->soft_key(0));const auto flat=draw(1);
+ track_at(*p,0,0).lfo_depth=.75f;assert(draw(1)!=flat);
+ assert(u->soft_key(2));auto line=draw(1);
+ p->macros[0].routes[0].curve=MacroCurve::Smooth;assert(draw(1)!=line);
+ u->set_mode(UiMode::Synth);assert(u->soft_key(2));
+ auto env=draw(1);track_at(*p,0,0).daisy_adsr[3]=.9f;assert(draw(1)!=env);
+}
+static void phrase_views(){
+ auto p=std::make_unique<ProjectState>();
+ p->ui.motion=0;
+ p->tracks[0].instrument=Instrument::VirtualAnalog;
+ auto t=track_at(*p,0,0);
+ t.root_note=60;
+ t.scale_mask=0xfff;
+ t.length=16;
+ auto& s=t.steps[0];s.enabled=true;s.note=60;s.chord[0]=64;s.chord[1]=67;
+ uint8_t notes[kStepNotes]{};
+ assert(ui::step_pitches(t,s,notes)==3 && notes[0]==60 && notes[1]==64 && notes[2]==67);
+ t.transpose=-12;
+ assert(ui::step_pitches(t,s,notes)==3 && notes[0]==48 && notes[2]==55);
+ t.transpose=0;
+ s.enabled=false;assert(!ui::step_pitches(t,s,notes));s.enabled=true;
+ s.ratchet=2;s.microtiming=-24;s.gate=48;
+ auto first=ui::RollSpan::hit(s,1,0,384,16),second=ui::RollSpan::hit(s,1,1,384,16);
+ assert(first.start==18 && first.end==24 && second.start==30 && second.end==36);
+ for(unsigned note=0;note<128;++note){
+  ui::KeyMap k;k.select(note);k.fit();
+  assert(k.low>=0 && k.high<128 && k.low<=int(note) && k.high>=int(note));
+  assert(!ui::black_key(k.low) && !ui::black_key(k.high));
+ }
+ auto e=std::make_unique<Engine>();
+ auto u=std::make_unique<Performance>(*e,*p);
+ auto view=std::make_unique<UiRenderer>();
+ assert(e->stage_project(*p));u->project_loaded();u->animate(2000);
+ auto draw=[&](){
+  view->draw(*p,*u);
+  for(int y=ui::Layout::content_end;y<ui::Layout::legend_y;++y)
+   for(int x=0;x<480;++x)assert(view->pixels[1][y*480+x]==view->theme.background);
+  return roi(*view,1);
+ };
+ u->set_mode(UiMode::Pad);
+ const auto rhythm=draw();
+ auto other=track_at(*p,0,1);
+ other.steps[5].enabled=true;other.steps[5].velocity=120;
+ assert(draw()!=rhythm);other.length=5;assert(draw()!=rhythm);
+ u->set_mode(UiMode::Step);
+ auto roll=draw();
+ s.chord[1]=72;assert(draw()!=roll);roll=draw();
+ s.gate=120;assert(draw()!=roll);roll=draw();
+ s.microtiming=15;assert(draw()!=roll);roll=draw();
+ s.ratchet=1;assert(draw()!=roll);
+ u->set_mode(UiMode::Keyboard);
+ auto idle=draw();
+ assert(u->pad(12,0x10,3500));auto one=draw();assert(one!=idle);
+ assert(u->pad(13,0x10,3500));assert(draw()!=one);
+ u->pad(13,0x20,0);assert(draw()==one);
+ u->pad(12,0x20,0);assert(draw()==idle);
+ u->set_mode(UiMode::Chord);
+ const auto preview=draw();
+ assert(u->pad(12,0x10,3500));assert(draw()!=preview);
+ u->pad(12,0x20,0);assert(draw()==preview);
+}
 int main(){
+ phrase_views();response_views();
  for(unsigned i=0;i<instrument_count();++i){
   const auto* d=engine_descriptor(i);assert(d && d->visual.caption && unsigned(d->visual.element)<=unsigned(VisualElement::Response));
   auto hero=d->page.hero;
