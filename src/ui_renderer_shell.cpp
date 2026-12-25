@@ -78,6 +78,9 @@ auto UiRenderer::draw(const ProjectState& p,const Performance& perf,unsigned pea
    context=fnv(context,unsigned(perf.visual().blend_amount*432));
   }
   if(perf.mode()==UiMode::Mixer)context=fnv(context,perf.mixer_view());
+  unsigned touches=0;
+  for(unsigned i=0;i<8;++i)if(perf.knob_touched(i))touches|=1u<<i;
+  context=fnv(context,touches);
   context_matches_=context==last_context_;text_clock(now,!context_matches_);
   const char* toast_text=perf.notice()!=UiNotice::None?perf.notice_text():perf.file_notice_text();
   KnobValue warning;
@@ -169,7 +172,7 @@ auto UiRenderer::draw(const ProjectState& p,const Performance& perf,unsigned pea
    }
   }
   if((visual_page || chimera_performance) && (live_sig!=live_signature_ || visual_motion_[0].active(now) || visual_motion_[1].active(now))){body_invalidated_=true;}live_signature_=live_sig;
-  bool dialog_up=perf.composition_dialog() || perf.twin_dialog() || perf.browser_editing() || perf.pending_project()!=Performance::ProjectAction::None || perf.update_confirm_pending() || perf.stretch_modal()!=0 || perf.freeze_modal()!=0;
+  const bool dialog_up=perf.modal_active();
   bool meters=false; for(unsigned m=0;m<16;++m) if(meters_[m].live>0.001f || meters_[m].held>0) meters=true;
   const uint8_t overlay_mask=perf.knob_overlay_mask();const bool overlay=overlay_mask!=0,overlay_changed=overlay_mask!=overlay_mask_was_ || perf.knob_turning_mask()!=turning_mask_was_;
   bool controls_changed=false;for(unsigned i=0;i<8;++i)if(perf.knob_value(i)!=previous_[i])controls_changed=true;
@@ -183,26 +186,27 @@ auto UiRenderer::draw(const ProjectState& p,const Performance& perf,unsigned pea
   const bool attributes_changed=attributes!=phrase_attributes_;phrase_attributes_=attributes;
   const bool static_body=(perf.mode()==UiMode::Settings && perf.settings_page()!=4 && perf.settings_page()!=6) || perf.mode()==UiMode::Project || (perf.mode()==UiMode::Synth && perf.source_select());
   const bool live_body=!static_body && (perf.playing() || perf.live_recording() || perf.mode()==UiMode::Diagnostics || meters || perf.visual().master_peak>0.001f || perf.visual().input_peak>0.001f);
-  repaint_body_=attributes_changed || overlay_changed || scrolling_due(64,272) || (pad_body && pad_changed) || controls_changed || !initialized_ || !context_matches_ || theme_changed || dialog_up || prev_dialog_ || help_was_!=perf.help_visible() || (perf.help_visible() && last_help_page_!=perf.help_page()) || toast_changed || live_body || body_invalidated_;
+  repaint_body_=attributes_changed || overlay_changed || scrolling_due(ui::Layout::body_y,ui::Layout::content_end) || (pad_body && pad_changed) || controls_changed || !initialized_ || !context_matches_ || theme_changed || dialog_up || prev_dialog_ || help_was_!=perf.help_visible() || (perf.help_visible() && last_help_page_!=perf.help_page()) || toast_changed || live_body || body_invalidated_;
   body_invalidated_=false;
 
-  repaint_knobs_=overlay && (repaint_body_ || scrolling_due(207,272) || !initialized_ || !context_matches_ || theme_changed || knobs_active(perf,now));
+  repaint_knobs_=overlay && (overlay_changed || repaint_body_ || scrolling_due(ui::Layout::legend_y,ui::Layout::height) || !initialized_ || !context_matches_ || theme_changed || knobs_active(perf,now));
   // View indices are shared by signature and direction; no parallel index lists.
   const unsigned sub[]={perf.instrument_view(),unsigned(perf.synth_monitor()),perf.generate_page(),unsigned(perf.wave_clock()),perf.modulation_page(),perf.performance_page(),perf.sampler_page(),perf.fx_page(),perf.settings_page(),unsigned(perf.source_select()),unsigned(perf.routing_fx_page()),unsigned(perf.group_send_page()),perf.group_fx_slot(),unsigned(perf.step_overview())+2*unsigned(perf.tracker_view())};
+  static_assert(sizeof sub / sizeof *sub==subpage_fields);
   uint64_t sub_sig=1469598103934665603ull;for(unsigned v:sub)sub_sig=fnv(sub_sig,v);
   uint64_t sel_sig=selection_signature(perf,t,p.active_pattern);
   if(dialog_up || perf.modal_active() || perf.help_visible() || theme_changed || perf.visual_settings().motion==ui::Motion::Off)transition_.cancel();
   else if(initialized_ && last_mode_>=0){
    if(int(perf.mode())!=last_mode_)start_transition(now,int(perf.mode())>last_mode_?1:-1);
-   else if(signatures_valid_ && sub_sig!=last_subpage_sig_ && sel_sig==last_selection_sig_){int dir=1;for(unsigned i=0;i<13;++i)if(sub[i]!=last_sub_values_[i]){dir=sub[i]>last_sub_values_[i]?1:-1;break;}start_transition(now,dir);}
+   else if(signatures_valid_ && sub_sig!=last_subpage_sig_ && sel_sig==last_selection_sig_){int dir=1;for(unsigned i=0;i<subpage_fields;++i)if(sub[i]!=last_sub_values_[i]){dir=sub[i]>last_sub_values_[i]?1:-1;break;}start_transition(now,dir);}
   }
-  last_subpage_sig_=sub_sig;last_selection_sig_=sel_sig;signatures_valid_=true;for(unsigned i=0;i<13;++i)last_sub_values_[i]=sub[i];
+  last_subpage_sig_=sub_sig;last_selection_sig_=sel_sig;signatures_valid_=true;for(unsigned i=0;i<subpage_fields;++i)last_sub_values_[i]=sub[i];
   if(transition_.active())repaint_body_=true;
-  for(unsigned side=0;side<2;++side){fill(side,0,0,480,64,theme.background);if(repaint_body_){fill(side,0,64,480,ui::Layout::body_h,theme.background);fill(side,4,65,472,1,theme.border);fill(side,4,66,1,ui::Layout::body_h-5,theme.surface);}}
+  for(unsigned side=0;side<2;++side){fill(side,0,0,480,64,theme.background);if(repaint_body_){fill(side,0,64,480,ui::Layout::body_h,theme.background);fill(side,4,65,472,1,theme.border);}}
   soft_keys(perf);
-  const char* right=perf.mode()==UiMode::Mixer && perf.mixer_master()?"Stereo / RMS dBFS":perf.mode()==UiMode::Mixer && perf.mixer_peaks()?"16 tracks / max dBFS":perf.on_perform_page(PerformTimeline)?"Song audio":perf.audio_page()?"Loop recording":perf.mode()==UiMode::Perform && perf.performance_page()>=PerformTools?perf.page_title():perf.mode()==UiMode::Library?(perf.file_navigation_processing()?"PROCESSING":perf.browser().library_kits?"Kit":"Preset"):perf.mode()==UiMode::Browser?(perf.browser().new_project_list?"Template / empty":perf.file_navigation_processing()?"PROCESSING":perf.midi_browser()?"MIDI import":"Waveform / audition"):perf.mode()==UiMode::Routing?(perf.routing_fx_page()?(perf.group_send_page()?"Group sends":"Group insert"):"Audio buses"):perf.mode()==UiMode::Diagnostics?"Hardware monitor":perf.mode()==UiMode::Mixer?"Channel / routing":perf.mode()==UiMode::Effects?(perf.fx_page()==5?"FX chain":perf.fx_page()==4?"Pad insert":perf.fx_page()==3?"Track inserts":perf.fx_page()==2?"Track compressor":perf.fx_page()==1?"Master compressor":"Delay / Reverb"):perf.mode()==UiMode::Sampler?(perf.sampler_page()==1?"Trim / envelope":perf.sampler_page()==2?(t.instrument==Instrument::DrumKit?"Kit layers":"Slice mapping"):"Sample playback"):perf.mode()==UiMode::Perform?(perf.performance_page()==4?"Live FX":perf.performance_page()==3?"Pattern mutation":perf.performance_page()==2?"Gesture recorder":perf.performance_page()==1?"Performance macros":perf.control_all()?"Control All":"A/B morph"):perf.mode()==UiMode::Clip?"Clip detail":perf.mode()==UiMode::Scene?(perf.scene_panel()?"Scene morph":"Scene follow"):perf.mode()==UiMode::Settings?"Device settings":perf.mode()==UiMode::Project?"Project assets":perf.mode()==UiMode::Modulation?(perf.modulation_page()==0?"LFO / pressure":perf.modulation_page()==1?"Automation":perf.modulation_page()==2?"Macro routing":perf.modulation_page()==4?"RPN / NRPN":"MIDI routing"):perf.mode()==UiMode::Generate?"Generative tools":track_display_name(t,p.audio[perf.selected_track()].kind);
+  const char* right=perf.mode()==UiMode::Mixer && perf.mixer_master()?"Stereo / RMS dBFS":perf.mode()==UiMode::Mixer && perf.mixer_peaks()?"16 tracks / max dBFS":perf.on_perform_page(PerformTimeline)?"Song audio":perf.audio_page()?"Loop recording":perf.mode()==UiMode::Perform && perf.performance_page()>=PerformTools?perf.page_title():perf.mode()==UiMode::Library?(perf.file_navigation_processing()?"PROCESSING":perf.browser().library_kits?"Kit":"Preset"):perf.mode()==UiMode::Browser?(perf.browser().new_project_list?"Template / empty":perf.file_navigation_processing()?"PROCESSING":perf.midi_browser()?"MIDI import":"Waveform / audition"):perf.mode()==UiMode::Routing?(perf.routing_fx_page()?(perf.group_send_page()?"Group sends":"Group insert"):"Audio buses"):perf.mode()==UiMode::Diagnostics?"Hardware monitor":perf.mode()==UiMode::Mixer?"Channel / routing":perf.mode()==UiMode::Effects?(perf.fx_page()==5?"FX chain":perf.fx_page()==4?"Pad insert":perf.fx_page()==3?"Track inserts":perf.fx_page()==2?"Track compressor":perf.fx_page()==1?"Master compressor":"Delay / Reverb"):perf.mode()==UiMode::Sampler?(perf.sampler_page()==1?"Trim / envelope":perf.sampler_page()==2?(t.instrument==Instrument::DrumKit?"Kit layers":"Slice mapping"):"Sample playback"):perf.mode()==UiMode::Perform?(perf.performance_page()==4?"Live FX":perf.performance_page()==3?"Pattern mutation":perf.performance_page()==2?"Gesture recorder":perf.performance_page()==1?"Performance macros":perf.control_all()?"Control All":"A/B morph"):perf.mode()==UiMode::Song?"Arrangement":perf.mode()==UiMode::Clip?"Clip detail":perf.mode()==UiMode::Scene?(perf.scene_panel()?"Scene morph":"Scene follow"):perf.mode()==UiMode::Settings?"Device settings":perf.mode()==UiMode::Project?"Project assets":perf.mode()==UiMode::Modulation?(perf.modulation_page()==0?"LFO / pressure":perf.modulation_page()==1?"Automation":perf.modulation_page()==2?"Macro routing":perf.modulation_page()==4?"RPN / NRPN":"MIDI routing"):perf.mode()==UiMode::Generate?"Generative tools":track_display_name(t,p.audio[perf.selected_track()].kind);
   header(0,perf.twin_dialog()?"TWIN":perf.composition_dialog()==3?"BLOCK EDIT":perf.composition_dialog()?"DUPLICATE":perf.page_title(),perf,p);header(1,perf.twin_dialog()?"Prepare instrument":perf.composition_dialog()==3?"Destination":perf.composition_dialog()==2?"Scene destination":perf.composition_dialog()?"Pattern variation":right,perf,p);
-  layout_band(76,131,64,ui::Layout::body_h);clip_y(ui::Layout::body_y,ui::Layout::legend_y);
+  layout_band(76,131,ui::Layout::body_y,ui::Layout::content_h);clip_y(ui::Layout::body_y,ui::Layout::content_end);
   if(repaint_body_)page_advice.clear();
   auto performance_visual=[&](){if(chimera_performance)chimera_picture(perf);else source_visual(t,perf);};
   if(repaint_body_)switch(perf.mode()){
@@ -211,7 +215,7 @@ auto UiRenderer::draw(const ProjectState& p,const Performance& perf,unsigned pea
    case UiMode::Library:library_catalog(p,perf);break;
    case UiMode::Browser:browser(p,perf);break;
    case UiMode::Routing:routing(p,perf);break;
-   case UiMode::Diagnostics:layout_reset();clip_y(ui::Layout::body_y,ui::Layout::legend_y);diagnostics(perf);break;
+   case UiMode::Diagnostics:layout_band(64,178,ui::Layout::body_y,ui::Layout::content_h);diagnostics(perf);break;
    case UiMode::Sampler:{unsigned slot=t.instrument==Instrument::DrumKit?t.kit.pads[perf.selected_kit_pad()].sample[0]:t.sample_slot;sampler(t,perf,sample,slot<kSampleAssets?filename(p.assets[slot].path):"No sample");break;}
    case UiMode::Mixer:mixer(p,perf);break;
    case UiMode::Effects:effects(p,perf);break;
@@ -234,21 +238,37 @@ auto UiRenderer::draw(const ProjectState& p,const Performance& perf,unsigned pea
    }
    default:pads(p,perf);if(t.instrument==Instrument::DrumKit)kit_panel(p,perf);else performance_visual();break;
   }
-  layout_reset();clip_y();
-  if(overlay_changed)transition_.cancel();
+  layout_reset();
   if(transition_.active()) composite_transition(now);
 
   // Transient spatial picker: only where SELECT really selects a track.
   // Musical pad grids and ordinary reading-order tables keep their meanings.
   if(repaint_body_ && perf.select_held() && perf.pad_role()==ui::PadRole::TrackSelect && !perf.modal_active()){
    fill(0,0,ui::Layout::body_y,480,ui::Layout::body_h,theme.background);
-   layout_band(76,131,ui::Layout::body_y,ui::Layout::body_h);pads(p,perf);layout_reset();
+   layout_band(76,131,ui::Layout::body_y,ui::Layout::content_h);pads(p,perf);layout_reset();
   }
   if(perf.twin_dialog())twin_panel(perf);
-  if(perf.composition_dialog())composition_panel(p,perf);
-  if(repaint_body_ && overlay)repaint_knobs_=true;
+  if(perf.composition_dialog()){
+   for(unsigned side=0;side<2;++side)fill(side,0,ui::Layout::body_y,480,ui::Layout::content_h,theme.background);
+   layout_band(64,178,ui::Layout::body_y,ui::Layout::content_h);
+   composition_panel(p,perf);layout_reset();
+  }
+  if(perf.help_visible() && repaint_body_)hints(p,perf,t.mod_routes);
+  help_was_=perf.help_visible();
+  last_help_page_=perf.help_page();
+  if(toast_active && !perf.modal_active() && !perf.help_visible() && repaint_body_)toast(toast_text,show_voice?theme.warn:perf.notice_error()?theme.red:theme.secondary);
+  toast_was_=toast_active;
+  toast_hash_=toast_hash;
+  if(perf.modal_active() && !perf.twin_dialog() && !perf.composition_dialog() && !perf.browser_editing() && !perf.stretch_modal() && !perf.freeze_modal() && perf.pending_project()==Performance::ProjectAction::None)dialog(0,perf.confirmation_heading(),"TOP 1   CONFIRM          TOP 2   CANCEL",-1);
+  if(perf.pending_project()!=Performance::ProjectAction::None)dialog(0,perf.pending_project()==Performance::ProjectAction::New?"Create empty project?":perf.pending_project()==Performance::ProjectAction::Recover?"Recover last autosave?":"Load saved project?","Unsaved edits will be replaced.",-1);
+  if(perf.stretch_modal())dialog(0,"TIME STRETCH",perf.stretch_text(),perf.stretch_modal()==2?perf.stretch_progress_pct()/100.0f:-1.0f);
+  if(perf.freeze_modal())dialog(0,"TRACK FREEZE",perf.freeze_text(),perf.freeze_progress_pct()/100.0f);
+  // Body and footer have disjoint clipping regions. No snapshot or
+  // restoration of body pixels is required while touching multiple knobs.
+  clip_y(ui::Layout::legend_y,ui::Layout::height);
   knob_legend(p,perf);
-  if(repaint_body_)for(unsigned side=0;side<2;++side)for(int y=0;y<ui::Layout::overlay_h;++y)for(int x=0;x<480;++x)overlay_underlay_[side][y*480+x]=pixels[side][(ui::Layout::overlay_y+y)*480+x];
-  if(repaint_knobs_){for(unsigned i=0;i<8;++i)if(overlay_mask&(1u<<i)){unsigned side=i/4;int x=int(i%4)*120+4;for(int y=ui::Layout::overlay_y;y<ui::Layout::overlay_y+ui::Layout::overlay_h;++y)for(int j=x;j<x+112;++j)pixels[side][y*480+j]=overlay_underlay_[side][(y-ui::Layout::overlay_y)*480+j];}clip_y(ui::Layout::overlay_y,ui::Layout::overlay_y+ui::Layout::overlay_h);knobs(p,perf,now);clip_y();}if(perf.help_visible() && repaint_body_)hints(perf,t.mod_routes);help_was_=perf.help_visible();last_help_page_=perf.help_page();if(toast_active && !perf.modal_active() && !perf.help_visible() && repaint_body_)toast(toast_text,show_voice?theme.warn:perf.notice_error()?theme.red:theme.secondary);toast_was_=toast_active;toast_hash_=toast_hash;if(perf.modal_active() && !perf.twin_dialog() && !perf.composition_dialog() && !perf.browser_editing() && !perf.stretch_modal() && !perf.freeze_modal() && perf.pending_project()==Performance::ProjectAction::None)dialog(0,perf.confirmation_heading(),"Top1: Confirm / Top2: Cancel",-1);if(perf.pending_project()!=Performance::ProjectAction::None)dialog(0,perf.pending_project()==Performance::ProjectAction::New?"Create empty project?":perf.pending_project()==Performance::ProjectAction::Recover?"Recover last autosave?":"Load saved project?","Unsaved edits will be replaced. Confirm / Cancel",-1);if(perf.stretch_modal())dialog(0,"TIME STRETCH",perf.stretch_text(),perf.stretch_modal()==2?perf.stretch_progress_pct()/100.0f:-1.0f);if(perf.freeze_modal())dialog(0,"TRACK FREEZE",perf.freeze_text(),perf.freeze_progress_pct()/100.0f);for(unsigned i=0;i<8;++i){previous_[i]=perf.knob_value(i);if(overlay_mask&(1u<<i)){previous_origin_[i]=perf.knob_origin(i).key();previous_live_[i]=perf.knob_display_value(i);}}overlay_mask_was_=overlay_mask;turning_mask_was_=perf.knob_turning_mask();initialized_=true;prev_dialog_=dialog_up;last_ms_=now;last_mode_=int(perf.mode());last_track_=int(perf.selected_track());last_context_=context;
+  if(repaint_knobs_)knobs(p,perf,now);
+  clip_y();
+  for(unsigned i=0;i<8;++i){previous_[i]=perf.knob_value(i);if(overlay_mask&(1u<<i)){previous_origin_[i]=perf.knob_origin(i).key();previous_live_[i]=perf.knob_display_value(i);}}overlay_mask_was_=overlay_mask;turning_mask_was_=perf.knob_turning_mask();initialized_=true;prev_dialog_=dialog_up;last_ms_=now;last_mode_=int(perf.mode());last_track_=int(perf.selected_track());last_context_=context;
  }
 }

@@ -4,13 +4,13 @@
 namespace groove {
 auto UiRenderer::live_tools_page(const ProjectState& p,const Performance& perf) -> void{
  // These surfaces use the full LCD body, including the final rows above the knob legend.
- layout_reset();
+ layout_band(64,178,ui::Layout::body_y,ui::Layout::content_h);
  const unsigned track_index=perf.selected_track();
  const auto t=track_at(p,p.active_pattern,track_index);
  auto amount=[&](unsigned side,int x,int y,const char* name,float level){
   level=ui::clamp01(level);
-  label(side,x,y,name,theme.secondary,Font::Small,117);
-  label(side,x+119,y,level>.001f?"ON":"OFF",level>.001f?theme.teal:theme.dim,Font::Small,30);
+  label(side,x,y,name,theme.secondary,Font::Small,123);
+  label(side,x+125,y,level>.001f?"ON":"OFF",level>.001f?theme.teal:theme.dim,Font::Small,30);
   value(side,x+150,y,28,int(level*100+.5f),theme.text,Font::Small,0);
   label(side,x+179,y,"%",theme.secondary,Font::Small,16);
   progress(side,x+197,y+6,234,4,level,theme.teal);
@@ -200,7 +200,6 @@ auto UiRenderer::audio_lane_page(const ProjectState& p,const Performance& perf) 
   advice("PAGE LEFT: RETURN TO PREVIOUS PAGE");
  }
 auto UiRenderer::composition_panel(const ProjectState& p,const Performance& perf) -> void{
- for(unsigned side=0;side<2;++side)fill(side,0,ui::Layout::body_y,480,ui::Layout::body_h,theme.background);
  if(perf.composition_dialog()==3){
   const unsigned tracks=perf.knob_value(1),steps=perf.knob_value(3);
   const auto action=BlockAction(int(perf.knob_value(7)));

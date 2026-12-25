@@ -145,7 +145,7 @@ Not all of the sub-labels printed on the pad surface (Undo, Redo, Quantize, etc.
 
 ### Page Map
 
-Hold SHIFT + PAGE RIGHT and push 4-D to see all 20 pages. Keep PAGE RIGHT held, turn 4-D to select a destination, then push again to open it. Release PAGE RIGHT before confirming to cancel.
+Hold SHIFT + PAGE RIGHT and push 4-D to see all 20 pages. Keep PAGE RIGHT held. Turn 4-D to move through the list or use its arrows to move one row or column. A short bar marks the current page. The solid block marks the destination. Push 4-D to open it or release PAGE RIGHT to cancel.
 
 ![Page Map](manual/page-map.png)
 
@@ -1063,7 +1063,7 @@ Briefly pressing STEP again cycles through 16 STEP / 64 STEP / TRACKER, and a lo
 
 ### Text, legend and temporary displays
 
-One line at the bottom of the screen always shows the short names of K1–K8. The ARC + value floats up in only the touched or turned knob's cell, and each disappears individually about 1.2 seconds after you release that knob. There are no full-width bands and no duplicated names. The body and the TRACKER's selected row do not move. Holding a page-opening button for about 400 ms as it is displays the "operation > effect" hints usable in that state, and releasing it closes them. STEP still enters note editing as before. DIAGNOSTICS keeps its entry on Top8. Normal input is accepted during animations too.
+Each knob has a fixed area below its screen. A clear gap separates the controls from the page. Read the name above the value. Touching a knob highlights its name and shows an arc in the same cell. Turning it changes the highlight. Each cell returns to its usual display about 1.2 seconds after release. An empty cell has no assignment. On the right LCD, look for the 4-D prompt next to the input meter. Recording information and warnings take priority.
 
 When you reserve a NEXT BAR launch with CLIP or SCENE during PLAY, the reservation destination and the frame's progress are displayed in step with the bar position, and the reservation display disappears when the switch happens.
 

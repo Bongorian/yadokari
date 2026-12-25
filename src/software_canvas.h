@@ -28,7 +28,7 @@ public:
  void brightness(unsigned percent){brightness_=percent<20?20:percent>100?100:percent;}
  void layout_band(int from,int length,int to,int extent){layout_active_=true;layout_from_=from;layout_to_=to;layout_length_=length;layout_extent_=extent;}
  void layout_reset(){layout_active_=false;}
- bool mapped_layout()const{return layout_active_;}
+ bool mapped_layout()const{return layout_active_ && layout_from_==76;}
  int native_y(int y)const{return mapped_y(y);}
  int native_h(int h)const{return mapped_h(h);}
  void clip_y(int first=0,int last=272){clip_top_=first;clip_bottom_=last;}

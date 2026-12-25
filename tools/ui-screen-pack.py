@@ -63,13 +63,13 @@ for number,theme in enumerate(THEMES):
    face=metrics[int(row['role'])];top=int(row['y'])+(face['line_height']-face['cap_height'])//2;error=2*top+face['cap_height']-(2*int(row['band_y'])+int(row['band_h']));centered+=1
    if abs(error)>2:alignment_failures.append({'theme':theme,'cap_error':error,**row})
  for name in names:
-  title_anchors=(24,) if name.startswith('transfer-') else (10,30)
+  title_anchors=(24,) if name.startswith('transfer-') else (10,14,30)
   titles=[r for r in placements if r['frame']==name and int(r['x']) in title_anchors and int(r['role'])==2 and int(r['y'])<64]
   assert {r['side'] for r in titles}=={'0','1'},(theme,name,'missing shared header title')
   assert len({int(r['y']) for r in titles})==1,(theme,name,'left/right title alignment')
  # Compare actual rendered header labels beside a digit-count change.
  a=Image.open(target/'type-099.png');b=Image.open(target/'type-100.png')
- assert ImageChops.difference(a.crop((4,242,116,256)),b.crop((4,242,116,256))).getbbox() is None,(theme,'fixed TEMPO legend moved')
+ assert ImageChops.difference(a.crop((4,224,116,241)),b.crop((4,224,116,241))).getbbox() is None,(theme,'fixed TEMPO legend moved')
  # Header marquee and clock are independently animated; pixel comparisons exclude y<64.
  audit['themes'].append({'theme':theme,'main_pages':len(modes),'frames':len(frames),'placements':len(placements),'cap_centered_bands':centered,'semantic_fields':semantic,'centred_hero_captions':hero_count,'section_cap_centres_twice':sorted(section_centres),'header_left_right':'same cap-centered y','digit_count_change':'TEMPO legend-name pixels unchanged; header excluded'})
  control_source=source/'controls.tsv'
@@ -166,5 +166,5 @@ comparison=[]
 for before_page,after_page,side in [('engine-22-page-0','engine-17-page-0',1),('engine-05-page-0','engine-03-page-0',1),('engine-06-page-0','engine-04-page-0',1),('engine-23-page-0','engine-18-page-0',1),('engine-26-page-0','engine-21-page-0',1)]+[(p,p,side) for p,side in [('insert-1',1),('settings',0),('browser',0),('mixer',0),('tracker',0),('looper',1),('diagnostics',0)]]:
  before=archive/(before_page+'.png');after=OUT/(after_page+'.png')
  if before.exists() and after.exists():
-  roi=(side*480+20,72,side*480+460,242);a=Image.open(before).crop(roi);b=Image.open(after).crop(roi);diff=ImageChops.difference(a,b);comparison.append({'before_page':before_page,'after_page':after_page,'side':side,'roi':roi,'changed':bool(diff.getbbox()),'difference_bbox_within_roi':diff.getbbox()})
+  roi=(side*480+20,72,side*480+460,220);a=Image.open(before).crop(roi);b=Image.open(after).crop(roi);diff=ImageChops.difference(a,b);comparison.append({'before_page':before_page,'after_page':after_page,'side':side,'roi':roi,'changed':bool(diff.getbbox()),'difference_bbox_within_roi':diff.getbbox()})
 (EVIDENCE/'before-after.json').write_text(json.dumps(comparison,indent=2)+'\n')

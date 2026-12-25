@@ -94,7 +94,25 @@ auto UiRenderer::song(const ProjectState& p,const Performance& perf) -> void{
    value(0,x+6,146,w-16,float(duration(i))/kSongTicksPerBeat,theme.secondary,Font::Small,duration(i)%kSongTicksPerBeat?1:0);x+=w;}
   if(perf.playing() && perf.visual().song_active && perf.visual().song_ticks)progress(0,16,178,448,4,perf.display_song_tick()/float(perf.visual().song_ticks),theme.teal);
   advice(perf.song_controls().recording?"Top5: END TAKE   Top6: CANCEL TAKE":"Top5: REC ARRANGE   Top6: SKELETON");
-  if(!count){label(1,24,85,"No sections / ADD or REC ARRANGE",theme.secondary,Font::Body,420);if(perf.scene_take_status()[0])label(1,24,192,perf.scene_take_status(),theme.amber,Font::Small,440);return;}
+  if(!count && perf.scene_take_requested()){
+   label_band(0,24,112,428,24,"Recording arrangement",theme.danger,Font::Heading);
+   label_band(0,24,142,428,20,"Launch scenes or clips to build sections.",theme.text,Font::Body);
+   label_band(1,24,112,428,24,"Finish the take",theme.text,Font::Heading);
+   label_band(1,24,142,428,20,"TOP 5   END TAKE",theme.accent);
+   label_band(1,24,165,428,20,"TOP 6   CANCEL TAKE",theme.secondary);
+   label_band(1,24,190,428,16,perf.scene_take_status(),theme.warn);
+   return;
+  }
+  if(!count){
+   label_band(0,24,112,428,24,"Create a section",theme.text,Font::Heading);
+   label_band(0,24,142,428,20,"TOP 7   ADD THE CURRENT SCENE",theme.accent);
+   label_band(0,24,165,428,20,"TOP 6   BUILD A SONG SKELETON",theme.secondary);
+   label_band(1,24,112,428,24,"Record an arrangement",theme.text,Font::Heading);
+   label_band(1,24,142,428,20,"TOP 5   REC ARRANGE",theme.accent);
+   label_band(1,24,165,428,20,"Launch scenes and clips during the take.",theme.secondary,Font::Body);
+   if(perf.scene_take_status()[0])label(1,24,192,perf.scene_take_status(),theme.amber,Font::Small,440);
+   return;
+  }
   unsigned scene=s.length?s.sections[cur].scene:p.chain.scenes[cur];const auto& sec=s.sections[cur];
   label(1,24,85,"SECTION",theme.secondary,Font::Body,100);value(1,140,79,60,cur+1,theme.text,Font::Number,0);
   if(captured){

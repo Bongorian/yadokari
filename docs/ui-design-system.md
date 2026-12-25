@@ -4,11 +4,23 @@ The product UI is English only. The shared [theme / widgets / motion / semantic 
 
 Text uses the native-size A4 coverage and integer pixel origins. Small 12/14, Body/Bold 14/18, Heading/Knob 20/24, Number 24/28 (size/line height). Only Small labels use 1px tracking; everything else uses 0px plus the pinned kerning within the same typeface. Strips, badges, Top and legends place the line box at the vertical center of the strip, and the cap height at the center of that. Both LCDs use the same formula for the same role. Numeric fields are right-aligned in a fixed width, so a digit change such as 9→10 does not move the adjacent unit or label. Mixed text uses the same typeface, and kerning between digits is suppressed to preserve the monospace feel. All line endpoints also snap to integer pixels.
 
-The two 480×272 LCDs, the on-screen Top1–8 and the K1–8 below are treated as one common operating surface. The Top legend is always a single 18px line; the body occupies 64–241px; 242–271px is always a two-line knob legend (upper = name, lower = current value). Only for a touched / turned knob does a 224–269px, 46px-high in-cell display open, anchored at the bottom edge of the legend, with the name at the top and the ARC + value + small unit in the center. The bottom-edge bar of an open cell disappears. The resting ARC is accent; only while turning is it motion. Values keep their native size and the same precision; only the unit is made smaller or omitted. Multiple touches open each cell independently, and each fades individually 1.2 seconds after release. There is no full-width strip, no top divider line and no duplicated name, and the body neither moves nor stretches. Text is not scaled; it uses the atlas at native size. Automation changes alone do not open the list. The [page definitions](../src/page_descriptors.h) and the [renderer](../src/ui_renderer.h) are the canonical source for layout. Top is for screens, actions and confirmation; knobs edit the values of the current target. During name entry the surface switches to CURSOR/CHARACTER and does not show the parameters behind it. An unassigned knob is never made to look operable. No background highlight is used behind values while a knob is being operated; values, knob ticks and the target are kept easy to read.
+The two 480×272 LCDs use the [same geometry](../src/ui/layout.h). Every Top key and knob has a 112px face in a 120px column. The two rows of header information occupy the area above the page. Time-critical messages take priority over the right LCD's 4-D prompt.
+
+| Native rows | Contents |
+|---|---|
+| 2–19 | One Top label per assigned key. Active tabs have a solid accent face and a short tab beneath. Unavailable actions have dim text with no face. |
+| 23–63 | Page, transport, tempo and sound status followed by the current editing context, pad role and meters. |
+| 64–219 | Page content, including the full nine-row tracker. Dialogs, help and transitions stay within the page. |
+| 220–223 | Clear background across both LCDs, including during knob operation. |
+| 224–271 | Two lines per assigned knob. Unassigned cells and gaps between cells use the background. |
+
+At rest, the name sits above the effective value and a bottom-edge bar. The value uses Knob, Body or Small according to the available width. Touch or turn replaces the bar with an arc inside the same cell. The name band and arc use the accent on touch and the motion colour while turning. An active modulation source displays SET and the applied value in place of the arc. Each knob returns to its resting display independently 1.2 seconds after release. Changes from automation alone leave it closed.
+
+During name entry the surface switches to CURSOR and CHARACTER. Confirmation dialogs suppress the underlying knobs. A progress dialog shows only its available actions. The [page definitions](../src/page_descriptors.h) and [renderer](../src/ui_renderer.h) own the control layout.
 
 Soft keys use one slot per physical button. An unassigned slot stays blank. LIVE FX uses the physical 4 × 4 pad order with pad 1 at the bottom left. Its two banks share the performance input mapping and pad feedback, including the three A/B morph positions. CLIP shows event positions in sixteen equal time intervals. SCENE uses the same strip for its sixteen track mute states.
 
-Top keys and knob legends share four 120-pixel columns on each LCD. The body uses a recessed work area. Pads, signal modules, list rows and editable sections have a shallow upper face and a right edge inside their allocated rectangle. Press, focus, launch and mute indicators stay on the front face. Mixed-size labels, quantities and units share a line box in parameter rows. Long numeric values are clipped inside their own field.
+Body panels and list rows use a subdued one-pixel edge. STEP uses a filled cell for an event, a velocity bar in the 16-step view and a corner marker for a lock. Its selection underline and playback edge can appear simultaneously. PAD uses one category label per slot and highlights the selected number. Page Map uses a leading marker for the current page and a solid face for the pending destination. The 4-D arrows move within the grid, with the available directions shown on the controller.
 
 ROUTING draws cables between module endpoints. The selected track, group or direct path, and hardware output occupy successive planes. The looper shows cycle position on an elliptical dial; its front wall has fixed thickness, and its inner ring indicates an available undo layer. An empty loop has tick marks and no recorded arc. Sample views project the upper edge of the measured peak envelope while keeping the time and amplitude of each foreground column aligned with its markers.
 
@@ -120,7 +132,7 @@ The [five palettes](reference/themes.json) share one set of roles. OCEAN is the 
 
 | Meaning | Screen cue | Pad cue |
 |---|---|---|
-| Selection or editing | Raised surface and a 2 px underline | Theme colour at the highest configured level |
+| Selection or editing | Solid Top tab, inverted number or underlined cell | Theme colour at the highest configured level |
 | Playback or trigger | Green play symbol or top edge | Green |
 | Pending or warning | Amber text and state label | Amber pulse |
 | Recording | Red record symbol and transport label | Red, pulsing when armed |

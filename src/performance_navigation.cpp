@@ -238,7 +238,7 @@ auto Performance::page_top_presentation(unsigned index)const  -> ui::ControlPres
   if(mode_==UiMode::Project){if(shifted() && index==5 && stems_active_)return ProjectControl{"CANCEL STEMS",ProjectTopAction::Stems,true};return project_button(index,shifted(),pending_project_!=ProjectAction::None,midi_capture_state_!=0,history_cursor_,history_size_);}
 if(mode_==UiMode::Settings){return settings_button(index,update_confirm_,settings_page_);}if(mode_==UiMode::Generate)return generate_button(index,shifted(),gen_page_,groove_copied_,history_cursor_,history_size_);return default_button(index,page_,history_cursor_,history_size_);}
 auto Performance::page_top_enabled(unsigned index)const -> bool{if(common_top(index).action!=CommonTopAction::None)return common_top(index).enabled;if(!browser_editing() && modal_active())return modal_label(index)[0]!=0;if(mode_==UiMode::Modulation && modulation_page_==3 && index==4)return modulation_button_control(index,modulation_controls()).enabled;if(index==7 && bake_control())return !recording_configuration_locked(recording_controls()) || shifted();if(audio_page())return audio_control(index).enabled;if(browser_editing())return browser_edit_button_control(index,browser_edit_controls()).enabled;if(mode_==UiMode::Song)return song_button_control(index,song_controls()).enabled;if(repeat_mode_)return repeat_button_control(index,repeat_rate_).enabled;if(mode_==UiMode::Synth)return synth_button_control(index,synth_controls()).enabled;if(mode_==UiMode::Step)return step_button_control(index,step_controls()).enabled;if(mode_==UiMode::Chord)return input_button(index,true,shifted(),history_cursor_>0,history_cursor_<history_size_,track_const(selected_).instrument==Instrument::DrumKit).enabled;if(mode_==UiMode::Mixer)return mixer_control(index).enabled;if(mode_==UiMode::Effects)return effects_button_control(index,effects_controls()).enabled;if(mode_==UiMode::Browser)return browser_button_control(index,browser_controls()).enabled;if(mode_==UiMode::Diagnostics)return diagnostics_button(index).enabled;if(mode_==UiMode::Sampler)return sampler_button_control(index,sampler_controls()).enabled;if(mode_==UiMode::Routing){if(!routing_fx_page_)return recording_button_control(index,recording_controls()).enabled;return routing_fx_button_control(index,routing_fx_controls()).enabled;}if(mode_==UiMode::Project)return project_button(index,shifted(),pending_project_!=ProjectAction::None,midi_capture_state_!=0,history_cursor_,history_size_).enabled;if(mode_==UiMode::Perform)return perform_button_control(index,perform_controls()).enabled;if(mode_==UiMode::Modulation)return modulation_button_control(index,modulation_controls()).enabled;if(mode_==UiMode::Clip)return clip_button_control(index,clip_controls()).enabled;if(mode_==UiMode::Scene)return scene_button(index,launch_quantized_,following_clip_,project_.chain.enabled,history_cursor_,history_size_,shifted(),scene_glide_,scene_panel_,scene_auto_,scene_mask_).enabled;if(mode_==UiMode::Settings)return settings_button(index,update_confirm_,settings_page_).enabled;if(mode_==UiMode::Generate)return generate_button(index,shifted(),gen_page_,groove_copied_,history_cursor_,history_size_).enabled;return default_button(index,page_,history_cursor_,history_size_).enabled;}
-auto Performance::page_top_selected(unsigned index)const -> bool{if(mode_==UiMode::Mixer && !mixer_view_ && index==1 && !modal_active())return twin_status()==TwinStatus::Active;if(common_top(index).action!=CommonTopAction::None)return common_top(index).selected;if(!browser_editing() && modal_active())return false;if(mode_==UiMode::Modulation && modulation_page_==3 && index==4)return modulation_button_control(index,modulation_controls()).selected;if(audio_page())return index==unsigned(on_perform_page(PerformTimeline));if(mode_==UiMode::Effects && fx_page_==5 && index>=3 && index<=6)return effects_button_control(index,effects_controls()).selected;if(mode_==UiMode::Clip && index==4)return clip_follow_page_;if(mode_==UiMode::Scene && (index==4 || index==6))return scene_button(index,launch_quantized_,following_clip_,project_.chain.enabled,history_cursor_,history_size_,shifted(),scene_glide_,scene_panel_,scene_auto_,scene_mask_).selected;if(mode_==UiMode::Synth && source_select_)return index==4;if(mode_==UiMode::Synth && index==7)return wave_profile();if(mode_==UiMode::Chord && !repeat_mode_)return false;if(repeat_mode_)return repeat_button_control(index,repeat_rate_).selected;if(mode_==UiMode::Effects)return effects_button_control(index,effects_controls()).selected;if(mode_==UiMode::Step)return step_button_control(index,step_controls()).selected;if(mode_==UiMode::Routing && !routing_fx_page_)return recording_button_selected(index,recording_controls(),project_.routing.monitor>0);if(mode_==UiMode::Routing)return routing_fx_button_control(index,routing_fx_controls()).selected;if(mode_==UiMode::Diagnostics)return diagnostics_button(index).selected;if(mode_==UiMode::Sampler)return sampler_button_control(index,sampler_controls()).selected;if(mode_==UiMode::Browser)return browser_button_control(index,browser_controls()).selected;if(mode_==UiMode::Modulation)return modulation_button_control(index,modulation_controls()).selected;if(mode_==UiMode::Perform)return perform_button_control(index,perform_controls()).selected;if(mode_==UiMode::Clip && index<4)return false;if(mode_==UiMode::Scene && index<4)return scene_button(index,launch_quantized_,following_clip_,project_.chain.enabled,history_cursor_,history_size_,shifted(),scene_glide_,scene_panel_,scene_auto_,scene_mask_).selected;if(mode_==UiMode::Project)return project_button(index,shifted(),pending_project_!=ProjectAction::None,midi_capture_state_!=0,history_cursor_,history_size_).selected;if(mode_==UiMode::Synth && !wave_profile())return index<4 && index==synth_top_for_view(instrument_view_);if(mode_==UiMode::Settings)return settings_button(index,update_confirm_,settings_page_).selected;if(mode_==UiMode::Generate)return generate_button(index,shifted(),gen_page_,groove_copied_,history_cursor_,history_size_).selected;if(wave_profile() && mode_==UiMode::Synth)return index<2 && index==wave_clock();if(mode_==UiMode::Mixer)return mixer_control(index).selected;return default_button(index,page_,history_cursor_,history_size_).selected;}
+auto Performance::page_top_selected(unsigned index)const -> bool{if(mode_==UiMode::Mixer && !mixer_view_ && index==1 && !modal_active())return twin_status()==TwinStatus::Active;if(common_top(index).action!=CommonTopAction::None)return common_top(index).selected;if(!browser_editing() && modal_active())return false;if(mode_==UiMode::Modulation && modulation_page_==3 && index==4)return modulation_button_control(index,modulation_controls()).selected;if(audio_page())return index==unsigned(on_perform_page(PerformTimeline));if(mode_==UiMode::Effects && fx_page_==5 && index>=3 && index<=6)return effects_button_control(index,effects_controls()).selected;if(mode_==UiMode::Clip && index==4)return clip_follow_page_;if(mode_==UiMode::Scene && (index==4 || index==6))return scene_button(index,launch_quantized_,following_clip_,project_.chain.enabled,history_cursor_,history_size_,shifted(),scene_glide_,scene_panel_,scene_auto_,scene_mask_).selected;if(mode_==UiMode::Synth && source_select_)return index==4;if(mode_==UiMode::Synth && index==7)return wave_profile();if(mode_==UiMode::Chord && !repeat_mode_)return false;if(repeat_mode_)return repeat_button_control(index,repeat_rate_).selected;if(mode_==UiMode::Effects)return effects_button_control(index,effects_controls()).selected;if(mode_==UiMode::Step)return step_button_control(index,step_controls()).selected;if(mode_==UiMode::Routing && !routing_fx_page_)return recording_button_selected(index,recording_controls(),project_.routing.monitor>0);if(mode_==UiMode::Routing)return routing_fx_button_control(index,routing_fx_controls()).selected;if(mode_==UiMode::Diagnostics)return diagnostics_button(index).selected;if(mode_==UiMode::Sampler)return sampler_button_control(index,sampler_controls()).selected;if(mode_==UiMode::Browser)return browser_button_control(index,browser_controls()).selected;if(mode_==UiMode::Modulation)return modulation_button_control(index,modulation_controls()).selected;if(mode_==UiMode::Perform)return perform_button_control(index,perform_controls()).selected;if(mode_==UiMode::Song)return song_button_control(index,song_controls()).selected;if(mode_==UiMode::Clip && index<4)return false;if(mode_==UiMode::Scene && index<4)return scene_button(index,launch_quantized_,following_clip_,project_.chain.enabled,history_cursor_,history_size_,shifted(),scene_glide_,scene_panel_,scene_auto_,scene_mask_).selected;if(mode_==UiMode::Project)return project_button(index,shifted(),pending_project_!=ProjectAction::None,midi_capture_state_!=0,history_cursor_,history_size_).selected;if(mode_==UiMode::Synth && !wave_profile())return index<4 && index==synth_top_for_view(instrument_view_);if(mode_==UiMode::Settings)return settings_button(index,update_confirm_,settings_page_).selected;if(mode_==UiMode::Generate)return generate_button(index,shifted(),gen_page_,groove_copied_,history_cursor_,history_size_).selected;if(wave_profile() && mode_==UiMode::Synth)return index<2 && index==wave_clock();if(mode_==UiMode::Mixer)return mixer_control(index).selected;return default_button(index,page_,history_cursor_,history_size_).selected;}
 #if defined(__GNUC__) && !defined(__clang__)
 __attribute__((optimize("Os"),noinline))
 #endif
@@ -513,6 +513,40 @@ uint16_t Performance::synth_fine_target(unsigned index)const{
  const auto* d=target_descriptor(id);
  return d && d->interpolation!=Interpolation::Discrete && d->step>0?id:0;
 }
+// Short, static prompts for the right LCD. Long-form combinations stay in Help.
+auto Performance::encoder_action()const -> const char*{
+ if(page_map())return "PUSH TO OPEN";
+ if(help_chord_)return "PUSH FOR MAP";
+ if(help_visible())return "TURN FOR HELP";
+ if(browser_editing())return browser_confirmation()?"PUSH TO CONFIRM":"PUSH TO APPLY";
+ if(modal_active())return modal_progress()?"LEFT TO CANCEL":"PUSH TO CONFIRM";
+ if(select_held() && mode_!=UiMode::Browser && mode_!=UiMode::Library)return "PUSH TO SAVE PRESET";
+ if(main_encoder_mode_)return main_encoder_mode_==1?"TURN FOR LEVEL":main_encoder_mode_==2?"TURN FOR SWING":"TURN FOR TEMPO";
+ if(mode_==UiMode::Clip && clip_follow_page_)return "PUSH TO FINISH";
+ if(shifted())return mode_==UiMode::Browser?"PUSH TO SAVE PRESET":mode_==UiMode::Sampler && sampler_page_==4?"PUSH FOR WARP":"TURN FOR TRACK";
+ if(mode_==UiMode::Settings || (mode_==UiMode::Effects && (fx_page_==3 || fx_page_==4)) ||
+    (mode_==UiMode::Modulation && modulation_page_==2) ||
+    (mode_==UiMode::Routing && routing_fx_page_ && !group_send_page_))
+  return encoder_edit_?"EDIT / PUSH TO FINISH":"PUSH TO EDIT";
+ if(source_select_)return "PUSH FOR SOUNDS";
+ if(synth_monitor_available())return "PUSH FOR MONITOR";
+ switch(mode_){
+ case UiMode::Step:return "PUSH TO TOGGLE";
+ case UiMode::Clip:case UiMode::Scene:return "PUSH TO LAUNCH";
+ case UiMode::Browser:return "PUSH TO OPEN";
+ case UiMode::Library:return "PUSH TO LOAD";
+ case UiMode::Pad:return track_const(selected_).instrument==Instrument::DrumKit?"PUSH FOR SAMPLER":"PUSH FOR SYNTH";
+ case UiMode::Sampler:return sampler_page_==4?(zone_vel_?"PUSH FOR KEY RANGE":"PUSH FOR VELOCITY"):"PUSH TO PREVIEW";
+ case UiMode::Project:return "PUSH TO APPLY";
+ case UiMode::Diagnostics:return "TURN FOR LOG";
+ case UiMode::Song:return scene_take_requested()?"TAKE ACTIVE":song_display_count()?"TURN FOR SECTION":"NO SECTIONS";
+ case UiMode::Effects:if(fx_page_==5)return "PUSH TO EDIT";break;
+ case UiMode::Routing:if(routing_fx_page_)return "TURN FOR GROUP";break;
+ case UiMode::Perform:if(!performance_page_ && control_all_)return "PUSH TO CENTER";break;
+ default:break;
+ }
+ return "TURN FOR TRACK";
+}
 auto Performance::encoder_hint()const -> const char*{if(browser_editing())return browser_confirmation()?"PUSH:OK LEFT:BACK":"PUSH:APPLY LEFT:CANCEL";if(modal_active())return modal_progress()?"LEFT:CANCEL":"PUSH:OK LEFT:BACK";if(mode_==UiMode::Clip && clip_follow_page_)return "TURN: FOLLOW ACTION   PUSH: DONE";
   if(main_encoder_mode_)return main_encoder_mode_==1?"HOLD VOLUME: TRACK LEVEL":main_encoder_mode_==2?"HOLD SWING: SWING":"HOLD TEMPO: BPM";
   if(shifted() && mode_==UiMode::Sampler && sampler_page_==4)return "TURN: TRACK   PUSH: TOGGLE SLICE WARP";
@@ -631,7 +665,20 @@ auto Performance::synth_adjacent_page(int delta)const -> int{
   }
   return -1;
  }
+// Map is column-major across both displays. Edges stop at the last cell
+// on this row/column. Rotation still walks the full list in order.
+auto Performance::map_move(uint8_t direction)const -> int{
+ const unsigned row=page_cursor_%map_rows;
+ const int jump=int(map_rows);
+ if(direction==0x04 && row)return -1;
+ if(direction==0x10 && row+1<map_rows && page_cursor_<unsigned(UiMode::Library))return 1;
+ if(direction==0x20 && page_cursor_>=map_rows)return -jump;
+ if(direction==0x08 && page_cursor_+map_rows<=unsigned(UiMode::Library))return jump;
+ return 0;
+}
 auto Performance::encoder_direction_available(uint8_t direction)const -> bool{
+  if(page_map())return map_move(direction)!=0;
+  if(help_chord_)return direction==0x20 || direction==0x08;
   if(modal_active())return browser_editing() || direction==0x20;
   const bool previous=direction==0x20 || direction==0x04;
   const bool horizontal=direction==0x20 || direction==0x08;
@@ -677,7 +724,17 @@ auto Performance::encoder_direction_available(uint8_t direction)const -> bool{
   if(mode_==UiMode::Perform && performance_page_==0 && control_all_)return true;
   return range(selected_,16);
  }
-auto Performance::encoder_direction(uint8_t rising) -> bool{if(help_chord_)return true;NavigationScope navigation_scope(*this);if(modal_active() && (rising&0x20))return modal_cancel();if(modal_active() && !browser_editing())return false;if(browser_editing()){if(rising&1)return browser_edit_key(0);if(rising&(0x20|0x08))return browser_edit_key((rising&0x20)?6:7);if(rising&(0x04|0x10))return browser_edit_character((rising&0x04)?-1:1);return true;}
+auto Performance::encoder_direction(uint8_t rising) -> bool{
+  if(help_chord_){
+   if(rising&1)return encoder_push();
+   if(page_map()){
+    const int delta=map_move(rising&0x3c);
+    return !delta || encoder(delta);
+   }
+   if(rising&(0x20|0x08))return encoder((rising&0x20)?-1:1);
+   return true;
+  }
+  NavigationScope navigation_scope(*this);if(modal_active() && (rising&0x20))return modal_cancel();if(modal_active() && !browser_editing())return false;if(browser_editing()){if(rising&1)return browser_edit_key(0);if(rising&(0x20|0x08))return browser_edit_key((rising&0x20)?6:7);if(rising&(0x04|0x10))return browser_edit_character((rising&0x04)?-1:1);return true;}
   if(rising&0x01)return encoder_push();
   if(rising&(0x04|0x10)){encoder_edit_=false;return encoder((rising&0x04)?-1:1);}
   if(!(rising&(0x20|0x08)))return true;

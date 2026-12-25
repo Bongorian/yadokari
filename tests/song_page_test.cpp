@@ -40,13 +40,16 @@ int main() {
   assert(led[2]);
   // Knob grammar is section/global split and parameter-free.
   for (unsigned i = 0; i < 8; ++i) assert(ui.knob_parameter(i) == 0);
-  assert(!std::strcmp(ui.knob_label(0), "SECTION"));
-  assert(!std::strcmp(ui.knob_label(4), "SCENE"));
-  assert(!std::strcmp(ui.knob_label(7), "TRANSPOSE"));
+  for(unsigned i=0;i<8;++i)assert(bool(*ui.knob_label(i))==(i==1 || i==2));
+  assert(!ui.soft_selected(6)); // ADD is an action, never a page tab.
   assert(!std::strcmp(ui.knob_label(8), "") && ui.knob_value(8)==0 && ui.knob_normalized(8)==0);
   // ADD from the current scene, then section knob edits.
   assert(ui.soft_key(6));
   assert(project.song.length == 1);
+  assert(!std::strcmp(ui.knob_label(0), "SECTION"));
+  assert(!std::strcmp(ui.knob_label(4), "SCENE"));
+  assert(!std::strcmp(ui.knob_label(7), "TRANSPOSE"));
+
   assert(project.song.sections[0].scene == project.active_scene);
   assert(project.song.sections[0].bars == song_scene_bars(project, project.active_scene));
   assert(project.song.enabled);

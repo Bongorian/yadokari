@@ -22,7 +22,7 @@ class UiRenderer:public ui::Widgets {
  ui::VisualMotion visual_motion_[2];uint64_t live_signature_=0;
  bool toast_was_=false;uint32_t toast_hash_=0;
  bool help_was_=false;int last_help_page_=0;
- uint8_t overlay_mask_was_=0,turning_mask_was_=0;uint32_t overlay_underlay_[2][480*ui::Layout::overlay_h]{};uint32_t body_snapshot_[2][480*ui::Layout::body_h]{};uint32_t body_scratch_[480]{};ui::PageTransition transition_;bool transition_pending_=false;uint64_t last_subpage_sig_=0,last_selection_sig_=0;bool signatures_valid_=false;unsigned last_sub_values_[13]{};uint64_t last_context_=~uint64_t(0);bool context_matches_=false;
+ uint8_t overlay_mask_was_=0,turning_mask_was_=0;uint32_t body_snapshot_[2][480*ui::Layout::body_h]{};uint32_t body_scratch_[480]{};ui::PageTransition transition_;bool transition_pending_=false;uint64_t last_subpage_sig_=0,last_selection_sig_=0;bool signatures_valid_=false;static constexpr unsigned subpage_fields=14;unsigned last_sub_values_[subpage_fields]{};uint64_t last_context_=~uint64_t(0);bool context_matches_=false;
  ui::SampleWaveCache wave_cache_;ui::MeterBallistics meters_[16]{};uint32_t meter_generation_=~0u;
  static const char* capture_name(unsigned source){static const char* names[]={"Main","Input","Cue","Fader","Dry","Insert","Returns","Perform","Group"};return names[capture_kind(source)];}
  static const char* audio_input_name(unsigned source,char* out);
@@ -30,7 +30,7 @@ class UiRenderer:public ui::Widgets {
 #include "ui/header.h"
 #include "ui/tracker.h"
  void pattern(const ProjectState& p,const Performance& perf);
- void kind_chip(unsigned side,int x,int y,int w,ui::EngineKind kind){const auto& chip=ui::engine_kind_chip(kind);fill(side,x,y,w,12,theme.monochrome?theme.surface:0xff101820);centered_label(side,x,y,w,12,chip.name,ui::engine_kind_color(kind,theme),Font::Small);}
+ void kind_chip(unsigned side,int x,int y,int w,ui::EngineKind kind){const auto& chip=ui::engine_kind_chip(kind);fill(side,x,y,w,12,theme.background);centered_label(side,x,y,w,12,chip.name,ui::engine_kind_color(kind,theme),Font::Small);}
  void pads(const ProjectState& p,const Performance& perf);
  void kit_panel(const ProjectState& p,const Performance& perf);
  void note_grid(const ProjectState& p,const Performance& perf,bool chord);
@@ -82,7 +82,7 @@ class UiRenderer:public ui::Widgets {
  void synth(ConstTrackView t,const Performance& perf);
  void draw_visual(unsigned side,const VisualDeclaration& declaration,const VisualData& data,const Performance& perf,uint64_t token,int x=24,int y=82,int w=430,int h=118);
  void toast(const char* text,uint32_t color);
- void hints(const Performance& perf,const SoundModRoutes& routes);
+ void hints(const ProjectState& p,const Performance& perf,const SoundModRoutes& routes);
  void soft_keys(const Performance& perf);
  void knob_legend(const ProjectState& p,const Performance& perf);
 

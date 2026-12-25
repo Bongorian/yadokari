@@ -8,6 +8,16 @@ int main(){
  char precise[24];SoftwareCanvas::format_value(precise,.005f,3);assert(!std::strcmp(precise,"0.005"));SoftwareCanvas::format_value(precise,-1.234f,3);assert(!std::strcmp(precise,"-1.234"));SoftwareCanvas::format_value(precise,10000000,6);assert(!std::strcmp(precise,"10000000.000000"));
  for(unsigned r=0;r<6;++r){auto role=ui::FontRole(r);const auto& f=ui::font_face(role,true);int width=ui::glyph(f,'0').advance;for(char ch='1';ch<='9';++ch)assert(ui::glyph(f,ch).advance==width);assert(ui::text_width("111.00",role,true)==ui::text_width("888.00",role,true));for(bool number:{false,true}){const auto& face=ui::font_face(role,number);int top=ui::centered_text_y(role,20,34),center=2*ui::cap_top(face,top)+face.cap_height;assert(center>=73 && center<=75);}}
  auto canvas=std::make_unique<SoftwareCanvas>();canvas->fill(0,0,0,480,272,0xff000000);canvas->value(0,40,20,80,99,0xffffffff,ui::FontRole::Body,0);canvas->label(0,135,20,"BPM",0xffffffff);uint32_t stable[30*40]{};for(int y=0;y<30;++y)for(int x=0;x<40;++x)stable[y*40+x]=canvas->pixels[0][(y+15)*480+x+130];canvas->fill(0,0,0,480,272,0xff000000);canvas->value(0,40,20,80,100,0xffffffff,ui::FontRole::Body,0);canvas->label(0,135,20,"BPM",0xffffffff);for(int y=0;y<30;++y)for(int x=0;x<40;++x)assert(stable[y*40+x]==canvas->pixels[0][(y+15)*480+x+130]);
+ // A field exactly as wide as the text must preserve kerning across
+ // the final pair, even when the ellipsis is wider than its last letter.
+ for(unsigned r=0;r<6;++r)for(auto word:{"PLAY","WAVE","TRACK","MIDI","127 %"}){
+  auto role=ui::FontRole(r);int w=ui::text_width(word,role);
+  for(unsigned side=0;side<2;++side){
+   canvas->fill(side,0,0,480,40,canvas->theme.background);
+   canvas->label(side,0,0,word,canvas->theme.text,role,side?w:240);
+  }
+  for(int y=0;y<40;++y)assert(!std::memcmp(canvas->pixels[0]+y*480,canvas->pixels[1]+y*480,w*4));
+ }
  // A long number must never paint into the label or unit beside a narrow field.
  canvas->fill(0,0,0,480,272,canvas->theme.background);
  canvas->value(0,100,90,20,123456,canvas->theme.text,ui::FontRole::Body,0);

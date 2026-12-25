@@ -7,7 +7,7 @@
 #include <memory>
 #include <cstdio>
 using namespace groove;
-static uint64_t roi(const ui::Widgets& w,unsigned side){uint64_t h=1469598103934665603ull;for(int y=80;y<244;++y)for(int x=20;x<460;++x)h=(h^w.pixels[side][y*480+x])*1099511628211ull;return h;}
+static uint64_t roi(const ui::Widgets& w,unsigned side){uint64_t h=1469598103934665603ull;for(int y=80;y<ui::Layout::content_end;++y)for(int x=20;x<460;++x)h=(h^w.pixels[side][y*480+x])*1099511628211ull;return h;}
 int main(){
  for(unsigned i=0;i<instrument_count();++i){
   const auto* d=engine_descriptor(i);assert(d && d->visual.caption && unsigned(d->visual.element)<=unsigned(VisualElement::Response));

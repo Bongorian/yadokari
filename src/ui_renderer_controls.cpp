@@ -4,24 +4,26 @@
 namespace groove {
 auto UiRenderer::draw_visual(unsigned side,const VisualDeclaration& declaration,const VisualData& data,const Performance& perf,uint64_t token,int x,int y,int w,int h) -> void{unsigned key=(unsigned(declaration.element)<<12)|(unsigned(declaration.source)<<6)|unsigned(declaration.model);key^=(perf.selected_track()<<16)^unsigned(perf.visual().generation*16777619u)^(perf.editing_pattern()<<24);key^=perf.visual_source()<<20;auto shown=visual_motion_[side].update(key,token,perf.ui_time(),data,perf.visual_settings().motion!=ui::Motion::Off && data.live,declaration.element==VisualElement::Ring || declaration.source==VisualSource::WavetableScan);visual_element(side,x,y,w,h,declaration,shown,theme.accent);}
 auto UiRenderer::toast(const char* text,uint32_t color) -> void{rounded(1,14,74,452,34,ui::Geometry::button,theme.background,250);outline(1,14,74,452,34,ui::Geometry::button,theme.border);fill(1,19,81,3,20,color);label(1,30,ui::centered_text_y(Font::Small,74,34),text,color,Font::Small,424);}
-auto UiRenderer::hints(const Performance& perf,const SoundModRoutes& routes) -> void{
+auto UiRenderer::hints(const ProjectState& p,const Performance& perf,const SoundModRoutes& routes) -> void{
   if(perf.page_map()){
-   static_assert(kPageDescriptorCount==unsigned(UiMode::Library)+1);
+   static_assert(kPageDescriptorCount==4*Performance::map_rows);
    for(unsigned side=0;side<2;++side){
-    rounded(side,6,68,468,174,ui::Geometry::dialog,theme.background,255);
-    outline(side,6,68,468,174,ui::Geometry::dialog,theme.border);
-    label(side,18,74,side?"11 - 20":"PAGE MAP    01 - 10",theme.text,Font::Heading,260);
-    label(side,286,77,side?"RELEASE TO CANCEL":"TURN / PUSH TO OPEN",theme.secondary,Font::Small,174);
-    for(unsigned i=0;i<10;++i){
-     unsigned n=10*side+i;
+    fill(side,4,67,472,ui::Layout::content_end-67,theme.background);
+    label_band(side,12,68,212,28,side?"11 - 20":"PAGE MAP    01 - 10",theme.text,Font::Heading);
+    const char* hint=side?"PUSH TO OPEN / RELEASE TO CANCEL":"TURN OR USE 4-D ARROWS";
+    aligned_band(side,225,68,243,28,hint,theme.secondary,Font::Small,ui::TextAlign::Right);
+    for(unsigned i=0;i<2*Performance::map_rows;++i){
+     const unsigned n=2*Performance::map_rows*side+i;
      const auto mode=UiMode(n);
      const bool focus=n==perf.page_cursor();
-     const int x=16+int(i/5)*228,y=101+int(i%5)*27;
-     relief(side,x,y,220,24,focus?theme.raised:theme.surface);
-     if(focus)selected_mark(side,x,y,220,24);
-     if(mode==perf.mode())fill(side,x+5,y+6,3,12,theme.teal);
-     label(side,x+13,y+4,page_descriptor(mode)->name,focus?theme.accent:theme.text,Font::Small,129);
-     label(side,x+144,y+4,page_family_name(mode),theme.secondary,Font::Small,73);
+     const int x=10+int(i/Performance::map_rows)*233,y=96+int(i%Performance::map_rows)*25;
+     fill(side,x,y,227,22,focus?theme.accent:theme.surface);
+     const auto ink=focus?theme.background:theme.text;
+     const auto dim=focus?theme.background:theme.secondary;
+     if(mode==perf.mode())fill(side,x,y+3,4,16,focus?theme.background:theme.accent);
+     number_band(side,x+7,y,19,22,n+1,dim,Font::Small,0);
+     label_band(side,x+37,y,116,22,page_descriptor(mode)->name,ink,Font::Body);
+     aligned_band(side,x+154,y,65,22,page_family_name(mode),dim,Font::Small,ui::TextAlign::Right);
     }
    }
    return;
@@ -63,7 +65,7 @@ auto UiRenderer::hints(const Performance& perf,const SoundModRoutes& routes) -> 
      if(!n)break;
      if(first>=0 && row>=unsigned(first) && row<unsigned(first)+9){
       unsigned local=row-unsigned(first);
-      label(0,22,100+int(local)*15,line,theme.text,Font::Small,434);
+      label(0,22,93+int(local)*14,line,theme.text,Font::Small,434);
      }
      src+=n;while(*src==' ')++src;++row;
     }
@@ -75,11 +77,12 @@ auto UiRenderer::hints(const Performance& perf,const SoundModRoutes& routes) -> 
   int page=perf.help_page()%total;if(page<0)page+=total;
   const bool controls=page==total-1;
   for(unsigned side=0;side<2;++side){
-   rounded(side,6,68,468,174,ui::Geometry::dialog,theme.background,255);
-   outline(side,6,68,468,174,ui::Geometry::dialog,theme.border);
-   label(side,20,73,side?(controls?"KNOBS":"SHORTCUTS"):(controls?"TOP BUTTONS":"PAGE HELP"),theme.text,Font::Heading,170);
+   fill(side,4,66,472,ui::Layout::content_end-66,theme.background);
+   fill(side,10,67,460,24,theme.surface);
+   fill(side,10,67,3,24,theme.accent);
+   label_band(side,20,67,170,24,side?(controls?"KNOBS":"SHORTCUTS"):(controls?"TOP BUTTONS":"PAGE HELP"),theme.text,Font::Heading);
    KnobValue where;where.append("TURN 4-D");where.append("/");where.number(page+1,0);where.append("/");where.number(total,0);
-   aligned_band(side,190,72,262,22,where.text,theme.secondary,Font::Small,ui::TextAlign::Right,ui::TextKind::Cell);
+   aligned_band(side,190,67,268,24,where.text,theme.accent,Font::Small,ui::TextAlign::Right,ui::TextKind::Cell);
   }
   if(!controls){
    wrap(page*9);
@@ -97,21 +100,35 @@ auto UiRenderer::hints(const Performance& perf,const SoundModRoutes& routes) -> 
     "Turn 4-D: Inspect Top buttons and knobs"
    };
    unsigned row=0;
-   for(auto shortcut:shortcuts)if(*shortcut)label(1,22,100+int(row++)*15,shortcut,theme.text,Font::Small,434);
+   for(auto shortcut:shortcuts)if(*shortcut)label(1,22,93+int(row++)*14,shortcut,theme.text,Font::Small,434);
    return;
   }
   bool any_knob=false;
   for(unsigned i=0;i<8;++i){
-   const auto button=perf.soft_presentation(i);int y=100+int(i)*15;
-   if(*button.label)number_band(0,20,y,26,15,i+1,theme.secondary,Font::Small,0);
-   label_band(0,54,y,392,15,button.label,perf.soft_enabled(i)?theme.text:theme.disabled,Font::Small);
-   if(!*perf.knob_label(i))continue;
-   any_knob=true;number_band(1,20,y,26,15,i+1,theme.secondary,Font::Small,0);
-   label_band(1,54,y,392,15,perf.knob_label(i),theme.text,Font::Small);
+   const auto button=perf.soft_presentation(i);
+   const char* knob=perf.knob_label(i);
+   const int y=92+int(i)*14;
+   for(unsigned side=0;side<2;++side){
+    const char* name=side?knob:button.label;
+    if(!*name)continue;
+    const bool selected=!side && perf.soft_selected(i);
+    const bool enabled=side || perf.soft_enabled(i);
+    const auto ink=!enabled?theme.disabled:selected?theme.accent:theme.text;
+    if(i%2==0 || selected)fill(side,10,y,460,14,selected?theme.raised:theme.surface);
+    number_band(side,17,y,20,14,i+1,enabled?theme.accent:theme.disabled,Font::Small,0);
+    label_band(side,51,y,229,14,name,ink);
+    if(side){
+     any_knob=true;
+     const auto shown=formatted_knob(p,perf,i);
+     aligned_band(1,282,y,175,14,shown.text,theme.text,Font::Small,ui::TextAlign::Right,ui::TextKind::Cell,false,true);
+    }else if(!enabled || selected){
+     aligned_band(0,282,y,175,14,!enabled?"UNAVAILABLE":"SELECTED",ink,Font::Small,ui::TextAlign::Right);
+    }
+   }
   }
   if(!any_knob)label(1,22,100,"No knobs assigned on this page",theme.secondary,Font::Small,434);
-  label(0,20,222,"TURN 4-D: PAGE GUIDE",theme.accent,Font::Small,438);
-  label(1,20,222,"SHIFT + PAGE RIGHT + 4D PUSH: PAGE MAP",theme.secondary,Font::Small,438);
+  label(0,20,204,"TURN 4-D: PAGE GUIDE",theme.accent,Font::Small,438);
+  label(1,20,204,"SHIFT + PAGE RIGHT + 4D PUSH: PAGE MAP",theme.secondary,Font::Small,438);
  }
 auto UiRenderer::soft_keys(const Performance& perf) -> void{
  for(unsigned i=0;i<8;++i){
@@ -119,48 +136,66 @@ auto UiRenderer::soft_keys(const Performance& perf) -> void{
   if(!*control.label && !control.icon)continue;
   const unsigned side=i/4;
   const int x=4+int(i%4)*120;
-  const bool chosen=perf.soft_selected(i);
-  const uint32_t ink=!perf.soft_enabled(i)?theme.disabled:chosen?theme.accent:theme.secondary;
-  relief(side,x,2,113,18,chosen?theme.raised:theme.surface,2);
-  fill(side,x+3,18,107,chosen?2:1,chosen?theme.accent:theme.border);
-  const int icon_width=control.icon?18:0;
-  const int group=ui::text_width(control.label,Font::Small)+icon_width;
-  const int left=x+1+(111-(group>111?111:group))/2;
-  if(control.icon)icon(side,left,4,control.icon,ink);
-  label_band(side,left+icon_width,2,x+112-left-icon_width,16,control.label,ink,Font::Small);
+  const bool chosen=perf.soft_selected(i),enabled=perf.soft_enabled(i);
+  const bool confirm=enabled && perf.modal_active() && (!perf.browser_editing() || perf.browser_confirmation()) && !i && !perf.modal_progress();
+  const uint32_t ink=chosen?theme.background:!enabled?theme.disabled:confirm?theme.warn:theme.text;
+  // A solid tab is the active page. Disabled actions have no key face.
+  if(chosen || enabled)fill(side,x,2,112,18,chosen?theme.accent:theme.raised);
+  if(chosen)fill(side,x+48,20,16,2,theme.accent);
+  if(confirm)fill(side,x,18,112,2,theme.warn);
+  const int width=ui::text_width(control.label,Font::Small);
+  const int symbol=control.icon && width<=92?18:0;
+  const int left=x+(width+symbol<112?(112-width-symbol)/2:0);
+  if(symbol)icon(side,left,4,control.icon,ink);
+  label_band(side,left+symbol,2,x+112-left-symbol,18,control.label,ink);
  }
 }
 auto UiRenderer::knob_legend(const ProjectState& p,const Performance& perf) -> void{
-  for(unsigned side=0;side<2;++side){
-   for(unsigned col=0;col<4;++col){unsigned i=side*4+col;int x=int(col)*120+4;
-    // An unchanged open cell owns its whole rectangle; the static legend must
-    // not paint over its lower half on a frame that skips the ARC redraw.
-    const bool open=(perf.knob_overlay_mask()&(1u<<i))!=0;
-    if(open){
-     fill(side,x-4,ui::Layout::legend_y,4,30,theme.surface);
-     fill(side,x+112,ui::Layout::legend_y,4,30,theme.surface);
-     fill(side,x,270,112,2,theme.surface);
-    }else fill(side,x-4,ui::Layout::legend_y,120,ui::Layout::legend_h,theme.surface);
-    const char* name=perf.knob_label(i);if(!*name)continue;
-    fill(side,x-3,ui::Layout::legend_y+4,1,22,theme.border);
-    if(open)continue;
-    if(ui::text_width(name,Font::Small)<=112)centered_label(side,x,ui::Layout::legend_y,112,14,name,theme.secondary,Font::Small);else scrolling_label(side,x,ui::centered_text_y(Font::Small,ui::Layout::legend_y,14),name,theme.secondary,Font::Small,112);
-    auto shown=formatted_knob(p,perf,i);
-    aligned_band(side,x+2,ui::Layout::legend_y+14,108,14,shown.text,theme.text,Font::Small,ui::TextAlign::Center,ui::TextKind::Cell,false,true);
-    progress(side,x+4,270,104,2,perf.knob_display_normalized(i),theme.accent);
+  const auto mask=perf.knob_overlay_mask();
+  using L=ui::Layout;
+  constexpr int y=L::legend_y,w=L::cell_w;
+  const auto face=ui::mix(theme.surface,theme.raised,144);
+  for(unsigned i=0;i<8;++i){
+   const unsigned side=i/4;
+   const int x=int(i%4)*L::cell_pitch+L::gutter;
+   // Inter-cell gutters and empty controls stay on the chassis plane.
+   fill(side,x-L::gutter,y,L::gutter,L::legend_h,theme.background);
+   fill(side,x+w,y,L::gutter,L::legend_h,theme.background);
+   if(mask&(1u<<i)){
+    fill(side,x,y+L::overlay_h,w,L::legend_h-L::overlay_h,theme.background);
+    continue;
    }
+   const char* name=perf.knob_label(i);
+   fill(side,x,y,w,L::legend_h,*name?face:theme.background);
+   if(!*name)continue;
+   aligned_band(side,x,y,w,17,name,theme.secondary,Font::Small,ui::TextAlign::Center,ui::TextKind::Cell,false,true);
+   const auto shown=formatted_knob(p,perf,i);
+   const auto font=ui::text_width(shown.text,Font::Knob)<=w-4?Font::Knob:
+                   ui::text_width(shown.text,Font::Body)<=w-4?Font::Body:Font::Small;
+   aligned_band(side,x+2,y+17,w-4,26,shown.text,theme.text,font,ui::TextAlign::Center,ui::TextKind::Cell,false,true);
+   const auto id=perf.knob_parameter(i);
+   const auto* target=id?target_descriptor(id):nullptr;
+   const float value=ui::clamp01(perf.knob_display_normalized(i));
+   if(target && target->minimum<0 && target->maximum==-target->minimum){
+    const int offset=int(value*w+.5f)-w/2;
+    fill(side,x,y+L::overlay_h,w,2,theme.border);
+    if(offset)fill(side,x+w/2+(offset<0?offset:0),y+L::overlay_h,offset<0?-offset:offset,2,theme.accent);
+    fill(side,x+w/2-1,y+L::overlay_h-2,2,4,theme.secondary);
+   }else progress(side,x,y+L::overlay_h,w,2,value,theme.accent);
   }
  }
 auto UiRenderer::knobs(const ProjectState& p,const Performance& perf,uint64_t now) -> void{
   unsigned mask=perf.knob_overlay_mask();
   for(unsigned i=0;i<8;++i)if(mask&(1u<<i)){
-   unsigned side=i/4;int x=int(i%4)*120+4;float amount=perf.knob_normalized(i),dt=float(now-last_ms_);
+   unsigned side=i/4;int x=int(i%4)*ui::Layout::cell_pitch+ui::Layout::gutter;float amount=perf.knob_normalized(i),dt=float(now-last_ms_);
    if(!initialized_ || !context_matches_ || !(overlay_mask_was_&(1u<<i)) || perf.visual_settings().motion==ui::Motion::Off)smooth_[i]=amount;
    else{smooth_[i]+=(amount-smooth_[i])*ui::clamp01(dt/60);if(fabsf(smooth_[i]-amount)<.0001f)smooth_[i]=amount;}
    uint16_t parameter=perf.knob_parameter(i);const auto* pd=parameter?target_descriptor(parameter):nullptr;
    float live=smooth_[i];if(pd && perf.visual().sample && ((parameter>=64 && parameter<=66) || perf.visual().pattern[perf.selected_track()]==p.active_pattern))live=perf.knob_display_normalized(i);
    fill(side,x,ui::Layout::overlay_y,112,ui::Layout::overlay_h,theme.surface);
-   centered_label(side,x+2,ui::Layout::overlay_y,108,13,perf.knob_label(i),theme.secondary,Font::Small);
+   const auto arc=(perf.knob_turning_mask()&(1u<<i))?theme.motion:theme.accent;
+   fill(side,x,ui::Layout::overlay_y,112,14,arc);
+   aligned_band(side,x+1,ui::Layout::overlay_y,110,14,perf.knob_label(i),theme.background,Font::Small,ui::TextAlign::Center,ui::TextKind::Cell,false,true);
    auto shown=formatted_knob(p,perf,i);
    const auto origin=perf.knob_origin(i);
    if(origin.sources){
@@ -185,11 +220,14 @@ auto UiRenderer::knobs(const ProjectState& p,const Performance& perf,uint64_t no
     continue;
    }
    const bool numeric=shown.digits[0];const char* value=numeric?shown.digits:shown.text;Font face=numeric?Font::Knob:Font::Body;
-   int width=ui::text_width(value,face);if(!numeric && width>77)width=77;Font unit_face=Font::Body;int unit_width=numeric?ui::text_width(shown.unit,unit_face):0;
+   if(numeric && ui::text_width(value,face)>89)face=Font::Body;
+   int width=ui::text_width(value,face);
+   if(width>89){face=Font::Small;width=ui::text_width(value,face);}
+   if(width>89)width=89;
+   Font unit_face=Font::Body;int unit_width=numeric?ui::text_width(shown.unit,unit_face):0;
    int radius=12;if(width+unit_width+31>108){unit_face=Font::Small;unit_width=numeric?ui::text_width(shown.unit,unit_face):0;}if(width+unit_width+31>108)unit_width=0;
    if(width+29>108)radius=width+19<=108?8:5;
    int group_width=radius*2+5+width+(unit_width?unit_width+2:0),left=x+(112-group_width)/2;
-   uint32_t arc=(perf.knob_turning_mask()&(1u<<i))?theme.motion:theme.accent;
    arc270(side,left+radius,ui::Layout::overlay_y+30,radius,live,pd && pd->minimum<0,arc);
    int vx=left+radius*2+5;
    if(numeric)label_band(side,vx,ui::Layout::overlay_y+14,width,31,value,theme.text,face);
@@ -234,7 +272,12 @@ auto UiRenderer::formatted_knob(const ProjectState& p,const Performance& perf,un
   }
   if(perf.vocoder_page() && i<2){if(const char* choice=fx_choice_name(19,i+1,raw))out.append(choice);return out;}
   if(perf.vocoder_page() && i==2){char mix[24];format_value(mix,raw*100,0);out.append(mix);out.append("%");return out;}
-  if(perf.recording_page() && i==0){char name[32];out.append(audio_input_name(perf.capture_source(),name));return out;}
+  if(perf.recording_page()){
+   if(i==0){char source[32];out.append(audio_input_name(perf.capture_source(),source));}
+   else if(i==1){out.number(100*raw,0);out.append("%");}
+   else out.number(raw,0);
+   return out;
+  }
   if(perf.browser_editing()){if(perf.preset_fx_editing() && (i==2 || i==3)){out.append((i==2?perf.browser().edit.include_fx:perf.browser().edit.duplicate)?"ON":"OFF");return out;}const auto& edit=perf.browser().edit;if(!i)out.number(edit.cursor+1,0);else{char ch[2]={edit.name[edit.cursor],0};out.append(!ch[0]?"End":ch[0]==' '?"Space":ch);}return out;}
    if(parameter==engine_target(Instrument::Chimera,ChimeraSceneSpeak)){out.append(raw>=.5f?"ON":"OFF");return out;}
    if(parameter==engine_target(Instrument::Chimera,ChimeraTalkOutput)){
@@ -324,7 +367,20 @@ auto UiRenderer::formatted_knob(const ProjectState& p,const Performance& perf,un
    if(!perf.note_repeat_mode() && perf.mode()==UiMode::Perform && perf.performance_page()==4 && i==2){static const char* rates[]={"1/8","1/16","1/32","1/64"};out.append(rates[perf.live_repeat_rate()%4]);return out;}
    if(!perf.note_repeat_mode() && perf.mode()==UiMode::Perform && perf.performance_page()==4 && i==3){static const char* names[]={"Off","Filter","Gate","Crush","Tape stop","Reverse","Tremolo","Isolator","Ring","Delay throw","Reverb throw","Freeze","Pitch dive","Pitch rise"};unsigned selected=unsigned(raw);out.append(names[selected<14?selected:0]);return out;}
    if(!perf.note_repeat_mode() && kit && perf.mode()==UiMode::Step && (i==1 || i==6 || i==7)){if(raw==0)out.append("Base");else if(i==7 && perf.shifted())out.append(raw==2?"Reverse":"Forward");else if(i==6 || i==7){out.number((raw-1)*100/(i==6?254:127),0);out.append("%");}else out.number(raw,0);return out;}
-   if(!perf.note_repeat_mode() && !kit && perf.mode()==UiMode::Step && perf.shifted() && i==1 && (track_at(p,p.active_pattern,perf.selected_track()).instrument==Instrument::Sampler?raw==0:raw==255)){out.append("Base");return out;}
+   if(!perf.note_repeat_mode() && !kit && perf.shifted()){
+    if(i==1 && perf.mode()==UiMode::Step && track_at(p,p.active_pattern,perf.selected_track()).instrument==Instrument::Sampler){
+     if(raw==0)out.append("Base");else out.number(raw,0);
+     return out;
+    }
+    if(i==1 && !__builtin_strcmp(name,"SOUND LOCK")){
+     if(raw==kNoPreset)out.append("Base");else{out.append("Slot");out.number(raw+1,0);}
+     return out;
+    }
+    if(perf.mode()==UiMode::Sampler && perf.sampler_page()==2){
+     if(i==0 && raw==0){out.append("Base");return out;}
+     if(i==7){out.append(raw<0?"Base":raw>0?"Reverse":"Forward");return out;}
+    }
+   }
    {auto choice=perf.fx_knob_control(i);if(choice.count){out.append(choice.values[fx_choice_index(raw,choice.count)]);return out;}}
    bool note_control=(name[0]=='N' && name[1]=='O' && name[2]=='T' && name[3]=='E' && !name[4]) || (perf.mode()==UiMode::Sampler && !kit && !perf.sampler_page() && i==0) || (perf.mode()==UiMode::Browser && i==2 && !perf.midi_browser());
    if(!perf.note_repeat_mode() && perf.mode()==UiMode::Effects && ((perf.fx_page()==3 && i%4==0) || (perf.fx_page()==4 && i==1))){out.append(track_insert_name(unsigned(raw)));return out;}
@@ -338,7 +394,9 @@ auto UiRenderer::formatted_knob(const ProjectState& p,const Performance& perf,un
    else if(kit && (perf.mode()==UiMode::Pad || perf.kit_edit_page()) && perf.shifted() && i==7){const char* modes[]={"Single","Velocity","Round robin","Stack"};out.append(modes[unsigned(raw)%4]);}
    else if(perf.mode()==UiMode::Sampler && (perf.sampler_page()==1 || (kit && !perf.sampler_page())) && i==7){const char* names[]={"One-shot","Gate","Loop","Ping-pong"};out.append(names[unsigned(raw)%4]);}
    else if(note_control){static const char* notes[]={"C","C#","D","D#","E","F","F#","G","G#","A","A#","B"};unsigned note=unsigned(raw);char spelling[8];const char* pitch=notes[note%12];unsigned n=0;while(*pitch)spelling[n++]=*pitch++;int octave=int(note/12)-1;if(octave<0){spelling[n++]='-';octave=-octave;}spelling[n++]=char('0'+octave);spelling[n]=0;out.append(spelling);}
-   else if((perf.mode()==UiMode::Sampler && !kit && !perf.sampler_page() && (i==3 || i==4)) || (perf.mode()==UiMode::Scene && i==2)){out.append(raw>0?"On":"Off");}
+   else if((perf.mode()==UiMode::Sampler && !kit && ((!perf.sampler_page() && (i==3 || i==4)) || (perf.sampler_page()==2 && i==7))) ||
+           (perf.mode()==UiMode::Scene && i==2) || (perf.mode()==UiMode::Browser && !perf.midi_browser() && i==7) ||
+           (perf.mode()==UiMode::Song && !perf.shifted() && (i==1 || i==2))){out.append(raw>0?"On":"Off");}
    else if(perf.mode()==UiMode::Routing && perf.routing_fx_page() && perf.group_send_page() && (i==0 || i==4 || i==5)){static const char* groups[]={"A","B","C","D","E","F","G","H"};static const char* outputs[]={"Off","Main","Cue","Both"};out.append(i==0?groups[perf.group_cursor()]:i==4?outputs[unsigned(raw)%4]:raw>0?"Assigned":"None");}
    else if(perf.mode()==UiMode::Routing && perf.routing_fx_page() && !perf.group_send_page() && (i==0 || i==1 || i==6 || i==7)){static const char* groups[]={"A","B","C","D","E","F","G","H"};static const char* outputs[]={"Off","Main","Cue","Both"};out.append(i==0?groups[perf.group_cursor()]:i==1?track_insert_name(unsigned(raw)):i==6?outputs[unsigned(raw)%4]:raw>0?"Assigned":"None");}
    else if(perf.mode()==UiMode::Routing && !perf.routing_fx_page() && perf.shifted() && (i==0 || i==2 || i==3)){static const char* groups[]={"A","B","C","D","E","F","G","H"};static const char* outputs[]={"Off","Main","Cue","Both"};out.append(i==0?groups[perf.group_cursor()]:i==2?outputs[unsigned(raw)%4]:raw>0?"Assigned":"None");}

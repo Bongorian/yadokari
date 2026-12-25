@@ -3,10 +3,17 @@
  void key_value(unsigned side,int x,int y,int w,const char* key,const char* text){aligned_band(side,x,y,w/2,18,key,theme.secondary,FontRole::Body,TextAlign::Left,TextKind::ValueLabel);aligned_band(side,x+w/2,y,w/2,18,text,theme.text,FontRole::Body,TextAlign::Right,TextKind::ValueNumber,false,true);}
  void empty_state(unsigned side,int x,int y,int w,const char* title,const char* detail){label_band(side,x,y,w,24,title,theme.secondary,FontRole::Heading);label_band(side,x,y+28,w,18,detail,theme.dim,FontRole::Small);}
  void value_row(unsigned side,int x,int y,int w,int h,const ContentValue& item){
-  uint32_t ink=item.enabled?theme.text:theme.dim,accent=item.enabled?(item.selected?theme.value_edit:theme.accent):theme.dim;int field=w>300?190:w/2;
+  uint32_t ink=item.enabled?theme.text:theme.dim,accent=item.enabled?(item.selected?theme.value_edit:theme.accent):theme.dim;
+  // Share spare width before scrolling a long label or a choice. Keep the
+  // numeric right edge and the left label anchor fixed as the value changes.
+  const int value_width=text_width(item.text,FontRole::Body);
+  const int needed=value_width+(item.shape==ValueShape::Chip?10:0);
+  const int limit=w-8-text_width(item.name,FontRole::Body);
+  int field=w>300?190:w/2;
+  if(needed<=limit)field=field<needed?needed:field>limit?limit:field;
   if(item.selected){relief(side,x,y,w,h,theme.raised);selected_mark(side,x,y,w,h);}
   aligned_band(side,x,y,w-field-8,h-6,item.name,item.enabled?theme.secondary:theme.dim,FontRole::Body,TextAlign::Left,TextKind::ValueLabel,false,true);
-  int tw=text_width(item.text,FontRole::Body);if(tw>field-10)tw=field-10;int tx=x+w-tw-5;
+  int tw=value_width;if(tw>field-10)tw=field-10;int tx=x+w-tw-5;
   if(item.shape==ValueShape::Chip){rounded(side,tx-5,y+1,tw+10,h-8,3,theme.surface);}
   aligned_band(side,x+w-field,y,field-(item.shape==ValueShape::Chip?5:0),h-6,item.text,ink,FontRole::Body,TextAlign::Right,TextKind::ValueNumber,false,true);
   int rail=y+h-4;float n=clamp01(item.normalized);

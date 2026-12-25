@@ -32,7 +32,7 @@ public:
  void arc270(unsigned side,int cx,int cy,int r,float amount,bool bipolar,uint32_t color);
  void meter(unsigned side,int x,int y,int w,int h,float level,uint32_t source,bool horizontal=false);
  void step_attributes(unsigned side,int x,int y,bool slide,bool accent,bool enabled,bool compact=false);
- void step_cell(unsigned side,int x,int y,int w,int h,unsigned step,bool enabled,bool playing,bool selected,bool locked,bool available,uint32_t color);
+ void step_cell(unsigned side,int x,int y,int w,int h,unsigned step,bool enabled,bool playing,bool selected,bool locked,bool available,uint32_t color,unsigned velocity);
  void graph_grid(unsigned side,int x,int y,int w,int h);
  void polyline(unsigned side,int x,int y,int w,int h,const float* samples,unsigned count,uint32_t color,float gain=1);
  void envelope(unsigned side,int x,int y,int w,int h,float attack,float decay,float sustain,float release,uint32_t color);

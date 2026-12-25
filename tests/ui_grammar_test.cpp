@@ -87,11 +87,17 @@ static void live_tools(){
  CHECK(seen("PERFORMANCE PAUSED / CLOSE TO RESUME"));
  u->transfer_view({});
  CHECK(u->pad(12,0x10,4095) && u->pad(12,0x20,0));tick();
+ // Exercise actual byte transitions, including a held SHIFT. Direct calls to
+ // encoder_push() bypass the controller's direction dispatch.
+ auto edge=[&](uint8_t mask){
+  const uint8_t shift=u->shifted()?0x40:0;
+  CHECK(u->control(1,shift|mask) && u->control(1,shift));
+ };
  auto inspect_help=[&]{
   const auto original=u->navigation();
   u->set_shift(true);CHECK(u->control(7,4));u->set_shift(false);
   CHECK(u->help_visible());draw();CHECK(seen("PAGE HELP"));
-  CHECK(u->encoder(-1));
+  edge(0x20);
   for(bool shift:{false,true}){
    u->set_shift(shift);draw();CHECK(seen("TOP BUTTONS") && seen("KNOBS"));
    for(unsigned key=0;key<8;++key){
@@ -100,10 +106,21 @@ static void live_tools(){
    }
   }
   u->set_shift(false);
-  CHECK(u->soft_key(4) && u->encoder_push() && u->knob(0,100));
+  CHECK(u->soft_key(4));edge(1);CHECK(u->knob(0,100));
   CHECK(u->page_map() && u->page_cursor()==unsigned(u->mode()));
   draw();CHECK(seen("PAGE MAP    01 - 10"));
-  CHECK(u->encoder(1));
+  const unsigned start=u->page_cursor();
+  const unsigned row=start%5,col=start/5;
+  ui::LedFrame map_leds;u->led_frame(map_leds);
+  CHECK(bool(map_leds.buttons[58])==(row>0) && bool(map_leds.buttons[61])==(row<4));
+  CHECK(bool(map_leds.buttons[59])==(col>0) && bool(map_leds.buttons[60])==(col<3));
+  edge(0x04);CHECK(u->page_cursor()==start-(row>0));
+  if(row)edge(0x10);
+  edge(0x10);CHECK(u->page_cursor()==start+(row<4));
+  if(row<4)edge(0x04);
+  edge(0x20);CHECK(u->page_cursor()==start-(col?5:0));
+  if(col)edge(0x08);
+  edge(0x08);CHECK(u->page_cursor()==start+(col<3?5:0));
   CHECK(u->control(7,0) && !u->help_visible() && u->navigation()==original);
  };
  for(unsigned i=0;i<kPageDescriptorCount;++i){
@@ -113,10 +130,9 @@ static void live_tools(){
    u->set_shift(false);grammar(*u);
    CHECK(u->soft_key(0) && !u->scene_panel());
   }
-  u->set_shift(true);CHECK(u->control(7,4));u->set_shift(false);
-  CHECK(u->encoder_push() && u->page_map());
+  u->set_shift(true);CHECK(u->control(7,4));edge(1);CHECK(u->page_map());
   int delta=i+1<kPageDescriptorCount?1:-1;
-  CHECK(u->encoder(delta) && u->encoder_push() && !u->page_map());
+  CHECK(u->encoder(delta));edge(1);CHECK(!u->page_map());u->set_shift(false);
   CHECK(u->control(7,0) && u->mode()==UiMode(int(i)+delta));
  }
  for(unsigned face=0;face<PerformPageCount;++face){
@@ -241,7 +257,10 @@ int main(){
  u.set_mode(UiMode::Settings);for(unsigned page=0;page<7;++page){while(u.settings_page()<page)CHECK(u.encoder_direction(0x08));CHECK(*u.knob_label(0));for(unsigned k=1;k<8;++k){CHECK(!*u.knob_label(k));CHECK(!u.knob(k,1000));}if(u.settings_count()>1){const char* name=u.knob_label(0);CHECK(u.encoder(1));CHECK(std::strcmp(name,u.knob_label(0)));CHECK(u.encoder(-1));}}
  CHECK(!std::strcmp(u.knob_label(0),"SPACE UNIT"));CHECK(u.knob(0,1000) && u.system_space_unit()==1);
  u.set_mode(UiMode::Browser);u.take_file_action();CHECK(!std::strcmp(u.knob_label(6),"AUDITION LEVEL"));CHECK(!std::strcmp(u.knob_label(7),"FAV FILTER"));CHECK(u.knob(7,1000));CHECK(u.browser().favorites_only && u.take_file_action()==FileAction::Refresh);CHECK(!std::strcmp(u.soft_label(6),"PROJECT"));
- u.set_mode(UiMode::Sampler);CHECK(u.soft_key(5) && u.erase_confirmation());CHECK(!std::strcmp(u.soft_label(0),"CONFIRM") && !std::strcmp(u.soft_label(1),"CANCEL"));CHECK(u.take_file_action()==FileAction::None);CHECK(u.soft_key(1));CHECK(!u.modal_active() && u.take_file_action()==FileAction::None);CHECK(u.soft_key(5) && u.soft_key(0));CHECK(u.take_file_action()==FileAction::MapPads);
+ u.set_mode(UiMode::Sampler);CHECK(u.soft_key(5) && u.erase_confirmation());CHECK(!std::strcmp(u.soft_label(0),"CONFIRM") && !std::strcmp(u.soft_label(1),"CANCEL"));CHECK(u.take_file_action()==FileAction::None);
+ for(unsigned k=0;k<8;++k){CHECK(!*u.knob_label(k));CHECK(!u.knob(k,1000));}
+ CHECK(!u.knob_overlay_mask());
+ CHECK(u.soft_key(1));CHECK(!u.modal_active() && u.take_file_action()==FileAction::None);CHECK(u.soft_key(5) && u.soft_key(0));CHECK(u.take_file_action()==FileAction::MapPads);
  u.set_mode(UiMode::Diagnostics);for(unsigned i=0;i<4;++i)CHECK(!*u.soft_label(i));CHECK(!u.encoder_direction_available(0x08));
  auto lane=p->audio[0];lane.kind=TrackKind::Looper;CHECK(u.set_audio_lane(0,lane));u.set_mode(UiMode::Synth);CHECK(u.mode()==UiMode::Synth);lane.kind=TrackKind::Instrument;CHECK(u.set_audio_lane(0,lane));
  u.set_mode(UiMode::Synth);CHECK(u.soft_key(1));for(unsigned i=0;i<8;++i){CHECK(u.knob_parameter(i)==channel_parameter(i));CHECK(!std::strcmp(u.knob_label(i),channel_name(i)));}
@@ -261,7 +280,7 @@ int main(){
  for(unsigned mode=0;mode<kPageDescriptorCount;++mode){u.set_shift(false);u.set_mode(UiMode(mode));for(unsigned page=0;page<7;++page){for(unsigned shift=0;shift<2;++shift){u.set_shift(shift);grammar(u);}u.set_shift(false);u.encoder_direction(0x08);}}
  CHECK(u.select_track(0));
  for(unsigned engine=0;engine<instrument_count();++engine){p->tracks[0].instrument=Instrument(engine);u.set_mode(UiMode::Synth);for(unsigned page=0;page<4;++page){u.set_shift(false);u.set_mode(UiMode::Synth);u.page_top_key(page);for(unsigned shift=0;shift<2;++shift){u.set_shift(shift);grammar(u);}u.set_shift(false);if(u.modal_active())u.modal_cancel();}}
- CHECK(!violations);CHECK(controls>500);CHECK(ui::Layout::legend_y==242 && ui::Layout::tracker_rows==9);
+ CHECK(!violations);CHECK(controls>500);CHECK(ui::Layout::legend_y==ui::Layout::overlay_y && ui::Layout::tracker_rows==9);
  for(unsigned i=0;i<ui::Theme::kCount;++i){const auto& theme=ui::Theme::by_index(i);CHECK(theme.value_edit==theme.accent);}
 
  live_tools();

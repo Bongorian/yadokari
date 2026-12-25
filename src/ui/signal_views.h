@@ -96,7 +96,7 @@
    if(perf.visual().chimera_mix.last_stopped<kTracks){
     const auto& mix=perf.visual().chimera_mix;KnobValue text;text.append("LAST STOP / TRACK");text.number(mix.last_stopped+1,0);if(mix.last_stop_talk){text.append("/ TALK SLOTS");text.number(mix.last_stop_talk,0);}else text.append("/ CPU BUDGET");
     label(0,24,199,text.text,theme.warn,Font::Small,430);
-   }else label(0,24,199,chain?"TURN: STAGE   PUSH: EDIT   TOP: BYPASS / SWAP":"TURN: SLOT   PUSH: EDIT   SHIFT + INSERTS: SWAP",theme.secondary,Font::Small,430);
+   }else label(0,24,194,chain?"TURN: STAGE   PUSH: EDIT   TOP: BYPASS / SWAP":"TURN: SLOT   PUSH: EDIT   SHIFT + INSERTS: SWAP",theme.secondary,Font::Small,430);
    unsigned node=chain?perf.chain_node():perf.fx_focus_slot()+1;
    if(node==0)tone_picture(1,t,rate,&perf);
    else if(node<3){unsigned slot=(node-1)*4;insert_picture(1,unsigned(fx[slot]),fx[slot+1],fx[slot+2],fx[slot+3],(t.insert_disabled>>(node-1))&1,rate,perf.visual().vocoder_bands[perf.selected_track()][node-1],perf.visual().insert_activity[perf.selected_track()][node-1],perf.visual_fresh(),&perf,ui::track_color(p,perf.selected_track(),theme),
@@ -105,7 +105,7 @@
    return;
   }
   if(perf.fx_page()==4){
-   label(0,24,83,"DRUM PAD / VOICE PATH",theme.secondary,Font::Small,420);flow_stage(0,64,136,"SAMPLE","PAD VOICE",theme.secondary);wire(0,78,136,207,theme.secondary);flow_stage(0,220,136,"INSERT",track_insert_name(unsigned(perf.knob_value(1))),theme.teal,true);wire(0,234,136,357,theme.teal);flow_stage(0,370,136,"LEVEL / SEND","TO TRACK FX",theme.secondary);label(0,24,199,"TURN: PAD   PUSH: TYPE   SHIFT + KNOB: LOCK",theme.secondary,Font::Small,430);insert_picture(1,unsigned(perf.knob_value(1)),perf.knob_value(2),perf.knob_value(3),perf.knob_value(4),false,rate);return;
+   label(0,24,83,"DRUM PAD / VOICE PATH",theme.secondary,Font::Small,420);flow_stage(0,64,136,"SAMPLE","PAD VOICE",theme.secondary);wire(0,78,136,207,theme.secondary);flow_stage(0,220,136,"INSERT",track_insert_name(unsigned(perf.knob_value(1))),theme.teal,true);wire(0,234,136,357,theme.teal);flow_stage(0,370,136,"LEVEL / SEND","TO TRACK FX",theme.secondary);label(0,24,194,"TURN: PAD   PUSH: TYPE   SHIFT + KNOB: LOCK",theme.secondary,Font::Small,430);insert_picture(1,unsigned(perf.knob_value(1)),perf.knob_value(2),perf.knob_value(3),perf.knob_value(4),false,rate);return;
   }
   if(perf.fx_page()==1 || perf.fx_page()==2){bool track=perf.fx_page()==2;const float* c=track?(live?perf.visual().track_compressor[perf.selected_track()]:t.compressor):(perf.visual().sample?perf.visual().effects+6:p.effects.compressor);
    label(0,24,83,track?"TRACK / LINKED STEREO COMPRESSOR":"MASTER / LINKED STEREO COMPRESSOR",theme.secondary,Font::Small,430);

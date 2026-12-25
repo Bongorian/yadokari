@@ -896,69 +896,69 @@ scene-varied	SCENE	1	knob	7	WEIGHT	1	arrangement	value	6	1.000000	0	44	0
 scene-varied	SCENE	1	button	8	PEAKS	1	arrangement	exit	7		0	37	0
 scene-varied	SCENE	1	knob	8	CONDITION	1	arrangement	value	7	0.000000	0	62	0
 song	SONG	0	button	1		0	arrangement	empty	8		0	0	0
-song	SONG	0	knob	1	SECTION	1	arrangement	value	0	1.000000	0	49	0
+song	SONG	0	knob	1		0	arrangement	value	0	1.000000	0	0	0
 song	SONG	0	button	2		0	arrangement	empty	8		0	0	0
 song	SONG	0	knob	2	LOOP	1	arrangement	value	1	1.000000	0	30	0
 song	SONG	0	button	3		0	arrangement	empty	8		0	0	0
 song	SONG	0	knob	3	ENABLE	1	arrangement	value	2	0.000000	0	45	0
 song	SONG	0	button	4		0	arrangement	empty	8		0	0	0
-song	SONG	0	knob	4	MOVE TO	1	arrangement	value	3	1.000000	0	49	0
+song	SONG	0	knob	4		0	arrangement	value	3	1.000000	0	0	0
 song	SONG	0	button	5	REC ARRANGE	1	arrangement	execute	4		0	97	0
-song	SONG	0	knob	5	SCENE	1	arrangement	value	4	1.000000	0	37	0
+song	SONG	0	knob	5		0	arrangement	value	4	1.000000	0	0	0
 song	SONG	0	button	6	SKELETON	1	arrangement	execute	5		0	59	0
-song	SONG	0	knob	6	BARS	1	arrangement	value	5	0.000000	0	30	0
+song	SONG	0	knob	6		0	arrangement	value	5	0.000000	0	0	0
 song	SONG	0	button	7	ADD	1	arrangement	execute	0		0	23	0
-song	SONG	0	knob	7	REPEATS	1	arrangement	value	6	0.000000	0	51	0
+song	SONG	0	knob	7		0	arrangement	value	6	0.000000	0	0	0
 song	SONG	0	button	8	DELETE	0	arrangement	execute	1		0	62	0
-song	SONG	0	knob	8	TRANSPOSE	1	arrangement	value	7	0.000000	0	67	0
+song	SONG	0	knob	8		0	arrangement	value	7	0.000000	0	0	0
 song	SONG	1	button	1		0	arrangement	empty	8		0	0	0
-song	SONG	1	knob	1	SECTION	1	arrangement	value	0	1.000000	0	49	0
+song	SONG	1	knob	1		0	arrangement	value	0	1.000000	0	0	0
 song	SONG	1	button	2		0	arrangement	empty	8		0	0	0
 song	SONG	1	knob	2	LOOP	1	arrangement	value	1	1.000000	0	30	0
 song	SONG	1	button	3		0	arrangement	empty	8		0	0	0
 song	SONG	1	knob	3	ENABLE	1	arrangement	value	2	0.000000	0	45	0
 song	SONG	1	button	4		0	arrangement	empty	8		0	0	0
-song	SONG	1	knob	4	MOVE TO	1	arrangement	value	3	1.000000	0	49	0
+song	SONG	1	knob	4		0	arrangement	value	3	1.000000	0	0	0
 song	SONG	1	button	5	EDIT UNIQUE	0	arrangement	execute	7		0	71	0
-song	SONG	1	knob	5	SCENE	1	arrangement	value	4	1.000000	0	37	0
+song	SONG	1	knob	5		0	arrangement	value	4	1.000000	0	0	0
 song	SONG	1	button	6	DUP SECTION	0	arrangement	execute	6		0	75	0
-song	SONG	1	knob	6	BARS	1	arrangement	value	5	0.000000	0	30	0
+song	SONG	1	knob	6		0	arrangement	value	5	0.000000	0	0	0
 song	SONG	1	button	7	IMPORT	0	arrangement	execute	2		0	60	0
-song	SONG	1	knob	7	REPEATS	1	arrangement	value	6	0.000000	0	51	0
+song	SONG	1	knob	7		0	arrangement	value	6	0.000000	0	0	0
 song	SONG	1	button	8	CLEAR	0	arrangement	execute	3		0	55	0
-song	SONG	1	knob	8	TRANSPOSE	1	arrangement	value	7	0.000000	0	67	0
+song	SONG	1	knob	8		0	arrangement	value	7	0.000000	0	0	0
 song-empty	SONG	0	button	1		0	arrangement	empty	8		0	0	0
-song-empty	SONG	0	knob	1	SECTION	1	arrangement	value	0	1.000000	0	49	0
+song-empty	SONG	0	knob	1		0	arrangement	value	0	1.000000	0	0	0
 song-empty	SONG	0	button	2		0	arrangement	empty	8		0	0	0
 song-empty	SONG	0	knob	2	LOOP	1	arrangement	value	1	1.000000	0	30	0
 song-empty	SONG	0	button	3		0	arrangement	empty	8		0	0	0
 song-empty	SONG	0	knob	3	ENABLE	1	arrangement	value	2	0.000000	0	45	0
 song-empty	SONG	0	button	4		0	arrangement	empty	8		0	0	0
-song-empty	SONG	0	knob	4	MOVE TO	1	arrangement	value	3	1.000000	0	49	0
+song-empty	SONG	0	knob	4		0	arrangement	value	3	1.000000	0	0	0
 song-empty	SONG	0	button	5	REC ARRANGE	1	arrangement	execute	4		0	97	0
-song-empty	SONG	0	knob	5	SCENE	1	arrangement	value	4	1.000000	0	37	0
+song-empty	SONG	0	knob	5		0	arrangement	value	4	1.000000	0	0	0
 song-empty	SONG	0	button	6	SKELETON	1	arrangement	execute	5		0	59	0
-song-empty	SONG	0	knob	6	BARS	1	arrangement	value	5	0.000000	0	30	0
+song-empty	SONG	0	knob	6		0	arrangement	value	5	0.000000	0	0	0
 song-empty	SONG	0	button	7	ADD	1	arrangement	execute	0		0	23	0
-song-empty	SONG	0	knob	7	REPEATS	1	arrangement	value	6	0.000000	0	51	0
+song-empty	SONG	0	knob	7		0	arrangement	value	6	0.000000	0	0	0
 song-empty	SONG	0	button	8	DELETE	0	arrangement	execute	1		0	62	0
-song-empty	SONG	0	knob	8	TRANSPOSE	1	arrangement	value	7	0.000000	0	67	0
+song-empty	SONG	0	knob	8		0	arrangement	value	7	0.000000	0	0	0
 song-empty	SONG	1	button	1		0	arrangement	empty	8		0	0	0
-song-empty	SONG	1	knob	1	SECTION	1	arrangement	value	0	1.000000	0	49	0
+song-empty	SONG	1	knob	1		0	arrangement	value	0	1.000000	0	0	0
 song-empty	SONG	1	button	2		0	arrangement	empty	8		0	0	0
 song-empty	SONG	1	knob	2	LOOP	1	arrangement	value	1	1.000000	0	30	0
 song-empty	SONG	1	button	3		0	arrangement	empty	8		0	0	0
 song-empty	SONG	1	knob	3	ENABLE	1	arrangement	value	2	0.000000	0	45	0
 song-empty	SONG	1	button	4		0	arrangement	empty	8		0	0	0
-song-empty	SONG	1	knob	4	MOVE TO	1	arrangement	value	3	1.000000	0	49	0
+song-empty	SONG	1	knob	4		0	arrangement	value	3	1.000000	0	0	0
 song-empty	SONG	1	button	5	EDIT UNIQUE	0	arrangement	execute	7		0	71	0
-song-empty	SONG	1	knob	5	SCENE	1	arrangement	value	4	1.000000	0	37	0
+song-empty	SONG	1	knob	5		0	arrangement	value	4	1.000000	0	0	0
 song-empty	SONG	1	button	6	DUP SECTION	0	arrangement	execute	6		0	75	0
-song-empty	SONG	1	knob	6	BARS	1	arrangement	value	5	0.000000	0	30	0
+song-empty	SONG	1	knob	6		0	arrangement	value	5	0.000000	0	0	0
 song-empty	SONG	1	button	7	IMPORT	0	arrangement	execute	2		0	60	0
-song-empty	SONG	1	knob	7	REPEATS	1	arrangement	value	6	0.000000	0	51	0
+song-empty	SONG	1	knob	7		0	arrangement	value	6	0.000000	0	0	0
 song-empty	SONG	1	button	8	CLEAR	0	arrangement	execute	3		0	55	0
-song-empty	SONG	1	knob	8	TRANSPOSE	1	arrangement	value	7	0.000000	0	67	0
+song-empty	SONG	1	knob	8		0	arrangement	value	7	0.000000	0	0	0
 song-skeleton	SONG	0	button	1		0	arrangement	empty	8		0	0	0
 song-skeleton	SONG	0	knob	1	SECTION	1	arrangement	value	0	1.000000	0	49	0
 song-skeleton	SONG	0	button	2		0	arrangement	empty	8		0	0	0
@@ -1056,37 +1056,37 @@ song-snapshot	SONG	1	knob	7	PATTERN	1	arrangement	value	6	1.000000	0	51	0
 song-snapshot	SONG	1	button	8	CLEAR	1	arrangement	execute	3		0	55	0
 song-snapshot	SONG	1	knob	8	TRANSPOSE	1	arrangement	value	7	0.000000	0	67	0
 song-take	SONG	0	button	1		0	arrangement	empty	8		0	0	0
-song-take	SONG	0	knob	1	SECTION	1	arrangement	value	0	1.000000	0	49	0
+song-take	SONG	0	knob	1		0	arrangement	value	0	1.000000	0	0	0
 song-take	SONG	0	button	2		0	arrangement	empty	8		0	0	0
-song-take	SONG	0	knob	2	LOOP	1	arrangement	value	1	1.000000	0	30	0
+song-take	SONG	0	knob	2		0	arrangement	value	1	1.000000	0	0	0
 song-take	SONG	0	button	3		0	arrangement	empty	8		0	0	0
-song-take	SONG	0	knob	3	ENABLE	1	arrangement	value	2	0.000000	0	45	0
+song-take	SONG	0	knob	3		0	arrangement	value	2	0.000000	0	0	0
 song-take	SONG	0	button	4		0	arrangement	empty	8		0	0	0
-song-take	SONG	0	knob	4	MOVE TO	1	arrangement	value	3	1.000000	0	49	0
+song-take	SONG	0	knob	4		0	arrangement	value	3	1.000000	0	0	0
 song-take	SONG	0	button	5	END TAKE	1	arrangement	execute	4		0	74	0
-song-take	SONG	0	knob	5	SCENE	1	arrangement	value	4	1.000000	0	37	0
+song-take	SONG	0	knob	5		0	arrangement	value	4	1.000000	0	0	0
 song-take	SONG	0	button	6	CANCEL TAKE	1	arrangement	execute	5		0	95	0
-song-take	SONG	0	knob	6	BARS	1	arrangement	value	5	0.000000	0	30	0
+song-take	SONG	0	knob	6		0	arrangement	value	5	0.000000	0	0	0
 song-take	SONG	0	button	7	ADD	0	arrangement	execute	0		0	23	0
-song-take	SONG	0	knob	7	REPEATS	1	arrangement	value	6	0.000000	0	51	0
+song-take	SONG	0	knob	7		0	arrangement	value	6	0.000000	0	0	0
 song-take	SONG	0	button	8	DELETE	0	arrangement	execute	1		0	62	0
-song-take	SONG	0	knob	8	TRANSPOSE	1	arrangement	value	7	0.000000	0	67	0
+song-take	SONG	0	knob	8		0	arrangement	value	7	0.000000	0	0	0
 song-take	SONG	1	button	1		0	arrangement	empty	8		0	0	0
-song-take	SONG	1	knob	1	SECTION	1	arrangement	value	0	1.000000	0	49	0
+song-take	SONG	1	knob	1		0	arrangement	value	0	1.000000	0	0	0
 song-take	SONG	1	button	2		0	arrangement	empty	8		0	0	0
-song-take	SONG	1	knob	2	LOOP	1	arrangement	value	1	1.000000	0	30	0
+song-take	SONG	1	knob	2		0	arrangement	value	1	1.000000	0	0	0
 song-take	SONG	1	button	3		0	arrangement	empty	8		0	0	0
-song-take	SONG	1	knob	3	ENABLE	1	arrangement	value	2	0.000000	0	45	0
+song-take	SONG	1	knob	3		0	arrangement	value	2	0.000000	0	0	0
 song-take	SONG	1	button	4		0	arrangement	empty	8		0	0	0
-song-take	SONG	1	knob	4	MOVE TO	1	arrangement	value	3	1.000000	0	49	0
+song-take	SONG	1	knob	4		0	arrangement	value	3	1.000000	0	0	0
 song-take	SONG	1	button	5	KEEP TAKE	1	arrangement	execute	7		0	62	0
-song-take	SONG	1	knob	5	SCENE	1	arrangement	value	4	1.000000	0	37	0
+song-take	SONG	1	knob	5		0	arrangement	value	4	1.000000	0	0	0
 song-take	SONG	1	button	6	CANCEL TAKE	1	arrangement	execute	5		0	95	0
-song-take	SONG	1	knob	6	BARS	1	arrangement	value	5	0.000000	0	30	0
+song-take	SONG	1	knob	6		0	arrangement	value	5	0.000000	0	0	0
 song-take	SONG	1	button	7	IMPORT	0	arrangement	execute	2		0	60	0
-song-take	SONG	1	knob	7	REPEATS	1	arrangement	value	6	0.000000	0	51	0
+song-take	SONG	1	knob	7		0	arrangement	value	6	0.000000	0	0	0
 song-take	SONG	1	button	8	CLEAR	0	arrangement	execute	3		0	55	0
-song-take	SONG	1	knob	8	TRANSPOSE	1	arrangement	value	7	0.000000	0	67	0
+song-take	SONG	1	knob	8		0	arrangement	value	7	0.000000	0	0	0
 mixer	MIXER	0	button	1	SIGNAL	1	signal	selection	2		0	42	0
 mixer	MIXER	0	knob	1	LEVEL	1	signal	value	0	0.600000	1	36	0
 mixer	MIXER	0	button	2	PEAKS	1	signal	selection	3		0	37	0
@@ -3936,13 +3936,13 @@ midi-export	PROJECT	1	knob	7		0	selection	value	6	0.000000	0	0	0
 midi-export	PROJECT	1	button	8	REDO	0	selection	execute	7		0	48	0
 midi-export	PROJECT	1	knob	8		0	selection	value	7	0.000000	0	0	0
 new-confirm	PROJECT	0	button	1	CONFIRM	1	transient	execute	0		0	68	0
-new-confirm	PROJECT	0	knob	1	ASSET	1	transient	value	0	1.000000	0	36	0
+new-confirm	PROJECT	0	knob	1		0	transient	value	0	1.000000	0	0	0
 new-confirm	PROJECT	0	button	2	CANCEL	1	transient	execute	1		0	63	0
-new-confirm	PROJECT	0	knob	2	TRACK	1	transient	value	1	6.000000	0	38	0
+new-confirm	PROJECT	0	knob	2		0	transient	value	1	6.000000	0	0	0
 new-confirm	PROJECT	0	button	3		0	transient	empty	2		0	0	0
-new-confirm	PROJECT	0	knob	3	PATTERN	1	transient	value	2	1.000000	0	51	0
+new-confirm	PROJECT	0	knob	3		0	transient	value	2	1.000000	0	0	0
 new-confirm	PROJECT	0	button	4		0	transient	empty	3		0	0	0
-new-confirm	PROJECT	0	knob	4	POOL SLOT	1	transient	value	3	1.000000	0	62	0
+new-confirm	PROJECT	0	knob	4		0	transient	value	3	1.000000	0	0	0
 new-confirm	PROJECT	0	button	5		0	transient	empty	4		0	0	0
 new-confirm	PROJECT	0	knob	5		0	transient	value	4	0.000000	0	0	0
 new-confirm	PROJECT	0	button	6		0	transient	empty	5		0	0	0
@@ -3952,13 +3952,13 @@ new-confirm	PROJECT	0	knob	7		0	transient	value	6	0.000000	0	0	0
 new-confirm	PROJECT	0	button	8		0	transient	empty	7		0	0	0
 new-confirm	PROJECT	0	knob	8		0	transient	value	7	0.000000	0	0	0
 new-confirm	PROJECT	1	button	1	CONFIRM	1	transient	execute	0		0	68	0
-new-confirm	PROJECT	1	knob	1	ASSET	1	transient	value	0	1.000000	0	36	0
+new-confirm	PROJECT	1	knob	1		0	transient	value	0	1.000000	0	0	0
 new-confirm	PROJECT	1	button	2	CANCEL	1	transient	execute	1		0	63	0
-new-confirm	PROJECT	1	knob	2	TRACK	1	transient	value	1	6.000000	0	38	0
+new-confirm	PROJECT	1	knob	2		0	transient	value	1	6.000000	0	0	0
 new-confirm	PROJECT	1	button	3		0	transient	empty	2		0	0	0
-new-confirm	PROJECT	1	knob	3	PATTERN	1	transient	value	2	1.000000	0	51	0
+new-confirm	PROJECT	1	knob	3		0	transient	value	2	1.000000	0	0	0
 new-confirm	PROJECT	1	button	4		0	transient	empty	3		0	0	0
-new-confirm	PROJECT	1	knob	4	POOL SLOT	1	transient	value	3	1.000000	0	62	0
+new-confirm	PROJECT	1	knob	4		0	transient	value	3	1.000000	0	0	0
 new-confirm	PROJECT	1	button	5		0	transient	empty	4		0	0	0
 new-confirm	PROJECT	1	knob	5		0	transient	value	4	0.000000	0	0	0
 new-confirm	PROJECT	1	button	6		0	transient	empty	5		0	0	0
@@ -4576,37 +4576,37 @@ scene-morph	SCENE	1	knob	7		0	arrangement	value	6	0.000000	0	0	0
 scene-morph	SCENE	1	button	8	PEAKS	1	arrangement	exit	7		0	37	0
 scene-morph	SCENE	1	knob	8		0	arrangement	value	7	0.000000	0	0	0
 midi-import-confirm	FILES	0	button	1	CONFIRM	1	transient	execute	0		0	68	0
-midi-import-confirm	FILES	0	knob	1	SELECT	1	transient	value	0	1.000000	0	43	0
+midi-import-confirm	FILES	0	knob	1		0	transient	value	0	1.000000	0	0	0
 midi-import-confirm	FILES	0	button	2	CANCEL	1	transient	execute	1		0	63	0
-midi-import-confirm	FILES	0	knob	2	TRACK	1	transient	value	1	6.000000	0	38	0
+midi-import-confirm	FILES	0	knob	2		0	transient	value	1	6.000000	0	0	0
 midi-import-confirm	FILES	0	button	3		0	transient	empty	2		0	0	0
-midi-import-confirm	FILES	0	knob	3	MIDI CH	1	transient	value	2	1.000000	0	43	0
+midi-import-confirm	FILES	0	knob	3		0	transient	value	2	1.000000	0	0	0
 midi-import-confirm	FILES	0	button	4		0	transient	empty	3		0	0	0
 midi-import-confirm	FILES	0	knob	4		0	transient	value	3	0.000000	0	0	0
 midi-import-confirm	FILES	0	button	5		0	transient	empty	4		0	0	0
-midi-import-confirm	FILES	0	knob	5	MAIN	1	transient	value	4	1.000000	0	29	0
+midi-import-confirm	FILES	0	knob	5		0	transient	value	4	1.000000	0	0	0
 midi-import-confirm	FILES	0	button	6		0	transient	empty	5		0	0	0
-midi-import-confirm	FILES	0	knob	6	CUE	1	transient	value	5	0.700000	0	23	0
+midi-import-confirm	FILES	0	knob	6		0	transient	value	5	0.700000	0	0	0
 midi-import-confirm	FILES	0	button	7		0	transient	empty	6		0	0	0
-midi-import-confirm	FILES	0	knob	7	AUDITION LEVEL	1	transient	value	6	0.650000	0	93	0
+midi-import-confirm	FILES	0	knob	7		0	transient	value	6	0.650000	0	0	0
 midi-import-confirm	FILES	0	button	8		0	transient	empty	7		0	0	0
-midi-import-confirm	FILES	0	knob	8	FAV FILTER	1	transient	value	7	0.000000	0	63	0
+midi-import-confirm	FILES	0	knob	8		0	transient	value	7	0.000000	0	0	0
 midi-import-confirm	FILES	1	button	1	CONFIRM	1	transient	execute	0		0	68	0
-midi-import-confirm	FILES	1	knob	1	SELECT	1	transient	value	0	1.000000	0	43	0
+midi-import-confirm	FILES	1	knob	1		0	transient	value	0	1.000000	0	0	0
 midi-import-confirm	FILES	1	button	2	CANCEL	1	transient	execute	1		0	63	0
-midi-import-confirm	FILES	1	knob	2	TRACK	1	transient	value	1	6.000000	0	38	0
+midi-import-confirm	FILES	1	knob	2		0	transient	value	1	6.000000	0	0	0
 midi-import-confirm	FILES	1	button	3		0	transient	empty	2		0	0	0
-midi-import-confirm	FILES	1	knob	3	MIDI CH	1	transient	value	2	1.000000	0	43	0
+midi-import-confirm	FILES	1	knob	3		0	transient	value	2	1.000000	0	0	0
 midi-import-confirm	FILES	1	button	4		0	transient	empty	3		0	0	0
 midi-import-confirm	FILES	1	knob	4		0	transient	value	3	0.000000	0	0	0
 midi-import-confirm	FILES	1	button	5		0	transient	empty	4		0	0	0
-midi-import-confirm	FILES	1	knob	5	MAIN	1	transient	value	4	1.000000	0	29	0
+midi-import-confirm	FILES	1	knob	5		0	transient	value	4	1.000000	0	0	0
 midi-import-confirm	FILES	1	button	6		0	transient	empty	5		0	0	0
-midi-import-confirm	FILES	1	knob	6	CUE	1	transient	value	5	0.700000	0	23	0
+midi-import-confirm	FILES	1	knob	6		0	transient	value	5	0.700000	0	0	0
 midi-import-confirm	FILES	1	button	7		0	transient	empty	6		0	0	0
-midi-import-confirm	FILES	1	knob	7	AUDITION LEVEL	1	transient	value	6	0.650000	0	93	0
+midi-import-confirm	FILES	1	knob	7		0	transient	value	6	0.650000	0	0	0
 midi-import-confirm	FILES	1	button	8		0	transient	empty	7		0	0	0
-midi-import-confirm	FILES	1	knob	8	FAV FILTER	1	transient	value	7	0.000000	0	63	0
+midi-import-confirm	FILES	1	knob	8		0	transient	value	7	0.000000	0	0	0
 engine-00-page-0	SYNTH	0	button	1	GENERATOR	1	sound	selection	0		0	66	0
 engine-00-page-0	SYNTH	0	knob	1	CUTOFF	1	sound	value	0	1.000000	3	44	0
 engine-00-page-0	SYNTH	0	button	2	TONE	1	sound	selection	1		0	30	0

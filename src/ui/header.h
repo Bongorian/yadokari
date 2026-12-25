@@ -8,27 +8,102 @@
   unsigned rec_track=perf.note_recording()?perf.note_record_track():perf.selected_track();bool replace=p.ui.note_replace && track_at(p,p.clips[rec_track].pattern,rec_track).instrument!=Instrument::DrumKit;
 
   const auto family=perf.family_control();
-  if(side)icon(side,10,26,family.icon,theme.secondary);
-  if(side)label(side,321,ui::centered_text_y(Font::Small,23,20),page_family_name(perf.mode()),theme.secondary,Font::Small,63);
-  if(!side)for(unsigned i=0;i<6;++i){const auto status=perf.status_control(i);icon(side,146+int(i)*19,26,status.icon,status.selected?(status.action==StatusAction::Record?theme.danger:i==0?theme.motion:theme.accent):theme.dim,i==0 && status.selected);}
-  scrolling_label(side,side && family.icon?30:10,ui::centered_text_y(Font::Heading,23,20),name,theme.text,Font::Heading,side?((perf.mode()==UiMode::Sampler && (perf.sampler_page()==1 || perf.sampler_page()==3)) || (perf.mode()==UiMode::Step && perf.note_edit()) || (perf.mode()==UiMode::Settings && perf.update_confirm_pending())?201:280):128);
-  if(side && perf.mode()==UiMode::Sampler && (perf.sampler_page()==1 || perf.sampler_page()==3))badge(side,238,23,80,"NEXT TRIGGER",theme.warn);
-  if(side && perf.mode()==UiMode::Step && perf.note_edit())badge(side,238,23,80,"NOTE EDIT",theme.warn);
-  if(side && perf.mode()==UiMode::Settings && perf.update_confirm_pending())badge(side,238,23,80,"UPDATE?",theme.warn);
-  if(side && !mode_status && perf.mode()==UiMode::Sampler){unsigned dt,ds;int dp;perf.record_destination(dt,ds,dp);char dest[24];char* w=dest;const char* a="DEST T";while(*a)*w++=*a++;unsigned tn=dt+1;if(tn>=10)*w++=char('0'+tn/10);*w++=char('0'+tn%10);if(dp>=0){const char* b=" PAD ";while(*b)*w++=*b++;unsigned pn=unsigned(dp)+1;if(pn>=10)*w++=char('0'+pn/10);*w++=char('0'+pn%10);}else{const char* b=" SLOT ";while(*b)*w++=*b++;if(ds>=10)*w++=char('0'+ds/10);*w++=char('0'+ds%10);}*w=0;label(side,10,ui::centered_text_y(Font::Small,49,14),dest,perf.live_recording()?theme.red:theme.secondary,Font::Small,160);}
-  if(!side){badge(side,279,23,67,perf.multitimbral()?"MODULE":perf.counting_in()?"Count in":(perf.note_recording() && replace)?(perf.playing()?"Replace":"Rep armed"):(perf.gesture_recording() || (perf.note_recording() && perf.playing()))?"Recording":perf.note_recording()?"Rec armed":perf.playing()?"Playing":"Stopped",(perf.gesture_recording() || (perf.note_recording() && perf.playing()))?theme.red:perf.note_recording()?theme.danger:perf.multitimbral()?theme.warn:perf.playing()?theme.motion:theme.secondary);value(side,353,ui::centered_text_y(Font::Number,23,20),65,p.tempo,theme.text,Font::Number,0);label(side,426,ui::centered_text_y(Font::Small,23,20),"BPM",theme.secondary,Font::Small,44);}
-  else{badge(side,388,23,82,perf.diagnostics().input_resync?"Press button":!perf.audio_available()?"No audio":perf.visual().invalid_audio?"Audio fault":refusal!=LayerReason::Ready?"LAYER REFUSED":perf.visual().layer_failure[perf.selected_track()]==unsigned(LayerReason::Cost)?"DSP budget":(perf.visual().limiter_main>0.01f || perf.visual().limiter_cue>0.01f)?"Limiter":perf.warning()?"Warning":perf.note_repeat_mode()==2?"ARP":perf.note_repeat_mode()==1?"REPEAT":perf.performance_fx_latched()?"FX LATCH":perf.fx_active()?"FX active":track_at(p,p.active_pattern,perf.selected_track()).frozen_asset<kSampleAssets?"FROZEN":perf.mode()==UiMode::Diagnostics?"USB":perf.newer_preset_revision[perf.selected_track()]?"NEW REV":perf.embedded_preset_fallback[perf.selected_track()]?"EMBEDDED":perf.library_catalog_controls()?"TRACK":perf.mode()==UiMode::Browser || perf.mode()==UiMode::Routing?"MAIN/CUE":perf.mode()==UiMode::Project?(perf.midi_capture_state()?"MIDI REC":"PROJECT"):perf.mode()==UiMode::Settings?"LOCAL":perf.mode()==UiMode::Mixer || perf.mode()==UiMode::Effects || perf.mode()==UiMode::Modulation || perf.mode()==UiMode::Perform?"48 kHz":live_poly_capable(track_at(p,p.active_pattern,perf.selected_track()).instrument)?"LIVE POLY":"MONO",perf.diagnostics().input_resync?theme.amber:!perf.audio_available()?theme.amber:perf.warning()?theme.red:perf.fx_active()?theme.amber:theme.secondary);}
-  if(!side)label(side,10,ui::centered_text_y(Font::Small,49,14),"TRACK",theme.secondary,Font::Small,40);
-  else if(perf.counting_in()){label(side,10,ui::centered_text_y(Font::Small,49,14),"COUNT IN",theme.amber,Font::Small,95);value(side,112,ui::centered_text_y(Font::Body,49,14),30,perf.count_beat(),theme.amber,Font::Body,0);}
-  else if(replace && perf.note_recording()){label(side,10,ui::centered_text_y(Font::Small,49,14),"REPLACE TRACK",theme.amber,Font::Small,110);value(side,122,ui::centered_text_y(Font::Body,49,14),30,perf.note_record_track()+1,theme.amber,Font::Body,0);}
-  else if(!mode_status && perf.bake_current())label(side,10,ui::centered_text_y(Font::Small,49,14),"BAKE WORKFLOW",theme.secondary,Font::Small,160);
-  if(!side){value(side,52,ui::centered_text_y(Font::Body,49,14),28,perf.selected_track()+1,theme.text,Font::Body,0);label(side,100,ui::centered_text_y(Font::Small,49,14),"PATTERN",theme.secondary,Font::Small,65);value(side,166,ui::centered_text_y(Font::Body,49,14),26,p.active_pattern+1,theme.text,Font::Body,0);label(side,215,ui::centered_text_y(Font::Small,49,14),"CLIP",theme.secondary,Font::Small,40);value(side,254,ui::centered_text_y(Font::Body,49,14),25,p.clips[perf.selected_track()].pattern+1,theme.teal,Font::Body,0);if(perf.twin_status()!=TwinStatus::Empty){label(side,318,ui::centered_text_y(Font::Small,49,14),perf.twin_queued()?"TWIN / NEXT BAR":twin_status_name(perf.twin_status()),perf.twin_status()==TwinStatus::Stale?theme.warn:theme.teal,Font::Small,152);}else if(perf.pending_clip(perf.selected_track())>=0){label(side,318,ui::centered_text_y(Font::Small,49,14),"QUEUED",theme.amber,Font::Small,70);value(side,392,ui::centered_text_y(Font::Body,49,14),32,perf.pending_clip(perf.selected_track())+1,theme.amber,Font::Body,0);}}
-  if(!side && !perf.twin_dialog() && !perf.composition_dialog() && perf.twin_status()==TwinStatus::Empty && perf.pending_clip(perf.selected_track())<0){
-   if(perf.keyboard_pinned() && perf.pad_role()==ui::PadRole::Notes){
-    KnobValue pinned;pinned.append("KEYS > TRACK");pinned.number(perf.keyboard_track()+1,0);
-    label_band(side,305,49,165,14,pinned.text,theme.teal,Font::Small);
-   }else label_band(side,305,49,165,14,perf.pad_hint(),theme.secondary,Font::Small);
+  // Each status has one owner. Background info must never cover recording or warnings.
+  fill(side,4,47,472,17,theme.surface);
+  if(!side){
+   fill(side,5,25,3,16,theme.accent);
+   scrolling_label(side,14,ui::centered_text_y(Font::Heading,23,20),name,theme.text,Font::Heading,128);
+   for(unsigned i=0;i<6;++i){
+    const auto status=perf.status_control(i);
+    const uint32_t ink=status.action==StatusAction::Record?theme.danger:i==0?theme.motion:theme.accent;
+    icon(side,143+int(i)*19,26,status.icon,status.selected?ink:theme.dim,i==0 && status.selected);
+    if(i && i<5 && status.selected)fill(side,147+int(i)*19,42,6,2,ink);
+   }
+   const auto transport_status=perf.status_control(0);
+   const bool recording=perf.scene_take_requested() || (transport_status.selected && transport_status.action==StatusAction::Record);
+   const bool armed=perf.note_recording();
+   const char* transport=perf.counting_in()?"Count in":armed && replace?(perf.playing()?"Replace":"Rep armed"):
+      recording?"Recording":armed?"Rec armed":perf.multitimbral()?"MODULE":perf.playing()?"Playing":"Stopped";
+   const uint32_t ink=recording || armed?theme.danger:perf.multitimbral() || perf.counting_in()?theme.warn:perf.playing()?theme.motion:theme.secondary;
+   fill(side,265,23,82,20,recording?theme.danger:theme.raised);
+   centered_label(side,265,23,82,20,transport,recording?theme.background:ink);
+   value(side,353,ui::centered_text_y(Font::Number,23,20),65,p.tempo,theme.text,Font::Number,0);
+   label_band(side,426,23,44,20,"BPM",theme.secondary);
+   label_band(side,12,47,42,17,"TRACK",theme.secondary);
+   number_band(side,54,47,24,17,perf.selected_track()+1,theme.accent,Font::Body,0);
+   fill(side,89,50,1,11,theme.border);
+   label_band(side,101,47,62,17,"PATTERN",theme.secondary);
+   number_band(side,163,47,26,17,p.active_pattern+1,theme.text,Font::Body,0);
+   fill(side,201,50,1,11,theme.border);
+   label_band(side,213,47,38,17,"CLIP",theme.secondary);
+   number_band(side,251,47,26,17,p.clips[perf.selected_track()].pattern+1,theme.text,Font::Body,0);
+   fill(side,289,50,1,11,theme.border);
+   if(perf.twin_status()!=TwinStatus::Empty)
+    label_band(side,301,47,170,17,perf.twin_queued()?"TWIN / NEXT BAR":twin_status_name(perf.twin_status()),perf.twin_status()==TwinStatus::Stale?theme.warn:theme.teal);
+   else if(perf.pending_clip(perf.selected_track())>=0){
+    label_band(side,301,47,70,17,"QUEUED",theme.warn);
+    number_band(side,376,47,32,17,perf.pending_clip(perf.selected_track())+1,theme.warn,Font::Body,0);
+   }else if(!perf.twin_dialog() && !perf.composition_dialog()){
+    if(perf.keyboard_pinned() && perf.pad_role()==ui::PadRole::Notes){
+     KnobValue pinned;pinned.append("KEYS > TRACK");pinned.number(perf.keyboard_track()+1,0);
+     label_band(side,301,47,170,17,pinned.text,theme.accent);
+    }else label_band(side,301,47,170,17,perf.pad_hint(),theme.secondary);
+   }
+   return;
   }
-  if(side){if(mode_status)label(side,10,ui::centered_text_y(Font::Small,49,14),refusal!=LayerReason::Ready?layer_short_reason(refusal):"MIDI IN > TRACKS",theme.warn,Font::Small,160);label(side,178,ui::centered_text_y(Font::Small,49,14),"IN",theme.secondary,Font::Small,18);value(side,200,ui::centered_text_y(Font::Small,49,14),28,perf.device_settings().input_db,theme.text,Font::Small,0);label(side,232,ui::centered_text_y(Font::Small,49,14),"dB",theme.secondary,Font::Small,20);level_meter(side,258,51,76,3,meter_amount(perf.visual().input_lr[0]),theme.teal);level_meter(side,258,57,76,3,meter_amount(perf.visual().input_lr[1]),theme.teal);label(side,346,ui::centered_text_y(Font::Small,49,14),"OUT",theme.secondary,Font::Small,30);level_meter(side,385,54,85,4,meter_amount(perf.visual().master_peak),theme.teal);}
+  const char* flag=perf.mode()==UiMode::Sampler && (perf.sampler_page()==1 || perf.sampler_page()==3)?"NEXT TRIGGER":
+      perf.mode()==UiMode::Step && perf.note_edit()?"NOTE EDIT":perf.mode()==UiMode::Settings && perf.update_confirm_pending()?"UPDATE?":nullptr;
+  icon(side,10,26,family.icon,theme.accent);
+  const int left=family.icon?30:10;
+  scrolling_label(side,left,ui::centered_text_y(Font::Heading,23,20),name,theme.text,Font::Heading,(flag?201:300)-left);
+  if(flag)badge(side,202,23,99,flag,theme.warn);
+  centered_label(side,303,23,64,20,page_family_name(perf.mode()),theme.secondary);
+  const char* state=perf.diagnostics().input_resync?"Press button":!perf.audio_available()?"No audio":
+      perf.visual().invalid_audio?"Audio fault":refusal!=LayerReason::Ready?"LAYER REFUSED":
+      perf.visual().layer_failure[perf.selected_track()]==unsigned(LayerReason::Cost)?"DSP budget":(perf.visual().limiter_main>0.01f || perf.visual().limiter_cue>0.01f)?"Limiter":
+      perf.warning()?"Warning":
+      perf.note_repeat_mode()==2?"ARP":
+      perf.note_repeat_mode()==1?"REPEAT":
+      perf.performance_fx_latched()?"FX LATCH":
+      perf.fx_active()?"FX active":track_at(p,p.active_pattern,perf.selected_track()).frozen_asset<kSampleAssets?"FROZEN":
+      perf.mode()==UiMode::Diagnostics?"USB":
+      perf.newer_preset_revision[perf.selected_track()]?"NEW REV":
+      perf.embedded_preset_fallback[perf.selected_track()]?"EMBEDDED":
+      perf.library_catalog_controls()?"TRACK":
+      perf.mode()==UiMode::Browser || perf.mode()==UiMode::Routing?"MAIN/CUE":
+      perf.mode()==UiMode::Project?(perf.midi_capture_state()?"MIDI REC":"PROJECT"):
+      perf.mode()==UiMode::Settings?"LOCAL":
+      perf.mode()==UiMode::Mixer || perf.mode()==UiMode::Effects || perf.mode()==UiMode::Modulation || perf.mode()==UiMode::Perform?"48 kHz":live_poly_capable(track_at(p,p.active_pattern,perf.selected_track()).instrument)?"LIVE POLY":"MONO";
+  const bool fault=perf.visual().invalid_audio || perf.warning();
+  const bool caution=perf.diagnostics().input_resync || !perf.audio_available() || refusal!=LayerReason::Ready ||
+     perf.visual().layer_failure[perf.selected_track()]==unsigned(LayerReason::Cost) ||
+     perf.visual().limiter_main>0.01f || perf.visual().limiter_cue>0.01f || perf.fx_active();
+  fill(side,370,23,106,20,theme.raised);
+  centered_label(side,370,23,106,20,state,fault?theme.danger:caution?theme.warn:theme.secondary);
 
+  KnobValue detail;
+  uint32_t detail_color=theme.secondary;
+  if(mode_status){
+   detail.append(refusal!=LayerReason::Ready?layer_short_reason(refusal):"MIDI IN > TRACKS");detail_color=theme.warn;
+  }else if(perf.counting_in()){
+   detail.append("COUNT IN");detail.number(perf.count_beat(),0);detail_color=theme.warn;
+  }else if(replace && perf.note_recording()){
+   detail.append("REPLACE TRACK");detail.number(perf.note_record_track()+1,0);detail_color=theme.warn;
+  }else if(perf.mode()==UiMode::Sampler && !perf.modal_active() && !perf.help_visible()){
+   unsigned dt,ds;int dp;perf.record_destination(dt,ds,dp);
+   detail.append("DEST T");detail.number(dt+1,0);detail.append(dp>=0?"PAD":"SLOT");detail.number(dp>=0?unsigned(dp+1):ds,0);
+   if(perf.live_recording())detail_color=theme.danger;
+  }else if(perf.bake_current())detail.append("BAKE WORKFLOW");
+  else{
+   label_band(side,10,47,24,17,"4-D",theme.accent);
+   label_band(side,38,47,136,17,perf.encoder_action(),theme.text);
+  }
+  if(*detail.text)label_band(side,10,47,163,17,detail.text,detail_color);
+  fill(side,175,50,1,11,theme.border);
+  label_band(side,184,47,16,17,"IN",theme.secondary);
+  number_band(side,201,47,27,17,perf.device_settings().input_db,theme.text,Font::Small,0);
+  label_band(side,233,47,19,17,"dB",theme.secondary);
+  for(unsigned ch=0;ch<2;++ch)level_meter(side,258,51+int(ch)*6,76,3,meter_amount(perf.visual().input_lr[ch]),theme.accent);
+  label_band(side,346,47,30,17,"OUT",theme.secondary);
+  level_meter(side,385,54,85,4,meter_amount(perf.visual().master_peak),theme.accent);
  }

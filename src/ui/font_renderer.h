@@ -13,10 +13,13 @@ inline int centered_text_y(FontRole role,int y,int height){return y+(height-font
 inline int advance(const FontFace& f,const Glyph& g,bool){return g.advance+f.tracking*64;}
 inline int text_width(const char* text,FontRole role=FontRole::Body,bool numeric=false){int width=0;uint32_t previous=0;const FontFace* old=nullptr;while(*text){uint32_t cp=next_codepoint(text);const auto& f=text_face(role,cp,numeric,previous,uint8_t(*text));const auto& g=glyph(f,cp);width+=advance(f,g,numeric)+(old==&f && !figure(previous) && !figure(cp)?kerning(f,previous,cp):0);previous=cp;old=&f;}return (width+63)/64;}
 template<class Pixel> inline void raster_text(Pixel pixel,int x,int y,const char* text,FontRole role,int maximum_width,bool numeric=false){
+ const char* start=text;
  int pen=0;uint32_t previous=0;const FontFace* old=nullptr;
  while(*text){uint32_t cp=next_codepoint(text);const FontFace* f=&text_face(role,cp,numeric,previous,uint8_t(*text));const auto* g=&glyph(*f,cp);int shift=old==f && !figure(previous) && !figure(cp)?kerning(*f,previous,cp):0,width=advance(*f,*g,numeric);
   if((pen+shift+width+63)/64>maximum_width)break;
-  bool ellipsis=*text && (pen+shift+width+glyph(font_face(role),0x2026).advance+63)/64>maximum_width && text_width(text,role,numeric)>(maximum_width-(pen+shift+width)/64);
+  // Measuring the suffix loses the kerning pair at the cut and rounds the
+  // two halves separately. Only remeasure a full string near the right edge.
+  const bool ellipsis=*text && (pen+shift+width+glyph(font_face(role),0x2026).advance+63)/64>maximum_width && text_width(start,role,numeric)>maximum_width;
   if(ellipsis){cp=0x2026;f=&font_face(role);g=&glyph(*f,cp);shift=0;}
   pen+=shift;int origin=x+(pen+32)/64+g->x,base=baseline(*f,y);
   for(unsigned j=0;j<g->h;++j)for(unsigned i=0;i<g->w;++i){unsigned n=j*g->w+i,packed=f->coverage[g->offset+n/2],alpha=((n&1)?packed&15:packed>>4)*17;if(alpha && origin+int(i)>=x && origin+int(i)<x+maximum_width)pixel(origin+int(i),base+g->y+int(j),alpha);}

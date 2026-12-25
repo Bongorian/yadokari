@@ -415,6 +415,9 @@ public:
  // One navigation contract: turn/up/down selects, push activates or edits,
  // left/right changes the page, SHIFT+turn selects the track.
  const char* encoder_hint()const;
+ const char* encoder_action()const;
+ static constexpr unsigned map_rows=5;
+ int map_move(uint8_t direction)const;
  bool encoder(int delta);
  bool encoder_push();
  // Only local edit pages participate in 4-D paging. Navigation/actions such

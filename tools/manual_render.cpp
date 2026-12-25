@@ -4,6 +4,7 @@
 #include "ui/text_alignment.h"
 #include "page_descriptors.h"
 #include "demo_project.h"
+#include "chimera_pi4_profile.h"
 #include "../platform/desktop/sample_assets.h"
 #include <cstdio>
 #include <cstdlib>
@@ -17,6 +18,10 @@ int main(int argc,char** argv) {
  const bool themed=argc==3 && !std::strcmp(argv[1],"--theme");unsigned theme_index=themed?unsigned(std::strtoul(argv[2],nullptr,10)):groove::ui::Theme::kDefault;if(theme_index>=groove::ui::Theme::kCount)return 1;
  const bool wave5_review=argc==2 && !std::strcmp(argv[1],"--wave5-review");
  using namespace groove;
+ // Simulate the qualified 8 GiB Pi 4 for the instrument gallery. The
+ // production profile and runtime admission checks remain hardware-owned.
+ hardware::set_active_profile(hardware::decode((1u<<23)|(5u<<20)|(0x11u<<4)|5u));
+ hardware::publish_pi4_chimera_models(kPi4ChimeraModels);
  auto p=std::make_unique<ProjectState>(); make_demo(*p);
  auto e=std::make_unique<Engine>(); DesktopSampleAssets assets;
  WavView bindings[kSampleAssets]{};
@@ -29,7 +34,15 @@ int main(int argc,char** argv) {
  struct PlacementAudit{FILE* file;const char* frame;};
  FILE* frames=themed?std::fopen((frame_dir/"frames.tsv").c_str(),"w"):nullptr;if(frames)std::fprintf(frames,"frame\tmode\tengine\tpage\ttracker\ttype\tleft\tright\ttitle\n");
  FILE* placements=themed?std::fopen((frame_dir/"type-placements.tsv").c_str(),"w"):nullptr;PlacementAudit audit_text{placements,"setup"};
- if(placements){std::fprintf(placements,"frame\tside\tx\ty\twidth\trole\tnumeric\tband_y\tband_h\ttext\tfield_x\tfield_w\talign\tkind\terrors\n");screen->text_observer=[](const SoftwareCanvas::TextPlacement& t,void* context){const auto& audit=*static_cast<PlacementAudit*>(context);if(t.side>1 || t.width<0)throw std::runtime_error("invalid text placement");if(t.band_h){const auto& f=ui::font_face(t.role);int error=2*ui::cap_top(f,t.y)+f.cap_height-(2*t.band_y+t.band_h);(void)error;}std::fprintf(audit.file,"%s\t%u\t%d\t%d\t%d\t%u\t%u\t%d\t%d\t%s\t%d\t%d\t%u\t%u\t%u\n",audit.frame,t.side,t.x,t.y,t.width,unsigned(t.role),t.numeric,t.band_y,t.band_h,t.text,t.field_x,t.field_w,unsigned(t.align),unsigned(t.kind),ui::alignment_errors(t));};screen->text_observer_context=&audit_text;}
+ if(placements){std::fprintf(placements,"frame\tside\tx\ty\twidth\trole\tnumeric\tband_y\tband_h\ttext\tfield_x\tfield_w\talign\tkind\terrors\n");screen->text_observer=[](const SoftwareCanvas::TextPlacement& t,void* context){const auto& audit=*static_cast<PlacementAudit*>(context);if(t.side>1 || t.width<0)throw std::runtime_error("invalid text placement");
+  // A compositor clip can hide the last pixel of a caption while the gap
+  // itself still looks correct. Check real glyph coverage before clipping.
+  unsigned errors=ui::alignment_errors(t);
+  if(t.y>=ui::Layout::body_y && t.y<ui::Layout::legend_y && t.y+int(ui::font_face(t.role).line_height)>=ui::Layout::content_end &&
+     std::strncmp(audit.frame,"transfer-",9)){
+   ui::raster_text([&](int,int y,unsigned){if(y>=ui::Layout::content_end)errors|=16;},t.x,t.y,t.text,t.role,t.width,t.numeric);
+  }
+  std::fprintf(audit.file,"%s\t%u\t%d\t%d\t%d\t%u\t%u\t%d\t%d\t%s\t%d\t%d\t%u\t%u\t%u\n",audit.frame,t.side,t.x,t.y,t.width,unsigned(t.role),t.numeric,t.band_y,t.band_h,t.text,t.field_x,t.field_w,unsigned(t.align),unsigned(t.kind),errors);};screen->text_observer_context=&audit_text;}
  FILE* controls=std::fopen(wave5_review?"build/wave5-review/screens-controls.tsv":"build/manual-controls.tsv","w");if(!controls)return 1;
  std::fprintf(controls,"screen\tmode\tshift\tkind\tnumber\tlabel\tenabled\ttype\twork\tslot\tvalue\tparameter\tlabel_width\tplacement_exception\n");
  auto shot=[&](const char* name){
@@ -43,6 +56,20 @@ int main(int argc,char** argv) {
   WavView sample=slot<kSampleAssets?bindings[slot]:WavView{};
   if(sample.data && !std::strstr(name,"analysis-pending") && (ui.mode()==UiMode::Sampler || (ui.mode()==UiMode::Synth && track.instrument==Instrument::Sampler))){analyze_sample(sample,ui.browser().analysis);ui.browser().analysis_source=sample.data;}
   advance();screen->draw(*p,ui,0,0,sample);advance(2400);ui_frames+=4800;ui.animate(ui_frames/48);screen->draw(*p,ui,0,0,sample);
+  if(!transferring){
+   // Inspect both native framebuffers after compositing. A panel, selection
+   // line or touched control may never bleed into a shared gutter.
+   using L=ui::Layout;
+   for(unsigned side=0;side<2;++side){
+    const auto* pixels=screen->pixels[side];
+    const auto bg=pixels[0];
+    for(int y=L::content_end;y<L::height;++y)for(int x=0;x<L::width;++x){
+     const int col=x%L::cell_pitch;
+     if(y>=L::legend_y && col>=L::gutter && col<L::gutter+L::cell_w)continue;
+     if(pixels[y*L::width+x]!=bg)throw std::runtime_error(std::string("nonempty legend gutter on ")+name);
+    }
+   }
+  }
   char path[160];if(themed)std::snprintf(path,sizeof path,"%s/%s.ppm",frame_dir.c_str(),name);else std::snprintf(path,sizeof path,"build/manual-%s.ppm",name);FILE* f=std::fopen(path,"wb");if(!f)throw std::runtime_error("screen open");std::fprintf(f,"P6\n960 272\n255\n");
   for(unsigned y=0;y<272;++y)for(unsigned x=0;x<960;++x){uint32_t v=screen->pixels[x/480][y*480+x%480];unsigned char rgb[]={uint8_t(v>>16),uint8_t(v>>8),uint8_t(v)};if(std::fwrite(rgb,1,3,f)!=3)throw std::runtime_error("screen write");}
   if(std::fclose(f))throw std::runtime_error("screen close");
@@ -57,7 +84,7 @@ int main(int argc,char** argv) {
  }
  ui.select_track(0);ui.set_mode(UiMode::Pad);shot("pad");
  ui.set_shift(true);ui.control(7,4);ui.set_shift(false);
- if(!ui.encoder_push() || !ui.page_map() || !ui.encoder(int(UiMode::Scene)))return 1;
+ if(!ui.control(1,1) || !ui.control(1,0) || !ui.page_map() || !ui.encoder(int(UiMode::Scene)))return 1;
  shot("page-map");ui.control(7,0);
  ui.select_track(3);ui.set_mode(UiMode::Step);ui.encoder(-int(ui.selected_step()));ui.set_shift(true);ui.knob(2,1000);ui.knob(3,1000);shot("step-attributes-shift");ui.set_shift(false);shot("step-attributes");ui.set_shift(true);ui.soft_key(3);shot("step-attributes-overview");ui.soft_key(3);ui.set_shift(false);shot("tracker-attributes");ui.set_shift(true);ui.knob(2,-1000);ui.knob(3,-1000);ui.soft_key(3);ui.set_shift(false);ui.select_track(0);
  ui.set_mode(UiMode::Step);shot("step");ui.set_shift(true);shot("step-shift");ui.set_shift(false);ui.set_shift(true);ui.soft_key(3);ui.soft_key(3);ui.set_shift(false);if(!ui.tracker_view())throw std::runtime_error("tracker fixture did not enter TRACKER");shot("tracker");ui.dispatch({ControllerInput::Type::KnobTouch,0,1});shot("tracker-overlay");ui.dispatch({ControllerInput::Type::KnobTouch,5,1});shot("tracker-multitouch-overlay");ui.dispatch({ControllerInput::Type::KnobTouch,5,0});ui.dispatch({ControllerInput::Type::KnobTouch,0,0});ui.control(4,0x08);ui_frames+=24000;ui.animate(ui_frames/48);shot("step-help");ui.control(4,0);
@@ -126,7 +153,13 @@ int main(int argc,char** argv) {
  settings_page(0);shot("settings");settings_page(1);shot("settings-display");ui.encoder(1);shot("settings-theme");ui.encoder(2);shot("settings-display-last");ui.encoder(-3);settings_page(2);shot("settings-lights");settings_page(3);ui.pad(0,0x10,2750);ui.pad(0,0x40,1600);shot("settings-pad");ui.pad(0,0x20,0);settings_page(4);shot("settings-audio");ui.dispatch({ControllerInput::Type::KnobTouch,0,1});shot("settings-audio-overlay");ui.dispatch({ControllerInput::Type::KnobTouch,0,0});settings_page(5);shot("settings-midi");settings_page(6);shot("settings-system");
 
  // Browser model is explicitly an illustrative listing, not a live SD capture.
- ui.set_mode(UiMode::Browser);ui.take_file_action();auto& b=ui.browser();copy_text(b.directory,sizeof b.directory,"ASSETS/SAMPLES");copy_text(b.entries[0].name,sizeof b.entries[0].name,"demo-slices.wav");b.count=1;b.cursor=0;copy_text(b.status,sizeof b.status,"Documentation fixture / host renderer");shot("browser");ui.set_shift(true);shot("browser-shift");ui.soft_key(7);shot("folder-name");ui.cancel_browser_edit();ui.set_shift(false);ui.set_shift(true);ui.soft_key(5);shot("rename");ui.cancel_browser_edit();ui.soft_key(6);shot("delete-confirm");ui.cancel_browser_edit();ui.set_shift(false);
+ ui.set_mode(UiMode::Browser);ui.take_file_action();auto& b=ui.browser();copy_text(b.directory,sizeof b.directory,"ASSETS/SAMPLES");copy_text(b.entries[0].name,sizeof b.entries[0].name,"demo-slices.wav");b.count=b.folder_total=1;b.cursor=0;
+ const unsigned preview_slot=p->tracks[ui.selected_track()].sample_slot;
+ if(preview_slot>=kSampleAssets || !bindings[preview_slot].frames)throw std::runtime_error("missing demo sample");
+ b.preview=bindings[preview_slot];
+ copy_text(b.preview_path,sizeof b.preview_path,"ASSETS/SAMPLES/demo-slices.wav");
+ shot("browser");ui.set_shift(true);shot("browser-shift");
+ b.preview={};b.preview_path[0]=0;ui.soft_key(7);shot("folder-name");ui.cancel_browser_edit();ui.set_shift(false);ui.set_shift(true);ui.soft_key(5);shot("rename");ui.cancel_browser_edit();ui.soft_key(6);shot("delete-confirm");ui.cancel_browser_edit();ui.set_shift(false);
  ui.set_mode(UiMode::Diagnostics);shot("diagnostics");
  ui.set_mode(UiMode::Clip);ui.play();advance();ui.launch_clip(ui.selected_track(),1,true);shot("clip-pending");ui.stop();advance();
  ui.set_mode(UiMode::Scene);ui.play();advance();ui.launch_scene(1,true);shot("scene-pending");ui.stop();advance();

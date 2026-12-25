@@ -33,6 +33,24 @@ int main(){
  for(unsigned side=0;side<2;++side)for(int y=64;y<272;++y)for(int x=0;x<480;++x)if(side || x<4 || x>=116 || !((y>=ui::Layout::overlay_y && y<ui::Layout::overlay_y+ui::Layout::overlay_h) || y>=270))assert(before[side*480*272+y*480+x]==view->pixels[side][y*480+x]);
  // Both captures use an idle body/footer; independent header marquee is excluded.
  u->animate(2100);u->dispatch({ControllerInput::Type::KnobTouch,5,1});assert(u->knob_overlay_mask()==33);
+ view->draw(*p,*u);
+ using L=ui::Layout;
+ for(unsigned side=0;side<2;++side){
+  const auto* pixels=view->pixels[side];
+  const auto* saved=before.get()+side*480*272;
+  for(int y=L::body_y;y<L::legend_y;++y){
+   assert(!std::memcmp(saved+480*y,pixels+480*y,480*sizeof(*pixels)));
+   if(y>=L::content_end)for(int x=0;x<480;++x)assert(pixels[y*480+x]==view->theme.background);
+  }
+  for(int col=0;col<4;++col){
+   const int x=col*L::cell_pitch+L::gutter;
+   if(col==int(side)){
+    assert(pixels[L::legend_y*480+x]==view->theme.accent);
+   }else for(int y=L::legend_y;y<L::height;++y){
+    assert(!std::memcmp(saved+480*y+x,pixels+480*y+x,L::cell_w*sizeof(*pixels)));
+   }
+  }
+ }
  u->dispatch({ControllerInput::Type::KnobTouch,0,0});u->animate(3299);assert(u->knob_overlay_mask()==33);u->animate(3300);assert(u->knob_overlay_mask()==32);
  u->dispatch({ControllerInput::Type::KnobTouch,5,0});u->animate(4499);assert(u->knob_overlay_mask()==32);u->animate(4500);assert(!u->knob_overlay_mask());view->draw(*p,*u);for(unsigned side=0;side<2;++side)assert(!std::memcmp(before.get()+side*480*272+64*480,view->pixels[side]+64*480,(272-64)*480*sizeof(uint32_t)));
  u->knob(1,1000);assert(u->knob_overlay_mask()==2);u->animate(6000);assert(!u->knob_overlay_mask());

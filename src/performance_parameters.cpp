@@ -16,7 +16,7 @@ auto Performance::audio_knob(unsigned i,int delta) -> bool{if(!i)return select_t
   }else{switch(i){case 1:a.source=uint8_t(bounded(int(a.source)+delta,0,kCaptureMax));break;case 2:a.length=LoopLength(bounded(int(a.length)+delta,0,2));break;case 3:a.bars=uint8_t(bounded(int(a.bars)+delta,1,kLoopMaxBars));break;case 4:a.feedback=ui::clamp01(a.feedback+delta*0.02f);break;case 5:a.gain=fmaxf(0,fminf(2,a.gain+delta*0.02f));break;case 6:a.pan=fmaxf(-1,fminf(1,a.pan+delta*0.02f));break;default:return false;}}
   return set_audio_lane(selected_,a);
  }
-auto Performance::knob_overlay_mask()const -> uint8_t{uint8_t mask=0;if(modal_active() && !browser_editing())return 0;for(unsigned i=0;i<8;++i)if((knob_touched(i) || now_ms_<knob_overlay_until_[i]) && knob_label(i)[0])mask|=uint8_t(1u<<i);return mask;}
+auto Performance::knob_overlay_mask()const -> uint8_t{uint8_t mask=0;if(help_visible() || (modal_active() && !browser_editing()))return 0;for(unsigned i=0;i<8;++i)if((knob_touched(i) || now_ms_<knob_overlay_until_[i]) && knob_label(i)[0])mask|=uint8_t(1u<<i);return mask;}
 auto Performance::set_control_all(bool on) -> bool{if(release_control_all_)return false;Command c{CommandType::SetControlAll,0,0,uint16_t(on)};c.scalar=0;c.parameter=3;if(!send(c))return false;control_all_=on;control_all_parameter_=3;control_all_position_=0.5f;if(on){set_mode(UiMode::Perform);set_performance_page(PerformMorph);}dirty_=true;return true;}
 auto Performance::select_control_all_target(int delta,bool category) -> bool{
   if(!control_all_ || mode_!=UiMode::Perform || !delta)return false;
@@ -162,11 +162,29 @@ auto Performance::fx_knob_control(unsigned index)const -> FxChoice{unsigned type
 #if defined(__GNUC__) && !defined(__clang__)
 __attribute__((optimize("Os"),noinline))
 #endif
-auto Performance::knob_label(unsigned index) const  -> const char*{if(scene_panel() && !modal_active())return index==0?"SCENE":index==1?"BARS":"";if(mode_==UiMode::Browser && browser_.new_project_list && !browser_editing())return index==0?"NEW PROJECT":"";if(composition_modal_==3)return block_knob(index).label;if(composition_modal_)return (composition_modal_==2?scene_destination_knob(index):variation_knob(index,variation_)).label;if(mode_==UiMode::Generate && gen_page_==5)return harmony_knob(index).label;if(mode_==UiMode::Clip && !clip_follow_page_ && shifted() && index==7)return copy_scope_knob().label;if(twin_modal_){static const char* labels[]={"LOW NOTE","HIGH NOTE","INTERVAL","VELOCITY","HOLD MS","LIMIT MS","",""};return twin_modal_==1 && index<8?labels[index]:"";}if(step_attribute_knob(index))return index==2?"ACCENT":"SLIDE";if(browser_editing())return index==3 && preset_fx_editing()?"DUPLICATE":index==2 && preset_fx_editing()?"INCLUDE FX":browser_confirmation()?"":index==0?"CURSOR":index==1?"CHARACTER":"";if(transfer_view_.active)return "";if(library_catalog_controls())return index==0?(browser_.library_kits?"KIT":"PRESET"):index==1?"TRACK":index==2?(browser_.library_kits?"":"ENGINE"):index==3?"ORIGIN":"";if(input_values()){static const char* names[]={"TEMPO","ROOT","SCALE","OCTAVE","VELOCITY","GATE","SHAPE","INVERSION"};if(index==4 && step_chord_editor())return "STEP VEL";if(index==5)return step_chord_editor()?"STEP GATE":"";return index<8 && (index<6 || mode_==UiMode::Chord)?names[index]:"";}if(index>=8)return "";if(synth_core_page()){
+auto Performance::knob_label(unsigned index) const  -> const char*{
+  if(modal_active() && !browser_editing() && !composition_modal_ && !twin_modal_ && stretch_modal()!=1)return "";
+  if(scene_panel() && !modal_active())return index==0?"SCENE":index==1?"BARS":"";
+  if(mode_==UiMode::Browser && browser_.new_project_list && !browser_editing())return index==0?"NEW PROJECT":"";
+  if(composition_modal_==3)return block_knob(index).label;
+  if(composition_modal_)return (composition_modal_==2?scene_destination_knob(index):variation_knob(index,variation_)).label;
+  if(mode_==UiMode::Generate && gen_page_==5)return harmony_knob(index).label;
+  if(mode_==UiMode::Clip && !clip_follow_page_ && shifted() && index==7)return copy_scope_knob().label;
+  if(twin_modal_){static const char* labels[]={"LOW NOTE","HIGH NOTE","INTERVAL","VELOCITY","HOLD MS","LIMIT MS","",""};return twin_modal_==1 && index<8?labels[index]:"";}
+  if(step_attribute_knob(index))return index==2?"ACCENT":"SLIDE";
+  if(browser_editing())return index==3 && preset_fx_editing()?"DUPLICATE":index==2 && preset_fx_editing()?"INCLUDE FX":browser_confirmation()?"":index==0?"CURSOR":index==1?"CHARACTER":"";
+  if(transfer_view_.active)return "";
+  if(library_catalog_controls())return index==0?(browser_.library_kits?"KIT":"PRESET"):index==1?"TRACK":index==2?(browser_.library_kits?"":"ENGINE"):index==3?"ORIGIN":"";
+  if(input_values()){static const char* names[]={"TEMPO","ROOT","SCALE","OCTAVE","VELOCITY","GATE","SHAPE","INVERSION"};
+  if(index==4 && step_chord_editor())return "STEP VEL";
+  if(index==5)return step_chord_editor()?"STEP GATE":"";
+  return index<8 && (index<6 || mode_==UiMode::Chord)?names[index]:"";}
+  if(index>=8)return "";
+  if(synth_core_page()){
    const auto target=core_parameter(index);
    if(target==3 && track_const(selected_).instrument==Instrument::Acid)return "TRACK CUTOFF";
    return target?parameter_name(target):"";
-  }if(layer_page()){if(index<3){static const char* names[]={"TRACK","CHILD","POOL SLOT"};return names[index];}if(index==7)return "EDIT PAGE";const auto& layer=track_const(selected_).layer;return layer_knob_control(layer_edit_page_,index,layer_cursor_<layer.count?&layer.parts[layer_cursor_]:nullptr).label;}if(held_model_target(index))return "MODEL";if(audio_page())return audio_knob_name(index,audio_lane().kind);if(mode_==UiMode::Clip && clip_follow_page_)return index==4?"PRESET":clip_follow_knob_control(index).label;if(mode_==UiMode::Song)return song_knob_control(index,song_controls()).label;
+  }if(layer_page()){if(index<3){static const char* names[]={"TRACK","CHILD","POOL SLOT"};return names[index];}if(index==7)return "EDIT PAGE";const auto& layer=track_const(selected_).layer;return layer_knob_control(layer_edit_page_,index,layer_cursor_<layer.count?&layer.parts[layer_cursor_]:nullptr).label;}if(held_model_target(index))return "MODEL";if(audio_page())return audio_knob_name(index,audio_lane().kind);if(mode_==UiMode::Clip && clip_follow_page_)return index==4?"PRESET":clip_follow_knob_control(index).label;if(mode_==UiMode::Song){const auto control=song_knob_control(index,song_controls());return control.enabled?control.label:"";}
   if(repeat_mode_){if(index==0 && repeat_mode_==2)return "DIRECTION";if(index==1 && repeat_mode_==2)return "OCTAVES";return index==2?"GATE %":index==3?"LATCH":"";}
   if(index<8 && track_const(selected_).instrument==Instrument::DrumKit){
    static const char* pad[]={"TEMPO","SAMPLE","LEVEL","PAN","FILTER","DELAY SEND","REVERB SEND","CHOKE"};
@@ -363,6 +381,8 @@ auto Performance::knob_normalized(unsigned index)const  -> float{if(scene_panel(
   if(mode_==UiMode::Synth && wave_clock() && index==1)return float(wave_ref_[selected_])/2;
   float value=knob_value(index),minimum=0,maximum=1;bool shift=controls_[0]&0x40;
   if(step_attribute_knob(index))return value;
+  if(shift && index==1 && !__builtin_strcmp(knob_label(index),"SOUND LOCK"))
+   return value==kNoPreset?0.f:ui::clamp01((value+1)/float(kPresetSlots));
   if(mode_==UiMode::Step){const float lows[]={20,0,0,1,0,1,float(shift?0:-192),1},highs[]={300,127,127,384,100,8,float(shift?100:192),float(kSteps)};minimum=lows[index];maximum=highs[index];if(shift && index==1 && track_const(selected_).instrument==Instrument::Sampler)maximum=64;}
   else if(mode_==UiMode::Synth && !wave_profile() && instrument_view_==0 && shift && index==0){minimum=1;maximum=16;}
   else if(mode_==UiMode::Perform && performance_page_==3)maximum=100;
@@ -386,7 +406,7 @@ auto Performance::knob_normalized(unsigned index)const  -> float{if(scene_panel(
   else if(mode_==UiMode::Sampler){maximum=index==0?127:index==1 || index==2?64:1;}
   else if(mode_==UiMode::Generate && gen_page_){int lo,hi;generate_range(index,lo,hi);minimum=float(lo);maximum=float(hi);}
   else if(mode_==UiMode::Generate){const float maxima[]={float(kSteps),float(kSteps),100,8,192,2,float(shift?16:5),float(shift?384:127)};maximum=maxima[index];if(index==4)minimum=-192;}
-  else {if(index==0){minimum=20;maximum=300;}else if(index==1){if(shift && value==255)return 0;maximum=shift?15:23;}else if(index==7)maximum=shift?float(kSteps):127;}
+  else {if(index==0){minimum=20;maximum=300;}else if(index==1){maximum=shift?15:23;}else if(index==7)maximum=shift?float(kSteps):127;}
   float normalized=(value-minimum)/(maximum-minimum);return normalized<0?0:normalized>1?1:normalized;
  }
 auto Performance::kit_knob(unsigned index,int change) -> bool{
