@@ -6,6 +6,12 @@
 
 | Goal | Control | Display |
 |---|---|---|
+| Compare eight clips | PAD MODE | [Clip rhythm](manual/pad.png) |
+| Edit pitch and timing | STEP | [Note roll](manual/step-attributes.png) |
+| Check held notes | CHORDS | [Keyboard](manual/chords-held.png) |
+| Shape a voice | SYNTH → ENGINE → PHYSICAL | [CHIMERA](user-manual.md#play-the-chimera-vocal-tract) |
+| Process audio with vowel pads | PERFORM → SHIFT + Top8 → Top4 | [TALK](user-manual.md#talk-and-the-vowel-pads) |
+| Read effect settings | FX | [Delay and reverb](manual/effects-page-0.png) · [Compressor](manual/compressor.png) |
 | Find a page | Hold SHIFT + PAGE RIGHT, push 4-D | [Page Map](manual/page-map.png) |
 | Edit a chord | STEP → Top6 | [Chord editor](manual/step-chord-edit.png) |
 | Select a sound | BROWSER | [Presets](manual/presets.png) |
@@ -20,10 +26,8 @@ For a searchable gallery, open [screens.html](manual/screens.html) in a browser 
 
 - [Getting started on the device](device-start.md) — first boot,
   the card layout, and where things live.
-- [Firmware updates](firmware-updates.md) — how signed updates
-  are packaged and applied.
-- [Known limitations](known-limitations.md) — honest release-time
-  facts.
+- [Firmware updates](firmware-updates.md) — choose a download and update an existing card.
+- [Known limitations](known-limitations.md) — board support, voice limits and performance.
 - [Hardware](hardware.md) — the Pi 4 / MK3 connection, power and
   the development link.
 - [Building](../BUILDING.md) — build the firmware and the SD

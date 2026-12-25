@@ -33,10 +33,6 @@ A scope carries a zero reference and a response curve uses a quiet reference axi
 - White and black keys follow MIDI pitch. Numbers identify mapped pads. A mark on the key identifies the highlighted tones even in MONO. CHORDS previews pad 1 while idle. HELD PADS shows the union of the pressed pad voicings. The step chord editor reads the stored chord. CHIMERA retains its cutaway. PAD and STEP retain dedicated kit and sample views.
 - [Effect views](../src/ui_renderer_response.cpp) use the delay period and project tempo to place echoes on a beat grid. Reverb plots two slopes down to −60 dB from the mean comb duration and the damping filter response at DC and 8 kHz. These are analytical estimates before the diffusers. The compressor detector and gain reduction are live meters. The static knee curve precedes makeup and wet mix.
 - The cutoff plot spans one LFO cycle. The band covers zero to full pressure. The cursor uses fresh phase data for the edited pattern. MACRO MAP plots the selected route before combining it with other layers. The [shared unit formatter](../src/ui/route_display.h) keeps mapped values, automation and knob legends in the same units. The envelope preview uses a 300 ms sustain segment.
-
-- Routing draws the fixed paths of Track/Group, Send/Return and Main/Cue. It is not a freely connectable patcher.
-- FX chooses a diagram that fits the effect: Filter response, Compressor input/output, Delay repeats, Reverb decay, and so on. The computational model and the measured meter are distinguished.
-- Synth displays ENGINE → TONE → OUTPUT plus FM / ADSR / LPG / Fold and similar, corresponding to the sound engine. A symbolic wavy line is not called a measured waveform.
 - The Sampler waveform is an analysis cache of the real material. Analysis proceeds from Preview/Load, and a non-resident sample is not read from disk by the DSP.
 
 ## Redrawing and USB

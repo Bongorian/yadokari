@@ -1,14 +1,8 @@
 # YADOKARI User Manual
 
-A user manual for the Raspberry Pi 4 / 5 firmware that turns a MASCHINE MK3 into a standalone groovebox.
+Use this guide with a MASCHINE MK3 and Raspberry Pi 4 or 5 (at least 4 GB RAM). Start with [connecting the controller and booting the Pi](device-start.md).
 
-For an overview of operation, see [UI and purpose-based workflows](ui-pages.md); for LED brightness, blinking, and recording indications, see [Lighting rules and legend](led-behavior.md). In SETTINGS, moving the 4-D encoder left/right moves between APPEARANCE / DISPLAY / LIGHTS / PAD / AUDIO / MIDI / SYSTEM. In SYNTH, left/right is limited to edit pages within the same screen; for entrances such as MODULATION / TRIM, press the displayed Top button. Pads light in the target Track's color or a neutral color: normally 55%, selected 100%, muted 18%; motion = performing / playing back, warn = waiting, danger = recording, and empty pads stay dark. You can check the legend and the current output of all 16 pads under SETTINGS → Top3 LIGHTS.
-
-
-The target hardware is a combination of a Pi 4 or Pi 5 (4 GB RAM or more) and a MASCHINE MK3. The Pi 4 is the recommended environment. Operation differs from Native Instruments' own MASCHINE software.
-
-For features and limitations, see the [feature list](feature-matrix.md); for a list of the Top buttons and knobs on the normal screens, see the [controls table](manual/controls.tsv).
-
+[日本語](user-manual.ja.md) · [Control table](manual/controls.tsv) · [Pad colours and brightness](led-behavior.md) · [Board and voice limits](known-limitations.md#performance-ceiling) · [Updates](firmware-updates.md)
 
 ---
 
@@ -37,9 +31,11 @@ For features and limitations, see the [feature list](feature-matrix.md); for a l
   - [VA DUAL polyphony](#va-dual-polyphony)
   - [Operating the synth extensions](#operating-the-synth-extensions)
   - [Tempo-synced LFO](#tempo-synced-lfo)
+  - [Play the CHIMERA vocal tract](#play-the-chimera-vocal-tract)
 - [Performance features in detail](#performance-features-in-detail)
   - [Per-engine Morph and carrying materials out](#per-engine-morph-and-carrying-materials-out)
   - [Locks, automation and Macros per engine](#locks-automation-and-macros-per-engine)
+  - [TALK and the vowel pads](#talk-and-the-vowel-pads)
   - [Vocoder INSERT](#vocoder-insert)
   - [The TRACKER display in STEP](#the-tracker-display-in-step)
   - [MULTITIMBRAL](#multitimbral)
@@ -965,7 +961,16 @@ The Factory Library holds 187 items in MGXC13 format (163 Presets + 24 Kits). Fi
 
 ### Play the CHIMERA vocal tract
 
-Choose CHIMERA under **SYNTH → ENGINE → PHYSICAL** and press **DEFAULT SOUND** (Top5). At 48 kHz on Pi 5, CHIMERA tracks, scene announcements and LAYER parts share one sounding tract. Use UNISON 1. Up to four TALK slots fit alongside it. Enabling a fifth takes priority over a sounding CHIMERA note, including its Layer siblings. A manual TALK edit that would stop the sounding voice asks for confirmation and names its track. A recorded lock or scene change takes effect during playback. FX → INSERTS or CHAIN shows the last affected track and TALK slot count. If a CHIMERA preset audition exceeds the limit, the browser gives the reason and the current performance continues. On the 8 GB Pi 4B revision 1.5 at 1.8 GHz, you can play any of the three human bodies or four BESTIARY species. Use UNISON 1 with up to four TALK slots. A fifth stops the sounding tract. A clock or power limit stops this voice. Other Pi 4 profiles support patch editing and TALK. In PAD, press the pad assigned to the track. KEYBOARD, CHORD and STEP also play it. The right screen shows the tract and air pressure in these modes and on SYNTH.
+Choose CHIMERA under **SYNTH → ENGINE → PHYSICAL** and press **DEFAULT SOUND** (Top5). Tap the assigned track in PAD or play from KEYBOARD, CHORDS or STEP. Watch the tract shape and air pressure on the right display.
+
+| Board at 48 kHz | Available functions |
+|---|---|
+| Pi 5 or Pi 4B revision 1.5 with 8 GB at 1.8 GHz | Three human voices and four BESTIARY species. Use UNISON 1 for one tract alongside up to four TALK slots. |
+| Other Pi 4 configurations | Patch editing and TALK |
+
+Tracks, scene announcements and LAYER parts share one sounding tract. Enabling a fifth TALK slot stops the sounding CHIMERA voice and its Layer siblings. A manual edit asks for confirmation and names the track. Recorded locks and scene changes take effect immediately. Check FX → INSERTS or CHAIN for the last affected track and TALK slot count.
+
+If a preset audition exceeds the limit, the browser explains why and the current performance continues. On Pi 4B, also check [clock and power limits](known-limitations.md#performance-ceiling) if a voice stops.
 
 - **GENERATOR** keeps K1 TONGUE X, K2 TONGUE Y, K3 JAW, K4 LIP ROUND and K5 BREATH.
 - **ARTICULATION** (Top3) opens two pages. Press it again for the second page. The knobs cover tongue tip X/Y and curl, tongue root, lips, lip-to-teeth contact, velum, larynx, epilarynx, ventricular folds, lateral contact and dorsum.
@@ -1030,7 +1035,7 @@ Open **PERFORM → SHIFT+Top8 LIVE TOOLS → Top4 VOWELS**. On a CHIMERA track, 
 
 - Turn **K5 BODY** to select MALE, FEMALE, CHILD, SONGBIRD, SEAL, ALLIGATOR or ELEPHANT. TALK filters audio through a simplified resonator. The animal profiles use the dimensions of a single airway path. They do not generate calls.
 - Turn **K6** left for TRACK or right for INPUT. TRACK processes the signal entering that slot. Start a pattern or play a note. INPUT uses the mono sum of the two external inputs, even on a silent track. Start with the input level low to avoid feedback.
-- **K4 MIX** blends the processed signal with the dry signal entering the slot. Top7 bypasses the selected insert and keeps its settings. **FX → INSERTS** shows the vowel and the opening along the path. CHIMERA FOLLOW means a human voice supplies the XY position. Returning to voice control leaves TALK enabled. On Pi 4, bypass TALK before playing CHIMERA.
+- **K4 MIX** blends the processed signal with the dry signal entering the slot. Top7 bypasses the selected insert and keeps its settings. **FX → INSERTS** shows the vowel and the opening along the path. CHIMERA FOLLOW means a human voice supplies the XY position. Returning to voice control leaves TALK enabled.
 
 The four pad corners are O (lower left), A (lower right), U (upper left) and I (upper right), with E midway along the right edge. The 16 dots correspond to the physical pads. Knobs 1 and 2 reach intermediate positions. In BESTIARY the rectangular grid instead controls the first two species macros shown on the left, and pad pressure drives the fifth species macro. Pressure controls voice pressure on CHIMERA and excitation strength through track PRESSURE on TALK. REC + PLAY records X, Y and pressure as three normal step locks.
 
@@ -1108,7 +1113,15 @@ The marks at the start of the right header and in the ENGINE list are the engine
 
 ### Reading the visualizations
 
-The Top buttons and the K1–K8 operation targets are as before. On SYNTH, read the value on the left as "name + value at a fixed position + shape". A continuous value is a bar at the lower edge, a bipolar value such as PAN has a centre mark, a stepped value is segments, and a choice is a chip. SETTINGS follows the same rule; FILES is large primary information, small secondary information and the state on the right; MIXER is vertical meters + volume and PAN.
+**How far can the cutoff move?** Turn K4 PRESSURE DEPTH in MODULATION. Follow the dotted LFO through one cycle. The solid line shows cutoff and the band shows the range available under pad pressure.
+
+![Cutoff movement with LFO and pad pressure](manual/modulation-sync.png)
+
+**How much compression is active?** In FX → MASTER COMP, compare the detector level with the threshold marker. GAIN REDUCTION shows the live reduction. The curve on the right describes the settings before MAKEUP and MIX.
+
+![Detector, reduction and gain curve](manual/compressor.png)
+
+**How long will the tail last?** [SEND FX](manual/effects-page-0.png) shows delay repeats in beats on the left. On the right, compare estimated decay times to −60 dB for low frequencies and 8 kHz. Raise DAMP to shorten the high-frequency tail.
 
 | Display | What it draws / worked example |
 |---|---|
@@ -1123,7 +1136,7 @@ The Top buttons and the K1–K8 operation targets are as before. On SYNTH, read 
 
 ![ADDITIVE's common value row and harmonic display](manual/engine-21-page-0.png)
 
-Silent generators such as PLAITS display the names and values of their declared parameters and a static bar (not PCM, and they do not draw a waveform-like half-sine from the values either). A Scope that is sounding switches to a display filled from the centre line with the real PCM. WAVETABLE's waveform is the table model, and the band below is the scan range and current position. Headings, captions and the text positions of value rows follow the common rules.
+When silent, PLAITS shows neighbouring models and voice cost. [WEST COAST](manual/synth-folder.png) shows the wavefolder transfer and LPG decay. When audio reaches the scope it displays the captured PCM waveform.
 
 ### Operation grammar
 

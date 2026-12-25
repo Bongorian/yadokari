@@ -2,7 +2,12 @@
 # Package a fresh regular image for each board from completed signed-update builds.
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
-export FIRMWARE_VERSION=${FIRMWARE_VERSION:-10600}
+export FIRMWARE_VERSION=${FIRMWARE_VERSION:-10700}
+if [[ ! $FIRMWARE_VERSION =~ ^[1-9][0-9]{0,9}$ ]] || (( FIRMWARE_VERSION > 4294967295 )); then
+ echo "Expected a positive 32-bit firmware version" >&2
+ exit 2
+fi
+release="$((FIRMWARE_VERSION / 10000)).$((FIRMWARE_VERSION / 100 % 100)).$((FIRMWARE_VERSION % 100))"
 out=${1:?Usage: release-sd.sh NEW_OUTPUT_DIRECTORY [both|pi4|pi5]}
 if (( $# > 2 )); then echo "Unexpected release arguments" >&2; exit 2; fi
 case ${2-both} in
@@ -36,7 +41,7 @@ done
 CIRCLEHOME="${CIRCLEHOME:-$root/.deps/circle-pi5}" BOOT_OUTPUT_DIR="$staging/shared" "$root/scripts/prepare-sd.sh"
 make -C "$root" update-simulator
 for board in "${boards[@]}"; do
- name="yadokari-${FIRMWARE_VERSION:?firmware version}-$board"
+ name="yadokari-$release-$board"
  python3 "$root/tools/update/provision.py" "$out/$name.img" --board "$board" \
   --factory "$staging/kernels/$board-app.img" --recovery "$staging/kernels/$board-recovery.img" \
   --version "$FIRMWARE_VERSION" --boot-files "$staging/shared" --data-mib "${DATA_MIB:-1024}"

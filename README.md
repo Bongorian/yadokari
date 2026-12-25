@@ -64,24 +64,30 @@ leaves no trace on the controller.
 
 ## 🚀 Quick start
 
-1. **Download** the latest Pi image from [Releases](https://github.com/Bongorian/yadokari/releases/latest).
-2. **Flash** the extracted board-specific .img to the entire microSD card. This replaces its contents.
-3. **Insert** the card into a Raspberry Pi 4 or 5 (4 GB RAM or more) matching the image, connect the MK3 to the Pi's USB-A port (USB-B on the MK3), power on.
-4. **Play.** The factory library (202 presets & kits, level-normalised) is built in. 🎶
+[Download the latest release](https://github.com/Bongorian/yadokari/releases/latest) · [Changes in 1.7.0](CHANGELOG.md#170) · [English manual](docs/user-manual.md) · [日本語マニュアル](docs/user-manual.ja.md)
 
-The image includes the FluidR3 GM bank and the shared samples used by the factory originals. Add other banks over Ethernet or USB-C.
+Choose **pi4** for a Raspberry Pi 4 or **pi5** for a Raspberry Pi 5. Back up your songs and samples and check the download against `SHA256SUMS`.
+
+| Your setup | Download | Next step |
+|---|---|---|
+| New card | `.img.zip` | Extract the `.img` and flash the entire microSD card. This erases its contents. |
+| Official A/B installation | Signed `.gup` | Follow the [update guide](docs/firmware-updates.md). This preserves DATA. |
+
+Insert the card, connect the MK3 to a USB-A port on the Pi and power on. Start with the volume down. Press **PAD MODE** and tap a pad, then open **BROWSER** to try the factory library. The card includes the FluidR3 GM bank and shared samples.
+
+[Connect and save your first song](docs/device-start.md) · [Board and voice limits](docs/known-limitations.md#performance-ceiling)
 
 ## 📸 Screenshots
 
 The two displays below are shown together at their native 960 × 272 resolution. Select a screenshot to see it at full size.
 
-**[Scene Morph](docs/user-manual.md#scene-morph)** · SCENE → SHIFT + Top6. Choose tracks on the pads, store a snapshot and sweep the strip or run a timed transition.
+**[Edit a phrase](docs/user-manual.md#3-making-your-first-one-bar-song)** · In STEP, compare the pitch, timing and gate of each note with the pads on the left.
 
-![Four tracks selected for Scene Morph, with the transition in progress](docs/manual/scene-morph.png)
+![STEP with a pitched bass line on the right display](docs/manual/step-attributes.png)
 
-**[Mixer peaks](docs/user-manual.md#7-mixing-automation-and-performance-effects)** · MIXER → Top2. Check the held peak on each track, then use LOUDEST to jump to the strongest signal.
+**[Shape a sound](docs/user-manual.md#reading-the-visualizations)** · Follow the LFO across one cycle. The shaded band shows how far pad pressure can move the cutoff.
 
-![Mixer channels and the 16-track peak overview during playback](docs/manual/peaks.png)
+![LFO, filter cutoff and pressure range](docs/manual/modulation-sync.png)
 
 **[Page Map](docs/user-manual.md#page-map)** · Hold SHIFT + PAGE RIGHT and push 4-D. Turn to select, push to open or release PAGE RIGHT to cancel.
 
@@ -104,8 +110,9 @@ The two displays below are shown together at their native 960 × 272 resolution.
 **🔊 Sound engines**
 - VA (dual), FM 6-operator with DX7 bank import, Plaits, resonator (Rings), texture (Clouds), granular, wavetable, formant/VOSIM, phase distortion, additive
 - Sampler with slicing, zones and recording/resampling; drum kits with per-pad GM declaration
-- SoundFont (SF2) playback — bring your own bank
-- Insert FX per track/group, delay/reverb sends, vocoder
+- SoundFont (SF2) playback with FluidR3 GM or your own banks
+- [CHIMERA](docs/user-manual.md#play-the-chimera-vocal-tract) models three human voices and four animal airways. Play all seven on Pi 5 or Pi 4B revision 1.5 with 8 GB at 1.8 GHz.
+- [TALK](docs/user-manual.md#talk-and-the-vowel-pads) processes a playing track or an external input with vowel pads and seven profiles. Other effects include track and group inserts, delay and reverb sends, and a vocoder.
 
 **💾 Content & files**
 - Songs `.mgxs` · kits `.mgxk` · presets `.mgxp` — one content model, stable GUIDs, factory library curated as data

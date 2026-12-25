@@ -1,12 +1,15 @@
 # Changelog
 
-YADOKARI's public releases start here. Versions use the packed
-semver numbering described in the release notes
-(0.9.0 → 900, 1.0.0 → 10000, monotonic).
+## 1.7.0
+
+- Play all seven CHIMERA models at 48 kHz on Pi 5 and on Pi 4B revision 1.5 with 8 GB at 1.8 GHz. One tract at UNISON 1 can run alongside four TALK inserts. Other Pi 4 profiles support editing and TALK.
+- Shape a track or external input with seven TALK profiles. The vowel pads show the selected insert, vowel position and mouth opening. Manual edits warn before stopping a voice. Preset previews account for fading insert tails.
+- Compare eight clips in PAD, edit pitch and timing in the STEP piano roll, and check held chords on the keyboard. Both displays reserve a separate row for knob assignments and touch feedback.
+- Read delay repeats in beats, compare low and high reverb decay estimates, and watch live compressor reduction. Modulation, macro and synth views show how settings affect the signal.
+- CHIMERA reuses steady airway calculations. Insert filters, resonance, pad modulation and mixing use less repeated work. The scheduler reserves time ahead of recurring attacks. See [performance limits](docs/known-limitations.md#performance-ceiling).
+- Songs, kits and presets remain in the MGXC13 family. Both SD images and signed updates use the release version and board name in their filenames.
 
 ## 1.6.0
-
-Firmware version code **10600**.
 
 - Live pad hits take priority. USB audio buffering follows the workload, and the calibration guide shows measured strikes and aftertouch. Resource indicators explain voice limits.
 - RESONATOR batches prepared chords. TEXTURE prepares pitch conversion before the beat. The LCD scheduler leaves room for simultaneous TEXTURE attacks while keeping the 30 Hz release clock.
@@ -16,8 +19,6 @@ Firmware version code **10600**.
 
 ## 1.5.0
 
-Firmware version code **10500**.
-
 - Pi 4B Wi-Fi file transfer retries a dropped connection twice. You can close and reopen STATION on the same LAN without rebooting. Resend any interrupted file once the unit is ready.
 - Long WAVs retain their opening pages and read up to 1.024 seconds ahead at 48 kHz and normal speed when memory permits. The storage service keeps decoded pages available while it handles recording writes.
 - The sequencer prepares chords and drum repeats ahead of the beat. Helper cores share voice and TEXTURE conversion work. RESONATOR reuses strum setup, and the stereo phaser processes both channels together on Arm.
@@ -26,8 +27,6 @@ Firmware version code **10500**.
 
 ## 1.4.0
 
-Firmware version code **10400**.
-
 - Five display themes share focus and event colours with MK3 pads and A–H buttons. LED reports periodically refresh after a controller loses its display state.
 - Streaming prioritizes missing pages over read-ahead and bounds storage work across active voices.
 - The browser and discovery service use YADOKARI. Ethernet and USB file transfer remain available. Experimental [Wi-Fi station mode](docs/known-limitations.md#connectivity) on Pi 4B supports WPA2 Personal and DHCP with separately provisioned radio files.
@@ -35,16 +34,12 @@ Firmware version code **10400**.
 
 ## 1.3.0
 
-Firmware version code **10300**.
-
 - Mix recall restores a live mix in one undoable action. Two verified autosaves support recovery of unnamed songs. Recall Notes preserves played gate lengths.
 - Scene Morph adds per-scene instrument and strip snapshots, track selection, strip control and 1–16 bar runs. MGXC13 songs with snapshots use SCEN revision 2.
 - Page Map connects the 20 pages through HELP. The mixer adds peak and master views. Scene launches also support short GLIDE transitions.
 - Texture distributes native block starts across four phases and shares matching input conversions. The audio owner retains a local fallback for worker deadlines.
 
 ## 1.2.1
-
-Firmware version code **10201**.
 
 - Reduced idle audio processing and first-chord load. The Plaits FM engines
   decode each selected patch on demand.
@@ -60,8 +55,6 @@ Firmware version code **10201**.
   are unchanged.
 
 ## 1.2.0
-
-Firmware version code **10200**.
 
 - Audio scheduling uses 24-frame render-ahead jobs on the helper cores,
   reduces sequencer polling between events, and offloads TEXTURE FIR work.

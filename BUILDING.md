@@ -21,13 +21,15 @@ scripts/build-firmware.sh   # firmware: fetches Circle at a pinned
                             # commit and applies the patch series
 # Build board-specific BOOT/A/B/DATA images in a new directory.
 # Set UPDATE_PUBLIC_KEY to the trusted raw 32-byte public key.
-UPDATE_PUBLIC_KEY=/path/to/public.bin scripts/release-sd.sh build/release-10600 both
+UPDATE_PUBLIC_KEY=/path/to/public.bin scripts/release-sd.sh build/release-1.7.0 both
 ```
 
 The host suite checks moving wavetable controls against both reference
 oscillators. Run `make wavetable-motion-gate` for that check alone. The
-release script defaults to firmware version code 10600. Set
-`FIRMWARE_VERSION` to build a different signed-update version.
+release script names each archive `yadokari-<version>-<board>.img.zip`.
+For a custom build, set `FIRMWARE_VERSION` to the packed version
+(`major × 10000 + minor × 100 + patch`, with minor and patch each below 100).
+Use the same value for the application, recovery and signed package.
 
 The release builder verifies each factory asset against the locked SHA-256 in
 `assets/factory-library/manifest.json`. Install the matching FluidR3 GM

@@ -1,14 +1,8 @@
 # YADOKARI 取扱説明書
 
-MASCHINE MK3を単体グルーヴボックスにする、Raspberry Pi 4／5用ファームウェアの取扱説明書です。
+MASCHINE MK3 と Raspberry Pi 4／5（RAM 4 GB 以上）で演奏するためのガイドです。初めて使う方は[接続と起動](device-start.md)から始めてください。
 
-操作の全体像は[UI・目的別ワークフロー](ui-pages.md)、LEDの強弱・点滅と録音表示は[点灯規則と凡例](led-behavior.md)を参照してください。SETTINGSの4-D左右はAPPEARANCE／DISPLAY／LIGHTS／PAD／AUDIO／MIDI／SYSTEMを移動します。SYNTHの左右は同一画面の編集ページに限定し、MODULATION／TRIM等の入口は表示されたTopを押します。パッドは対象Track色または中立色で通常55%／選択100%／Mute18%、motion＝演奏／再生、warn＝待機、danger＝録音、空きは消灯。SETTINGS → Top3 LIGHTSで凡例と現在の16 Pad出力を確認できます。
-
-
-対象はPi 4またはPi 5（RAM 4GB以上）とMASCHINE MK3の組合せです。推奨環境はPi 4です。NI純正MASCHINEソフトウェアとは操作が異なります。
-
-機能と制限は[機能表](feature-matrix.md)、通常画面のTop/ノブ一覧は[操作表](manual/controls.tsv)を参照してください。
-
+[English](user-manual.md) · [操作表](manual/controls.tsv) · [パッドの色と明るさ](led-behavior.md) · [基板別の発音条件](known-limitations.md#performance-ceiling) · [更新手順](firmware-updates.md)
 
 ---
 
@@ -37,9 +31,11 @@ MASCHINE MK3を単体グルーヴボックスにする、Raspberry Pi 4／5用�
   - [VA DUALの同時発音](#va-dualの同時発音)
   - [シンセ拡張の操作](#シンセ拡張の操作)
   - [LFOの拍同期](#lfoの拍同期)
+  - [CHIMERA の声道を演奏する](#chimera-の声道を演奏する)
 - [演奏機能の詳細](#演奏機能の詳細)
   - [音源別Morphと素材の持ち出し](#音源別morphと素材の持ち出し)
   - [音源ごとのLock・automation・Macro](#音源ごとのlockautomationmacro)
+  - [TALK と母音パッド](#talk-と母音パッド)
   - [Vocoder INSERT](#vocoder-insert)
   - [STEPのTRACKER表示](#stepのtracker表示)
   - [MULTITIMBRAL](#multitimbral)
@@ -979,7 +975,16 @@ Factory LibraryはMGXC13形式の187件（Preset 163＋Kit 24）です。KINDと
 
 ### CHIMERA の声道を演奏する
 
-**SYNTH → ENGINE → PHYSICAL** で CHIMERA を選び、Top5 **DEFAULT SOUND** で確定します。48 kHz の Pi 5 では、各トラック、シーン読み上げ、LAYER の子音色が1声道を共有します。UNISON は1で発音できます。TALK は4スロットまで併用でき、5つ目を有効にすると発音中の CHIMERA と同じ LAYER の子音色が停止します。手動の TALK 編集で発音が止まる場合は、確認画面に対象トラックが表示されます。記録済みのロックやシーンは演奏中にそのまま反映されます。FX の INSERTS または CHAIN で、最後に停止したトラックと TALK 数を確認できます。CHIMERA プリセットの試聴が上限を超える場合は、演奏を続けたままブラウザに理由を表示します。Pi 4B Rev 1.5・8 GB・1.8 GHz では、人声 3 種と BESTIARY 4 種の全 7 モデルを演奏できます。UNISON は 1 で、TALK は 4 スロットまで併用できます。5 つ目を有効にすると CHIMERA の発音が止まります。クロックまたは電源に制限がかかると発音が停止します。他の Pi 4 構成では音色編集と TALK が利用できます。PAD では CHIMERA を割り当てたトラックのパッドを押します。KEYBOARD、CHORD、STEP からも発音します。SYNTH と各演奏面の右画面に声道断面と空気圧が表示されます。
+**SYNTH → ENGINE → PHYSICAL** で CHIMERA を選び、Top5 **DEFAULT SOUND** で確定します。PAD で対象トラックを叩くか、KEYBOARD、CHORDS、STEP で音を鳴らします。右画面に声道の形と空気圧が表示されます。
+
+| 48 kHz での構成 | 使える機能 |
+|---|---|
+| Pi 5、または Pi 4B Rev 1.5（8 GB、1.8 GHz） | 人声3種と BESTIARY 4種の全7モデル。UNISON 1 で1声道と TALK 4スロットを併用 |
+| その他の Pi 4 | 音色編集と TALK |
+
+トラック、シーン読み上げ、LAYER の子音色で1声道を共有します。5つ目の TALK を有効にすると、発音中の CHIMERA と同じ LAYER の子音色も停止します。手動操作では確認画面に対象トラックが表示されます。記録済みのロックやシーン変更はそのまま反映されます。FX の INSERTS または CHAIN で、最後に停止したトラックと TALK 数を確認できます。
+
+プリセットの試聴が上限を超えると、演奏を続けたままブラウザに理由を表示します。Pi 4B で音が止まる場合は[クロックと電源の条件](known-limitations.md#performance-ceiling)も確認してください。
 
 - **GENERATOR** の K1〜K5 は従来どおり TONGUE X、TONGUE Y、JAW、LIP ROUND、BREATH です。
 - **ARTICULATION**（Top3）は2ページです。同じボタンで切り替え、舌先の位置と反り、舌根、唇、唇と歯の接触、軟口蓋、喉頭、喉頭蓋側、仮声帯、舌の側面と背面を調整します。
@@ -1046,7 +1051,7 @@ TrackのFX1／FX2で外部キャリアを選ぶと、パッドを押さずに入
 
 - **K5 BODY** で MALE、FEMALE、CHILD、SONGBIRD、SEAL、ALLIGATOR、ELEPHANT を選びます。TALK は入力音を簡易声道モデルに通すエフェクトです。動物モデルは声道の代表的な経路の長さと太さを使い、鳴き声自体は生成しません。
 - **K6** を左に回すと TRACK、右に回すと INPUT です。TRACK ではそのスロットに入る音を加工するので、パターンを再生するかパッドを叩きます。INPUT では外部入力の左右をモノラルにまとめ、ノートを鳴らさずに加工できます。ハウリングを防ぐため、入力レベルを下げてから切り替えてください。
-- **K4 MIX** でスロットに入る原音と加工音の比率を調整します。Top7 は設定を保ったままバイパスします。**FX → INSERTS** で母音の位置と声道の開き具合を確認できます。CHIMERA FOLLOW は人声モデルの舌の動きに XY が追従している状態です。Top4 を押しても TALK は有効なままです。Pi 4 で CHIMERA を発音するときは TALK をバイパスしてください。
+- **K4 MIX** でスロットに入る原音と加工音の比率を調整します。Top7 は設定を保ったままバイパスします。**FX → INSERTS** で母音の位置と声道の開き具合を確認できます。CHIMERA FOLLOW は人声モデルの舌の動きに XY が追従している状態です。Top4 を押しても TALK は有効なままです。
 
 16 パッドの左下がオ、右下がア、左上がウ、右上がイ、右辺の中央がエです。画面の16個の点が実際のパッドに対応します。BESTIARY では四角い格子の横軸・縦軸で左画面に表示した種別固有のマクロ1・2を、押圧でマクロ5を操作します。ノブ1・2で中間の位置も指定できます。圧力は CHIMERA の声圧、TALK ではトラックの PRESSURE で励起の強さを変えます。REC＋PLAY で動きを演奏中のステップへ記録します。各ステップが X・Y・圧力の3つのロックを使います。
 
@@ -1124,7 +1129,15 @@ Top1–8は絵＋文字を読み、操作は従来と同じです。ENGINE＝音
 
 ### 可視化の読み方
 
-TopボタンとK1–K8の操作対象は従来どおりです。SYNTH左の値は「名前＋固定位置の値＋形」で読みます。連続値は下端bar、PANなど正負値は中央印、段階値はsegments、選択肢はchipです。SETTINGSも同じ規則、FILESは大きい主情報・小さい副情報・右側の状態、MIXERは縦meter＋音量とPANです。
+**どこまで音が変わるか**を見るには、MODULATION で K4 PRESSURE DEPTH を動かします。点線は LFO の1周期、実線はカットオフの変化、帯はパッドを押し込んだときの変化幅です。
+
+![LFO とパッド圧で動くカットオフの範囲](manual/modulation-sync.png)
+
+**どれだけ圧縮しているか**を見るには、FX → MASTER COMP で左の検出レベルとしきい値を比較します。GAIN REDUCTION は実際の圧縮量です。右の曲線は MAKEUP と MIX を適用する前の設定を示します。
+
+![しきい値、圧縮量と入出力特性](manual/compressor.png)
+
+**残響の長さ**は [SEND FX](manual/effects-page-0.png) で確認できます。左はディレイの反復位置を拍で示します。右は低域と 8 kHz が 60 dB 減衰するまでの推定時間です。DAMP を上げると高域の残響が短くなります。
 
 | 表示 | 何を描いているか／操作例 |
 |---|---|
@@ -1139,7 +1152,7 @@ TopボタンとK1–K8の操作対象は従来どおりです。SYNTH左の値�
 
 ![ADDITIVEの共通値行と倍音表示](manual/engine-21-page-0.png)
 
-PLAITS等の無音generatorは宣言済みパラメータの名前・値・静止barを表示します（PCMではなく、値から波形風の半正弦を描くこともしません）。発音中のScopeは実PCMを中心線から塗った表示へ切り替わります。WAVETABLEの波形はテーブル模型、下の帯がscan範囲と現在位置です。見出しとcaption、値行の文字位置は共通規則へ揃えています。
+無音時の PLAITS は前後のモデルと発音コストを表示します。[WEST COAST](manual/synth-folder.png) では波形の折り返しと LPG の減衰を確認できます。Scope に音が入ると、実際の PCM 波形に切り替わります。
 
 ### 操作文法
 

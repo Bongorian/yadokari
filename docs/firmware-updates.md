@@ -1,6 +1,23 @@
 # Firmware updates
 
-The implementation entry points are the [Manager](../src/update/manager.h), the [runtime](../firmware/update_runtime.cpp), the [recovery](../firmware/recovery) and the [host tools](../tools/update). The protection boundary is the [threat model](update-threat-model.md), and the scope confirmed on real hardware is consolidated in the implementation status.
+## Choose a download
+
+1. Back up songs, kits, presets and samples. Check the board model and select **pi4** or **pi5** on [Releases](https://github.com/Bongorian/yadokari/releases/latest).
+2. Download `SHA256SUMS` and the file for your board. On Linux, run `sha256sum -c SHA256SUMS --ignore-missing` in the download directory. Check that the file you chose reports `OK`.
+3. For a fresh card, follow [first start](device-start.md) with the `.img.zip`. Writing the image erases the card.
+4. For an official A/B installation, use the signed `.gup` directly. Finish recording and close file transfer.
+
+The signed update preserves DATA and Recovery. A custom card requires an update signed by its own trusted key. See the [update threat model](update-threat-model.md).
+
+## Install a signed update from the card
+
+1. With the Pi powered down, mount the card on your computer. Copy the matching `.gup` to the root of **DATA** as `UPDATE.GUP`. Eject the card, return it to the Pi and power on.
+2. In the running application, save your work and stop playback. Hold **SHIFT** and press **SETTINGS**. Release SHIFT and push **4-D** to confirm entry into update mode.
+3. Press **Top3 SD**. Keep power connected during transfer and verification. If verification fails, check the file and board selection before retrying.
+4. When the update is ready, press **Top5 TRY**. After the trial boots, check the displays, pads and audio promptly. An unconfirmed trial returns to Recovery after two minutes.
+5. If the trial works, stop playback and repeat **SHIFT + SETTINGS** and the **4-D** confirmation. Press **Top6 CONFIRM** to keep the update, then **Top7 BOOT**. If the trial fails, leave it unconfirmed.
+
+Recovery also offers **SD** for offline installation. The menu labels above refer to the eight buttons along the top of the displays.
 
 ## Invariants
 
@@ -9,7 +26,7 @@ The implementation entry points are the [Manager](../src/update/manager.h), the 
 - The GUP1 signature, image hash and version checks must pass. A wire-format change that includes GJR1 is given a version.
 - `UPDATE_PUBLIC_KEY` is a raw public key. A signing private key is never added to Git. The key corresponding to the existing card is used.
 
-## Preparation and transfer
+## Developer tools and transfer
 
 ```sh
 python3 tools/update/prepare.py --help
@@ -19,7 +36,9 @@ make update-test
 
 Give `prepare.py` an existing `--key-dir`, a `--version` greater than the current highest, and a new `--output-dir`. `--label` is a short ASCII identifier. The Circle/toolchain paths follow the [setup](pi4-development-setup.md). The app and recovery are built, but this does not mean the recovery is replaced over an online transfer.
 
-Release media are board-specific, four-partition images produced by `tools/update/provision.py`. Unzip the image for your board and flash it to a card. Back up songs before migrating an old single-volume card. New images include DATA/REMOTE.ON. Remove it and reboot to disable remote control and diagnostics. On Pi 5 the release USB CDC port still enumerates for STATUS. Unattended USB file transfer requires the marker, including sessions opened with MGF1 OPEN.
+## Card layout and access
+
+`tools/update/provision.py` creates four partitions. New images include DATA/REMOTE.ON. Remove it and reboot to disable remote control and diagnostics. On Pi 5 the release USB CDC port still enumerates for STATUS. Unattended USB file transfer requires the marker, including sessions opened with MGF1 OPEN.
 
 | Bootloader partition | Volume | Purpose |
 |---|---|---|
