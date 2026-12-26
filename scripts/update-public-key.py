@@ -48,14 +48,10 @@ if not 0 < version < 2**32:
 text = '#pragma once\nstatic const unsigned char UpdatePublicKey[32]={' + ','.join(str(b) for b in key) + '};\n'
 text += '#define GROOVE_FW_VERSION ' + str(version) + '\n'
 identity = b'GBX-FW-ID-v1\0\0\0\0' + version.to_bytes(4, 'little') + key
-# A suffix on the retained identity follows the actual binary, even if renamed.
-# The former Pi 4 DEV-ONLY hold was lifted by owner decision on 2026-11-25:
-# Pi 4 releases ship with mixed-load admission limits derived from the Pi 5
-# measurements until they are measured on Pi 4 hardware (see the known
-# limitations). No board carries a release suffix.
-text += '#define GROOVE_RELEASE_SUFFIX\n'
+# Bind the image to the same compile-time board as the update receiver.
+text += '#if RASPPI != 4 && RASPPI != 5\n#error Unsupported update board\n#endif\n'
 text += '#ifdef GROOVE_RECOVERY\n#define GROOVE_IMAGE_KIND 2\n#else\n#define GROOVE_IMAGE_KIND 1\n#endif\n'
-text += 'extern "C" const unsigned char GrooveUpdateIdentity[] __attribute__((used))={' + ','.join(str(b) for b in identity) + ',GROOVE_IMAGE_KIND,0,0,0 GROOVE_RELEASE_SUFFIX};\n'
+text += 'extern "C" const unsigned char GrooveUpdateIdentity[] __attribute__((used))={' + ','.join(str(b) for b in identity) + ',GROOVE_IMAGE_KIND,0,0,0,89,66,1,RASPPI};\n'
 if not target.exists() or target.read_text() != text:
     fd, temp = tempfile.mkstemp(prefix='.update-key-', dir=target.parent)
     try:

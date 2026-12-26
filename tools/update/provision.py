@@ -8,7 +8,7 @@ import struct
 from pathlib import Path
 import subprocess
 import tempfile
-from update import check_release_image, identity
+from update import check_release_image, identity, image_board, board_tag
 
 root = Path(__file__).resolve().parents[2]
 parser = argparse.ArgumentParser(description=__doc__)
@@ -48,6 +48,15 @@ if not args.development:
                 check_release_image(package.read(8 * 1024 * 1024))
     except ValueError as error:
         parser.error(str(error))
+try:
+    if image_board(factory) != args.board or image_board(recovery) != args.board:
+        parser.error('Application and Recovery must match --board')
+    if args.offline_package:
+        with args.offline_package.open('rb') as package:
+            if board_tag(package.read(104)[100:]) != args.board:
+                parser.error('Offline package must match --board')
+except ValueError as error:
+    parser.error(str(error))
 factory_version, factory_key, factory_kind = identity(factory)
 _, recovery_key, recovery_kind = identity(recovery)
 if factory_version != args.version or factory_kind != 1 or recovery_kind != 2 or factory_key != recovery_key or not any(factory_key):

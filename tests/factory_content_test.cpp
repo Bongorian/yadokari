@@ -14,10 +14,29 @@ int main(int argc,char** argv){using namespace groove;assert(argc==2);
  for(unsigned n=16;n<22;++n){char path[160];std::snprintf(path,sizeof path,"FACTORY/PRESETS/DRUMS/%s.mgxp",future_factory_preset_name(n));assert(read_project_file(fs,path,*p));assert(p->tracks[0].instrument==(n<19?Instrument::DaisyAnalogDrums:Instrument::DaisySyntheticDrums));assert(p->tracks[0].engine_parameters[0]==float((n-16)%3)*.5f);}
  for(const auto& file:kFactorySynthDrums){assert(fs.size(file.path)==file.bytes);if(data_mgx_file(file.path)){assert(read_project_file(fs,file.path,*p) && project_paths(*p,file.path,true));if(p->content_kind==ContentKind::Kit)for(unsigned n=0;n<6;++n)assert(fs.exists(p->assets[n].path) && p->tracks[0].kit.pads[n].sample[0]==n);}else{WavView wav;uint64_t at=0;assert(sample_file_header(fs,file.path,wav,at) && wav.rate==48000 && wav.channels==1 && wav.bits==16);}}
  auto digest=[&](const char* path,uint8_t* out){std::vector<uint8_t> bytes(fs.size(path));unsigned got=0;assert(fs.read(path,0,bytes.data(),unsigned(bytes.size()),got) && got==bytes.size());update::Sha256::hash(bytes.data(),bytes.size(),out);};
- // No demo song is supplied to this install, so the installer creates no
- // startup song; place the fixture the way provision staging would.
- assert(!fs.exists(kFactoryStartupProject));make_empty_project(*p);assert(save_recoverable(fs,kFactoryStartupProject,*p));
- assert(read_project_file(fs,kFactoryStartupProject,*p));for(const auto& preset:p->sounds)assert(preset.instrument==Instrument::Empty);
+ static_assert(kFactoryDemoCount==4);
+ for(const auto& song:demos::scores){
+  assert(read_project_file(fs,song.path,*p) && p->content_kind==ContentKind::Song);
+  assert(p->tempo==song.bpm && p->song.enabled && p->song.loop && p->song.length==8);
+  assert(project_paths(*p,song.path,true));
+  for(const auto& preset:p->sounds)assert(preset.instrument==Instrument::Empty);
+  for(const auto& asset:p->assets)assert(!asset.path[0]);
+  unsigned parts=0;
+  for(unsigned section=0;section<p->song.length;++section){
+   const auto& cue=p->song.sections[section];
+   assert(cue.bars==4 && cue.scene==section);
+   bool audible=false;
+   for(unsigned t=0;t<kTracks;++t){
+    const auto& phrase=p->patterns[p->scenes[cue.scene].pattern_for_track[t]].tracks[t];
+    for(unsigned step=0;step<phrase.length;++step)if(phrase.steps[step].enabled){
+     assert(p->tracks[t].instrument!=Instrument::Empty);
+     parts|=1u<<t;audible=true;
+    }
+   }
+   assert(audible);
+  }
+  assert(parts==0xff);
+ }
  // A normal kit original anchors the repair digest below.
  assert(read_project_file(fs,"FACTORY/KITS/Circuit.mgxk",*p));digest("FACTORY/KITS/Circuit.mgxk",hashes[0]);
  for(const char* file:kRetiredFactoryDemos){char path[160];assert(join_path(path,sizeof path,"FACTORY/DEMOS",file) && !fs.exists(path));}
@@ -36,11 +55,9 @@ int main(int argc,char** argv){using namespace groove;assert(argc==2);
  assert(!fs.exists("FACTORY/PRESETS/LIBRARY/M1 Piano.mgxp") && fs.exists("FACTORY/PRESETS/LIBRARY/GM Grand Piano.mgxp"));
  assert(!fs.exists("FACTORY/PRESETS/LIBRARY/Game Boy Lead.mgxp") && fs.size("PRESETS/Game Boy Lead.mgxp")==sizeof retired);
  assert(fs.size("PRESETS/M1 Piano.mgxp")==sizeof retired);assert(fs.size("PRESETS/DX7 Lately Bass.mgxp")==sizeof retired);assert(!fs.exists("FACTORY/PRESETS/LIBRARY/DX7 Lately Bass.mgxp"));
- // A modified factory original and a corrupted factory WAV recover, user
- // edits persist. The supplied demo is staged content, not an installer
- // original: a tempo edit to it is left alone by the repair pass.
+ // Restore edited factory songs, kits and damaged samples, preserving user files.
  const uint8_t bad[]={1,2,3};assert(read_project_file(fs,"FACTORY/KITS/Circuit.mgxk",*p));p->tracks[0].kit.pads[0].level=0.99f;assert(save_recoverable(fs,"FACTORY/KITS/Circuit.mgxk",*p));assert(read_project_file(fs,kFactoryStartupProject,*p));p->tempo=99;assert(save_recoverable(fs,kFactoryStartupProject,*p));assert(fs.write("FACTORY/DRUMS/Circuit-Kick.wav",0,bad,sizeof bad,true));assert(fs.write("PROJECTS/User.mgx",0,bad,sizeof bad,true));
- FactoryInstallReport repair;assert(install_factory_content(fs,sample.data(),unsigned(sample.size()),repair) && repair.repaired==2);assert(fs.size("PROJECTS/User.mgx")==3);digest("FACTORY/KITS/Circuit.mgxk",hashes[1]);assert(update::equal(hashes[1],hashes[0],32));assert(read_project_file(fs,kFactoryStartupProject,*p) && p->tempo==99);
+ FactoryInstallReport repair;assert(install_factory_content(fs,sample.data(),unsigned(sample.size()),repair) && repair.repaired==3);assert(fs.size("PROJECTS/User.mgx")==3);digest("FACTORY/KITS/Circuit.mgxk",hashes[1]);assert(update::equal(hashes[1],hashes[0],32));assert(read_project_file(fs,kFactoryStartupProject,*p) && p->tempo==144);
  assert(factory_path("factory/DEMOS/01-Neon-House.mgx") && factory_path("PROJECTS/../FACTORY/DRUMS/Circuit-Kick.wav") && !factory_path("FACTORY-User/a.mgx"));
  // Cleanup is independent of decoding: even an unsupported/corrupt MGX and its
  // recoverable temporary must survive a firmware format bump.
@@ -52,5 +69,5 @@ int main(int argc,char** argv){using namespace groove;assert(argc==2);
  FileEntry entries[64];assert(fs.list("PROJECTS",entries,64)==1 && data_equal(entries[0].name,"User.mgx"));
  // The fresh project action must clear arrangement and selected Morph set.
  p->song.enabled=true;p->song.length=8;p->morph_set=3;make_empty_project(*p);assert(!p->song.enabled && !p->song.length && !p->morph_set);
- std::printf("factory: demo absent/supplied, empty pool, retired songs, repair/idempotence, user preservation, browser filtering passed (%s)\n",tmp);
+ std::printf("factory: four embedded demos, empty pool, retired songs, repair/idempotence, user preservation, browser filtering passed (%s)\n",tmp);
 }

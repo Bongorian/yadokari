@@ -14,7 +14,7 @@ import tty
 from types import SimpleNamespace
 
 from uart_control import COMMANDS, transact
-from update import send
+from update import board_tag, send
 
 
 def decode_log_chunk(payload):
@@ -46,14 +46,24 @@ def parse_status(line):
     return fields
 
 
-def package_version(path):
+def package_target(path):
     data = path.read_bytes()
     if len(data) < 193 or data[:4] != b'GUP1':
         raise ValueError('Invalid update package')
     version, size = struct.unpack_from('<II', data, 12)
     if len(data) != 192 + size or hashlib.sha256(data[192:]).digest() != data[24:56]:
         raise ValueError('Package size or payload hash mismatch')
-    return version
+    return version, board_tag(data[100:104])
+
+
+def check_board(target, state, selected):
+    # Older receivers cannot report or check a board. Require an explicit
+    # physical board selection on that first upgrade.
+    reported = 'pi' + str(state['board']) if 'board' in state else None
+    if not reported and not selected:
+        raise ValueError('Legacy receiver. Specify --board pi4 or --board pi5 for the connected board')
+    if (reported and reported != target) or (selected and selected != target):
+        raise ValueError('Package does not match the connected or selected board')
 
 
 class TrialObserver:
@@ -180,7 +190,7 @@ def wait_status(link, timeout, condition, rejected=None):
 
 
 def run(args):
-    version = package_version(args.package)
+    version, target = package_target(args.package)
     log = None
     link = None
     try:
@@ -194,6 +204,7 @@ def run(args):
         else:
             link = ReconnectingSerial(args.serial, log)
         state = parse_status(link.command('STATUS', args.timeout))
+        check_board(target, state, getattr(args, 'board', None))
         if not state['remote'] or not state['ready'] or version <= state['highest']:
             raise ValueError('Remote disabled, update layout unavailable, or package version not newer')
         if not state['active']:
@@ -201,7 +212,7 @@ def run(args):
         link.command('ETHERNET', args.timeout)
         state = wait_status(link, args.timeout, lambda s: s['active'] and s['ip'] not in ('none', '0.0.0.0'))
         print('Update listener address:', state['ip'], flush=True)
-        send(SimpleNamespace(package=args.package, tcp=state['ip'] + ':16700', serial=None, timeout=args.timeout))
+        send(SimpleNamespace(package=args.package, board=target, tcp=state['ip'] + ':16700', serial=None, timeout=args.timeout))
         sys.stdout.flush()
         wait_status(link, args.timeout, lambda s: s['phase'] == 2)
         observer = None if getattr(args, 'network', None) else TrialObserver(state['ip'])
@@ -249,6 +260,7 @@ def main():
     methods = parser.add_mutually_exclusive_group()
     methods.add_argument('--raw-usb', action='store_true', help='Use Circle CDC bulk endpoints through PyUSB')
     methods.add_argument('--network', help='IPv4 address of the Ethernet control endpoint')
+    parser.add_argument('--board', choices=('pi4', 'pi5'), help='Required for receivers without board reporting')
     parser.add_argument('--timeout', type=float, default=30)
     parser.add_argument('--log')
     parser.add_argument('--confirm-identity-only', action='store_true', help='Explicitly confirm based on trial identity only, without claiming hardware health')

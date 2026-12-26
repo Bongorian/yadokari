@@ -46,7 +46,12 @@ uint64_t UiRenderer::phrase_signature(const ProjectState& p,const Performance& p
  add(track);add(t.length);add(t.root_note);add(t.scale_mask);add(t.scale_root);add(t.transpose);
  if(keys){
   add(p.ui.keyboard_octave[track]);add(perf.chord_shape());add(perf.chord_inversion());
-  add(perf.held_pad_mask());add(perf.step_chord_editor());
+  add(perf.held_pad_mask());add(perf.step_chord_editor());add(perf.keyboard_pinned());add(t.plaits_model);
+  for(unsigned pad=0;pad<16;++pad)if(perf.key_held(mk3::pad_logical(pad))){
+   const auto pitches=perf.key_pitches(pad);
+   add(pad);add(pitches.count);
+   for(unsigned i=0;i<pitches.count;++i)add(pitches.notes[i]);
+  }
   if(!perf.step_chord_editor())return hash;
  }
  const unsigned count=keys?1:perf.step_overview()?64:16;
@@ -187,25 +192,23 @@ void UiRenderer::key_map(const ProjectState& p,const Performance& perf){
  const bool edit=perf.mode()==UiMode::Keyboard && perf.step_chord_editor();
  const unsigned track=perf.keyboard_track();
  const auto t=track_at(p,perf.keyboard_pinned()?p.clips[track].pattern:p.active_pattern,track);
- const auto held=perf.held_pad_mask();
- const bool preview=chord && !held;
+ bool held=false;
+ for(unsigned i=0;i<16;++i)held|=perf.key_held(i);
+ const bool preview=chord && !perf.keyboard_pinned() && !held;
  ui::KeyMap keys;
  for(unsigned pad=0;pad<16;++pad){
   const int input=perf.keyboard_note(pad);
-  if(input<0)continue;
-  const unsigned base=transform_note(input,t);
-  keys.pad[base]=uint8_t(pad+1);
-  keys.include(int(base));
-  const bool down=held&(1u<<mk3::pad_logical(pad));
-  if(chord){
-   uint8_t notes[kStepNotes]{};
-   const unsigned count=chord_inputs(input,t,notes,perf.chord_shape(),perf.chord_inversion());
-   for(unsigned i=0;i<count;++i){
-    const int note=perf.chord_shape()?bounded(notes[i]+t.transpose,0,127):transform_note(notes[i],t);
-    keys.include(note);
-    if(down || (preview && !pad))keys.select(unsigned(note));
-   }
-  }else if(down && !edit)keys.select(base);
+  if(input>=0){
+   const unsigned base=transform_note(input,t);
+   keys.pad[base]=uint8_t(pad+1);
+   keys.include(int(base));
+  }
+  const bool down=perf.key_held(mk3::pad_logical(pad));
+  const auto pitches=perf.key_pitches(pad);
+  for(unsigned i=0;i<pitches.count;++i){
+   keys.include(pitches.notes[i]);
+   if(!edit && (down || (preview && !pad)))keys.select(pitches.notes[i]);
+  }
  }
  KnobValue title;
  if(edit){

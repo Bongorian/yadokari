@@ -73,9 +73,15 @@ Choose **pi4** for a Raspberry Pi 4 or **pi5** for a Raspberry Pi 5. Back up you
 | New card | `.img.zip` | Extract the `.img` and flash the entire microSD card. This erases its contents. |
 | Official A/B installation | Signed `.gup` | Follow the [update guide](docs/firmware-updates.md). This preserves DATA. |
 
+Keep a separate copy of DATA before upgrading. To return to 1.6.0, restore the pre-upgrade copy. Check [TALK file compatibility](docs/known-limitations.md#content-and-formats) and [board checks on older cards](docs/known-limitations.md#updates-and-signing).
+
 Insert the card, connect the MK3 to a USB-A port on the Pi and power on. Start with the volume down. Press **PAD MODE** and tap a pad, then open **BROWSER** to try the factory library. The card includes the FluidR3 GM bank and shared samples.
 
 [Connect and save your first song](docs/device-start.md) · [Board and voice limits](docs/known-limitations.md#performance-ceiling)
+
+### Play a demo
+
+On a fresh card, press **PLAY** for **Jetstream** (`Startup.mgxs`, 144 BPM). For a different groove, open **FILE → PROJECT → NEW**, choose **Slipway**, **Paper-Kite** or **Moon-Pool** and press **Top1 OPEN**. Each [demo song](docs/factory-library.md#demo-songs) has eight editable tracks and loops after 32 bars. Use **SAVE AS** to keep an arrangement in PROJECTS.
 
 ## 📸 Screenshots
 
@@ -104,6 +110,7 @@ The two displays below are shown together at their native 960 × 272 resolution.
 **🎛️ Performance-first**
 - 16 persistent tracks · 16 patterns · 256 steps · 16 scenes · 32-section song arrangement
 - Parameter locks, automation, macros, morph and gestures — Elektron-style control, rationed through the MK3's own surface grammar
+- [LIVE FX timing](docs/user-manual.md#live-fx-timing) with immediate, next-beat and next-bar triggers. The displays and pads distinguish active and queued effects.
 - Looper and audio tracks, track FREEZE for bouncing heavy tracks to audio
 - Built to be played: the design rule is *carry just this box* — performing, live sets and composing without a laptop
 

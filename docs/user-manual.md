@@ -4,6 +4,8 @@ Use this guide with a MASCHINE MK3 and Raspberry Pi 4 or 5 (at least 4 GB RAM). 
 
 [日本語](user-manual.ja.md) · [Control table](manual/controls.tsv) · [Pad colours and brightness](led-behavior.md) · [Board and voice limits](known-limitations.md#performance-ceiling) · [Updates](firmware-updates.md)
 
+Back up DATA separately before updating. When returning to 1.6.0, restore the pre-upgrade copy. Check [TALK compatibility](known-limitations.md#content-and-formats) and [board selection on older cards](known-limitations.md#updates-and-signing).
+
 ---
 
 ## Contents
@@ -17,6 +19,7 @@ Use this guide with a MASCHINE MK3 and Raspberry Pi 4 or 5 (at least 4 GB RAM). 
 - [6. From Clips to Scenes, from Scenes to a song](#6-from-clips-to-scenes-from-scenes-to-a-song)
   - [Scene Morph](#scene-morph)
 - [7. Mixing, Automation, and performance effects](#7-mixing-automation-and-performance-effects)
+  - [LIVE FX timing](#live-fx-timing)
 - [8. Saving and resuming / taking it to a PC](#8-saving-and-resuming--taking-it-to-a-pc)
 - [9. Working with external MIDI equipment](#9-working-with-external-midi-equipment)
 - [10. Worked example: making a song throughout](#10-worked-example-making-a-song-throughout)
@@ -165,10 +168,12 @@ TWIN to keep playing a supported sound from samples.
 ![NEW confirmation](manual/new-confirm.png)
 
 1. Save any edits you want to keep with <strong>SHIFT+FILE</strong> and wait for the completion indication.
-2. <strong>FILE → Top7 PROJECT → Top3 "NEW"</strong>. If there are template songs on the factory Song shelf `FACTORY/DEMOS`, a list of <strong>EMPTY / templates</strong> opens. Select with K1 or the 4-D encoder and press <strong>Top1 OPEN</strong>. Top2 CANCEL takes you back. If you choose EMPTY, or there are no templates, you proceed to the usual <strong>CONFIRM / CANCEL</strong>. Existing edits are not saved automatically. The bundled image contains no template songs, so you will normally proceed to CONFIRM / CANCEL.
+2. <strong>FILE → Top7 PROJECT → Top3 "NEW"</strong>. If there are template songs on the factory Song shelf `FACTORY/DEMOS`, a list of <strong>EMPTY / templates</strong> opens. Select with K1 or the 4-D encoder and press <strong>Top1 OPEN</strong>. Top2 CANCEL takes you back. If you choose EMPTY, or there are no templates, you proceed to the usual <strong>CONFIRM / CANCEL</strong>. Existing edits are not saved automatically.
 All 16 Tracks of EMPTY are **EMPTY** (silent, no sound engine assigned). Even when you start from a template, the song name becomes **Untitled** and the first save is **SAVE AS**. The factory original songs are not overwritten.
 
-![NEW selection list: the display names are examples for explanation](manual/new-templates.png)
+**Play the demos.** On a fresh card, press PLAY for Jetstream (`Startup.mgxs`, 144 BPM). NEW also offers Slipway (172 BPM, breaks), Paper-Kite (96 BPM, swing) and Moon-Pool (122 BPM, dub). Each song loops through eight four-bar scenes. Track 4 carries the bass, 5 the chords, 6 the lead and 7 the response. Mute track 6 to hear the answering phrase more clearly.
+
+![NEW selection list](manual/new-templates.png)
 
 3. <strong>A → PLUG-IN → Top5 ENGINE</strong>. Select <strong>DAISY ANALOG DRUMS</strong> with K2 and press the <strong>4-D encoder</strong> to go to the sound list. From <strong>Top2 ORIGINALS</strong>, choose <strong>Daisy Analog Kick → Top6 LOAD</strong>. Selecting alone does not make it sound; press <strong>Top5 PREVIEW</strong> only when you want to hear it.
 4. <strong>STEP → Top1 "1 - 16"</strong>. Set K1 `TEMPO` to 120, enter a four-on-the-floor pattern on <strong>Pad1, 5, 9, 13</strong>, and press <strong>PLAY</strong>.
@@ -525,6 +530,22 @@ Use <strong>MIXER</strong> for levels, and move to FX with <strong>CHANNEL</stro
 
 ![A/B MORPH](manual/perform.png)
 ![MACROS](manual/macros.png)
+### LIVE FX timing
+
+Start playback on **PERFORM → Top7 LIVE FX**. Hold pad 3 for FILTER and adjust K1 for depth. **SHIFT + Top3** sets the start time for the next effect pad.
+
+| TRIGGER | Start |
+|---|---|
+| NOW | On press |
+| NEXT BEAT | At the next beat |
+| NEXT BAR | At the next bar |
+
+While stopped, every setting triggers immediately. During playback, try holding another effect with NEXT BAR selected. **ACTIVE** shows the current effect in green. **QUEUED** shows the next effect in amber and counts down in beats. Changing the trigger setting leaves an existing reservation on its original grid.
+
+**Releasing before the boundary cancels the request.** Hold SHIFT when pressing the effect pad to latch it hands-free. SHIFT + Top4 switches TAIL / DRY for the delay and reverb returns after release.
+
+![FILTER active with GATER queued for the next bar](manual/live-fx-queued.png)
+
 K4 **SONG FX TYPE** and K5 **SONG FX AMT** edit values stored in the Song. A latched effect stays on across pages and Mixer Peek. Return to LIVE FX and press SHIFT with the same effect pad to release it.
 
 The pad map follows the hardware, with pad 1 at bottom left. Pads 1 and 2 trigger Repeat and Fill. Pads 14, 15 and 16 select morph A, midpoint and B in both banks. Pads 3 and 4 in bank 2 trigger Pitch Dive and Pitch Rise.

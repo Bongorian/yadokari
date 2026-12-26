@@ -384,6 +384,31 @@ auto Performance::trigger_kit_pad(uint8_t hardware, unsigned pad, uint16_t press
   notes_held_[hardware] = true;
   return true;
 }
+// Resolve the same input, inversion and transposition as the trigger.
+static Performance::PadPitches pad_pitches(const ConstTrackView& t,int input,bool chord,
+                                            unsigned shape,unsigned inversion){
+  Performance::PadPitches pitches;
+  if(input<0)return pitches;
+  uint8_t notes[kStepNotes]{uint8_t(input)};
+  const unsigned count=chord?chord_inputs(input,t,notes,shape,inversion):1;
+  const unsigned limit=chord_voice_limit(t.instrument,t.plaits_model);
+  for(unsigned i=0;i<count;++i){
+    if(chord && t.instrument!=Instrument::ExternalMidi &&
+       (t.instrument==Instrument::Chimera?i+1!=count:i>=limit))continue;
+    pitches.notes[pitches.count++]=chord && shape?uint8_t(bounded(notes[i]+t.transpose,0,127)):transform_note(notes[i],t);
+  }
+  return pitches;
+}
+
+auto Performance::key_pitches(unsigned pad)const -> PadPitches {
+  if(pad>=16)return {};
+  const auto hardware=mk3::pad_logical(pad);
+  if(key_held(hardware))return pressed_pitches_[hardware];
+  const auto track=keyboard_track();
+  const auto t=track_views_.at(keyboard_pinned()?project_.clips[track].pattern:project_.active_pattern,track);
+  return pad_pitches(t,keyboard_note(pad),mode_==UiMode::Chord && !keyboard_pinned(),chord_shape(),chord_inversion());
+}
+
 auto Performance::trigger_held_pad(uint8_t hardware, unsigned target, unsigned note, uint16_t pressure,
                                    uint8_t kind, int slice) -> bool {
   if (pending_release_[hardware]) {
@@ -404,6 +429,11 @@ auto Performance::trigger_held_pad(uint8_t hardware, unsigned target, unsigned n
     held_[hardware] = false;
     return false;
   }
+  // A held pad keeps its note-on voicing until release, even if the
+  // player edits the octave, scale, chord or pin during the note.
+  const auto pattern=c.pattern<kPatterns?c.pattern:project_.active_pattern;
+  pressed_pitches_[hardware]=pad_pitches(track_views_.at(pattern,target),int(note),kind==3,
+                                        unsigned(c.scalar2),unsigned(c.scalar3));
   held_notes_[hardware] = uint8_t(note);
   held_tracks_[hardware] = uint8_t(target);
   pressure_source_[target] = 0;

@@ -4,18 +4,25 @@ namespace groove {
 auto UiRenderer::note_grid(const ProjectState& p,const Performance& perf,bool chord) -> void{
   const auto t=track_at(p,perf.keyboard_pinned()?p.clips[perf.keyboard_track()].pattern:p.active_pattern,perf.keyboard_track());ui::LedFrame leds;perf.led_frame(leds);
   char root[12];pitch_name(t.root_note,root);label(0,12,80,root,theme.text,Font::Small,55);scrolling_label(0,75,80,scale_name(scale_index(t.scale_mask)),theme.secondary,Font::Small,150);
-  if(chord){label(0,235,80,chord_shape_definition(perf.chord_shape()).name,theme.text,Font::Small,110);static const char* inversions[]={"ROOT","INV 1","INV 2","INV 3"};label(0,354,80,inversions[perf.chord_inversion()],theme.teal,Font::Small,78);}else{value(0,253,76,37,p.ui.keyboard_octave[perf.keyboard_track()],theme.teal,Font::Body,0);if(perf.step_chord_editor()){label(0,319,80,"STEP",theme.secondary,Font::Small,44);value(0,368,76,55,perf.selected_step()+1,theme.teal,Font::Body,0);}}
-  for(unsigned n=0;n<16;++n){unsigned hardware=(3-n/4)*4+n%4;int x=10+int(n%4)*117,y=98+int(3-n/4)*26;int input=perf.keyboard_note(n);uint8_t notes[kStepNotes]{};unsigned count=input<0?0:chord?chord_inputs(input,t,notes,perf.chord_shape(),perf.chord_inversion()):1;if(!chord && count)notes[0]=uint8_t(input);bool held=(perf.held_pad_mask()&(1u<<hardware))!=0;bool member=!chord && perf.step_chord_editor() && leds.pad_state[hardware]==ui::LedState::Selected;uint32_t color=leds.pad_rgb[hardware];relief(0,x,y,109,25,held || member?theme.raised:theme.surface);if(held || member)outline(0,x,y,109,25,ui::Geometry::cell,color);if(!count)continue;fill(0,x+4,y+22,101,2,color);
-   if(!chord){char text[12];pitch_name(transform_note(notes[0],t),text);centered_label(0,x+4,y,101,16,text,held?theme.text:theme.secondary,Font::Body);
-    unsigned pitch=transform_note(notes[0],t)%12;
+  const bool single=chord && perf.keyboard_pinned();
+  if(single)label(0,235,80,"PINNED / SINGLE",theme.teal,Font::Small,206);
+  else if(chord){label(0,235,80,chord_shape_definition(perf.chord_shape()).name,theme.text,Font::Small,110);static const char* inversions[]={"ROOT","INV 1","INV 2","INV 3"};label(0,354,80,inversions[perf.chord_inversion()],theme.teal,Font::Small,78);}else{value(0,253,76,37,p.ui.keyboard_octave[perf.keyboard_track()],theme.teal,Font::Body,0);if(perf.step_chord_editor()){label(0,319,80,"STEP",theme.secondary,Font::Small,44);value(0,368,76,55,perf.selected_step()+1,theme.teal,Font::Body,0);}}
+  for(unsigned n=0;n<16;++n){unsigned hardware=(3-n/4)*4+n%4;int x=10+int(n%4)*117,y=98+int(3-n/4)*26;int input=perf.keyboard_note(n);const auto pitches_now=perf.key_pitches(n);
+   const auto* notes=pitches_now.notes;
+   const unsigned count=pitches_now.count;
+   const bool held=perf.key_held(hardware);
+   bool member=!chord && perf.step_chord_editor() && leds.pad_state[hardware]==ui::LedState::Selected;uint32_t color=leds.pad_rgb[hardware];relief(0,x,y,109,25,held || member?theme.raised:theme.surface);if(held || member)outline(0,x,y,109,25,ui::Geometry::cell,color);if(!count)continue;fill(0,x+4,y+22,101,2,color);
+   if((!chord || single) && count==1){char text[12];pitch_name(notes[0],text);centered_label(0,x+4,y,101,16,text,held?theme.text:theme.secondary,Font::Body);
+    unsigned pitch=notes[0]%12;
     for(unsigned pc=0;pc<12;++pc)fill(0,x+8+int(pc)*8,y+17,6,2,pc==pitch?theme.text:theme.border);
     continue;
    }
-   char name[24];pitch_name(unsigned(bounded(input+t.transpose,0,127)),name,false);const char* suffix=chord_shape_definition(perf.chord_shape()).suffix;if(!perf.chord_shape()){uint8_t base[4];unsigned c=chord_base(input,t,base);if(c==3){int third=transform_note(base[1],t)-transform_note(base[0],t),fifth=transform_note(base[2],t)-transform_note(base[0],t);suffix=third==4 && fifth==7?"":third==3 && fifth==7?"m":third==3 && fifth==6?"dim":third==4 && fifth==8?"aug":third==2 && fifth==7?"sus2":third==5 && fifth==7?"sus4":"scl";}}unsigned len=unsigned(__builtin_strlen(name));copy_text(name+len,sizeof name-len,suffix);label(0,x+5,y+1,name,theme.text,Font::Small,53);
+   if(held)label(0,x+5,y+1,"HELD",theme.motion,Font::Small,53);
+   else {char name[24];pitch_name(unsigned(bounded(input+t.transpose,0,127)),name,false);const char* suffix=chord_shape_definition(perf.chord_shape()).suffix;if(!perf.chord_shape()){uint8_t base[4];unsigned c=chord_base(input,t,base);if(c==3){int third=transform_note(base[1],t)-transform_note(base[0],t),fifth=transform_note(base[2],t)-transform_note(base[0],t);suffix=third==4 && fifth==7?"":third==3 && fifth==7?"m":third==3 && fifth==6?"dim":third==4 && fifth==8?"aug":third==2 && fifth==7?"sus2":third==5 && fifth==7?"sus4":"scl";}}unsigned len=unsigned(__builtin_strlen(name));copy_text(name+len,sizeof name-len,suffix);label(0,x+5,y+1,name,theme.text,Font::Small,53);}
    unsigned tones=0;
-   for(unsigned k=0;k<count;++k){unsigned pitch=perf.chord_shape()?unsigned(bounded(notes[k]+t.transpose,0,127)):transform_note(notes[k],t);tones|=1u<<(pitch%12);}
+   for(unsigned k=0;k<count;++k){unsigned pitch=notes[k];tones|=1u<<(pitch%12);}
    for(unsigned pc=0;pc<12;++pc)fill(0,x+59+int(pc)*4,y+6,3,3,tones&(1u<<pc)?color:theme.border);
-   char pitches[64]{};unsigned at=0;for(unsigned i=0;i<count;++i){if(i)pitches[at++]=' ';char text[12];pitch_name(perf.chord_shape()?unsigned(bounded(notes[i]+t.transpose,0,127)):transform_note(notes[i],t),text);for(const char* c=text;*c && at<sizeof pitches-1;++c)pitches[at++]=*c;pitches[at]=0;}label(0,x+5,y+12,pitches,held?theme.text:theme.secondary,Font::Small,99);
+   char pitches[64]{};unsigned at=0;for(unsigned i=0;i<count;++i){if(i)pitches[at++]=' ';char text[12];pitch_name(notes[i],text);for(const char* c=text;*c && at<sizeof pitches-1;++c)pitches[at++]=*c;pitches[at]=0;}label(0,x+5,y+12,pitches,held?theme.text:theme.secondary,Font::Small,99);
   }
   if(!chord)advice(perf.step_chord_editor()?"PADS: STEP CHORD   TOP 6: RETURN":"PADS: PLAY   SHIFT + PAD: STEP CHORD");
  }
@@ -282,30 +289,51 @@ auto UiRenderer::performance_fx_page(const Performance& perf) -> void{
    value(0,x+3,y+3,17,pad+1,*name?ink:theme.dim,Font::Small,0);
    label_band(0,x+24,y,85,23,name,active?theme.text:ink,Font::Small);
   }
-  label_band(1,24,177,104,19,"REPEAT RATE",theme.secondary,Font::Small);
-  label_band(1,132,177,65,19,repeats[perf.live_repeat_rate()],theme.text,Font::Body);
-  label_band(1,214,177,242,19,perf.visual().performance_fx_pending?"QUEUED":perf.performance_fx_latched()?"LATCHED":"HOLD / SHIFT TO LATCH",perf.visual().performance_fx_pending?theme.warn:theme.secondary,Font::Small);
+  const auto& frame=perf.visual();
   const bool fresh=perf.visual_fresh();
-  const unsigned mode=fresh?perf.visual().performance_fx_actual_mode:0;
-  const auto declaration=performance_visual(mode);
-  if(mode && declaration.element==VisualElement::Ring){
-   VisualData data;data.available=true;data.live=perf.visual().master_peak>.00001f;
-   data.phase=data.live?perf.visual().performance_fx_phase:0;data.point=data.live;
-   data.layers=1;data.label=declaration.caption;
-   draw_visual(1,declaration,data,perf,perf.visual().sample,24,79,432,103);
-  }else{
-   section(1,24,77,432,"PERFORMANCE BUS");
-   label_band(1,24,101,230,24,!fresh?"WAITING FOR AUDIO":mode && mode<=13?names[mode-1]:"LIVE FX OFF",theme.text,Font::Heading);
-   if(mode){
-    label_band(1,255,101,88,20,"AMOUNT",theme.secondary,Font::Small);
-    progress(1,343,109,110,4,perf.visual().performance_fx_amount,theme.accent);
-   }
-   label_band(1,24,143,100,19,"MAIN OUT",theme.secondary,Font::Small);
-   if(fresh)level_meter(1,130,150,323,5,meter_amount(perf.visual().master_peak),theme.accent);
-   else label_band(1,130,143,320,19,"--",theme.dim,Font::Small);
+  const unsigned mode=fresh?frame.performance_fx_actual_mode:0;
+  const unsigned next=fresh?frame.performance_fx_next:0;
+  const bool waiting=next && next<=13 && next==unsigned(perf.performance_fx_mode());
+  const unsigned grid=waiting?frame.performance_fx_grid:perf.performance_fx_quantize();
+  const char* timing=grid==1?"NEXT BEAT":grid==2?"NEXT BAR":"NOW";
+  const bool stopped=!perf.playing() && !waiting;
+  const auto ink=waiting?theme.warn:theme.accent;
+  section(1,24,77,432,"LIVE FX / TIMING");
+  aligned_band(1,240,76,216,17,"SHIFT + TOP 3",theme.secondary,Font::Small,ui::TextAlign::Right);
+  label_band(1,24,96,82,22,"ACTIVE",theme.secondary,Font::Small);
+  label_band(1,110,96,185,22,!fresh?"NO DATA":mode && mode<=13?names[mode-1]:"OFF",mode?theme.motion:theme.text,Font::Heading);
+  if(mode){
+   const bool manual=mode==unsigned(perf.performance_fx_mode()) && !waiting;
+   aligned_band(1,290,96,166,22,manual?(perf.performance_fx_latched()?"LATCHED":"HELD"):frame.performance_fx_mode!=mode?"RELEASING":"BUS",theme.motion,Font::Small,ui::TextAlign::Right);
   }
-  advice(perf.visual().performance_fx_pending?"ARMED / waiting for beat or bar":perf.performance_fx_latched()?"SHIFT + pad: release latch":"Hold pad: play / SHIFT + knobs 4-5: lock");
- }
+  label_band(1,24,122,82,22,waiting?"QUEUED":"TRIGGER",ink,Font::Small);
+  label_band(1,110,122,175,22,waiting?names[next-1]:timing,ink,Font::Heading);
+  if(waiting){
+   KnobValue time;
+   time.append(grid==1?"BEAT IN":"BAR IN");
+   time.number(fmaxf(.01f,(1-ui::clamp01(frame.performance_fx_progress))*(grid==1?1:4)),2);
+   time.append("BEATS");
+   aligned_band(1,263,122,193,22,time.text,ink,Font::Body,ui::TextAlign::Right);
+   const int segments=grid==1?1:4;
+   for(int i=0;i<segments;++i)
+    progress(1,24+i*432/segments,147,432/segments-2,6,ui::clamp01(frame.performance_fx_progress*segments-i),ink);
+  }else{
+   aligned_band(1,260,122,196,22,stopped && grid?"STOPPED / NOW":perf.performance_fx_tail()?"TAIL":"DRY",theme.secondary,Font::Small,ui::TextAlign::Right);
+   if(mode && performance_visual(mode).element==VisualElement::Ring){
+    label_band(1,24,144,80,15,"PHASE",theme.secondary,Font::Small);
+    progress(1,110,149,346,4,frame.performance_fx_phase,theme.motion);
+   }else if(fresh){
+    label_band(1,24,144,80,15,"MAIN OUT",theme.secondary,Font::Small);
+    level_meter(1,110,149,346,4,meter_amount(frame.master_peak),theme.accent);
+   }
+  }
+  const char* hint=perf.performance_fx_latched()?(waiting?"LATCHED / SHIFT + SAME PAD TO CANCEL":"SHIFT + SAME PAD TO RELEASE"):
+    waiting?"KEEP HOLDING / RELEASE TO CANCEL":grid && !stopped?(grid==1?"HOLD UNTIL BEAT / SHIFT + PAD TO LATCH":"HOLD UNTIL BAR / SHIFT + PAD TO LATCH"):"HOLD PAD / SHIFT + PAD TO LATCH";
+  label_band(1,24,161,432,20,hint,waiting?theme.warn:theme.text,Font::Body);
+  label_band(1,24,184,110,16,"REPEAT RATE",theme.secondary,Font::Small);
+  label_band(1,134,184,55,16,repeats[perf.live_repeat_rate()],theme.text,Font::Small);
+  aligned_band(1,188,184,268,16,perf.performance_fx_tail()?"SHIFT + TOP 4 / TAIL":"SHIFT + TOP 4 / DRY",theme.secondary,Font::Small,ui::TextAlign::Right);
+}
 auto UiRenderer::generate(const ProjectState& p,const Performance& perf) -> void{
   for(unsigned i=0;i<8;++i){if(!*perf.knob_label(i))continue;auto shown=formatted_knob(p,perf,i);value_row(0,24+int(i/4)*224,104+int(i%4)*25,206,23,{perf.knob_label(i),shown.text,perf.knob_normalized(i),ui::ValueShape::Bar,0,true,perf.knob_touched(i)});}const auto t=track_at(p,p.active_pattern,perf.selected_track());panel(1,10,79,460,128);unsigned page=perf.generate_page();
   label(1,24,85,page==0?"Euclidean / trigger conditions":page==1?"Cycle accumulator":page==2?"Timing / velocity groove":page==4?"Step chord arpeggiator":page==5?"HARMONY / WRITE ORDINARY STEPS":"Trigger-clocked lanes",theme.secondary,Font::Small,430);

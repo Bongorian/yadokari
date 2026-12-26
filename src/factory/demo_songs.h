@@ -1,0 +1,208 @@
+#pragma once
+#include "data_layout.h"
+#include "project.h"
+
+namespace groove {
+namespace demos {
+// Each row is one bar. Pitches are MIDI notes. Inversions keep the keys
+// near middle C as the bass moves, leaving space above for the response.
+struct Bar {
+ uint8_t bass, keys[3], hook[5];
+};
+struct Score {
+ const char* path;
+ uint16_t bpm;
+ uint8_t swing;
+ Instrument bass, keys, lead;
+ Bar bars[8];
+};
+inline constexpr Score scores[] = {
+ // Jetstream. D minor, clipped sixteenths, octave bass and a rising bridge.
+ {kFactoryStartupProject,144,9,Instrument::Acid,Instrument::PolySaw,Instrument::FM,{
+  {38,{53,60,64},{74,81,77,76,72}}, {34,{53,57,62},{74,72,69,65,69}},
+  {41,{52,57,60},{72,76,77,81,79}}, {36,{52,55,62},{76,74,67,72,73}},
+  {31,{53,58,62},{70,74,77,81,82}}, {34,{53,57,62},{81,77,74,72,69}},
+  {36,{55,60,64},{67,72,74,76,79}}, {33,{55,61,64},{81,76,73,70,69}}
+ }},
+ // Slipway. A two-step break in F minor, with a half-time middle eight.
+ {"FACTORY/DEMOS/Slipway.mgxs",172,3,Instrument::FM,Instrument::VirtualAnalog,Instrument::PolySaw,{
+  {29,{56,60,67},{72,68,75,77,72}}, {32,{55,60,63},{67,68,72,70,67}},
+  {37,{53,60,65},{65,68,75,72,68}}, {39,{55,58,65},{70,77,75,67,70}},
+  {34,{56,61,65},{77,80,72,73,70}}, {36,{55,58,63},{75,79,70,72,67}},
+  {37,{56,60,65},{68,72,77,75,73}}, {36,{55,58,64},{79,76,73,72,64}}
+ }},
+ // Paper Kite. Late snares, short pickup notes against sustained FM voicings.
+ {"FACTORY/DEMOS/Paper-Kite.mgxs",96,63,Instrument::PolySaw,Instrument::FM,Instrument::Resonator,{
+  {33,{55,60,64},{71,72,76,79,76}}, {38,{54,60,64},{74,69,66,64,69}},
+  {31,{54,59,62},{71,78,74,69,71}}, {40,{55,59,62},{67,71,74,76,66}},
+  {36,{55,59,64},{67,74,76,71,67}}, {35,{54,57,62},{69,71,74,78,76}},
+  {34,{53,56,62},{77,74,72,68,65}}, {40,{56,62,67},{64,68,71,74,77}}
+ }},
+ // Moon Pool. Echoes in 3+3+2 over a straight pulse, B Dorian.
+ {"FACTORY/DEMOS/Moon-Pool.mgxs",122,23,Instrument::VirtualAnalog,Instrument::PolySaw,Instrument::FM,{
+  {35,{54,57,62},{73,78,69,71,74}}, {35,{52,57,61},{76,73,69,71,66}},
+  {40,{56,59,62},{68,71,78,76,74}}, {40,{54,59,62},{71,66,74,76,78}},
+  {33,{52,56,61},{76,80,76,73,69}}, {37,{52,59,64},{71,73,68,71,76}},
+  {38,{54,57,61},{74,69,73,78,76}}, {30,{52,57,61},{73,64,69,71,73}}
+ }}
+};
+enum Part {Kick,Snare,Hat,Bass,Keys,Lead,Answer,Perc,Parts};
+enum Section {Opening,Verse,Lift,Hook,Break,Build,Return,Turn};
+struct Rhythm {
+ const char *kick[2], *snare, *hat;
+ uint8_t bass[5], chords[3], melody[5];
+};
+inline constexpr Rhythm rhythms[] = {
+ {{"X...X...X...X...", "X...X...X..xX..."}, "....X..g....X...", "x.X.x.X.x.X.x.Xg", {2,5,7,10,14},{3,6,12},{0,3,6,9,14}},
+ {{"X.........X....x", "X......x..X....."}, "....X..g.g..X...", "X.xgX.x.XgX.x.xg", {0,3,7,10,13},{2,8,11},{1,4,7,10,13}},
+ {{"X.....x..X......", "X..x......X...x."}, "....X......gX...", "x.g.X.xgx.g.X.x.", {0,6,9,11,14},{0,7,13},{2,5,7,11,15}},
+ {{"X...X...X...X...", "X...X...X...X..g"}, "....x.......X..g", "..X...Xg..X...X.", {0,3,6,10,13},{2,5,10},{0,3,6,8,14}}
+};
+inline void voices(ProjectState& p,unsigned id){
+ const auto& s=scores[id];
+ auto set=[&](Part part,const char* name,Instrument synth,float level,float pan,float send,float room){
+  auto& tr=p.tracks[part];
+  copy_text(tr.track_name,sizeof tr.track_name,name);
+  tr.instrument=synth;tr.level=level;tr.pan=pan;tr.delay_send=send;tr.reverb_send=room;
+ };
+ const auto kit=id==1 || id==3?Instrument::DaisySyntheticDrums:Instrument::DaisyAnalogDrums;
+ set(Kick,"Pulse",kit,id==0?.52f:.55f,0,0,0);
+ set(Snare,"Wire",kit,.36f,0,0,.18f);
+ set(Hat,"Alloy",kit,.19f,.23f,0,.06f);
+ for(unsigned i=Kick;i<=Hat;++i){
+  auto& t=p.tracks[i];
+  t.root_note=i==Kick?43:i==Hat?68:56;
+  t.engine_parameters[0]=i*.5f;t.engine_parameters[2]=i==Hat?.72f:.51f;
+  t.engine_parameters[3]=i==Hat?.14f:.37f;
+ }
+ set(Bass,"Undertow",s.bass,id==0?.51f:.76f,0,0,0);
+ set(Keys,"Prism",s.keys,.62f,-.18f,.16f,.32f);
+ set(Lead,"Beacon",s.lead,.88f,.08f,.34f,.29f);
+ set(Answer,"Skip",id==3?Instrument::Resonator:Instrument::FM,.50f,.34f,.46f,.36f);
+ set(Perc,"Wood",Instrument::FM,.51f,-.45f,.12f,.16f);
+ auto& bass=p.tracks[Bass];
+ bass.cutoff=.45f;bass.drive=.12f;
+ if(id==0){
+  bass.engine_parameters[0]=.15f;bass.engine_parameters[1]=.41f;
+  bass.engine_parameters[2]=.31f;bass.engine_parameters[3]=.27f;
+ }
+ for(unsigned i=Bass;i<Parts;++i){
+  auto& t=p.tracks[i];
+  if(t.instrument==Instrument::FM){
+   t.engine_parameters[0]=i==Perc? .63f:i==Answer?3.f/7:1.f/7;
+   t.engine_parameters[1]=i==Perc?.076f:i==Keys?.005f:i==Bass?.0011f:i==Answer?.029f:.013f;
+  }
+  if(t.instrument==Instrument::FM || t.instrument==Instrument::PolySaw)
+   t.output_trim=i==Bass?.85f:i==Lead?2.6f:i==Keys?1.55f:1.7f;
+  if(t.instrument==Instrument::VirtualAnalog){
+   t.virtual_analog.values[4]=i==Bass?520:1350;
+   t.output_trim=i==Bass?.32f:.65f;
+  }
+ }
+ p.effects.delay_mix=id==3?.54f:.35f;
+ p.effects.reverb_mix=id==2?.38f:.25f;
+ p.effects.delay_ms=uint16_t(45000/s.bpm);
+ p.effects.delay_feedback=id==3?.58f:.34f;
+ p.effects.reverb_decay=id==3?.68f:.43f;
+ p.macros[0].routes[0].tracks=(1<<Bass)|(1<<Keys)|(1<<Lead);
+}
+
+inline void arrange(ProjectState& p,unsigned id,unsigned pattern,Section section,unsigned bar){
+ const auto& s=scores[id];
+ const auto& r=rhythms[id];
+ const bool bridge=section==Lift || section==Break || section==Build;
+ const auto& row=s.bars[bar+(bridge?4:0)];
+ const bool last=bar==3, drop=section==Break, build=section==Build;
+ const bool full=section==Hook || section==Return;
+ auto hit=[&](Part part,unsigned step,int pitch,int vel,int gate=84)->StepState&{
+  auto& n=p.patterns[pattern].tracks[part].steps[bar*16+step];
+  n.enabled=true;n.note=uint8_t(pitch);n.velocity=uint8_t(vel);n.gate=uint16_t(gate);
+  return n;
+ };
+ auto drums=[&](Part part,const char* grid){
+  for(unsigned k=0;k<16;++k){
+   const char c=grid[k];
+   if(c=='.' || (last && (build || section==Turn) && k>=12))continue;
+   auto& n=hit(part,k,60,c=='X'?116:c=='x'?82:45,part==Kick?178:part==Snare?132:55);
+   if(part==Snare && id==2)n.microtiming=18;
+   if(part==Hat && c=='g')n.probability=68;
+  }
+ };
+ if(!drop && (!build || bar>=2) && (id!=3 || section!=Opening || bar>0))drums(Kick,r.kick[bar%2]);
+ if(!drop && (id!=3 || section!=Opening || bar>1))drums(Snare,r.snare);
+ if(id==1 && drop)hit(Snare,8,60,104,165);
+ if(!drop && (section!=Opening || bar>0 || id==1))drums(Hat,r.hat);
+ if(last && !drop){
+  if(build || full || section==Lift){
+   for(int k=0;k<3;++k)hit(Snare,13+k,60+2*k,65+18*k,72).ratchet=build?2:1;
+  }else if(section!=Turn)hit(Hat,15,60,68,75).ratchet=2;
+ }
+ if(drop && id==1 && !(bar%2))hit(Bass,0,row.bass,108,384);
+ if(!drop && (!build || bar>0)){
+  for(unsigned k=0;k<5;++k){
+   if((k==2 && !full && !(bar%2)) || (k==4 && last && !full))continue;
+   const int jump=k==2?12:k==4?7:k==1 && bar%2?12:0;
+   auto& n=hit(Bass,r.bass[k],row.bass+jump,k==0?121:jump?87:106,k==0 && id!=0?244:jump?70:132);
+   n.accent(id==0 && k==3 && bar%2);
+   n.slide(id==0 && k==1 && full);
+   static constexpr float cutoff[][4]={{.26f,.38f,.50f,.62f},{.51f,.63f,.75f,.87f}};
+   n.locks[0]={3,cutoff[full][bar],true};
+  }
+ }
+ for(unsigned k=0;k<3;++k){
+  if((k==1 && !(full || id==3)) || (k==2 && (section==Verse || (last && section==Turn))))continue;
+  auto& n=hit(Keys,r.chords[k],row.keys[0],k==0?96:70,drop || id==2?280:full?84:143);
+  n.chord[0]=row.keys[1];n.chord[1]=row.keys[2];
+  static constexpr float sweep[]={.22f,.43f,.64f,.85f};
+  n.locks[0]={3,drop?.29f:build?sweep[bar]:.67f,true};
+ }
+ if(section!=Verse && section!=Build && (id!=3 || section!=Opening || bar>1)){
+  for(unsigned k=0;k<5;++k){
+   if((drop && k%2) || (section==Opening && bar%2 && k>1) || (section==Turn && k>3-bar))continue;
+   unsigned index=section==Return && bar%2?4-k:k;
+   int pitch=row.hook[index];
+   if(section==Lift && k<2)pitch-=12;
+   auto& n=hit(Lead,r.melody[k],pitch,k==0?117:k==2?104:86,drop?312:k==0?185:k==3?142:74);
+   if(section==Return && k==4)n.ratchet=2;
+  }
+ }
+ if(full || section==Verse || build || (bar%2 && section==Opening)){
+  for(unsigned k=0;k<3;++k){
+   if(full && k==1 && !bar)continue;
+   const unsigned degree=(bar+k)%3;
+   hit(Answer,2+k*5,row.keys[degree]+(id==2?12:24),full?65:91,build?60:118);
+  }
+ }
+ if(!drop && section!=Opening && section!=Turn && (id!=2 || bar%2)){
+  hit(Perc,3,64+bar,66,29);
+  hit(Perc,11,71,88,39);
+  if(bar%2)hit(Perc,14,76,55,30).ratchet=2;
+ }
+}
+} // namespace demos
+
+inline constexpr unsigned kFactoryDemoCount=sizeof demos::scores/sizeof *demos::scores;
+inline void make_factory_demo(ProjectState& p,unsigned id){
+ make_empty_project(p);
+ const auto& s=demos::scores[id];
+ p.tempo=s.bpm;
+ demos::voices(p,id);
+ // Breaks and dub pull back earlier. Paper Kite opens into a longer second half.
+ static constexpr demos::Section order[][8]={
+  {demos::Opening,demos::Verse,demos::Lift,demos::Hook,demos::Break,demos::Build,demos::Return,demos::Turn},
+  {demos::Opening,demos::Hook,demos::Verse,demos::Break,demos::Lift,demos::Build,demos::Return,demos::Turn},
+  {demos::Opening,demos::Verse,demos::Hook,demos::Lift,demos::Break,demos::Return,demos::Build,demos::Turn},
+  {demos::Opening,demos::Verse,demos::Break,demos::Build,demos::Hook,demos::Lift,demos::Return,demos::Turn}
+ };
+ p.song.enabled=true;p.song.loop=true;p.song.length=8;
+ for(unsigned i=0;i<p.song.length;++i){
+  p.song.sections[i].scene=uint8_t(i);p.song.sections[i].bars=4;
+  p.patterns[i].swing=s.swing;
+  for(unsigned t=0;t<kTracks;++t){
+   p.scenes[i].pattern_for_track[t]=uint8_t(i);
+   p.patterns[i].tracks[t].length=64;
+  }
+  for(unsigned bar=0;bar<4;++bar)demos::arrange(p,id,i,order[id][i],bar);
+ }
+}
+}

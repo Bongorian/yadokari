@@ -20,7 +20,7 @@ with tempfile.TemporaryDirectory() as temp:
     # loader contract, even though no C++ function reads this constant.
     source=p/'identity.cpp';source.write_text('#include "firmware/update_key.h"\nint main(){return 0;}\n')
     sys.path.insert(0,str(root/'tools/update'))
-    from update import check_release_image, identity
+    from update import check_release_image, identity, image_board
     for board in (4,5):
         for recovery in (False,True):
             binary=p/'identity'
@@ -28,6 +28,7 @@ with tempfile.TemporaryDirectory() as temp:
             subprocess.run(['c++',*defines,'-O3','-ffunction-sections','-fdata-sections',
                             '-Wl,--gc-sections','-Wl,--undefined=GrooveUpdateIdentity',str(source),'-o',str(binary)],check=True)
             image=binary.read_bytes()
+            assert image_board(image) == f'pi{board}'
             assert identity(image)==(125,key.read_bytes(),2 if recovery else 1)
             # The Pi 4 hold was lifted by owner decision on 2026-11-25:
             # neither board carries a development suffix, so every

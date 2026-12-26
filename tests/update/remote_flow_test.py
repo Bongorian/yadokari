@@ -19,14 +19,23 @@ with tempfile.TemporaryDirectory(prefix='groove-remote-') as directory:
     payload = b'test firmware payload'
     header = bytearray(192)
     header[:4] = b'GUP1'
+    header[100:104] = b'YB\x01\x04'
     struct.pack_into('<II', header, 12, 2, len(payload))
     header[24:56] = hashlib.sha256(payload).digest()
     path = Path(directory) / 'test.gup'
     path.write_bytes(header + payload)
+    remote.check_board('pi4', {'board':'4'}, None)
+    remote.check_board('pi5', {}, 'pi5')
+    for state, selected in (({}, None), ({}, 'pi5'), ({'board': '5'}, 'pi4'), ({'board': '4'}, 'pi5')):
+        try:
+            remote.check_board('pi4', state, selected)
+        except ValueError:
+            continue
+        raise AssertionError('Missing or conflicting board accepted')
     master, slave = pty.openpty()
     serial = os.ttyname(slave)
     for confirm in (False, True):
-        state = dict(remote=1, active=0, ready=1, armed=0, phase=0, version=1, highest=1, partition=2, trial=0, error=0, ip='none')
+        state = dict(board=4, remote=1, active=0, ready=1, armed=0, phase=0, version=1, highest=1, partition=2, trial=0, error=0, ip='none')
         commands = []
         retry = [False]
         def transact(fd, command, timeout, log):

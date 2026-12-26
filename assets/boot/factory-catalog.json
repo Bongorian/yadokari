@@ -1,7 +1,27 @@
 {
-  "revision": 17,
-  "sha256": "c9d572c477aaa3c652ac939694f75f4c3ca3f3c43eff378bf18ca84d14217661",
+  "revision": 19,
+  "sha256": "768d30297e8c146a79e42b1932fa22a37c652bb8793f6d9004956b98678cb208",
   "files": [
+    {
+      "path": "FACTORY/DEMOS/Moon-Pool.mgxs",
+      "size": 827236,
+      "sha256": "ad5cff45c90d2ab3e3b7d69f30ace5b540a4cd975e8c76bd92554374206a367d"
+    },
+    {
+      "path": "FACTORY/DEMOS/Paper-Kite.mgxs",
+      "size": 827149,
+      "sha256": "cada4f9d393c7e6d68a253124ebe0288942557cc81038fb4576ab2ea540afe20"
+    },
+    {
+      "path": "FACTORY/DEMOS/Slipway.mgxs",
+      "size": 827201,
+      "sha256": "a81eff10d345922aceb8498502b8ca48154c59405ea38342cec51963e5deb076"
+    },
+    {
+      "path": "FACTORY/DEMOS/Startup.mgxs",
+      "size": 827100,
+      "sha256": "6c4f595c220541faa33205a411453cfdc3b6d112e29afcd9dd83b9ea17aeefc9"
+    },
     {
       "path": "FACTORY/DRUMS/Circuit-Clap.wav",
       "size": 24044,

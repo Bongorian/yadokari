@@ -39,6 +39,7 @@ Actors considered:
   (anti-rollback by version counter). The received image's SHA-256
   must match the signed header, and the image is re-read from storage
   and re-hashed before the journal records it as Ready.
+- **Board targeting.** The compiled application and Recovery identities carry a four-byte board tag. The packer copies the target to bytes 100–103 of the signed GUP1 manifest, following a NUL-terminated label of at most 27 bytes. The tag is `59 42 01` followed by `04` or `05`. After signature verification, the receiver compares the tag with its build target before recording an installation or opening a slot for writing. [Older receivers](known-limitations.md#updates-and-signing) require care during migration.
 - **Slot images are re-verified before every boot of that slot.**
   `trial()`, `boot_active()` and `rollback_confirmed()` re-hash the
   stored image and compare against the hash recorded in the journal

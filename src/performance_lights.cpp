@@ -251,10 +251,10 @@ auto Performance::pad_feedback(unsigned n) const -> ui::LedState {
     bool morph = n >= (performance_page_ == 4 ? 13u : 12u);
     state = n < 2 || effect || morph ? S::Assigned : S::Off;
     if ((n == 0 && stutter_active_) || (n == 1 && fill_active_)) state = S::PerformanceActive;
-    if (effect && visual_.performance_fx_mode == effect)
-      state = visual_.performance_fx_pending ? S::Queued : S::PerformanceActive;
-    if (effect && performance_fx_mode_ == PerformanceFx(effect) &&
-        visual_.performance_fx_mode != unsigned(performance_fx_mode_))
+    if (effect && visual_.performance_fx_actual_mode == effect)
+      state = S::PerformanceActive;
+    else if (effect && performance_fx_mode_ == PerformanceFx(effect) &&
+             (visual_.performance_fx_next == effect || visual_.performance_fx_mode != effect))
       state = S::Queued;
     if (morph) {
       float target = performance_page_ == 4 ? float(n - 13) / 2 : float(n - 12) / 3;

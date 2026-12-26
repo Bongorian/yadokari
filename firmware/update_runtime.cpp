@@ -133,7 +133,7 @@ public:
   }
  }
 };
-CUpdateRuntime::CUpdateRuntime(CInterruptSystem* interrupt):m_Storage(m_Disk,"SD:","SLOTA:","SLOTB:"),m_Manager(m_Storage,m_Reboot,UpdatePublicKey),m_Receiver(m_Manager),m_Interrupt(interrupt),m_Status("LOCAL UPDATE MODE ONLY"){}
+CUpdateRuntime::CUpdateRuntime(CInterruptSystem* interrupt):m_Storage(m_Disk,"SD:","SLOTA:","SLOTB:"),m_Manager(m_Storage,m_Reboot,UpdatePublicKey,RASPPI),m_Receiver(m_Manager),m_Interrupt(interrupt),m_Status("LOCAL UPDATE MODE ONLY"){}
 
 namespace {
 constexpr bool remote_diagnostics_enabled(bool prepared,bool marker){return prepared && marker;}
@@ -181,7 +181,7 @@ void CUpdateRuntime::Enter(uint16_t held_pads){m_PadLatch.preset(held_pads);m_Ac
 }
 void CUpdateRuntime::RemoteStatus(CString& out,const groove::bulk::Service* files)const{
  CString ip;if(!m_NetworkFailed && m_Net && m_Net->IsRunning())m_Net->GetConfig()->GetIPAddress()->Format(&ip);else ip.Format("none");
- const auto& state=m_Manager.state();out.Format("GBX1 STATUS remote=%u active=%u ready=%u armed=%u phase=%u version=%u highest=%u partition=%u trial=%u journal_trial=%u error=%u ip=%s diagnostic_busy=%u%s\n",unsigned(m_Remote),unsigned(m_Active),unsigned(m_Ready),unsigned(m_Manager.armed()),unsigned(state.phase),unsigned(GROOVE_FW_VERSION),unsigned(state.highest),m_Partition,unsigned(m_Tryboot),unsigned(m_JournalTrial),unsigned(m_Manager.error()),static_cast<const char*>(ip),unsigned(m_DiagnosticBusy),files?(files->active()?" usb_files=1":" usb_files=0"):"");
+ const auto& state=m_Manager.state();out.Format("GBX1 STATUS remote=%u active=%u ready=%u armed=%u phase=%u version=%u highest=%u partition=%u trial=%u journal_trial=%u error=%u ip=%s diagnostic_busy=%u board=%u%s\n",unsigned(m_Remote),unsigned(m_Active),unsigned(m_Ready),unsigned(m_Manager.armed()),unsigned(state.phase),unsigned(GROOVE_FW_VERSION),unsigned(state.highest),m_Partition,unsigned(m_Tryboot),unsigned(m_JournalTrial),unsigned(m_Manager.error()),static_cast<const char*>(ip),unsigned(m_DiagnosticBusy),unsigned(RASPPI),files?(files->active()?" usb_files=1":" usb_files=0"):"");
 }
 void CUpdateRuntime::TrialDiagnostics(CString& out)const{
  CBcmPropertyTags tags;alignas(16) u32 flags[4];reboot_flags_query_tag(flags);

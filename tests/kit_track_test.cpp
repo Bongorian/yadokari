@@ -304,9 +304,26 @@ int main(){
  assert(ui.performance_fx_tail());assert(ui.soft_key(3) && !ui.performance_fx_tail());assert(ui.soft_key(3) && ui.performance_fx_tail());ui.set_shift(false);
  assert(ui.stop());engine->render(out.data(),256);assert(ui.play());engine->render(out.data(),256);ui.poll();
  assert(ui.pad(14,0x10,3500));for(unsigned n=0;n<4;++n){engine->render(out.data(),256);ui.poll();}assert(ui.visual().performance_fx_pending);
+ assert(ui.visual().performance_fx_next==unsigned(PerformanceFx::Filter));
+ assert(ui.visual().performance_fx_grid==2);
+ const float phase=ui.visual().performance_fx_progress;
+ assert(phase>=0 && phase<1);
  assert(ui.pad(14,0x20,0));for(unsigned n=0;n<4;++n){engine->render(out.data(),256);ui.poll();}assert(!ui.visual().performance_fx_pending);
+ assert(!ui.visual().performance_fx_next && !ui.visual().performance_fx_grid);
  assert(ui.pad(14,0x10,3500));for(unsigned n=0;n<4;++n){engine->render(out.data(),256);ui.poll();}assert(ui.visual().performance_fx_pending);
- for(unsigned n=0;n<70;++n){engine->render(out.data(),256);ui.poll();}assert(!ui.visual().performance_fx_pending);assert(ui.pad(14,0x20,0));
+ assert(ui.visual().performance_fx_progress>phase);
+ for(unsigned n=0;n<70;++n){engine->render(out.data(),256);ui.poll();}
+ assert(!ui.visual().performance_fx_pending && ui.visual().performance_fx_actual_mode==unsigned(PerformanceFx::Filter));
+ // Changing the default grid must not move or relabel a pending switch.
+ ui.set_shift(true);assert(ui.soft_key(2) && ui.soft_key(2));ui.set_shift(false);
+ assert(ui.pad(15,0x10,3500));
+ for(unsigned n=0;n<4;++n){engine->render(out.data(),256);ui.poll();}
+ assert(ui.visual().performance_fx_grid==1 && ui.visual().performance_fx_next==unsigned(PerformanceFx::Gate));
+ ui.set_shift(true);assert(ui.soft_key(2));ui.set_shift(false);
+ assert(ui.performance_fx_quantize()==2 && ui.visual().performance_fx_grid==1);
+ assert(ui.pad_feedback(2)==groove::ui::LedState::PerformanceActive);
+ assert(ui.pad_feedback(3)==groove::ui::LedState::Queued);
+ assert(ui.pad(15,0x20,0));ui.pad(14,0x20,0);
  for(unsigned i=0;i<2048;i+=256)engine->render(out.data(),256);
  for(float v:out)assert(std::isfinite(v));
  for(unsigned hw=0;hw<16;++hw){ui.pad(uint8_t(hw),0x20,0);}

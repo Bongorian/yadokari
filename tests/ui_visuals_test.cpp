@@ -12,6 +12,12 @@
 using namespace groove;
 static uint64_t roi(const ui::Widgets& w,unsigned side){uint64_t h=1469598103934665603ull;for(int y=80;y<ui::Layout::content_end;++y)for(int x=20;x<460;++x)h=(h^w.pixels[side][y*480+x])*1099511628211ull;return h;}
 static void response_views(){
+ const auto cutoff=engine_target(Instrument::VirtualAnalog,4);
+ const auto hz=ui::route_display(cutoff,LayerMode::Replace,2200);
+ assert(hz.value==2200 && !strcmp(hz.unit,"Hz") && hz.precision==0);
+ const auto cents=ui::route_display(engine_target(Instrument::VirtualAnalog,2),LayerMode::Replace,-7);
+ assert(cents.value==-7 && !strcmp(cents.unit,"ct") && cents.precision==1);
+ assert(ui::route_display(engine_target(Instrument::WestCoast,0),LayerMode::Replace,.5f).value==4.5f);
  assert(ui::route_display(3,LayerMode::Replace,.25f).value==25);
  assert(ui::route_display(72,LayerMode::Replace,10).value==10);
  assert(ui::route_display(3,LayerMode::Multiply,.25f).value==.25f);
@@ -95,7 +101,18 @@ static void phrase_views(){
  u->set_mode(UiMode::Chord);
  const auto preview=draw();
  assert(u->pad(12,0x10,3500));assert(draw()!=preview);
- u->pad(12,0x20,0);assert(draw()==preview);
+ const auto before=u->key_pitches(0);assert(before.count);
+ p->ui.chord_inversion=1;p->ui.keyboard_octave[0]=1;
+ auto sustained=u->key_pitches(0);
+ assert(!memcmp(&sustained,&before,sizeof before));
+ u->pad(12,0x20,0);
+ auto next=u->key_pitches(0);assert(memcmp(&before,&next,sizeof before));
+ p->ui.chord_inversion=0;p->ui.keyboard_octave[0]=0;
+ assert(draw()==preview);
+ assert(u->control(5,8) && u->control(4,2) && u->control(4,0) && u->control(5,0));
+ assert(u->keyboard_pinned());u->set_mode(UiMode::Chord);
+ assert(u->pad(12,0x10,3500));assert(u->key_pitches(0).count==1);
+ u->pad(12,0x20,0);
 }
 int main(){
  phrase_views();response_views();

@@ -25,7 +25,8 @@ IDENTITY_MARKER = b'GBX-FW-ID-v1\0\0\0\0'
 
 def check_release_image(image):
     start = image.find(IDENTITY_MARKER)
-    if start >= 0 and image.startswith(b'GBX-DEV-ONLY-v1\0', start + len(IDENTITY_MARKER) + 40):
+    suffix = start + len(IDENTITY_MARKER) + 40
+    if start >= 0 and any(image.startswith(b'GBX-DEV-ONLY-v1\0', suffix + n) for n in (0, 4)):
         raise ValueError('Development-only firmware: Pi 4 release is blocked pending Pi 4 mixed-load qualification')
 
 
@@ -39,24 +40,39 @@ def identity(image):
     return struct.unpack_from('<I', image, offset)[0], image[offset+4:offset+36], struct.unpack_from('<I', image, offset+36)[0]
 
 
-def package(image, private, version, label='', require_identity=False, *, development=False):
+def image_board(image):
+    identity(image)
+    start = image.index(IDENTITY_MARKER) + len(IDENTITY_MARKER) + 40
+    return board_tag(image[start:start+4])
+
+
+def board_tag(field):
+    if field not in (b'YB\x01\x04', b'YB\x01\x05'):
+        raise ValueError('Missing or unsupported Raspberry Pi target')
+    return 'pi' + str(field[3])
+
+
+def package(image, private, version, label='', require_identity=True, *, development=False):
     if not development:
         check_release_image(image)
     if not 0 < len(image) <= 8 * 1024 * 1024 or not 0 < version < 2**32:
         raise ValueError('Invalid version or image size')
     key = public_key(private)
-    if require_identity:
-        compiled_version, compiled_key, kind = identity(image)
-        if compiled_version != version or compiled_key != key or kind != 1:
-            raise ValueError('Package version/key must match a compiled application, not the recovery image')
+    if not require_identity:
+        raise ValueError('Signing requires a compiled firmware identity')
+    board = image_board(image)
+    compiled_version, compiled_key, kind = identity(image)
+    if compiled_version != version or compiled_key != key or kind != 1:
+        raise ValueError('Package version/key must match a compiled application, not the recovery image')
     name = label.encode('ascii')
-    if len(name) > 31:
-        raise ValueError('Label is limited to 31 ASCII bytes')
+    if len(name) > 27 or b'\0' in name:
+        raise ValueError('Label is limited to 27 non-NUL ASCII bytes')
     header = bytearray(128)
     struct.pack_into('<4sIIIII', header, 0, b'GUP1', 1, 0x34414152, version, len(image), 1)
     header[24:56] = hashlib.sha256(image).digest()
     header[56:72] = hashlib.sha256(key).digest()[:16]
     header[72:72+len(name)] = name
+    header[100:104] = b'YB\x01' + bytes([int(board[-1])])
     with tempfile.TemporaryDirectory() as temp:
         message = Path(temp) / 'manifest'
         message.write_bytes(header)
@@ -126,6 +142,8 @@ def send(args):
     data = Path(args.package).read_bytes()
     if len(data) < 193 or data[:4] != b'GUP1' or len(data) != 192 + struct.unpack_from('<I', data, 16)[0]:
         raise ValueError('Invalid package size')
+    if board_tag(data[100:104]) != args.board:
+        raise ValueError('Package does not match the selected board')
     conn = Connection(args)
     try:
         conn.write(data[:192])
@@ -159,6 +177,7 @@ def main():
     pack.add_argument('--out', required=True, type=Path)
     upload = commands.add_parser('send')
     upload.add_argument('package', type=Path)
+    upload.add_argument('--board', choices=('pi4', 'pi5'), required=True)
     upload.add_argument('--timeout', type=float, default=30)
     transport = upload.add_mutually_exclusive_group(required=True)
     transport.add_argument('--tcp', help='IPv4-address:16700')

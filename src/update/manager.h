@@ -5,8 +5,8 @@ namespace groove { namespace update {
 constexpr unsigned HeaderSize=192,MaxImage=8*1024*1024,JournalSize=512;
 enum class Phase:uint8_t { Stable, Installing, Ready, Trial, Booting, Recovery };
 enum class Event:uint8_t { Installed=1, Trial, Confirmed, RolledBack, Rejected, BootFailed };
-enum class Error:uint8_t { None, NotArmed, NoJournal, NoKey, Header, Signature, Version, Storage, Hash, Busy, BootUnsupported, Health };
-inline const char* error_name(Error e){static const char* names[]={"OK","ENTER UPDATE MODE","NO VALID JOURNAL","NO TRUST KEY","INVALID HEADER","BAD SIGNATURE","OLD VERSION","STORAGE FAILURE","HASH MISMATCH","BUSY","TRYBOOT NOT APPROVED","HEALTH NOT CONFIRMED"};return names[unsigned(e)];}
+enum class Error:uint8_t { None, NotArmed, NoJournal, NoKey, Header, Signature, Version, Storage, Hash, Busy, BootUnsupported, Health, Board };
+inline const char* error_name(Error e){static const char* names[]={"OK","ENTER UPDATE MODE","NO VALID JOURNAL","NO TRUST KEY","INVALID HEADER","BAD SIGNATURE","OLD VERSION","STORAGE FAILURE","HASH MISMATCH","BUSY","TRYBOOT NOT APPROVED","HEALTH NOT CONFIRMED","WRONG OR MISSING BOARD"};return names[unsigned(e)];}
 struct History {uint32_t sequence=0,version=0;Event event=Event::Installed;uint8_t slot=0;};
 struct Slot {uint32_t version=0,size=0;uint8_t hash[32]{};};
 struct State {uint32_t sequence=0,highest=0;uint8_t active=0,pending=1,count=0;Phase phase=Phase::Stable;Slot slots[2]{};History history[16]{};};
@@ -37,13 +37,13 @@ inline bool decode_state(const uint8_t b[512],State& s){
  for(unsigned i=0;i<16;++i){unsigned o=96+i*12;s.history[i]={get32(b+o),get32(b+o+4),Event(b[o+8]),b[o+9]};}return true;
 }
 class Manager {
- Storage& storage_;Rebooter& reboot_;uint8_t key_[32]{};State state_{};bool loaded_=false,armed_=false,receiving_=false;Error error_=Error::None;uint8_t header_[HeaderSize]{};unsigned received_=0;Sha256 hash_;
+ Storage& storage_;Rebooter& reboot_;const unsigned board_;uint8_t key_[32]{};State state_{};bool loaded_=false,armed_=false,receiving_=false;Error error_=Error::None;uint8_t header_[HeaderSize]{};unsigned received_=0;Sha256 hash_;
  bool fail(Error e){error_=e;return false;}
  void record(Event e,unsigned slot,uint32_t version){if(state_.count==16){for(unsigned i=1;i<16;++i)state_.history[i-1]=state_.history[i];--state_.count;}state_.history[state_.count++]={state_.sequence+1,version,e,uint8_t(slot)};}
  bool persist(){if(state_.sequence==0xffffffff)return fail(Error::Storage);++state_.sequence;uint8_t b[512],check[512];encode_state(state_,b);unsigned copy=state_.sequence&1;if(!storage_.write_journal(copy,b)||!storage_.read_journal(copy,check)||!equal(b,check,512)){load();return fail(Error::Storage);}return true;}
  bool image_hash(unsigned slot,uint32_t size,const uint8_t expected[32]){if(!storage_.open_image(slot,false))return false;Sha256 h;uint8_t buffer[4096];unsigned total=0,got=0;bool ok=true;while(total<size){unsigned n=size-total;if(n>sizeof buffer)n=sizeof buffer;if(!storage_.read_image(buffer,n,got)||got!=n){ok=false;break;}h.add(buffer,n);total+=n;}if(ok){ok=storage_.read_image(buffer,1,got)&&got==0;}if(!storage_.close_image())ok=false;uint8_t out[32];h.finish(out);return ok&&equal(out,expected,32);}
 public:
- Manager(Storage& storage,Rebooter& reboot,const uint8_t public_key[32]):storage_(storage),reboot_(reboot){for(unsigned i=0;i<32;++i)key_[i]=public_key[i];}
+ Manager(Storage& storage,Rebooter& reboot,const uint8_t public_key[32],unsigned board):storage_(storage),reboot_(reboot),board_(board){for(unsigned i=0;i<32;++i)key_[i]=public_key[i];}
  const State& state()const{return state_;}Error error()const{return error_;}unsigned received()const{return received_;}unsigned total()const{return get32(header_+16);}bool receiving()const{return receiving_;}bool loaded()const{return loaded_;}bool armed()const{return armed_;}
  bool load(){State a,b;uint8_t bytes[512];bool va=storage_.read_journal(0,bytes)&&decode_state(bytes,a),vb=storage_.read_journal(1,bytes)&&decode_state(bytes,b);if(!va&&!vb){loaded_=false;return fail(Error::NoJournal);}state_=!vb||(va&&a.sequence>b.sequence)?a:b;loaded_=true;error_=Error::None;return true;}
  bool rejected_trial(unsigned partition)const{return loaded_ && state_.phase==Phase::Trial && error_==Error::Health && partition>=2 && partition<=3;}
@@ -54,6 +54,10 @@ public:
   if(header[0]!='G'||header[1]!='U'||header[2]!='P'||header[3]!='1'||get32(header+4)!=1||get32(header+8)!=0x34414152||get32(header+20)!=1||!get32(header+16)||get32(header+16)>MaxImage)return fail(Error::Header);
   for(unsigned i=104;i<128;++i)if(header[i])return fail(Error::Header);
   uint8_t fingerprint[32];Sha256::hash(key_,32,fingerprint);if(!equal(fingerprint,header+56,16)||crypto_ed25519_check(header+128,key_,header,128)!=0)return fail(Error::Signature);
+  // Last four bytes of the signed label field. A legacy label always
+  // ends in NUL, so it cannot be mistaken for either target.
+  if((board_!=4 && board_!=5) || header[100]!='Y' || header[101]!='B' ||
+     header[102]!=1 || header[103]!=board_)return fail(Error::Board);
   if(get32(header+12)<=state_.highest)return fail(Error::Version);
   for(unsigned i=0;i<HeaderSize;++i)header_[i]=header[i];
   state_.pending=1-state_.active;state_.slots[state_.pending]=Slot{};state_.phase=Phase::Installing;if(!persist())return false;

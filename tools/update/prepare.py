@@ -9,7 +9,7 @@ import re
 import subprocess
 import sys
 
-from update import identity, package, public_key, send
+from update import identity, image_board, package, public_key, send
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -56,8 +56,8 @@ def prepare(args):
         raise ValueError('DATA capacity must be 64..32768 MiB')
     if args.remote_control and not args.initial_ab:
         raise ValueError('--remote-control applies only to a new --initial-ab image')
-    if len(args.label.encode('ascii')) > 31:
-        raise ValueError('Label is limited to 31 ASCII bytes')
+    if len(args.label.encode('ascii')) > 27:
+        raise ValueError('Label is limited to 27 ASCII bytes')
     previous = configured_identity(ROOT / 'firmware/update_key.h')
     if previous and any(previous[1]) and previous[1] != key:
         raise ValueError('Configured build uses another public key; no files changed')
@@ -75,6 +75,8 @@ def prepare(args):
     recovery = (ROOT / 'firmware/recovery/kernel8-rpi4.img').read_bytes()
     if identity(app) != (args.version, key, 1) or identity(recovery) != (args.version, key, 2):
         raise ValueError('Built image identity mismatch; package not sent')
+    if image_board(app) != 'pi4' or image_board(recovery) != 'pi4':
+        raise ValueError('Expected Pi 4 application and recovery')
     payload = package(app, private, args.version, args.label, require_identity=True)
     app_path, recovery_path, package_path = (target / 'application.img', target / 'recovery.img', target / 'update.gup')
     for path, data in ((app_path, app), (recovery_path, recovery), (package_path, payload)):
@@ -108,6 +110,7 @@ def prepare(args):
     print('Prepared signed artifacts at', target, flush=True)
     print('Recorded source', revision, '(dirty)' if dirty else '(clean)', flush=True)
     if args.tcp or args.serial:
+        args.board = 'pi4'
         args.package = package_path
         send(args)
     else:

@@ -700,6 +700,12 @@ public:
  void mark_dirty() { dirty_=true; }
  void set_dirty(bool value) { dirty_=value; }
  unsigned dropped() const { return dropped_; }
+ struct PadPitches {uint8_t count=0,notes[kStepNotes]{};};
+ PadPitches key_pitches(unsigned pad)const;
+ bool key_held(unsigned hardware)const{
+  return hardware<16 && held_[hardware] && notes_held_[hardware] &&
+         held_tracks_[hardware]==keyboard_track() && (held_kind_[hardware]==2 || held_kind_[hardware]==3);
+ }
  uint16_t held_pad_mask()const{uint16_t mask=0;for(unsigned i=0;i<16;++i)if(held_[i])mask|=uint16_t(1u<<i);return mask;}
   ~Performance(){clear_history();delete[] history_;delete[] rotation_revisions_;delete phrase_clipboard_;delete pattern_clipboard_;delete lock_point_;delete reload_point_;}
  enum class ProjectAction:uint8_t { None,New,Load,Recover };
@@ -893,6 +899,7 @@ private:
  uint8_t pressure_source_[16]{},pressure_sent_[16]{};
  uint8_t test_pad_=16,test_pressure_=0;
  uint16_t test_strike_=0;
+ PadPitches pressed_pitches_[16]{};
  Engine& engine_; ProjectState& project_;TrackViews track_views_; bool notes_held_[16]{},pending_release_[16]{}; uint8_t held_tracks_[16]{},held_notes_[16]{},held_kind_[16]{},step_view_[16]{},positions_[16]{},wave_ref_[16]{}; int8_t pending_[16]{}; uint16_t pressures_[16]{},raw_pressures_[16]{}; bool held_[16]{},release_stutter_=false,release_fill_=false,release_control_all_=false,release_performance_fx_=false,performance_fx_latched_=false;
  uint8_t held_step_hardware_=255; uint8_t controls_[10]{};
  uint8_t selected_=0,selected_kit_pad_=0,page_=0,selected_step_=0,gen_page_=0,gen_lane_=0,gen_cell_=0,history_cursor_=0,history_size_=0,held_stutter_pad_=255,held_fill_pad_=255,held_performance_pad_=255;PerformanceFx performance_fx_mode_=PerformanceFx::Off;float performance_fx_amount_=0.6f; int accum_[8]{}; uint32_t generation_=0,favorite_revision_=0; unsigned dropped_=0,pulses_=5,rotation_=0; UiMode mode_=UiMode::Pad; UiAxes axes_;

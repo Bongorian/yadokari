@@ -10,6 +10,10 @@ for path in sorted(source.rglob('*')):
  if not path.is_file():continue
  relative=path.relative_to(source).as_posix()
  if relative=='FACTORY/KITS/Techno-01.mgxk':continue # Optional external-source kit, recorded at installation.
+ if relative.startswith('FACTORY/DEMOS/') and path.suffix=='.mgxs':
+  download=ROOT/'assets/demo-projects'/path.name
+  if not a.write and (not download.exists() or download.read_bytes()!=path.read_bytes()):
+   raise SystemExit(f'Demo download differs from the factory song: {download.name}')
  data=path.read_bytes();files.append({'path':relative,'size':len(data),'sha256':hashlib.sha256(data).hexdigest()})
 if not files:raise SystemExit('Generate build/factory-data first with make factory-catalog')
 old=json.loads(target.read_text()) if target.exists() else None
@@ -25,6 +29,8 @@ text+='inline constexpr FactoryCatalogEntry kFactoryCatalog[]={\n'
 for f in files:text+=' {'+json.dumps(f['path'])+','+str(f['size'])+'},\n'
 text+='};\n'
 if a.write:
+ for path in (source/'FACTORY/DEMOS').glob('*.mgxs'):
+  (ROOT/'assets/demo-projects'/path.name).write_bytes(path.read_bytes())
  target.write_text(json.dumps(manifest,indent=2)+'\n');header.write_text(text)
 elif not old or manifest!=old or not header.exists() or header.read_text()!=text:raise SystemExit('Factory manifest differs: regenerate and bump revision when content changed')
 print(f'Factory catalog revision {revision}: {len(files)} files, SHA256 {digest}')

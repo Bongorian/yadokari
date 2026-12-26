@@ -95,7 +95,10 @@ int main(int argc,char** argv) {
  const char* choices[]={"Wide Analog Pad","Quiet Glass Keys","Moving Bass"};for(unsigned n=0;n<3;++n){copy_text(shelf.entries[n].name,96,choices[n]);shelf.library_factory[n]=n!=1;shelf.library_revision[n]=1;shelf.library_engine[n]=shelf.library_instrument;}
  shot("engine-sounds");ui.soft_key(7);ui.set_mode(UiMode::Library);shelf.library_list=true;shelf.count=shelf.library_total=3;shelf.cursor=0;shot("presets");shelf.library_kits=true;for(auto& kind:shelf.library_engine)kind=Instrument::DrumKit;shot("kits");ui.set_mode(UiMode::Synth);
  ui.control(7,0x20);ui.control(7,0);ui.select_source(unsigned(Instrument::Sampler));ui.take_file_action();shot("engine-no-sounds");ui.soft_key(7);
- {auto saved=ui.browser();auto& menu=ui.browser();ui.set_mode(UiMode::Browser);menu.new_project_list=true;menu.library_list=false;menu.count=menu.folder_total=3;menu.folder_offset=menu.cursor=0;copy_text(menu.entries[0].name,96,"EMPTY");copy_text(menu.entries[1].name,96,"Example Template A.mgxs");copy_text(menu.entries[2].name,96,"Example Template B.mgxs");shot("new-templates");ui.set_mode(UiMode::Project);ui.browser()=saved;ui.take_file_action();}
+ {auto saved=ui.browser();auto& menu=ui.browser();ui.set_mode(UiMode::Browser);menu.new_project_list=true;menu.library_list=false;menu.count=menu.folder_total=5;menu.folder_offset=0;menu.cursor=4;
+  const char* songs[]={"EMPTY","Moon-Pool.mgxs","Paper-Kite.mgxs","Slipway.mgxs","Startup.mgxs"};
+  for(unsigned i=0;i<menu.count;++i){menu.entries[i]={};copy_text(menu.entries[i].name,96,songs[i]);}
+  shot("new-templates");ui.set_mode(UiMode::Project);ui.browser()=saved;ui.take_file_action();}
  ui.set_mode(UiMode::Keyboard);shot("keyboard");ui.set_mode(UiMode::Chord);shot("chords");
  ui.set_mode(UiMode::Clip);shot("clip");ui.set_shift(true);shot("clip-copy-scope");if(!ui.begin_variation())throw std::runtime_error("variation fixture failed");shot("clip-variation");ui.modal_cancel();ui.set_shift(false);ui.soft_key(0);shot("clip-follow");ui.soft_key(0);
  ui.set_mode(UiMode::Scene);shot("scene");{auto occupied=p->scenes[15];p->scenes[15]=SceneState{};ui.set_shift(true);if(!ui.begin_scene_duplicate())throw std::runtime_error("scene duplicate fixture failed");shot("scene-duplicate");ui.modal_cancel();ui.set_shift(false);p->scenes[15]=occupied;}
@@ -246,6 +249,16 @@ int main(int argc,char** argv) {
  ui.set_shift(false);ui.knob(1,2000);shot("clip-block");ui.modal_cancel();
  ui.select_track(5);ui.set_mode(UiMode::Sampler);ui.soft_key(0);
  p->routing.capture_bus=50;ui.mark_dirty();shot("sampler-rec-source");
+ // Show the running and queued effects together, using real transport timing.
+ ui.stop();advance();ui.set_mode(UiMode::Perform);ui.soft_key(6);
+ ui.play();advance(12000);
+ ui.pad(14,0x10,3500);advance(4800);
+ ui.set_shift(true);ui.soft_key(2);ui.soft_key(2);ui.set_shift(false);
+ ui.pad(15,0x10,3500);advance(24000);
+ if(ui.visual().performance_fx_grid!=2 || ui.visual().performance_fx_next!=unsigned(PerformanceFx::Gate) ||
+    ui.visual().performance_fx_actual_mode!=unsigned(PerformanceFx::Filter))return 1;
+ shot("live-fx-queued");
+ ui.pad(15,0x20,0);ui.pad(14,0x20,0);ui.stop();
  int status=std::fclose(report)|std::fclose(controls);
  if(placements)status|=std::fclose(placements);
  if(frames)status|=std::fclose(frames);

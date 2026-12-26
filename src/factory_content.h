@@ -1,5 +1,6 @@
 #pragma once
 #include "factory_drum_assets.h"
+#include "factory/demo_songs.h"
 #include "future_factory_presets.h"
 #include "soundfont_fixture.h"
 #include "benchmark_project.h"
@@ -8,7 +9,6 @@
 #include "factory_library.h"
 #include "wav_writer.h"
 namespace groove {
-inline constexpr unsigned kFactoryDemoCount=0; // Composition is deferred; never migrate songs into the pool.
 inline constexpr unsigned kTechnoKitRevision=2;
 struct FactoryInstallReport {unsigned checked=0,repaired=0,retired=0;};
 #include "generated/factory_synth_drums.inc"
@@ -64,6 +64,10 @@ inline bool install_factory_content(IFileAccess& fs,const uint8_t* sample,unsign
    auto& sound=tr.kit.pads[pad];static constexpr uint8_t gm[]={36,38,42,46,39,37,45,50,56,51,75,76,77,55,35,40};sound.gm_note=gm[pad];sound.sample[0]=uint8_t(pad);sound.level=pad==0?.6f:.4f;if(pad==10)sound.edit.speed=1.5f;sound.edit.choke=pad==2 || pad==3?1:0;
   }
   if(available)ok=restore_factory_project(fs,"FACTORY/KITS/Techno-01.mgxk",*project,report);
+ }
+ for(unsigned i=0;i<kFactoryDemoCount && ok;++i){
+  make_factory_demo(*project,i);
+  ok=restore_factory_project(fs,demos::scores[i].path,*project,report);
  }
  delete project;
  // Retire exact factory aliases only after their replacements are ready.

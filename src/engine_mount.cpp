@@ -262,6 +262,9 @@ void Engine::command_apply_snapshot() {
         }
       }
       reset_track(t, true);
+      // A repeated mount can leave both targets byte-identical and both
+      // ramps asleep. Restart them whenever we restore cold-start values.
+      for (auto& ramp : strip.insert_smoothing) ramp.wake();
       for (unsigned i = 0; i < 8; ++i) {
         strip.insert_current[i] = defaults.insert_fx[i];
       }

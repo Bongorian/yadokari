@@ -55,10 +55,6 @@ done
 python3 "$root/tools/content/factory_library_assets.py" "$destination"
 cp "$root/assets/factory-library/FluidR3-NOTICE.txt" "$destination/LICENSES/"
 "$root/build/mount-factory" "$destination"
-if [[ -s "$root/assets/demo-projects/Startup.mgxs" ]]; then
- mkdir -p "$destination/FACTORY/DEMOS"
- cp "$root/assets/demo-projects/Startup.mgxs" "$destination/FACTORY/DEMOS/Startup.mgxs"
-fi
 printf '%s' 'FACTORY/DEMOS/Startup.mgxs' > "$destination/GROOVE/CURRENT.TXT"
 cp "$root/docs/device-start.md" "$destination/START-HERE.md"
 cp "$root/docs/firmware-updates.md" "$destination/FIRMWARE-UPDATES.md"

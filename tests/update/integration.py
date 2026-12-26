@@ -78,7 +78,10 @@ with tempfile.TemporaryDirectory(prefix='groove-update-') as temp:
     run('openssl', 'genpkey', '-algorithm', 'ED25519', '-out', private)
     public = directory / 'public.bin'
     public.write_bytes(tool.public_key(private))
-    compiled = b'GBX-FW-ID-v1\0\0\0\0' + (2).to_bytes(4, 'little') + public.read_bytes() + (1).to_bytes(4, 'little')
+    def firmware(board, version=2, kind=1):
+        return (tool.IDENTITY_MARKER + version.to_bytes(4, 'little') + public.read_bytes()
+                + kind.to_bytes(4, 'little') + b'YB\x01' + bytes([board]))
+    compiled = firmware(4)
     assert tool.package(compiled, private, 2, require_identity=True)[:4] == b'GUP1'
     # Provisioning must not silently lose an explicitly selected audio profile.
     boot = directory / 'boot'
@@ -90,7 +93,7 @@ with tempfile.TemporaryDirectory(prefix='groove-update-') as temp:
     app = directory / 'app.img'
     recovery = directory / 'recovery.img'
     app.write_bytes(compiled)
-    recovery.write_bytes(compiled[:-4] + (2).to_bytes(4, 'little'))
+    recovery.write_bytes(firmware(4, kind=2))
     held = compiled + b'GBX-DEV-ONLY-v1\0'
     # Renaming the binary cannot change its release eligibility.
     renamed = directory / 'kernel_2712.img'
@@ -126,8 +129,14 @@ with tempfile.TemporaryDirectory(prefix='groove-update-') as temp:
     (pi5_boot / 'config.txt').write_text('[pi5]\nkernel=kernel_2712.img\n')
     (pi5_boot / 'cmdline.txt').write_text(profile)
     pi5_image = directory / 'pi5-ab.img'
+    app5, recovery5 = directory/'app5', directory/'recovery5'
+    app5.write_bytes(firmware(5))
+    recovery5.write_bytes(firmware(5, kind=2))
+    cross = directory / 'cross.img'
+    mismatch = subprocess.run([*provision_args[:2], cross, *provision_args[3:], '--factory', app5], capture_output=True)
+    assert mismatch.returncode and b'match --board' in mismatch.stderr and not cross.exists()
     run('python3', root / 'tools/update/provision.py', pi5_image, '--board', 'pi5',
-        '--factory', app, '--recovery', recovery, '--boot-files', pi5_boot, '--version', 2,
+        '--factory', app5, '--recovery', recovery5, '--boot-files', pi5_boot, '--version', 2,
         '--data-mib', 64, '--remote-control')
     for partition in range(3):
         for name in ('bcm2712-rpi-5-b.dtb', 'overlays/bcm2712d0.dtbo'):
@@ -143,7 +152,7 @@ with tempfile.TemporaryDirectory(prefix='groove-update-') as temp:
         assert extracted_cmdline.read_text() == profile
     run(binary, 'get', pi5_image, '3:/REMOTE.ON', directory / 'pi5-remote')
     print('Pi 5 provisioning: board boot files, A/B config, audio profile and USB control marker PASS')
-    for version, payload in ((3, compiled), (2, compiled[:-4] + (2).to_bytes(4, 'little'))):
+    for version, payload in ((3, compiled), (2, firmware(4, kind=2)), (2, compiled[:-4])):
         try:
             tool.package(payload, private, version, require_identity=True)
         except ValueError:
@@ -153,11 +162,23 @@ with tempfile.TemporaryDirectory(prefix='groove-update-') as temp:
     factory = directory / 'factory.img'
     factory.write_bytes(bytes((i * 17) % 256 for i in range(4097)))
     package = directory / 'update.gup'
-    package.write_bytes(tool.package(bytes((i * 31 + 7) % 256 for i in range(65539)), private, 2, 'integration-2'))
+    package.write_bytes(tool.package(compiled + bytes((i * 31 + 7) % 256 for i in range(65539-len(compiled))), private, 2, 'integration-2'))
     image = root / 'build/update-test.img'
     if image.exists():
         image.unlink()
     run(binary, 'init', image, factory, 1)
+    # Both packages are genuine updates signed with the same trusted key.
+    # A board mismatch must not even modify the journal or open the inactive slot.
+    other = directory / 'pi5.gup'
+    other.write_bytes(tool.package(firmware(5), private, 2))
+    for target, wrong in [('pi4', other), ('pi5', package)]:
+        before = run(binary, 'status', image), partition_hash(image, 2)
+        denied = subprocess.run([binary, '--board', target, 'install', image, public, wrong], capture_output=True)
+        assert denied.returncode and b'WRONG OR MISSING BOARD' in denied.stderr
+        assert before == (run(binary, 'status', image), partition_hash(image, 2))
+    test5 = directory/'install5.img'
+    run(binary, 'init', test5, factory, 1)
+    run(binary, '--board', 'pi5', 'install', test5, public, other)
     protected = {partition: partition_hash(image, partition) for partition in (0, 1, 3)}
     print(run(binary, 'exercise', image, public, package).strip())
     assert all(partition_hash(image, partition) == digest for partition, digest in protected.items())
@@ -180,7 +201,7 @@ with tempfile.TemporaryDirectory(prefix='groove-update-') as temp:
     print('offline recovery: both journals lost, separate SD rebuilt, full DATA readback SHA256 PASS')
     cycle_image = directory / 'cycle.img'
     third = directory / 'third.gup'
-    third.write_bytes(tool.package(bytes((i * 13 + 9) % 256 for i in range(32771)), private, 3, 'integration-3'))
+    third.write_bytes(tool.package(firmware(4, version=3) + bytes((i * 13 + 9) % 256 for i in range(32771-len(compiled))), private, 3, 'integration-3'))
     run(binary, 'init', cycle_image, factory, 1)
     unchanged_data = partition_hash(cycle_image, 3)
     print(run(binary, 'cycle', cycle_image, public, package, third).strip())
@@ -214,7 +235,7 @@ with tempfile.TemporaryDirectory(prefix='groove-update-') as temp:
             server = subprocess.Popen([str(binary), 'serial', str(target), str(public), str(master)], pass_fds=(master,), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
             args = ['--serial', os.ttyname(slave)]
         try:
-            run('python3', root / 'tools/update/update.py', 'send', package, *args, '--timeout', '10')
+            run('python3', root / 'tools/update/update.py', 'send', package, '--board', 'pi4', *args, '--timeout', '10')
             out, err = server.communicate(timeout=15)
             assert server.returncode == 0, (out, err)
             assert 'phase=2' in out, out  # Ready, never remotely committed/rebooted

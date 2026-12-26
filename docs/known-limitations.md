@@ -70,6 +70,8 @@ controller and display can differ in hue and apparent brightness.
 
 ## Updates and signing
 
+- **Receivers without a board check.** The application and Recovery on a 1.7.0 or earlier card cannot enforce the signed Pi 4 / Pi 5 target. Always match the package to the physical board, including the first upgrade. Updating the application leaves Recovery and the other slot unchanged. To update Recovery, back up DATA and use a fresh board-specific SD image that includes the board check. See the [update guide](firmware-updates.md).
+
 - **One baked-in update key, no rotation.** Official images trust
   the maintainer's release key; self-built images trust your own.
   The two do not cross-update, and moving between them means
@@ -94,10 +96,9 @@ controller and display can differ in hue and apparent brightness.
 
 ## Content and formats
 
+- **TALK and older readers.** MGXC13 identifies the file family. The 1.6.0 reader accepts insert types through 22. A song using TALK types 23–35 can fail to open on that version, including when the slot is bypassed. Keep a separate backup of the entire DATA volume before upgrading. If returning to an older installation, restore that backup. Keep newer edits separately for use on a compatible installation.
+
 - **SoundFont content.** The factory image includes FluidR3 GM for its factory presets. Other banks are user-supplied. Large-bank load time depends on the card and board.
-- **Startup demo.** Since 1.0.27 the factory image includes the composed song
-  `FACTORY/DEMOS/Startup.mgxs`. Startup loads it when the saved song reference
-  is missing or invalid.
 - **Current formats only.** Project/preset/kit files use the
   current format family (.mgxs/.mgxk/.mgxp). Files written for
   earlier, pre-release format revisions are not migrated; the

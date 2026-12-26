@@ -1,5 +1,5 @@
 {
-  "renderer_source_sha256": "cb1976f54c99ce1742d3000449f2c67a2eaa01c8d81e2418741c5b63d63afdd1",
+  "renderer_source_sha256": "57f6c2d286eb0cc4da15e12db1f60beb3546406fe60a18e2d35e312a1478b17e",
   "physical_capture": false,
   "status": "Current display captures and theme previews",
   "generator": "tools/manual_render.cpp",
@@ -47,7 +47,7 @@
     },
     {
       "file": "PERFORM-page-4.png",
-      "sha256": "1dcd11cbf950f032da98a980b5f00a99b0ea4e2d21c36080baf74f07459a1b0a"
+      "sha256": "bc8a0ce0313e8acbae09f66a409953ef6fdce2aa352f5985783fa98aee846b2d"
     },
     {
       "file": "PERFORM-page-5.png",
@@ -71,7 +71,7 @@
     },
     {
       "file": "chords-held.png",
-      "sha256": "b3dc947db7f4783ecf49a68e8e1139fffb5feeeed0bc926b9d257aadd0a77731"
+      "sha256": "2c2de9189edd1db081de20c31935e28428db2b62260ca13915648d35a30c7cec"
     },
     {
       "file": "chords.png",
@@ -635,15 +635,19 @@
     },
     {
       "file": "live-fx-bank-2.png",
-      "sha256": "eab04685cfba0389b4faf132e7dec16256cb85dd47ba3e606e5ce0c11b0d6871"
+      "sha256": "fd2a970794270b896c1e674f0d51d73920489f1c7fb7c665c400c5cb45bf5608"
     },
     {
       "file": "live-fx-pitch.png",
-      "sha256": "ece3dfc68a111574e34ef8c571a654fe8c0e841ec99d2b3fb061439eb5ef0166"
+      "sha256": "4575d2e5c99b029a6c87ddb5b6a81cb1b77a9cbb106b41677671cef4e908c0ce"
+    },
+    {
+      "file": "live-fx-queued.png",
+      "sha256": "6d324538637006f764c80069772f2c5889c23804e5af65a667f071e49c23a1c4"
     },
     {
       "file": "live-fx.png",
-      "sha256": "1dcd11cbf950f032da98a980b5f00a99b0ea4e2d21c36080baf74f07459a1b0a"
+      "sha256": "bc8a0ce0313e8acbae09f66a409953ef6fdce2aa352f5985783fa98aee846b2d"
     },
     {
       "file": "live-tools-help-controls.png",
@@ -715,7 +719,7 @@
     },
     {
       "file": "new-templates.png",
-      "sha256": "836155a0ace407ef67297317794ea9ba0e18ccff2574249b286a8192146bfe9c"
+      "sha256": "7a5c5c7dc7948aef75af40456314462ad8b6585a0367981049a05ecd3d8d5105"
     },
     {
       "file": "nrpn.png",

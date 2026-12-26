@@ -1264,6 +1264,7 @@ led-preview: build/led-legend
 	./build/led-legend > build/led-legend.svg
 
 .PHONY: factory-catalog test-run-factory-content
+build/factory-catalog build/test-factory-content build/test-factory-boot-gate build/test-factory-workflow.o: src/factory/demo_songs.h
 build/factory-catalog: tools/content/catalog.cpp Makefile tools/content/catalog_environment.lock.json $(wildcard src/*.h src/*.inc) $(UI_TOOL_ARCHIVE) | factory-generation-environment
 	@mkdir -p build
 	$(CXX) -std=c++17 -O2 -Isrc -Wall -Wextra -Werror -MMD -MP -MF $@.d -MT $@ $< -o $@ $(UI_TOOL_ARCHIVE)
@@ -2212,7 +2213,7 @@ test-run-midi-clock-slave-oracle: build/test-midi-clock-slave-oracle
 	UBSAN_OPTIONS=halt_on_error=1 ./build/test-midi-clock-slave-oracle --ci
 test-all: test-run-midi-clock-slave-oracle
 
-build/update-sim: src/update/data_growth.h src/update/view.h
+build/update-sim: src/update/data_growth.h src/update/view.h src/update/manager.h
 build/test-data-growth: tests/update/data_growth_test.cpp src/update/data_growth.h src/update/fat_storage.h
 	@mkdir -p build
 	$(CXX) -std=c++17 -O1 -Isrc -Ithird_party/fatfs-host -Ithird_party/monocypher -Wall -Wextra -Werror $(SAN) $< -o $@

@@ -23,7 +23,7 @@ FILES shows supported `.mgx` / `.mgxs` / `.mgxk` / `.mgxp` / `.wav` / `.mid` / `
 
 ## Standard content
 
-No demo songs are bundled, and the 256-slot preset pool is not pre-filled.
+The four [demo songs](factory-library.md#demo-songs) use the built-in engines. The 256-slot preset pool starts empty.
 
 - **FACTORY → KITS**: the three kits Circuit / Dust / Wood. Pads 1–6 are Kick / Snare / Closed Hat / Open Hat / Clap / Tom. The 18 WAVs are generated from the firmware.
 
@@ -37,7 +37,7 @@ Tidying at normal boot is limited to the FACTORY area only. Current and future c
 
 Tidying consists only of operations inside DATA via FatFs. It never formats a partition, writes raw blocks, or updates the immutable recovery. On a development boot from a single SD root, only the standard content is prepared; nothing is deleted.
 
-The host builds the originals with `make factory-catalog`. SD assembly stages the shared materials and mounts all 178 Presets and 24 Kits before provisioning. The first demo can be supplied as `assets/demo-projects/Startup.mgxs`.
+The host builds the originals with `make factory-catalog`. SD assembly stages the shared materials and mounts all 178 Presets and 24 Kits before provisioning. The same catalog supplies all four demo songs to SD assembly and firmware restoration.
 
 The standard for new saves is Song = `.mgxs`, Kit = `.mgxk`, Preset = `.mgxp`. All four extensions are enumerated case-insensitively, and even if the extension and the content disagree, the file is opened by ContentKind. The `.mgx` suffix is enumerated for discovery only; files in older formats are rejected with a clear error, and there is no migration. Existing user files are not renamed, and a SAVE to an existing name keeps that name. Future kinds also use "mgx + kind suffix"; the details are consolidated in [the format contract](project-format.md).
 

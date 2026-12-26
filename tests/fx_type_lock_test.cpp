@@ -15,6 +15,28 @@
 #include <memory>
 using namespace groove;
 int main() {
+ // Identical targets on reload must still restart both cold ramps.
+ {
+  auto p=std::make_unique<ProjectState>();make_empty_project(*p);
+  auto t=track_at(*p,0,0);t.instrument=Instrument::PolySaw;
+  const float fx[]={1,.73f,.28f,.9f,5,.2f,.8f,.62f};
+  for(unsigned i=0;i<8;++i)t.insert_fx[i]=fx[i];
+  t.steps[0].enabled=true;t.steps[0].note=60;
+  auto engine=std::make_unique<Engine>(48000);
+  for(unsigned pass=0;pass<2;++pass){
+   assert(engine->stage_project(*p));
+   assert(engine->submit({CommandType::Start,0,0,0}));
+   float pcm[512];AudioVisualFrame frame;bool seen=false;
+   for(unsigned block=0;block<120;++block){
+    engine->render(pcm,256);
+    while(engine->pop_visual(frame))if(block>=90){
+     for(unsigned i=0;i<8;++i)assert(std::fabs(frame.track_insert[0][i]-fx[i])<.001f);
+     seen=true;
+    }
+   }
+   assert(seen);
+  }
+ }
  // ---- Slot level: type changes never click ----
  {
   static float storage[TrackInsertSlot::kModFloats];

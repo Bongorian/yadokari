@@ -20,7 +20,7 @@ int main(){
  c->text_clock(2000);assert(!c->scrolling_due(76,207));c->text_clock(3200);assert(c->scrolling_due(76,207));clear();c->scrolling_label(0,30,90,name,0xffffffff,ui::FontRole::Body,width);reference(28);assert(!std::memcmp(c->pixels[0],expected->pixels[0],sizeof c->pixels[0]));
  unsigned travel=unsigned((uint64_t(full-width)*1000+27)/28);c->text_clock(1000+1200+travel+500);clear();c->scrolling_label(0,30,90,name,0xffffffff,ui::FontRole::Body,width);reference(full-width);assert(!std::memcmp(c->pixels[0],expected->pixels[0],sizeof c->pixels[0]));
  c->scrolling_label(0,30,90,"Short",0xffffffff,ui::FontRole::Body,width);c->text_clock(99999);assert(!c->scrolling_due(76,207));
- Storage storage;Reboot reboot;uint8_t key[32]{};update::Manager manager(storage,reboot,key);
+ Storage storage;Reboot reboot;uint8_t key[32]{};update::Manager manager(storage,reboot,key,4);
  auto project=std::make_unique<ProjectState>();
  for(unsigned i=0;i<ui::Theme::kCount;++i){project->ui.theme=uint8_t(i);assert(valid_project(*project));c->theme=ui::Theme::by_index(i);update::draw_view(*c,manager,"ETHERNET",2,false,408);assert(c->pixels[0][271*480]==c->theme.background);assert(c->pixels[0][16*480+10]==c->theme.surface);assert(c->pixels[1][271*480]==c->theme.background);}
  project->ui.theme=ui::Theme::kCount-1;ChunkBuffer encoded;assert(encode_project_buffer(encoded,*project));ChunkSource source{encoded.data,encoded.size,0};auto restored=std::make_unique<ProjectState>();assert(decode_project(source,*restored));assert(restored->ui.theme==0 && track_at(*restored,0,0).instrument==Instrument::Empty);

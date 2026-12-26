@@ -576,7 +576,7 @@ engine-no-sounds	SYNTH	1	knob	7	PAN	1	selection	value	6	0.000000	2	23	0
 engine-no-sounds	SYNTH	1	button	8	BACK	1	selection	exit	7		0	48	0
 engine-no-sounds	SYNTH	1	knob	8		0	selection	value	7	0.000000	0	0	0
 new-templates	FILES	0	button	1	OPEN	1	selection	execute	0		0	49	0
-new-templates	FILES	0	knob	1	NEW PROJECT	1	selection	value	0	1.000000	0	81	0
+new-templates	FILES	0	knob	1	NEW PROJECT	1	selection	value	0	5.000000	0	81	0
 new-templates	FILES	0	button	2	CANCEL	1	selection	exit	1		0	63	0
 new-templates	FILES	0	knob	2		0	selection	value	1	5.000000	0	0	0
 new-templates	FILES	0	button	3		0	selection	empty	2		0	0	0
@@ -592,7 +592,7 @@ new-templates	FILES	0	knob	7		0	selection	value	6	0.650000	0	0	0
 new-templates	FILES	0	button	8		0	selection	empty	7		0	0	0
 new-templates	FILES	0	knob	8		0	selection	value	7	0.000000	0	0	0
 new-templates	FILES	1	button	1	OPEN	1	selection	execute	0		0	49	0
-new-templates	FILES	1	knob	1	NEW PROJECT	1	selection	value	0	1.000000	0	81	0
+new-templates	FILES	1	knob	1	NEW PROJECT	1	selection	value	0	5.000000	0	81	0
 new-templates	FILES	1	button	2	CANCEL	1	selection	exit	1		0	63	0
 new-templates	FILES	1	knob	2		0	selection	value	1	5.000000	0	0	0
 new-templates	FILES	1	button	3		0	selection	empty	2		0	0	0
@@ -7903,3 +7903,35 @@ sampler-rec-source	SAMPLER	1	button	7	REC SOURCE	1	material	execute	6		0	88	0
 sampler-rec-source	SAMPLER	1	knob	7	FILTER	1	material	value	6	1.000000	3	39	0
 sampler-rec-source	SAMPLER	1	button	8	CHOP STEPS	1	material	execute	7		0	70	0
 sampler-rec-source	SAMPLER	1	knob	8	DRIVE	1	material	value	7	0.000000	4	34	0
+live-fx-queued	PERFORM	0	button	1	A/B MORPH	1	performance	selection	0		0	64	0
+live-fx-queued	PERFORM	0	knob	1	FX AMOUNT	1	performance	value	0	0.600000	0	65	0
+live-fx-queued	PERFORM	0	button	2	MACROS	1	performance	selection	1		0	46	0
+live-fx-queued	PERFORM	0	knob	2	A/B MORPH	1	performance	value	1	0.000000	0	64	0
+live-fx-queued	PERFORM	0	button	3	GESTURE	1	performance	selection	2		0	52	0
+live-fx-queued	PERFORM	0	knob	3	REPEAT RATE	1	performance	value	2	0.333333	0	76	0
+live-fx-queued	PERFORM	0	button	4	MUTATION	1	performance	selection	3		0	57	0
+live-fx-queued	PERFORM	0	knob	4	SONG FX TYPE	1	performance	value	3	0.000000	0	81	0
+live-fx-queued	PERFORM	0	button	5	FX BANK 1	1	performance	execute	4		0	59	0
+live-fx-queued	PERFORM	0	knob	5	SONG FX AMT	1	performance	value	4	0.500000	0	75	0
+live-fx-queued	PERFORM	0	button	6	CONTROL ALL	1	performance	execute	5		0	77	0
+live-fx-queued	PERFORM	0	knob	6	STEP	1	performance	value	5	1.000000	0	29	0
+live-fx-queued	PERFORM	0	button	7	LIVE FX	1	performance	exit	6		0	44	0
+live-fx-queued	PERFORM	0	knob	7	TRACK	1	performance	value	6	6.000000	0	38	0
+live-fx-queued	PERFORM	0	button	8	LOOPER	1	performance	exit	7		0	62	0
+live-fx-queued	PERFORM	0	knob	8	LFO HZ	1	performance	value	7	1.000000	0	40	0
+live-fx-queued	PERFORM	1	button	1	A/B MORPH	1	performance	selection	0		0	64	0
+live-fx-queued	PERFORM	1	knob	1	FX AMOUNT	1	performance	value	0	0.600000	0	65	0
+live-fx-queued	PERFORM	1	button	2	MACROS	1	performance	selection	1		0	46	0
+live-fx-queued	PERFORM	1	knob	2	A/B MORPH	1	performance	value	1	0.000000	0	64	0
+live-fx-queued	PERFORM	1	button	3	TRIGGER BAR	1	performance	selection	2		0	74	0
+live-fx-queued	PERFORM	1	knob	3	REPEAT RATE	1	performance	value	2	0.333333	0	76	0
+live-fx-queued	PERFORM	1	button	4	TAIL	1	performance	selection	3		0	25	0
+live-fx-queued	PERFORM	1	knob	4	LOCK FX TYPE	1	performance	value	3	0.000000	0	80	0
+live-fx-queued	PERFORM	1	button	5	RESET LIVE	1	performance	execute	4		0	65	0
+live-fx-queued	PERFORM	1	knob	5	LOCK FX AMT	1	performance	value	4	0.500000	0	74	0
+live-fx-queued	PERFORM	1	button	6	CONTROL ALL	1	performance	execute	5		0	77	0
+live-fx-queued	PERFORM	1	knob	6	STEP	1	performance	value	5	1.000000	0	29	0
+live-fx-queued	PERFORM	1	button	7	LIVE FX	1	performance	exit	6		0	44	0
+live-fx-queued	PERFORM	1	knob	7	TRACK	1	performance	value	6	6.000000	0	38	0
+live-fx-queued	PERFORM	1	button	8	LIVE TOOLS	1	performance	exit	7		0	65	0
+live-fx-queued	PERFORM	1	knob	8	LFO HZ	1	performance	value	7	1.000000	0	40	0

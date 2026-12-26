@@ -9,7 +9,7 @@ import tty
 from types import SimpleNamespace
 import sys
 
-from remote import package_version, parse_status
+from remote import check_board, package_target, parse_status
 from uart_control import transact
 from update import send
 
@@ -61,18 +61,19 @@ class UsbLink:
 
 
 def run(args):
-    version = package_version(args.package)
+    version, target = package_target(args.package)
     log = open(args.log, 'ab') if args.log else None
     link = UsbLink(args.serial, log)
     try:
         state = link.wait(args.timeout, lambda s: True)
+        check_board(target, state, getattr(args, 'board', None))
         if not state['remote'] or not state['ready'] or version <= state['highest']:
             raise ValueError('Remote disabled, update layout unavailable, or package version not newer')
         # Also holds recovery's bounded autoboot while receiving an update.
         link.command('ENTER', args.timeout)
         # Release the port before the existing bounded GUP1 sender takes it.
         link.close()
-        send(SimpleNamespace(package=args.package, tcp=None, serial=args.serial, timeout=args.timeout))
+        send(SimpleNamespace(package=args.package, board=target, tcp=None, serial=args.serial, timeout=args.timeout))
         link.wait(args.timeout, lambda s: s['phase'] == 2)
         try:
             link.command('TRIAL', min(args.timeout, 5))
@@ -102,6 +103,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('package', type=Path)
     parser.add_argument('--serial', required=True, help='Stable USB CDC path, preferably /dev/serial/by-id/...')
+    parser.add_argument('--board', choices=('pi4', 'pi5'), help='Required for receivers without board reporting')
     parser.add_argument('--timeout', type=float, default=30)
     parser.add_argument('--log')
     parser.add_argument('--confirm-identity-only', action='store_true')

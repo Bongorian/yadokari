@@ -78,16 +78,16 @@ public:
  bool read_image(uint8_t* p,unsigned n,unsigned& got)override{bool ok=base_.read_image(p,n,got);if(corrupt_read&&got)p[0]^=1;return ok;}
  bool close_image()override{return base_.close_image();}
 };
-static void exercise(Disk& disk,FatStorage& storage,const uint8_t key[32],const std::vector<uint8_t>& package){
+static void exercise(Disk& disk,FatStorage& storage,unsigned board,const uint8_t key[32],const std::vector<uint8_t>& package){
  PadLatch pads_down;pads_down.preset(1u<<9);check(!pads_down.press(9,0x10)&&!pads_down.press(9,0x20)&&pads_down.press(9,0x10)&&!pads_down.press(9,0x10)&&!pads_down.press(9,0x40)&&!pads_down.press(9,0x30)&&pads_down.press(9,0x10),"Update actions require fresh pad presses across mode handoff");
  check(!pi4_tryboot_allowed(0,true)&&!pi4_tryboot_allowed(0xa03110,false)&&!pi4_tryboot_allowed(0xa03111,false)&&pi4_tryboot_allowed(0xa03111,true)&&pi4_tryboot_allowed(0xa03112,false)&&!pi4_tryboot_allowed(0xa03130,true),"Pi4 revision and EEPROM acknowledgement gate");
  uint32_t flags[4],notify[4],query[4];reboot_flags_tag(flags,true);reboot_notify_tag(notify);reboot_flags_query_tag(query);check(flags[0]==0x38064&&flags[1]==4&&flags[2]==4&&flags[3]==1&&notify[0]==0x30048&&notify[1]==0&&notify[2]==0&&notify[3]==0&&query[0]==0x30064&&query[1]==4&&query[2]==0&&query[3]==0,"Mailbox request shape including query and zero-payload notify");
  check(!journal_trial_expired(true,true,119999999,0)&&journal_trial_expired(true,true,120000000,0)&&!journal_trial_expired(true,false,120000000,0)&&!journal_trial_expired(false,true,120000000,0)&&journal_trial_expired(true,true,119999984u,0xfffffff0u),"Only an unconfirmed trial times out, including timer wrap");
  struct Gate:Preparation {bool stop_ok=true,save_ok=true,entered=false;unsigned calls=0;bool stop_and_quiesce()override{check(++calls==1,"Stop must precede save");return stop_ok;}bool save_project()override{check(++calls==2,"Save ordering");return save_ok;}void enter_update_mode()override{check(++calls==3,"Arm ordering");entered=true;}};
  Gate failed_stop;failed_stop.stop_ok=false;check(!failed_stop.run()&&!failed_stop.entered&&failed_stop.calls==1,"Audio stop failure gate");Gate failed_save;failed_save.save_ok=false;check(!failed_save.run()&&!failed_save.entered&&failed_save.calls==2,"Project save failure gate");Gate accepted;check(accepted.run()&&accepted.entered,"Update mode entry");
- MockReboot boot;FaultStorage fault(storage);Manager m(fault,boot,key);check(m.load(),"Load factory journal");uint8_t baseline[2][512];for(unsigned c=0;c<2;++c)check(disk.sector(c?32:16,baseline[c],false),"Read baseline");auto restore=[&](){for(unsigned c=0;c<2;++c)check(disk.sector(c?32:16,baseline[c],true),"Restore test journal");fault.fail_write=fault.corrupt_read=fault.torn_journal=false;check(m.load(),"Reload baseline");m.arm(true);};
+ MockReboot boot;FaultStorage fault(storage);Manager m(fault,boot,key,board);check(m.load(),"Load factory journal");uint8_t baseline[2][512];for(unsigned c=0;c<2;++c)check(disk.sector(c?32:16,baseline[c],false),"Read baseline");auto restore=[&](){for(unsigned c=0;c<2;++c)check(disk.sector(c?32:16,baseline[c],true),"Restore test journal");fault.fail_write=fault.corrupt_read=fault.torn_journal=false;check(m.load(),"Reload baseline");m.arm(true);};
  auto original=fat_read("1:/KERNEL.IMG"),recovery=fat_read("0:/RECOVER.DAT");check(!install(m,package)&&m.error()==Error::NotArmed,"Local update gate");restore();
- uint8_t no_key[32]{};Manager unkeyed(storage,boot,no_key);check(unkeyed.load(),"Unkeyed load");unkeyed.arm(true);check(!unkeyed.begin(package.data())&&unkeyed.error()==Error::NoKey,"No default trust key");
+ uint8_t no_key[32]{};Manager unkeyed(storage,boot,no_key,board);check(unkeyed.load(),"Unkeyed load");unkeyed.arm(true);check(!unkeyed.begin(package.data())&&unkeyed.error()==Error::NoKey,"No default trust key");
  auto bad=package;bad[140]^=1;check(!install(m,bad)&&m.error()==Error::Signature,"Reject signature");bad=package;bad.back()^=1;check(!install(m,bad)&&m.error()==Error::Hash,"Reject payload");restore();
  check(!install(m,package,HeaderSize+4096),"Interrupted receive");check(m.load()&&m.on_boot(1,false,1)&&m.state().active==0&&m.state().phase==Phase::Stable,"Power loss rollback");restore();
  fault.fail_write=true;check(!install(m,package)&&m.error()==Error::Storage,"Disk full/write fault");restore();fault.corrupt_read=true;check(!install(m,package)&&m.error()==Error::Hash,"Readback corruption");restore();
@@ -109,7 +109,12 @@ static void cycle(Manager& manager,MockReboot& reboot,const std::vector<uint8_t>
  std::puts("update cycle: A1 -> B2 -> failed A3 -> B2 -> retry A3 confirmed; active B bytes preserved PASS");
 }
 int main(int argc,char** argv){try{
- check(argc>=3,"Usage: update-sim init IMAGE FACTORY VERSION | put/get IMAGE FATPATH HOSTFILE | exercise/install/serve/serial IMAGE PUBLIC PACKAGE_OR_PORT_OR_FD | status IMAGE");std::string command=argv[1];bool release=command=="init-release";Disk disk(argv[2],command=="init" || release);
+ unsigned board=4;
+ if(argc>=3 && std::string(argv[1])=="--board"){
+  check(std::string(argv[2])=="pi4" || std::string(argv[2])=="pi5","Expected pi4 or pi5");
+  board=unsigned(argv[2][2]-'0');argv+=2;argc-=2;
+ }
+ check(argc>=3,"Usage: update-sim [--board pi4|pi5] init IMAGE FACTORY VERSION | put/get IMAGE FATPATH HOSTFILE | exercise/install/serve/serial IMAGE PUBLIC PACKAGE_OR_PORT_OR_FD | status IMAGE");std::string command=argv[1];bool release=command=="init-release";Disk disk(argv[2],command=="init" || release);
  if(command=="init" || release){check(argc==5||argc==6,"init arguments");initialize(disk,read_file(argv[3]),uint32_t(std::stoul(argv[4])),argc==6?unsigned(std::stoul(argv[5])):64,release);return 0;}
  if(command=="grow"){struct stat st{};check(!fstat(disk_fd,&st) && uint64_t(st.st_size)/512<=0xffffffff,"SD capacity");check(expand_data(disk,uint32_t(st.st_size/512)),"DATA expansion failed");return 0;}
  FatStorage storage(disk,"0:","1:","2:");check(storage.mount(),"Invalid layout or unmountable FAT");MockReboot reboot;
@@ -123,8 +128,8 @@ int main(int argc,char** argv){try{
   while((n=fread(block,1,sizeof block,input))){UINT wrote;check(f_write(&dest,block,UINT(n),&wrote)==FR_OK && wrote==n,"Write file");}
   check(!ferror(input) && !fclose(input) && f_close(&dest)==FR_OK,"Finish file");
  }else{auto bytes=fat_read(argv[3]);FILE* f=fopen(argv[4],"wb");check(f,"Output file");check(fwrite(bytes.data(),1,bytes.size(),f)==bytes.size(),"Output write");fclose(f);}return 0;}
- uint8_t key[32]{};if(command!="status"&&command!="screen"){check(argc==(command=="cycle"?6:5),"Command arguments");auto bytes=read_file(argv[3]);check(bytes.size()==32,"Public key length");memcpy(key,bytes.data(),32);}Manager manager(storage,reboot,key);check(manager.load(),"No valid update journal");manager.arm(true);
- if(command=="exercise")exercise(disk,storage,key,read_file(argv[4]));
+ uint8_t key[32]{};if(command!="status"&&command!="screen"){check(argc==(command=="cycle"?6:5),"Command arguments");auto bytes=read_file(argv[3]);check(bytes.size()==32,"Public key length");memcpy(key,bytes.data(),32);}Manager manager(storage,reboot,key,board);check(manager.load(),"No valid update journal");manager.arm(true);
+ if(command=="exercise")exercise(disk,storage,board,key,read_file(argv[4]));
  else if(command=="cycle")cycle(manager,reboot,read_file(argv[4]),read_file(argv[5]));
  else if(command=="install"){if(!install(manager,read_file(argv[4])))throw std::runtime_error(error_name(manager.error()));}
  else if(command=="serial")serve(manager,std::stoi(argv[4]));

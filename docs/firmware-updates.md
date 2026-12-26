@@ -9,6 +9,8 @@
 
 The signed update preserves DATA and Recovery. A custom card requires an update signed by its own trusted key. See the [update threat model](update-threat-model.md).
 
+Check [older receivers](known-limitations.md#updates-and-signing) and [TALK compatibility](known-limitations.md#content-and-formats) before updating. Keep the pre-upgrade DATA backup separate from later saves.
+
 ## Install a signed update from the card
 
 1. With the Pi powered down, mount the card on your computer. Copy the matching `.gup` to the root of **DATA** as `UPDATE.GUP`. Eject the card, return it to the Pi and power on.
@@ -34,7 +36,9 @@ python3 tools/update/remote.py --help
 make update-test
 ```
 
-Give `prepare.py` an existing `--key-dir`, a `--version` greater than the current highest, and a new `--output-dir`. `--label` is a short ASCII identifier. The Circle/toolchain paths follow the [setup](pi4-development-setup.md). The app and recovery are built, but this does not mean the recovery is replaced over an online transfer.
+The USB and Ethernet remote tools compare the package with the board reported in STATUS. When the receiver has no board field, supply `--board pi4` or `--board pi5` after checking the physical board. The low-level `update.py send` command always requires this argument. A mismatch stops the transfer. Use a matching package if the display shows WRONG OR MISSING BOARD.
+
+Give `prepare.py` an existing `--key-dir`, a `--version` greater than the current highest, and a new `--output-dir`. `--label` is an ASCII identifier of at most 27 bytes. The Circle/toolchain paths follow the [setup](pi4-development-setup.md). The app and recovery are built, but this does not mean the recovery is replaced over an online transfer.
 
 ## Card layout and access
 

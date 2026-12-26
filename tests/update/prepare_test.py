@@ -30,7 +30,7 @@ with tempfile.TemporaryDirectory(prefix='groove-prepare-') as temp:
         assert command == ['make', 'firmware'] and cwd == root and check
         assert env['FIRMWARE_VERSION'] == '11' and Path(env['UPDATE_PUBLIC_KEY']) == (keys / 'public.bin')
         for path, kind in ((root / 'firmware/kernel8-rpi4.img', 1), (root / 'firmware/recovery/kernel8-rpi4.img', 2)):
-            path.write_bytes(marker + (11).to_bytes(4, 'little') + key + kind.to_bytes(4, 'little'))
+            path.write_bytes(marker + (11).to_bytes(4, 'little') + key + kind.to_bytes(4, 'little') + b'YB\x01\x04')
 
     def fake_git(command, cwd, text):
         return 'abcdef\n' if command[-1] == 'HEAD' else ''

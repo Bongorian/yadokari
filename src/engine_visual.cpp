@@ -120,6 +120,14 @@ void Engine::publish_visual_sample(uint64_t clock_period) {
       }
       frame.playing = playing_;
       frame.performance_fx_pending = performance_fx_quantize_pending_ != 0;
+      frame.performance_fx_next = performance_fx_quantize_pending_ ? uint8_t(performance_fx_pending_mode_) : 0;
+      frame.performance_fx_grid = performance_fx_quantize_pending_;
+      frame.performance_fx_progress = 0;
+      // Use the same clocks as beat_boundary and boundary in render_ports.
+      if (performance_fx_quantize_pending_ == 1)
+        frame.performance_fx_progress = (float(song_position_ & 3) + float(song_phase_) / float(clock_period)) * .25f;
+      else if (performance_fx_quantize_pending_ == 2)
+        frame.performance_fx_progress = float(bar_phase_) / float(clock_period * 16);
       frame.performance_fx_mode = uint8_t(performance_fx_applied_);
       frame.performance_fx_amount = performance_fx_manual_mode_ == PerformanceFx::Off
                                         ? performance_fx_auto_amount_

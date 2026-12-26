@@ -22,6 +22,7 @@ with tempfile.TemporaryDirectory(prefix='groove-usb-pty-') as directory:
     payload = bytes(range(256)) * 20
     header = bytearray(192)
     header[:4] = b'GUP1'
+    header[100:104] = b'YB\x01\x04'
     struct.pack_into('<II', header, 12, 2, len(payload))
     header[24:56] = hashlib.sha256(payload).digest()
     path = Path(directory) / 'test.gup'
@@ -29,7 +30,7 @@ with tempfile.TemporaryDirectory(prefix='groove-usb-pty-') as directory:
     master, slave = pty.openpty()
     tty.setraw(slave)
     serial = os.ttyname(slave)
-    state = dict(remote=1, active=0, ready=1, armed=0, phase=0, version=1, highest=1, partition=2, trial=0, error=0, ip='none')
+    state = dict(board=4, remote=1, active=0, ready=1, armed=0, phase=0, version=1, highest=1, partition=2, trial=0, error=0, ip='none')
     stopped = threading.Event()
     failure = []
     commands = []

@@ -4,6 +4,8 @@ MASCHINE MK3 と Raspberry Pi 4／5（RAM 4 GB 以上）で演奏するための
 
 [English](user-manual.md) · [操作表](manual/controls.tsv) · [パッドの色と明るさ](led-behavior.md) · [基板別の発音条件](known-limitations.md#performance-ceiling) · [更新手順](firmware-updates.md)
 
+更新前に DATA 全体を別の場所へ保存してください。1.6.0 に戻す場合は更新前のコピーを使います。[TALK の保存互換性](known-limitations.md#content-and-formats)と[旧カードでの基板確認](known-limitations.md#updates-and-signing)も参照してください。
+
 ---
 
 ## 目次
@@ -17,6 +19,7 @@ MASCHINE MK3 と Raspberry Pi 4／5（RAM 4 GB 以上）で演奏するための
 - [6. ClipからScene、Sceneから1曲へ](#6-clipからscenesceneから1曲へ)
   - [Scene Morph](#scene-morph)
 - [7. ミックス、Automation、演奏効果](#7-ミックスautomation演奏効果)
+  - [LIVE FX のタイミング](#live-fx-のタイミング)
 - [8. 保存して再開する／PCへ持ち出す](#8-保存して再開するpcへ持ち出す)
 - [9. 外部MIDI機器と連携する](#9-外部midi機器と連携する)
 - [10. 実例：1曲を通して作る](#10-実例1曲を通して作る)
@@ -176,10 +179,12 @@ SHIFT + PAGE RIGHTを押しながら4-Dを押すと、全20ページを一覧で
 ![NEW確認](manual/new-confirm.png)
 
 1. 残したい編集は<strong>SHIFT+FILE</strong>で保存し、完了表示を待ちます。
-2. <strong>FILE → Top7 PROJECT → Top3「NEW」</strong>。工場Song棚 `FACTORY/DEMOS` にテンプレート曲がある場合は、<strong>EMPTY／テンプレート一覧</strong>が開きます。K1または4-Dで選び、<strong>Top1 OPEN</strong>。Top2 CANCELで戻れます。EMPTYを選ぶかテンプレートが0件なら、従来の<strong>CONFIRM／CANCEL</strong>へ進みます。既存編集の自動保存はありません。同梱のイメージにテンプレート曲は入っていないため、通常はCONFIRM／CANCELへ進みます。
+2. <strong>FILE → Top7 PROJECT → Top3「NEW」</strong>。工場Song棚 `FACTORY/DEMOS` にテンプレート曲がある場合は、<strong>EMPTY／テンプレート一覧</strong>が開きます。K1または4-Dで選び、<strong>Top1 OPEN</strong>。Top2 CANCELで戻れます。EMPTYを選ぶかテンプレートが0件なら、従来の<strong>CONFIRM／CANCEL</strong>へ進みます。既存編集の自動保存はありません。
 EMPTYの16トラックはすべて **EMPTY**（無音・音源未割当）。テンプレートから始めても曲名は **Untitled** になり、初回保存は **SAVE AS** です。工場の元曲は上書きしません。
 
-![NEWの選択リスト：表示名は説明用の例](manual/new-templates.png)
+**デモ曲を演奏する**　初期状態でPLAYを押すと、Jetstream（`Startup.mgxs`、144 BPM）が始まります。NEWではほかにSlipway（172 BPM、ブレイクビーツ）、Paper-Kite（96 BPM、スウィング）、Moon-Pool（122 BPM、ダブ）を選べます。各曲は4小節×8シーンでループします。トラック4はベース、5はコード、6と7は主旋律と応答です。6をミュートすると、7のフレーズが聴き取りやすくなります。
+
+![NEWの選択リスト](manual/new-templates.png)
 
 3. <strong>A → PLUG-IN → Top5 ENGINE</strong>。K2で<strong>DAISY ANALOG DRUMS</strong>を選び、<strong>4-D押込み</strong>で音色一覧へ進みます。<strong>Top2 ORIGINALS</strong>から<strong>Daisy Analog Kick → Top6 LOAD</strong>。選択だけでは鳴らず、聴きたいときだけ<strong>Top5 PREVIEW</strong>を押します。
 4. <strong>STEP → Top1「1 - 16」</strong>。K1 `TEMPO`を120にし、<strong>Pad1・5・9・13</strong>で4つ打ちを入れ、<strong>PLAY</strong>。
@@ -537,6 +542,22 @@ RECORDINGでFILEを押すと録音フォルダーが開きます。LOOPERとTIME
 
 ![A/B MORPH](manual/perform.png)
 ![MACROS](manual/macros.png)
+### LIVE FX のタイミング
+
+**PERFORM → Top7 LIVE FX** で再生を始め、パッド3の FILTER を押し続けます。K1 で効果の深さを調節します。**SHIFT + Top3** で次に押すエフェクトの開始位置を選びます。
+
+| TRIGGER | 音に反映されるタイミング |
+|---|---|
+| NOW | 押した直後 |
+| NEXT BEAT | 次の拍の頭 |
+| NEXT BAR | 次の小節の頭 |
+
+停止中はどの設定でもすぐに反映されます。再生中に **NEXT BAR** で別のパッドを押すと、右画面の **ACTIVE** に現在のFX、**QUEUED** に次のFXと残り拍数を表示します。緑は適用中、橙は予約中です。予約中に開始設定を変えても、その予約の開始位置は変わりません。
+
+**開始前に離すと予約が取り消されます。** 先に手を離したい場合は SHIFT を押しながらFXパッドを押して固定します。SHIFT + Top4 の TAIL／DRY はディレイやリバーブを離した後の余韻を切り替えます。
+
+![FILTER 適用中に次の小節から GATER を予約](manual/live-fx-queued.png)
+
 K4 **SONG FX TYPE** と K5 **SONG FX AMT** はソングに保存する設定です。ラッチしたエフェクトは、別画面の編集やMixer Peekの間もかかり続けます。解除するときはLIVE FXに戻り、SHIFTを押しながら同じエフェクトのパッドを押します。
 
 左の図は実機と同じ並びで、左下がパッド1です。1は REPEAT、2は FILL、14・15・16は両バンクともモーフの A・中間・B です。バンク2の3・4は PITCH DIVE・PITCH RISE です。
