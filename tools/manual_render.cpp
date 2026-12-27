@@ -4,6 +4,9 @@
 #include "ui/text_alignment.h"
 #include "page_descriptors.h"
 #include "demo_project.h"
+#include "factory/demo_songs.h"
+#include <algorithm>
+#include <cstring>
 #include "chimera_pi4_profile.h"
 #include "../platform/desktop/sample_assets.h"
 #include <cstdio>
@@ -95,8 +98,10 @@ int main(int argc,char** argv) {
  const char* choices[]={"Wide Analog Pad","Quiet Glass Keys","Moving Bass"};for(unsigned n=0;n<3;++n){copy_text(shelf.entries[n].name,96,choices[n]);shelf.library_factory[n]=n!=1;shelf.library_revision[n]=1;shelf.library_engine[n]=shelf.library_instrument;}
  shot("engine-sounds");ui.soft_key(7);ui.set_mode(UiMode::Library);shelf.library_list=true;shelf.count=shelf.library_total=3;shelf.cursor=0;shot("presets");shelf.library_kits=true;for(auto& kind:shelf.library_engine)kind=Instrument::DrumKit;shot("kits");ui.set_mode(UiMode::Synth);
  ui.control(7,0x20);ui.control(7,0);ui.select_source(unsigned(Instrument::Sampler));ui.take_file_action();shot("engine-no-sounds");ui.soft_key(7);
- {auto saved=ui.browser();auto& menu=ui.browser();ui.set_mode(UiMode::Browser);menu.new_project_list=true;menu.library_list=false;menu.count=menu.folder_total=5;menu.folder_offset=0;menu.cursor=4;
-  const char* songs[]={"EMPTY","Moon-Pool.mgxs","Paper-Kite.mgxs","Slipway.mgxs","Startup.mgxs"};
+ {auto saved=ui.browser();auto& menu=ui.browser();ui.set_mode(UiMode::Browser);menu.new_project_list=true;menu.library_list=false;menu.count=menu.folder_total=kFactoryDemoCount+1;menu.folder_offset=0;menu.cursor=6;
+  const char* songs[kFactoryDemoCount+1]={"EMPTY"};
+  for(unsigned i=0;i<kFactoryDemoCount;++i)songs[i+1]=std::strrchr(demos::songs[i].path,'/')+1;
+  std::sort(songs+1,songs+menu.count,[](const char* a,const char* b){return std::strcmp(a,b)<0;});
   for(unsigned i=0;i<menu.count;++i){menu.entries[i]={};copy_text(menu.entries[i].name,96,songs[i]);}
   shot("new-templates");ui.set_mode(UiMode::Project);ui.browser()=saved;ui.take_file_action();}
  ui.set_mode(UiMode::Keyboard);shot("keyboard");ui.set_mode(UiMode::Chord);shot("chords");

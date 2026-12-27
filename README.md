@@ -81,7 +81,7 @@ Insert the card, connect the MK3 to a USB-A port on the Pi and power on. Start w
 
 ### Play a demo
 
-On a fresh card, press **PLAY** for **Jetstream** (`Startup.mgxs`, 144 BPM). For a different groove, open **FILE → PROJECT → NEW**, choose **Slipway**, **Paper-Kite** or **Moon-Pool** and press **Top1 OPEN**. Each [demo song](docs/factory-library.md#demo-songs) has eight editable tracks and loops after 32 bars. Use **SAVE AS** to keep an arrangement in PROJECTS.
+On a fresh card, press **PLAY** for **Jetstream** (`Startup.mgxs`, 144 BPM). Open **FILE → PROJECT → NEW**, choose one of [eight editable songs](docs/factory-library.md#demo-songs) and press **Top1 OPEN**. Try **Redline** for 196 BPM gabber, **Foundry** for hard techno, **Callsign** for CHIMERA and **Drift** for granular percussion. Use **SAVE AS** to keep an arrangement in PROJECTS.
 
 ## 📸 Screenshots
 

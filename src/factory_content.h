@@ -67,7 +67,7 @@ inline bool install_factory_content(IFileAccess& fs,const uint8_t* sample,unsign
  }
  for(unsigned i=0;i<kFactoryDemoCount && ok;++i){
   make_factory_demo(*project,i);
-  ok=restore_factory_project(fs,demos::scores[i].path,*project,report);
+  ok=restore_factory_project(fs,demos::songs[i].path,*project,report);
  }
  delete project;
  // Retire exact factory aliases only after their replacements are ready.

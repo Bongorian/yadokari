@@ -1,7 +1,22 @@
 {
-  "revision": 19,
-  "sha256": "768d30297e8c146a79e42b1932fa22a37c652bb8793f6d9004956b98678cb208",
+  "revision": 20,
+  "sha256": "7c056a59d92f2433157724bd8e26c82c976984005cbbc912d3a074508de7950a",
   "files": [
+    {
+      "path": "FACTORY/DEMOS/Callsign.mgxs",
+      "size": 849297,
+      "sha256": "98cfcd0c0c74f93f49f566be086de7ab71d3a06bcb66bcae1d31f0d93f1410c4"
+    },
+    {
+      "path": "FACTORY/DEMOS/Drift.mgxs",
+      "size": 842691,
+      "sha256": "183f154040ccedefde13a1310e419ac83bc131e904ba22c1c023006c949ae64b"
+    },
+    {
+      "path": "FACTORY/DEMOS/Foundry.mgxs",
+      "size": 847321,
+      "sha256": "3ca2c03dc24120ba32531040bb85f18553fc17e0b643a9e26b072fe2afdb3fec"
+    },
     {
       "path": "FACTORY/DEMOS/Moon-Pool.mgxs",
       "size": 827236,
@@ -11,6 +26,11 @@
       "path": "FACTORY/DEMOS/Paper-Kite.mgxs",
       "size": 827149,
       "sha256": "cada4f9d393c7e6d68a253124ebe0288942557cc81038fb4576ab2ea540afe20"
+    },
+    {
+      "path": "FACTORY/DEMOS/Redline.mgxs",
+      "size": 845469,
+      "sha256": "48e012e994a89f3ae77d8246a677bebd4dde00ffdf128fde39cb6de6f404f4e1"
     },
     {
       "path": "FACTORY/DEMOS/Slipway.mgxs",

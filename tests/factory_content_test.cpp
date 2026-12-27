@@ -14,20 +14,36 @@ int main(int argc,char** argv){using namespace groove;assert(argc==2);
  for(unsigned n=16;n<22;++n){char path[160];std::snprintf(path,sizeof path,"FACTORY/PRESETS/DRUMS/%s.mgxp",future_factory_preset_name(n));assert(read_project_file(fs,path,*p));assert(p->tracks[0].instrument==(n<19?Instrument::DaisyAnalogDrums:Instrument::DaisySyntheticDrums));assert(p->tracks[0].engine_parameters[0]==float((n-16)%3)*.5f);}
  for(const auto& file:kFactorySynthDrums){assert(fs.size(file.path)==file.bytes);if(data_mgx_file(file.path)){assert(read_project_file(fs,file.path,*p) && project_paths(*p,file.path,true));if(p->content_kind==ContentKind::Kit)for(unsigned n=0;n<6;++n)assert(fs.exists(p->assets[n].path) && p->tracks[0].kit.pads[n].sample[0]==n);}else{WavView wav;uint64_t at=0;assert(sample_file_header(fs,file.path,wav,at) && wav.rate==48000 && wav.channels==1 && wav.bits==16);}}
  auto digest=[&](const char* path,uint8_t* out){std::vector<uint8_t> bytes(fs.size(path));unsigned got=0;assert(fs.read(path,0,bytes.data(),unsigned(bytes.size()),got) && got==bytes.size());update::Sha256::hash(bytes.data(),bytes.size(),out);};
- static_assert(kFactoryDemoCount==4);
- for(const auto& song:demos::scores){
+ static_assert(kFactoryDemoCount==8);
+ for(const auto& song:demos::songs){
   assert(read_project_file(fs,song.path,*p) && p->content_kind==ContentKind::Song);
   assert(p->tempo==song.bpm && p->song.enabled && p->song.loop && p->song.length==8);
   assert(project_paths(*p,song.path,true));
   for(const auto& preset:p->sounds)assert(preset.instrument==Instrument::Empty);
-  for(const auto& asset:p->assets)assert(!asset.path[0]);
+  const bool sampled=p->tracks[0].instrument==Instrument::DrumKit;
+  for(unsigned i=0;i<kSampleAssets;++i){
+   const auto& asset=p->assets[i];
+   if(sampled && i<kFactoryKitPads){
+    uint32_t crc=0;
+    assert(file_checksum(fs,asset.path,crc) && crc==asset.metadata.content_crc);
+    assert(p->tracks[0].kit.pads[i].sample[0]==i);
+   }else assert(!asset.path[0]);
+  }
   unsigned parts=0;
   for(unsigned section=0;section<p->song.length;++section){
    const auto& cue=p->song.sections[section];
-   assert(cue.bars==4 && cue.scene==section);
+   assert(cue.bars==(sampled && (section==3 || section==7)?2:4) && cue.scene==section);
    bool audible=false;
    for(unsigned t=0;t<kTracks;++t){
     const auto& phrase=p->patterns[p->scenes[cue.scene].pattern_for_track[t]].tracks[t];
+    assert(phrase.length==cue.bars*16);
+    if(sampled && !t){
+     auto tr=track_at(*p,cue.scene,t);
+     for(unsigned pad=0;pad<kFactoryKitPads;++pad)
+      for(unsigned step=0;step<phrase.length;++step)if(tr.kit.steps[pad][step].enabled){
+       parts|=1;audible=true;
+      }
+    }
     for(unsigned step=0;step<phrase.length;++step)if(phrase.steps[step].enabled){
      assert(p->tracks[t].instrument!=Instrument::Empty);
      parts|=1u<<t;audible=true;
@@ -35,7 +51,7 @@ int main(int argc,char** argv){using namespace groove;assert(argc==2);
    }
    assert(audible);
   }
-  assert(parts==0xff);
+  assert(parts==(sampled?0x3fu:0xffu));
  }
  // A normal kit original anchors the repair digest below.
  assert(read_project_file(fs,"FACTORY/KITS/Circuit.mgxk",*p));digest("FACTORY/KITS/Circuit.mgxk",hashes[0]);
@@ -69,5 +85,5 @@ int main(int argc,char** argv){using namespace groove;assert(argc==2);
  FileEntry entries[64];assert(fs.list("PROJECTS",entries,64)==1 && data_equal(entries[0].name,"User.mgx"));
  // The fresh project action must clear arrangement and selected Morph set.
  p->song.enabled=true;p->song.length=8;p->morph_set=3;make_empty_project(*p);assert(!p->song.enabled && !p->song.length && !p->morph_set);
- std::printf("factory: four embedded demos, empty pool, retired songs, repair/idempotence, user preservation, browser filtering passed (%s)\n",tmp);
+ std::printf("factory: eight embedded demos, empty pool, retired songs, repair/idempotence, user preservation, browser filtering passed (%s)\n",tmp);
 }

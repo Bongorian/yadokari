@@ -1,5 +1,5 @@
 {
-  "renderer_source_sha256": "57f6c2d286eb0cc4da15e12db1f60beb3546406fe60a18e2d35e312a1478b17e",
+  "renderer_source_sha256": "346e66c1a6ee3b758c8fbc8aef15e926a40e49694ecc77d385c1c56b0f1ff0a7",
   "physical_capture": false,
   "status": "Current display captures and theme previews",
   "generator": "tools/manual_render.cpp",
@@ -719,7 +719,7 @@
     },
     {
       "file": "new-templates.png",
-      "sha256": "7a5c5c7dc7948aef75af40456314462ad8b6585a0367981049a05ecd3d8d5105"
+      "sha256": "9ff8f6002b90549e4db21bdf9b05fc192d3b0c1a9c0bf3ec6911961a57fd5f49"
     },
     {
       "file": "nrpn.png",

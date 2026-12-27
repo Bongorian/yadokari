@@ -4,7 +4,7 @@
 
 - `samples/demo-slices.wav`: オリジナルのmono PCM16 four-tone sample。[生成スクリプト](../scripts/create-demo-assets.py)で再現します。
 - `factory/`と開発用 `kits/Techno-01.mgxk`: `make factory-content`で生成する検証素材。既存115件の公式原本は `factory-library/`。追加のVA／FMドラム原本と焼いたKitは [factory-synth-drums](factory-synth-drums/README.md)、DAISY単体6音色は `src/future_factory_presets.h`。いずれも共通Factory catalogから設置する。旧 `presets/`生成は停止。外部素材の固定元とlicenseは[source lock](../tools/content/factory_sources.lock.json)と各NOTICEを参照してください。
-- 標準デモ4曲は[楽曲定義](../src/factory/demo_songs.h)から `make factory-catalog` で `build/factory-data/FACTORY/DEMOS/` に生成します。実機も同じ定義を使用します。[DATA構造](../docs/data-content.md)。
+- 標準デモ8曲は[楽曲定義](../src/factory/demo_songs.h)から `make factory-catalog` で `build/factory-data/FACTORY/DEMOS/` に生成します。実機も同じ定義を使用します。[DATA構造](../docs/data-content.md)。
 - `fonts/`: Barlow Semi Condensedの共有A4 glyph atlasとOFL notice。全役割で同じ書体を使い、数字はtnumを焼込み。日本語の説明書とは別に、製品UIは英語です。
 
 Projectの素材参照はコンテナ相対で保存し、runtimeでcanonical pathへ解決します。持ち出しは[説明書のCOLLECT](../docs/user-manual.ja.md)を使い、フォルダー全体を渡します。音声bufferとUndo履歴はProjectへ埋め込みません。

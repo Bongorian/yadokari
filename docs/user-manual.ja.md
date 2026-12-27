@@ -182,7 +182,16 @@ SHIFT + PAGE RIGHTを押しながら4-Dを押すと、全20ページを一覧で
 2. <strong>FILE → Top7 PROJECT → Top3「NEW」</strong>。工場Song棚 `FACTORY/DEMOS` にテンプレート曲がある場合は、<strong>EMPTY／テンプレート一覧</strong>が開きます。K1または4-Dで選び、<strong>Top1 OPEN</strong>。Top2 CANCELで戻れます。EMPTYを選ぶかテンプレートが0件なら、従来の<strong>CONFIRM／CANCEL</strong>へ進みます。既存編集の自動保存はありません。
 EMPTYの16トラックはすべて **EMPTY**（無音・音源未割当）。テンプレートから始めても曲名は **Untitled** になり、初回保存は **SAVE AS** です。工場の元曲は上書きしません。
 
-**デモ曲を演奏する**　初期状態でPLAYを押すと、Jetstream（`Startup.mgxs`、144 BPM）が始まります。NEWではほかにSlipway（172 BPM、ブレイクビーツ）、Paper-Kite（96 BPM、スウィング）、Moon-Pool（122 BPM、ダブ）を選べます。各曲は4小節×8シーンでループします。トラック4はベース、5はコード、6と7は主旋律と応答です。6をミュートすると、7のフレーズが聴き取りやすくなります。
+**デモ曲を演奏する**　初期状態でPLAYを押すと、Jetstream（`Startup.mgxs`、144 BPM）が始まります。NEWから選べる[全8曲](factory-library.md#demo-songs)はどれも8シーンでループします。Jetstream、Slipway、Paper-Kite、Moon-Poolは32小節です。トラック6をミュートすると、7の応答フレーズが聴き取りやすくなります。
+
+次の4曲は28小節です。トラック1に標準WAVを使ったドラムキットが入っています。
+
+| 曲 | BPM | 演奏のヒント |
+|---|---:|---|
+| Redline | 196 | ガバ。トラック2をミュートして戻すと、キックに歪んだ低音の尾が重なります。 |
+| Foundry | 151 | ハードテクノ。トラック3のWEST COASTは15ステップのフレーズで、ドラムと少しずつずれます。 |
+| Callsign | 132 | 2ステップ。トラック4のCHIMERAと5のVOSIMを交互にミュートすると、声の掛け合いを分けて聴けます。 |
+| Drift | 82 | アンビエント。トラック1のWoodキットを鳴らしたまま6のTEXTUREをオン・オフし、打音が粒状に伸びる様子を聴き比べられます。 |
 
 ![NEWの選択リスト](manual/new-templates.png)
 

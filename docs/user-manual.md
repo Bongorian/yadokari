@@ -171,7 +171,16 @@ TWIN to keep playing a supported sound from samples.
 2. <strong>FILE → Top7 PROJECT → Top3 "NEW"</strong>. If there are template songs on the factory Song shelf `FACTORY/DEMOS`, a list of <strong>EMPTY / templates</strong> opens. Select with K1 or the 4-D encoder and press <strong>Top1 OPEN</strong>. Top2 CANCEL takes you back. If you choose EMPTY, or there are no templates, you proceed to the usual <strong>CONFIRM / CANCEL</strong>. Existing edits are not saved automatically.
 All 16 Tracks of EMPTY are **EMPTY** (silent, no sound engine assigned). Even when you start from a template, the song name becomes **Untitled** and the first save is **SAVE AS**. The factory original songs are not overwritten.
 
-**Play the demos.** On a fresh card, press PLAY for Jetstream (`Startup.mgxs`, 144 BPM). NEW also offers Slipway (172 BPM, breaks), Paper-Kite (96 BPM, swing) and Moon-Pool (122 BPM, dub). Each song loops through eight four-bar scenes. Track 4 carries the bass, 5 the chords, 6 the lead and 7 the response. Mute track 6 to hear the answering phrase more clearly.
+**Play the demos.** On a fresh card, press PLAY for Jetstream (`Startup.mgxs`, 144 BPM). All [eight songs](factory-library.md#demo-songs) loop through eight scenes. Jetstream, Slipway, Paper-Kite and Moon-Pool run for 32 bars. Mute track 6 to hear the answering phrase on track 7.
+
+The following songs run for 28 bars. Track 1 holds a sampled factory drum kit.
+
+| Song | BPM | Try this |
+|---|---:|---|
+| Redline | 196 | Gabber. Mute track 2, then bring back the distorted tail under the kick. |
+| Foundry | 151 | Hard techno. Listen for the 15-step WEST COAST figure on track 3 shifting against the drums. |
+| Callsign | 132 | Two-step. Alternate muting CHIMERA on track 4 and the VOSIM reply on track 5. |
+| Drift | 82 | Ambient. Keep the Wood kit on track 1 playing and toggle TEXTURE on track 6 to hear the granular tails. |
 
 ![NEW selection list](manual/new-templates.png)
 
